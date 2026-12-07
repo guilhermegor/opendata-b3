@@ -1,6 +1,6 @@
 r"""Keep comments and docstrings in English, whatever locale the published documentation uses.
 
-The root ``CLAUDE.md`` draws the boundary at *documentation for a reader* × *code*: ``README.md``
+The root ``AGENTS.md`` draws the boundary at *documentation for a reader* × *code*: ``README.md``
 and every page under ``docs/`` are written in the locale chosen at scaffold time (``DOCS_LOCALE``,
 ``en`` or ``pt-BR``); docstrings, comments, symbol names, commit messages and CI output are
 English in every locale. The gate never reads ``docs/``, so the choice does not change what it

@@ -19,7 +19,7 @@
 # exits 0 on detected drift; only an unhandled crash reddens the run, and a scheduled run reddening
 # blocks nothing.
 #
-# Why a SCHEDULED job at all (the repo's CI is otherwise event-driven — see .github/CLAUDE.md):
+# Why a SCHEDULED job at all (the repo's CI is otherwise event-driven — see .github/AGENTS.md):
 # nothing at PR time can see B3 changing the instruments layout AFTER we shipped the reader. The
 # reader's tests prove it matched the layout the day they were written; only a job that fetches
 # B3's published layout again can catch a change made since. The `schedule` trigger GitHub

@@ -19,7 +19,7 @@ It enforces the **invariant, never the prose**:
 
 Docs prose language follows ``mkdocs.yml`` ``theme.language`` (a single-sourced declaration);
 everything contributor/machine-facing (code, commits, CI output, bot PR comments) stays English
-regardless. That rule is documented in ``docs/CLAUDE.md``; this gate only enforces structure.
+regardless. That rule is documented in ``docs/AGENTS.md``; this gate only enforces structure.
 
 Every finding is a hard error (exit 1).
 """

@@ -46,7 +46,7 @@ import pandas as pd
 
 # Imports the CLASS only for a type annotation (stamp_provenance's contract parameter) — it never
 # constructs one, so it carries the documented line-scoped exemption to the TID251 ban that keeps
-# FileContract construction inside config/contracts/ (see src/config/CLAUDE.md).
+# FileContract construction inside config/contracts/ (see config/AGENTS.md).
 from opendata_b3._internal.utils.tabular_reader import FileContract  # noqa: TID251
 
 

@@ -12,7 +12,7 @@ repository = "https://github.com/guilhermegor/opendata-b3"
 keywords = ["opendata-b3", "python", "library"]
 packages = [{ include = "opendata_b3", from = "src" }]
 # Keep internal dev docs out of the distributed wheel/sdist.
-exclude = ["src/**/CLAUDE.md"]
+exclude = ["src/**/AGENTS.md", "src/**/CLAUDE.md"]
 package-mode = true
 classifiers = [
     "Programming Language :: Python :: 3",

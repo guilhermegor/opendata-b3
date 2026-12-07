@@ -1529,6 +1529,7 @@ Regenere ou pré-visualize localmente a qualquer momento com <code>bash bin/poe_
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="breaking-change">BREAKING CHANGE<a class="headerlink" href="#breaking-change" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Python 3.10 is no longer supported.</li>
 <li>the import is now <code>opendata_b3</code>; there is no
 <code>filings_b3</code> compatibility shim.</li>
 <li>as colunas TP de InstrumentsFileFxdIncmReader e
@@ -1572,13 +1573,19 @@ e um bump MINOR (0.2.0).</li>
 </ul>
 <h3 id="refactor">Refactor<a class="headerlink" href="#refactor" title="Permanent link">&para;</a></h3>
 <ul>
+<li>use purepii-br for CNPJ and CPF helpers (#283)</li>
 <li>drop the unused logging modules and ship py.typed (#271)</li>
 <li>rename import package filings_b3 to opendata_b3 (#258)</li>
 <li>remover reexportacao plana dos readers na raiz do pacote (#164)</li>
 </ul>
 <h3 id="perf">Perf<a class="headerlink" href="#perf" title="Permanent link">&para;</a></h3>
 <ul>
-<li>ler o XML em stream em vez de materializar a arvore (#170)</li>
+<li>
+<p>ler o XML em stream em vez de materializar a arvore (#170)</p>
+</li>
+<li>
+<p>require Python 3.11 (#281)</p>
+</li>
 </ul>
 
 

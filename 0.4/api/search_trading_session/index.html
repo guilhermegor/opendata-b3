@@ -1610,8 +1610,8 @@
 <h2 id="padroes-implementados">Padrões implementados<a class="headerlink" href="#padroes-implementados" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong><a href="instruments_file/">Arquivo de instrumentos (BVBG.028.02)</a></strong> — <code>InstrumentsFileReader</code>: lê o
-  <code>IN{aammdd}.zip</code> do pregão (um XML ISO-20022 <code>InstrumentReport</code>) e devolve uma linha por
-  instrumento registrado — ações, futuros, opções, ouro, estratégias e renda fixa — achatando os
+  <code>IN{aammdd}.zip</code> do pregão (um zip dentro de um zip, com um XML ISO-20022 <code>InstrumentReport</code> por
+  <em>snapshot</em> intradiário) e devolve uma linha por instrumento registrado — ações, futuros, opções, ouro, estratégias e renda fixa — achatando os
   blocos específicos de cada tipo num único <em>frame</em>. Inaugura esta seção e é a base da família de 18
   variantes de instrumentos.</li>
 <li><strong>Instrumentos por tipo</strong> — dezessete <em>readers</em> que leem o <strong>mesmo</strong> <code>IN{aammdd}.zip</code> e projetam

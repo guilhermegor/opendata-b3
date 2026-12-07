@@ -1555,9 +1555,10 @@
 
 
 <h1 id="arquivo-de-instrumentos-bvbg02802-pesquisa-por-pregao"><strong>Arquivo de instrumentos (BVBG.028.02) — Pesquisa por Pregão</strong><a class="headerlink" href="#arquivo-de-instrumentos-bvbg02802-pesquisa-por-pregao" title="Permanent link">&para;</a></h1>
-<p>Leitura do <strong>arquivo de instrumentos</strong> do pregão (<code>IN{aammdd}.zip</code>), um XML ISO-20022
-<code>InstrumentReport</code> (BVBG.028.02) que identifica todos os instrumentos registrados na B3 para a
-sessão, publicado em <code>www.b3.com.br/pesquisapregao/download</code>.</p>
+<p>Leitura do <strong>arquivo de instrumentos</strong> do pregão (<code>IN{aammdd}.zip</code>), que identifica todos os
+instrumentos registrados na B3 para a sessão, publicado em <code>www.b3.com.br/pesquisapregao/download</code>.
+O <em>download</em> é um zip dentro de um zip, com um XML ISO-20022 <code>InstrumentReport</code> (BVBG.028.02) por
+<em>snapshot</em> intradiário; o <em>reader</em> lê o de maior <code>CreDtAndTm</code>.</p>
 <blockquote>
 <p><strong>Veja também:</strong> <a href="../">Visão geral da seção</a> para a forma do <em>reader</em>, proveniência e
 <code>path_raw</code> · <a href="../../../usage/">Uso</a> para instalação e o conceito geral.</p>

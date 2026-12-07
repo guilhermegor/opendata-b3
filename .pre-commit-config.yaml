@@ -196,6 +196,13 @@ repos:
           - yaml
         pass_filenames: false
 
+      - id: lint-actions
+        name: actionlint (github actions workflows)
+        entry: bash bin/lint_actions.sh
+        language: system
+        files: ^\.github/workflows/.*\.(yml|yaml)$
+        pass_filenames: false
+
       - id: lint-sql
         name: sqlfluff (sql lint)
         entry: bash bin/lint_sql.sh

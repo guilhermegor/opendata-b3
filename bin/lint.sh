@@ -51,4 +51,7 @@ bash bin/lint_sql.sh
 print_status info "yaml"
 bash bin/lint_yaml.sh
 
+print_status info "github actions"
+bash bin/lint_actions.sh
+
 print_status success "lint OK — every gate passed"

@@ -106,9 +106,16 @@ CI runs its gates as **explicit steps** in `tests.yaml`, not via `pre-commit run
 hook to `.pre-commit-config.yaml` does **not** cover CI. Every lint/static/test gate must be
 wired into **both** files, in the same change — otherwise a `--no-verify` commit or an
 uninstalled hook slips straight past branch-protection CI (which runs the workflow, not local
-hooks). The gate set that must stay mirrored: `ruff check`, **`ruff format --check`** (distinct
-from `ruff check`), `mypy`, `check-docstrings`, **`check-typing`**, the shell/sql/yaml lints,
-unit + integration tests, and the **coverage floor**.
+hooks). The gates that must stay mirrored:
+
+| Gate | CI job |
+|------|--------|
+| `ruff check`, `ruff format --check`, `mypy`, filename check, `actionlint` | `lint` |
+| `codespell`, `pydocstyle`, the `check_docstrings` / `check_typing` / `check_provenance` / `check_dtypes` / `check_docs_sections` / `check_backlog_ledger` scripts, shell/sql/yaml lints, coverage floor | `test`, Linux legs |
+| unit + integration tests | `test`, every leg |
+
+Local only: hooks with nothing to check here (`hadolint`), the commit-message hooks, the generic
+`pre-commit-hooks` file checks, and `check-urls`, which depends on third-party sites.
 
 - **Single-source the coverage floor.** `.coveragerc` `[report] fail_under` is the one value;
   pre-commit's `coverage-check` and the CI `Run Coverage Gate` both read it — never duplicate a
@@ -118,6 +125,21 @@ unit + integration tests, and the **coverage floor**.
   python_version`, and the CI `python-version` matrix must all agree. Pin mypy's `python_version`
   to the **floor** (not the newest) so a too-new construct fails locally, not only on the CI
   floor leg. Derive the matrix from `requires-python` — no leg below the floor.
+
+## Workflow lint — `actionlint`, not `yamllint`
+
+`yamllint` checks that a workflow is well-formed YAML. `actionlint` checks that GitHub will run
+it: a valid webhook event that is not a workflow trigger makes GitHub reject the whole file, so
+nothing runs and no hook is red. `bin/lint_actions.sh` runs it and pins shellcheck to
+`--severity=warning`, the same level as `bin/*.sh`. It skips when `actionlint` is absent, except
+in CI, where `LINT_ACTIONS_REQUIRED=1` makes that a failure.
+
+## `.coderabbit.yaml`
+
+It sets how the bot reviews; the conventions themselves stay in the `CLAUDE.md` files it points
+to. After editing it, validate against the
+[schema](https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json): a key in the
+wrong place is ignored silently.
 
 ## Validating CI locally with `act`
 

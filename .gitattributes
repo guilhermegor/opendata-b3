@@ -8,3 +8,6 @@
 
 # Shell libraries and hooks have no extension in some layouts — keep LF too.
 bin/lib/common.sh text eol=lf
+
+poetry.lock linguist-generated=true
+coverage.svg linguist-generated=true

@@ -43,14 +43,14 @@ ledger = _load("check_backlog_ledger")
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-	"""Start every test with no ``GATE_CHANGE_OK`` exported by the operator's shell.
+	"""Start every test without the base branch that CI exports for a pull request.
 
 	Parameters
 	----------
 	monkeypatch : pytest.MonkeyPatch
-		Removes the local override, which ``justification_reason`` reads before the PR body.
+		Removes the variable, which ``default_branch`` reads before any git ref.
 	"""
-	monkeypatch.delenv("GATE_CHANGE_OK", raising=False)
+	monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
 
 
 def _first_problem(list_problems: list[str]) -> str:

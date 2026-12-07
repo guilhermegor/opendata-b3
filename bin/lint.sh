@@ -48,6 +48,24 @@ $POETRY run python bin/check_docs_language.py
 print_status info "description sync"
 $POETRY run bash bin/check_description_sync.sh
 
+print_status info "subprocess encoding"
+$POETRY run python bin/check_subprocess_encoding.py
+
+print_status info "identifier masking"
+$POETRY run python bin/check_identifier_masking.py
+
+print_status info "fixture scope"
+$POETRY run python bin/check_fixture_scope.py
+
+print_status info "docs code references"
+$POETRY run python bin/check_docs_code_refs.py
+
+print_status info "logo sync"
+bash bin/check_logo_sync.sh
+
+print_status info "secret scan"
+bash bin/check_secrets.sh
+
 print_status info "unix filename validity"
 bash bin/check_unix_filenames.sh
 

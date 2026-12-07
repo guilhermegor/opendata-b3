@@ -15,6 +15,7 @@ Branch: `refactor/163-remove-flat-root-exports`. Closes #163. **Quebra de compat
 
 ## O que mudou
 
+<!-- docs-refs-ok: o último import mostra o ImportError esperado -->
 ```python
 # única forma pública
 from opendata_b3.daily_bulletin import BdiStocksSummaryReader

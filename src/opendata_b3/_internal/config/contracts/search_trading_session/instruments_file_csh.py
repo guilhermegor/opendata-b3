@@ -27,17 +27,17 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
 INSTRUMENTS_FILE_CSH = FileContract(
-	"Pesquisa por Pregão Instruments File — CshInf",
-	"instruments_file_csh",
-	(
-		"RPT_DT",
-		"OTHR_ID",
-		"MKT_IDR_CD",
-		"ASST",
-		"ASST_DESC",
-		"MKT_NM",
-		"SGMT_NM",
-		"SCTY_CTGY_NM",
-	),
-	(),
+    "Pesquisa por Pregão Instruments File — CshInf",
+    "instruments_file_csh",
+    (
+        "RPT_DT",
+        "OTHR_ID",
+        "MKT_IDR_CD",
+        "ASST",
+        "ASST_DESC",
+        "MKT_NM",
+        "SGMT_NM",
+        "SCTY_CTGY_NM",
+    ),
+    (),
 )

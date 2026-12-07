@@ -13,12 +13,12 @@
 	"python.analysis.typeCheckingMode": "strict",
 	"python.testing.pytestEnabled": true,
 	"python.testing.pytestArgs": ["tests/unit"],
-	// Ruff is the formatter + linter (matches ruff.toml: line-length 99, tab indent,
+	// Ruff is the formatter + linter (matches ruff.toml: line-length 99, space indent,
 	// double quotes). Format + autofix + organise-imports on save, scoped to Python so
 	// no other filetype is reformatted. Requires the charliermarsh.ruff extension
 	// (recommended in .vscode/extensions.json).
 	"[python]": {
-		"editor.insertSpaces": false,
+		"editor.insertSpaces": true,
 		"editor.tabSize": 4,
 		"editor.defaultFormatter": "charliermarsh.ruff",
 		"editor.formatOnSave": true,

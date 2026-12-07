@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE_NTL_BD
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
-	_BaseInstrumentsFileReader,
+    _BaseInstrumentsFileReader,
 )
 
 
@@ -32,20 +32,20 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 # attribute as a companion — ISO-20022 puts the unit in an attribute of the amount, so a text-only
 # read would lose the currency of every price.
 _DICT_PATHS: dict[str, str] = {
-	"BASE_DT": "BaseDt",
-	"BASE_DT_PRIC": "BaseDtPric",
-	"BASE_DT_PRIC_CCY": "BaseDtPric/@Ccy",
-	"BRZLN_FDRL_GOVNT_BD_TP_CD": "BrzlnFdrlGovntBdTpCd",
-	"GOVNT_BD_REPO_GNL_IND": "GovntBdRepoGnlInd",
-	"GOVNT_BD_REPO_SPCFC_IND": "GovntBdRepoSpcfcInd",
-	"ISIN": "ISIN",
-	"ISSE_DT": "IsseDt",
-	"MTRTY_DT": "MtrtyDt",
-	"MTRTY_VAL": "MtrtyVal",
-	"MTRTY_VAL_CCY": "MtrtyVal/@Ccy",
-	"SCTY_CTGY_NM": "SctyCtgy",
-	"SCTY_LNDG_GOVNT_BD_IND": "SctyLndgGovntBdInd",
-	"SELIC_CD": "SelicCd",
+    "BASE_DT": "BaseDt",
+    "BASE_DT_PRIC": "BaseDtPric",
+    "BASE_DT_PRIC_CCY": "BaseDtPric/@Ccy",
+    "BRZLN_FDRL_GOVNT_BD_TP_CD": "BrzlnFdrlGovntBdTpCd",
+    "GOVNT_BD_REPO_GNL_IND": "GovntBdRepoGnlInd",
+    "GOVNT_BD_REPO_SPCFC_IND": "GovntBdRepoSpcfcInd",
+    "ISIN": "ISIN",
+    "ISSE_DT": "IsseDt",
+    "MTRTY_DT": "MtrtyDt",
+    "MTRTY_VAL": "MtrtyVal",
+    "MTRTY_VAL_CCY": "MtrtyVal/@Ccy",
+    "SCTY_CTGY_NM": "SctyCtgy",
+    "SCTY_LNDG_GOVNT_BD_IND": "SctyLndgGovntBdInd",
+    "SELIC_CD": "SelicCd",
 }
 
 # Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
@@ -55,29 +55,29 @@ _LIST_DECIMAL_COLS: tuple[str, ...] = ("BASE_DT_PRIC", "MTRTY_VAL")
 
 
 class InstrumentsFileNtlBdReader(_BaseInstrumentsFileReader):
-	"""Reader for the ``NtlBdInf`` records of B3's instruments file.
+    """Reader for the ``NtlBdInf`` records of B3's instruments file.
 
-	Covers títulos públicos nacionais. Downloads ``IN{yymmdd}.zip``, keeps the records carrying
-	``NtlBdInf``, flattens this block's fields plus the record-level common columns, validates
-	against ``INSTRUMENTS_FILE_NTL_BD``, applies explicit types, and stamps provenance. No
-	persistence — a distributable library returns the frame.
+    Covers títulos públicos nacionais. Downloads ``IN{yymmdd}.zip``, keeps the records carrying
+    ``NtlBdInf``, flattens this block's fields plus the record-level common columns, validates
+    against ``INSTRUMENTS_FILE_NTL_BD``, applies explicit types, and stamps provenance. No
+    persistence — a distributable library returns the frame.
 
-	Parameters
-	----------
-	date_ref : datetime.date
-		Trading session to read; the URL is built for this date.
-	path_raw : pathlib.Path, optional
-		Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
-		``None`` (default) uses a temporary directory removed on exit.
-	cls_logger : LogEmitter, optional
-		Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
-	cls_retry_policy : RetryPolicy, optional
-		Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
-	"""
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session to read; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
+        ``None`` (default) uses a temporary directory removed on exit.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
+    """
 
-	str_source_key = "instruments_file_ntl_bd"
-	cls_contract = INSTRUMENTS_FILE_NTL_BD
-	str_sub_block = "NtlBdInf"
-	dict_own_paths = _DICT_PATHS
-	list_date_cols = _LIST_DATE_COLS
-	list_decimal_cols = _LIST_DECIMAL_COLS
+    str_source_key = "instruments_file_ntl_bd"
+    cls_contract = INSTRUMENTS_FILE_NTL_BD
+    str_sub_block = "NtlBdInf"
+    dict_own_paths = _DICT_PATHS
+    list_date_cols = _LIST_DATE_COLS
+    list_decimal_cols = _LIST_DECIMAL_COLS

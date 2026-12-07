@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE_FXD_INCM
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
-	_BaseInstrumentsFileReader,
+    _BaseInstrumentsFileReader,
 )
 
 
@@ -31,54 +31,54 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 # those references repeat the ISO-20022 identification shape of the record itself — so a bare
 # Tp/Prtry would be one field wearing a different name in every reader of this one file (#165).
 _DICT_PATHS: dict[str, str] = {
-	"ALLCN_RND_LOT": "AllcnRndLot",
-	"DAYS_TO_STTLM": "DaysToSttlm",
-	"ISIN": "ISIN",
-	"PMT_TP": "PmtTp",
-	"PRIC_FCTR": "PricFctr",
-	"SCTY_CTGY_NM": "SctyCtgy",
-	"TCKR_SYMB": "TckrSymb",
-	"TRADG_CCY": "TradgCcy",
-	"TRADG_END_DT": "TradgEndDt",
-	"TRADG_START_DT": "TradgStartDt",
-	"UNDRLYG_INSTRM_ID": "UndrlygInstrmId/OthrId/Id",
-	"UNDRLYG_INSTRM_ID_TP": "UndrlygInstrmId/OthrId/Tp/Prtry",
-	"UNDRLYG_INSTRM_ID_MKT_IDR_CD": "UndrlygInstrmId/PlcOfListg/MktIdrCd",
+    "ALLCN_RND_LOT": "AllcnRndLot",
+    "DAYS_TO_STTLM": "DaysToSttlm",
+    "ISIN": "ISIN",
+    "PMT_TP": "PmtTp",
+    "PRIC_FCTR": "PricFctr",
+    "SCTY_CTGY_NM": "SctyCtgy",
+    "TCKR_SYMB": "TckrSymb",
+    "TRADG_CCY": "TradgCcy",
+    "TRADG_END_DT": "TradgEndDt",
+    "TRADG_START_DT": "TradgStartDt",
+    "UNDRLYG_INSTRM_ID": "UndrlygInstrmId/OthrId/Id",
+    "UNDRLYG_INSTRM_ID_TP": "UndrlygInstrmId/OthrId/Tp/Prtry",
+    "UNDRLYG_INSTRM_ID_MKT_IDR_CD": "UndrlygInstrmId/PlcOfListg/MktIdrCd",
 }
 
 # Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
 # other column stays source text for fidelity, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = (
-	"TRADG_END_DT",
-	"TRADG_START_DT",
+    "TRADG_END_DT",
+    "TRADG_START_DT",
 )
 _LIST_DECIMAL_COLS: tuple[str, ...] = ()
 
 
 class InstrumentsFileFxdIncmReader(_BaseInstrumentsFileReader):
-	"""Reader for the ``FxdIncmInf`` records of B3's instruments file.
+    """Reader for the ``FxdIncmInf`` records of B3's instruments file.
 
-	Covers renda fixa. Downloads ``IN{yymmdd}.zip``, keeps the records carrying ``FxdIncmInf``,
-	flattens this block's fields plus the record-level common columns, validates against
-	``INSTRUMENTS_FILE_FXD_INCM``, applies explicit types, and stamps provenance. No
-	persistence — a distributable library returns the frame.
+    Covers renda fixa. Downloads ``IN{yymmdd}.zip``, keeps the records carrying ``FxdIncmInf``,
+    flattens this block's fields plus the record-level common columns, validates against
+    ``INSTRUMENTS_FILE_FXD_INCM``, applies explicit types, and stamps provenance. No
+    persistence — a distributable library returns the frame.
 
-	Parameters
-	----------
-	date_ref : datetime.date
-		Trading session to read; the URL is built for this date.
-	path_raw : pathlib.Path, optional
-		Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
-		``None`` (default) uses a temporary directory removed on exit.
-	cls_logger : LogEmitter, optional
-		Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
-	cls_retry_policy : RetryPolicy, optional
-		Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
-	"""
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session to read; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
+        ``None`` (default) uses a temporary directory removed on exit.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
+    """
 
-	str_source_key = "instruments_file_fxd_incm"
-	cls_contract = INSTRUMENTS_FILE_FXD_INCM
-	str_sub_block = "FxdIncmInf"
-	dict_own_paths = _DICT_PATHS
-	list_date_cols = _LIST_DATE_COLS
-	list_decimal_cols = _LIST_DECIMAL_COLS
+    str_source_key = "instruments_file_fxd_incm"
+    cls_contract = INSTRUMENTS_FILE_FXD_INCM
+    str_sub_block = "FxdIncmInf"
+    dict_own_paths = _DICT_PATHS
+    list_date_cols = _LIST_DATE_COLS
+    list_decimal_cols = _LIST_DECIMAL_COLS

@@ -7,8 +7,8 @@ dialect = sqlite
 # swaps them for a stub so they parse (a bare `?` is not valid SQL grammar otherwise).
 templater = placeholder
 max_line_length = 120
-# Tab indentation — matches the project convention (tabs where the tool allows: Python
-# via ruff, shell via shfmt, Make; spaces only where forced, e.g. YAML). Column alignment
+# Tab indentation — matches the project convention (tabs in SQL and
+# shell via shfmt; spaces in Python and YAML). Column alignment
 # inside a line still uses spaces; only the leading indent is a tab.
 indent_unit = tab
 # Hand-written `.sql` files use a deliberate, readable style (aligned column types,

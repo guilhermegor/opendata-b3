@@ -19,82 +19,82 @@ rather than shortening a name away from the dataset it migrates.
 from __future__ import annotations
 
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file import (
-	INSTRUMENTS_FILE,
+    INSTRUMENTS_FILE,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_adr import (
-	INSTRUMENTS_FILE_ADR,
+    INSTRUMENTS_FILE_ADR,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_btc import (
-	INSTRUMENTS_FILE_BTC,
+    INSTRUMENTS_FILE_BTC,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_csh import (
-	INSTRUMENTS_FILE_CSH,
+    INSTRUMENTS_FILE_CSH,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_drvs_optn_exrc import (  # noqa: E501
-	INSTRUMENTS_FILE_DRVS_OPTN_EXRC,
+    INSTRUMENTS_FILE_DRVS_OPTN_EXRC,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_eqty import (
-	INSTRUMENTS_FILE_EQTY,
+    INSTRUMENTS_FILE_EQTY,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_eqty_fwd import (  # noqa: E501
-	INSTRUMENTS_FILE_EQTY_FWD,
+    INSTRUMENTS_FILE_EQTY_FWD,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_exrc_eqts import (  # noqa: E501
-	INSTRUMENTS_FILE_EXRC_EQTS,
+    INSTRUMENTS_FILE_EXRC_EQTS,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_fic import (
-	INSTRUMENTS_FILE_FIC,
+    INSTRUMENTS_FILE_FIC,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_futr_ctrcts import (  # noqa: E501
-	INSTRUMENTS_FILE_FUTR_CTRCTS,
+    INSTRUMENTS_FILE_FUTR_CTRCTS,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_fxd_incm import (  # noqa: E501
-	INSTRUMENTS_FILE_FXD_INCM,
+    INSTRUMENTS_FILE_FXD_INCM,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_fxd_incm_non_trdbl import (  # noqa: E501
-	INSTRUMENTS_FILE_FXD_INCM_NON_TRDBL,
+    INSTRUMENTS_FILE_FXD_INCM_NON_TRDBL,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_intl_bd import (  # noqa: E501
-	INSTRUMENTS_FILE_INTL_BD,
+    INSTRUMENTS_FILE_INTL_BD,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_ntl_bd import (
-	INSTRUMENTS_FILE_NTL_BD,
+    INSTRUMENTS_FILE_NTL_BD,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_optn_on_eqts import (  # noqa: E501
-	INSTRUMENTS_FILE_OPTN_ON_EQTS,
+    INSTRUMENTS_FILE_OPTN_ON_EQTS,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_optn_on_spot_and_futures import (  # noqa: E501
-	INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES,
+    INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_otc import (
-	INSTRUMENTS_FILE_OTC,
+    INSTRUMENTS_FILE_OTC,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_strtgy import (
-	INSTRUMENTS_FILE_STRTGY,
+    INSTRUMENTS_FILE_STRTGY,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_layout_meta import (
-	INSTRUMENTS_LAYOUT_META,
+    INSTRUMENTS_LAYOUT_META,
 )
 
 
 __all__ = [
-	"INSTRUMENTS_FILE",
-	"INSTRUMENTS_FILE_ADR",
-	"INSTRUMENTS_FILE_BTC",
-	"INSTRUMENTS_FILE_CSH",
-	"INSTRUMENTS_FILE_DRVS_OPTN_EXRC",
-	"INSTRUMENTS_FILE_EQTY",
-	"INSTRUMENTS_FILE_EQTY_FWD",
-	"INSTRUMENTS_FILE_EXRC_EQTS",
-	"INSTRUMENTS_FILE_FIC",
-	"INSTRUMENTS_FILE_FUTR_CTRCTS",
-	"INSTRUMENTS_FILE_FXD_INCM",
-	"INSTRUMENTS_FILE_FXD_INCM_NON_TRDBL",
-	"INSTRUMENTS_FILE_INTL_BD",
-	"INSTRUMENTS_FILE_NTL_BD",
-	"INSTRUMENTS_FILE_OPTN_ON_EQTS",
-	"INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES",
-	"INSTRUMENTS_FILE_OTC",
-	"INSTRUMENTS_FILE_STRTGY",
-	"INSTRUMENTS_LAYOUT_META",
+    "INSTRUMENTS_FILE",
+    "INSTRUMENTS_FILE_ADR",
+    "INSTRUMENTS_FILE_BTC",
+    "INSTRUMENTS_FILE_CSH",
+    "INSTRUMENTS_FILE_DRVS_OPTN_EXRC",
+    "INSTRUMENTS_FILE_EQTY",
+    "INSTRUMENTS_FILE_EQTY_FWD",
+    "INSTRUMENTS_FILE_EXRC_EQTS",
+    "INSTRUMENTS_FILE_FIC",
+    "INSTRUMENTS_FILE_FUTR_CTRCTS",
+    "INSTRUMENTS_FILE_FXD_INCM",
+    "INSTRUMENTS_FILE_FXD_INCM_NON_TRDBL",
+    "INSTRUMENTS_FILE_INTL_BD",
+    "INSTRUMENTS_FILE_NTL_BD",
+    "INSTRUMENTS_FILE_OPTN_ON_EQTS",
+    "INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES",
+    "INSTRUMENTS_FILE_OTC",
+    "INSTRUMENTS_FILE_STRTGY",
+    "INSTRUMENTS_LAYOUT_META",
 ]

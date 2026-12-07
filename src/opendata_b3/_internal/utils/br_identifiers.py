@@ -8,20 +8,20 @@ stable.
 from __future__ import annotations
 
 from purepii_br import (
-	is_valid_cnpj,
-	is_valid_cpf,
-	mask_cnpj,
-	mask_cpf,
-	unmask_cnpj,
-	unmask_cpf,
+    is_valid_cnpj,
+    is_valid_cpf,
+    mask_cnpj,
+    mask_cpf,
+    unmask_cnpj,
+    unmask_cpf,
 )
 
 
 __all__ = [
-	"is_valid_cnpj",
-	"is_valid_cpf",
-	"mask_cnpj",
-	"mask_cpf",
-	"unmask_cnpj",
-	"unmask_cpf",
+    "is_valid_cnpj",
+    "is_valid_cpf",
+    "mask_cnpj",
+    "mask_cpf",
+    "unmask_cnpj",
+    "unmask_cpf",
 ]

@@ -30,44 +30,44 @@ from __future__ import annotations
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE_STRTGY
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
-	_BaseInstrumentsFileReader,
+    _BaseInstrumentsFileReader,
 )
 
 
 # Column to path, relative to the <StrtgyInf> sub-block. Derived from B3's catalog v2.6 (block
 # anchor 4.8), cross-checked against the taxonomy sheet and a real IN file.
 _DICT_PATHS: dict[str, str] = {
-	"ALLCN_RND_LOT": "AllcnRndLot",
-	"ASST_STTLM_IND": "AsstSttlmInd/OthrId/Id",
-	"ASST_STTLM_IND_TP": "AsstSttlmInd/OthrId/Tp/Prtry",
-	"ASST_STTLM_IND_MKT_IDR_CD": "AsstSttlmInd/PlcOfListg/MktIdrCd",
-	"CFICD": "CFICd",
-	"ISIN": "ISIN",
-	"OPNG_FUTR_POS_DAY": "OpngFutrPosDay",
-	"PRTL_GV_UP_ALLWNC_IND": "PrtlGvUpAllwncInd",
-	"RLVR_BASE_PRIC_NM": "RlvrBasePricCd",
-	"SCTY_CTGY_NM": "SctyCtgy",
-	"STTLM_IND_MLTPLR": "SttlmIndMltplr",
-	"TCKR_SYMB": "TckrSymb",
-	"TRADG_CCY": "TradgCcy",
-	"TRADG_END_DT": "TradgEndDt",
-	"TRADG_START_DT": "TradgStartDt",
-	"VAL_TP_NM": "ValTpCd",
-	"XPRTN_CD": "XprtnCd",
-	"XPRTN_DT": "XprtnDt",
-	# The two legs. An indexed segment selects the n-th sibling repeat of the leg container,
-	# 1-based. LegId is a SIBLING of these values, never their parent — mapping it as a parent is
-	# what made #149's columns null on every row.
-	"LEG_ID1": "StrtgyLegList[1]/LegId",
-	"SD_TP_CD1": "StrtgyLegList[1]/SdTpCd",
-	"UNDRLYG_INSTRM_ID1": "StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
-	"UNDRLYG_INSTRM_ID_TP1": "StrtgyLegList[1]/UndrlygInstrmId/OthrId/Tp/Prtry",
-	"UNDRLYG_INSTRM_ID_MKT_IDR_CD1": "StrtgyLegList[1]/UndrlygInstrmId/PlcOfListg/MktIdrCd",
-	"LEG_ID2": "StrtgyLegList[2]/LegId",
-	"SD_TP_CD2": "StrtgyLegList[2]/SdTpCd",
-	"UNDRLYG_INSTRM_ID2": "StrtgyLegList[2]/UndrlygInstrmId/OthrId/Id",
-	"UNDRLYG_INSTRM_ID_TP2": "StrtgyLegList[2]/UndrlygInstrmId/OthrId/Tp/Prtry",
-	"UNDRLYG_INSTRM_ID_MKT_IDR_CD2": "StrtgyLegList[2]/UndrlygInstrmId/PlcOfListg/MktIdrCd",
+    "ALLCN_RND_LOT": "AllcnRndLot",
+    "ASST_STTLM_IND": "AsstSttlmInd/OthrId/Id",
+    "ASST_STTLM_IND_TP": "AsstSttlmInd/OthrId/Tp/Prtry",
+    "ASST_STTLM_IND_MKT_IDR_CD": "AsstSttlmInd/PlcOfListg/MktIdrCd",
+    "CFICD": "CFICd",
+    "ISIN": "ISIN",
+    "OPNG_FUTR_POS_DAY": "OpngFutrPosDay",
+    "PRTL_GV_UP_ALLWNC_IND": "PrtlGvUpAllwncInd",
+    "RLVR_BASE_PRIC_NM": "RlvrBasePricCd",
+    "SCTY_CTGY_NM": "SctyCtgy",
+    "STTLM_IND_MLTPLR": "SttlmIndMltplr",
+    "TCKR_SYMB": "TckrSymb",
+    "TRADG_CCY": "TradgCcy",
+    "TRADG_END_DT": "TradgEndDt",
+    "TRADG_START_DT": "TradgStartDt",
+    "VAL_TP_NM": "ValTpCd",
+    "XPRTN_CD": "XprtnCd",
+    "XPRTN_DT": "XprtnDt",
+    # The two legs. An indexed segment selects the n-th sibling repeat of the leg container,
+    # 1-based. LegId is a SIBLING of these values, never their parent — mapping it as a parent is
+    # what made #149's columns null on every row.
+    "LEG_ID1": "StrtgyLegList[1]/LegId",
+    "SD_TP_CD1": "StrtgyLegList[1]/SdTpCd",
+    "UNDRLYG_INSTRM_ID1": "StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
+    "UNDRLYG_INSTRM_ID_TP1": "StrtgyLegList[1]/UndrlygInstrmId/OthrId/Tp/Prtry",
+    "UNDRLYG_INSTRM_ID_MKT_IDR_CD1": "StrtgyLegList[1]/UndrlygInstrmId/PlcOfListg/MktIdrCd",
+    "LEG_ID2": "StrtgyLegList[2]/LegId",
+    "SD_TP_CD2": "StrtgyLegList[2]/SdTpCd",
+    "UNDRLYG_INSTRM_ID2": "StrtgyLegList[2]/UndrlygInstrmId/OthrId/Id",
+    "UNDRLYG_INSTRM_ID_TP2": "StrtgyLegList[2]/UndrlygInstrmId/OthrId/Tp/Prtry",
+    "UNDRLYG_INSTRM_ID_MKT_IDR_CD2": "StrtgyLegList[2]/UndrlygInstrmId/PlcOfListg/MktIdrCd",
 }
 
 # Each leg's underlying ticker is a **self-join**, not a path: the leg references the other
@@ -76,16 +76,16 @@ _DICT_PATHS: dict[str, str] = {
 # value to bring back). Unlike dict_own_paths these are record-relative, since the join reaches
 # outside this sub-block by design. Mirrors the consolidated reader so the two agree exactly.
 _DICT_JOINS: dict[str, tuple[str, str, str]] = {
-	"UNDRLYG_TCKR_SYMB1": (
-		"InstrmInf/StrtgyInf/StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
-		"FinInstrmId/OthrId/Id",
-		"InstrmInf/*/TckrSymb",
-	),
-	"UNDRLYG_TCKR_SYMB2": (
-		"InstrmInf/StrtgyInf/StrtgyLegList[2]/UndrlygInstrmId/OthrId/Id",
-		"FinInstrmId/OthrId/Id",
-		"InstrmInf/*/TckrSymb",
-	),
+    "UNDRLYG_TCKR_SYMB1": (
+        "InstrmInf/StrtgyInf/StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
+        "FinInstrmId/OthrId/Id",
+        "InstrmInf/*/TckrSymb",
+    ),
+    "UNDRLYG_TCKR_SYMB2": (
+        "InstrmInf/StrtgyInf/StrtgyLegList[2]/UndrlygInstrmId/OthrId/Id",
+        "FinInstrmId/OthrId/Id",
+        "InstrmInf/*/TckrSymb",
+    ),
 }
 
 # Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
@@ -95,31 +95,31 @@ _LIST_DECIMAL_COLS: tuple[str, ...] = ()
 
 
 class InstrumentsFileStrtgyReader(_BaseInstrumentsFileReader):
-	"""Reader for the ``StrtgyInf`` records of B3's instruments file.
+    """Reader for the ``StrtgyInf`` records of B3's instruments file.
 
-	Covers estratégias (operações estruturadas). Downloads ``IN{yymmdd}.zip``, keeps the records
-	carrying ``StrtgyInf``, flattens this block's fields — both strategy legs, each in its own
-	columns — plus the record-level common columns, validates against ``INSTRUMENTS_FILE_STRTGY``,
-	applies explicit types, and stamps provenance. No persistence — a distributable library returns
-	the frame.
+    Covers estratégias (operações estruturadas). Downloads ``IN{yymmdd}.zip``, keeps the records
+    carrying ``StrtgyInf``, flattens this block's fields — both strategy legs, each in its own
+    columns — plus the record-level common columns, validates against ``INSTRUMENTS_FILE_STRTGY``,
+    applies explicit types, and stamps provenance. No persistence — a distributable library returns
+    the frame.
 
-	Parameters
-	----------
-	date_ref : datetime.date
-		Trading session to read; the URL is built for this date.
-	path_raw : pathlib.Path, optional
-		Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
-		``None`` (default) uses a temporary directory removed on exit.
-	cls_logger : LogEmitter, optional
-		Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
-	cls_retry_policy : RetryPolicy, optional
-		Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
-	"""
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session to read; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
+        ``None`` (default) uses a temporary directory removed on exit.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
+    """
 
-	str_source_key = "instruments_file_strtgy"
-	cls_contract = INSTRUMENTS_FILE_STRTGY
-	str_sub_block = "StrtgyInf"
-	dict_own_paths = _DICT_PATHS
-	dict_joins = _DICT_JOINS
-	list_date_cols = _LIST_DATE_COLS
-	list_decimal_cols = _LIST_DECIMAL_COLS
+    str_source_key = "instruments_file_strtgy"
+    cls_contract = INSTRUMENTS_FILE_STRTGY
+    str_sub_block = "StrtgyInf"
+    dict_own_paths = _DICT_PATHS
+    dict_joins = _DICT_JOINS
+    list_date_cols = _LIST_DATE_COLS
+    list_decimal_cols = _LIST_DECIMAL_COLS

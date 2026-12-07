@@ -41,30 +41,30 @@ from opendata_b3._internal.utils.typing import ABCTypeCheckerMeta
 
 
 class IngestionReader(metaclass=ABCTypeCheckerMeta):
-	"""Contract for an ingestion reader: B3 file → typed DataFrame.
+    """Contract for an ingestion reader: B3 file → typed DataFrame.
 
-	``ABCTypeCheckerMeta`` gives both abstract-method enforcement (a partial adapter fails at
-	instantiation) and runtime type checking of every call. Concrete readers inherit the port
-	and its metaclass — do **not** redeclare ``metaclass`` on a subclass; Python inherits it.
+    ``ABCTypeCheckerMeta`` gives both abstract-method enforcement (a partial adapter fails at
+    instantiation) and runtime type checking of every call. Concrete readers inherit the port
+    and its metaclass — do **not** redeclare ``metaclass`` on a subclass; Python inherits it.
 
-	Methods
-	-------
-	read()
-		Read the configured B3 source into a typed, contract-validated DataFrame.
-	"""
+    Methods
+    -------
+    read()
+        Read the configured B3 source into a typed, contract-validated DataFrame.
+    """
 
-	@abstractmethod
-	def read(self) -> pd.DataFrame:
-		"""Read the configured B3 source into a typed, validated DataFrame.
+    @abstractmethod
+    def read(self) -> pd.DataFrame:
+        """Read the configured B3 source into a typed, validated DataFrame.
 
-		Returns
-		-------
-		pd.DataFrame
-			The parsed rows, with explicit column types applied and provenance stamped.
+        Returns
+        -------
+        pd.DataFrame
+            The parsed rows, with explicit column types applied and provenance stamped.
 
-		Raises
-		------
-		NotImplementedError
-			Always — a concrete reader must override this method.
-		"""
-		raise NotImplementedError
+        Raises
+        ------
+        NotImplementedError
+            Always — a concrete reader must override this method.
+        """
+        raise NotImplementedError

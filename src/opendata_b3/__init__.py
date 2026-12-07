@@ -30,9 +30,9 @@ from importlib.metadata import PackageNotFoundError, version
 
 
 try:
-	__version__ = version("opendata-b3")
+    __version__ = version("opendata-b3")
 except PackageNotFoundError:  # pragma: no cover - source tree without an installed dist
-	__version__ = "0.0.0"
+    __version__ = "0.0.0"
 
 
 # Readers are NOT re-exported here — import them from their macro-section (see the module

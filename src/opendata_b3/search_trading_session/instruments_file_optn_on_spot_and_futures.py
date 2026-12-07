@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
-	_BaseInstrumentsFileReader,
+    _BaseInstrumentsFileReader,
 )
 
 
@@ -31,77 +31,77 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 # those references repeat the ISO-20022 identification shape of the record itself — so a bare
 # Tp/Prtry would be one field wearing a different name in every reader of this one file (#165).
 _DICT_PATHS: dict[str, str] = {
-	"ALLCN_RND_LOT": "AllcnRndLot",
-	"ASST_QTN_QTY": "AsstQtnQty",
-	"ASST_STTLM_IND": "AsstSttlmInd/OthrId/Id",
-	"ASST_STTLM_IND_MKT_IDR_CD": "AsstSttlmInd/PlcOfListg/MktIdrCd",
-	"ASST_STTLM_IND_TP": "AsstSttlmInd/OthrId/Tp/Prtry",
-	"CFICD": "CFICd",
-	"CLNR_DAYS": "ClnrDays",
-	"CTRCT_MLTPLR": "CtrctMltplr",
-	"EXRC_PRIC": "ExrcPric",
-	"EXRC_PRIC_CCY": "ExrcPric/@Ccy",
-	"EXRC_STYLE": "ExrcStyle",
-	"ISIN": "ISIN",
-	"OPNG_POS_LMT_DT": "OpngPosLmtDt",
-	"OPTN_TP": "OptnTp",
-	"PMT_TP": "PmtTp",
-	"PRM_UPFRNT_IND": "PrmUpfrntInd",
-	"PURE_GOLD_WGHT": "PureGoldWght",
-	"TCKR_SYMB": "TckrSymb",
-	"TRADG_CCY": "TradgCcy",
-	"TRADG_END_DT": "TradgEndDt",
-	"TRADG_START_DT": "TradgStartDt",
-	"UNDRLYG_INSTRM_ID": "UndrlygInstrmId/OthrId/Id",
-	"UNDRLYG_INSTRM_ID_MKT_IDR_CD": "UndrlygInstrmId/PlcOfListg/MktIdrCd",
-	"UNDRLYG_INSTRM_ID_TP": "UndrlygInstrmId/OthrId/Tp/Prtry",
-	"WDRWL_DAYS": "WdrwlDays",
-	"WRKG_DAYS": "WrkgDays",
-	"XPRTN_CD": "XprtnCd",
-	"XPRTN_DT": "XprtnDt",
+    "ALLCN_RND_LOT": "AllcnRndLot",
+    "ASST_QTN_QTY": "AsstQtnQty",
+    "ASST_STTLM_IND": "AsstSttlmInd/OthrId/Id",
+    "ASST_STTLM_IND_MKT_IDR_CD": "AsstSttlmInd/PlcOfListg/MktIdrCd",
+    "ASST_STTLM_IND_TP": "AsstSttlmInd/OthrId/Tp/Prtry",
+    "CFICD": "CFICd",
+    "CLNR_DAYS": "ClnrDays",
+    "CTRCT_MLTPLR": "CtrctMltplr",
+    "EXRC_PRIC": "ExrcPric",
+    "EXRC_PRIC_CCY": "ExrcPric/@Ccy",
+    "EXRC_STYLE": "ExrcStyle",
+    "ISIN": "ISIN",
+    "OPNG_POS_LMT_DT": "OpngPosLmtDt",
+    "OPTN_TP": "OptnTp",
+    "PMT_TP": "PmtTp",
+    "PRM_UPFRNT_IND": "PrmUpfrntInd",
+    "PURE_GOLD_WGHT": "PureGoldWght",
+    "TCKR_SYMB": "TckrSymb",
+    "TRADG_CCY": "TradgCcy",
+    "TRADG_END_DT": "TradgEndDt",
+    "TRADG_START_DT": "TradgStartDt",
+    "UNDRLYG_INSTRM_ID": "UndrlygInstrmId/OthrId/Id",
+    "UNDRLYG_INSTRM_ID_MKT_IDR_CD": "UndrlygInstrmId/PlcOfListg/MktIdrCd",
+    "UNDRLYG_INSTRM_ID_TP": "UndrlygInstrmId/OthrId/Tp/Prtry",
+    "WDRWL_DAYS": "WdrwlDays",
+    "WRKG_DAYS": "WrkgDays",
+    "XPRTN_CD": "XprtnCd",
+    "XPRTN_DT": "XprtnDt",
 }
 
 # Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
 # other column stays source text for fidelity, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = (
-	"OPNG_POS_LMT_DT",
-	"TRADG_END_DT",
-	"TRADG_START_DT",
-	"XPRTN_DT",
+    "OPNG_POS_LMT_DT",
+    "TRADG_END_DT",
+    "TRADG_START_DT",
+    "XPRTN_DT",
 )
 _LIST_DECIMAL_COLS: tuple[str, ...] = (
-	"ASST_QTN_QTY",
-	"CTRCT_MLTPLR",
-	"EXRC_PRIC",
-	"PURE_GOLD_WGHT",
+    "ASST_QTN_QTY",
+    "CTRCT_MLTPLR",
+    "EXRC_PRIC",
+    "PURE_GOLD_WGHT",
 )
 
 
 class InstrumentsFileOptnOnSpotAndFuturesReader(_BaseInstrumentsFileReader):
-	"""Reader for the ``OptnOnSpotAndFutrsInf`` records of B3's instruments file.
+    """Reader for the ``OptnOnSpotAndFutrsInf`` records of B3's instruments file.
 
-	Covers opções sobre disponível e futuros. Downloads ``IN{yymmdd}.zip``, keeps the records
-	carrying ``OptnOnSpotAndFutrsInf``, flattens this block's fields plus the record-level
-	common columns, validates against ``INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES``, applies
-	explicit types, and stamps provenance. No persistence — a distributable library returns the
-	frame.
+    Covers opções sobre disponível e futuros. Downloads ``IN{yymmdd}.zip``, keeps the records
+    carrying ``OptnOnSpotAndFutrsInf``, flattens this block's fields plus the record-level
+    common columns, validates against ``INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES``, applies
+    explicit types, and stamps provenance. No persistence — a distributable library returns the
+    frame.
 
-	Parameters
-	----------
-	date_ref : datetime.date
-		Trading session to read; the URL is built for this date.
-	path_raw : pathlib.Path, optional
-		Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
-		``None`` (default) uses a temporary directory removed on exit.
-	cls_logger : LogEmitter, optional
-		Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
-	cls_retry_policy : RetryPolicy, optional
-		Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
-	"""
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session to read; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
+        ``None`` (default) uses a temporary directory removed on exit.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
+    """
 
-	str_source_key = "instruments_file_optn_on_spot_and_futures"
-	cls_contract = INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES
-	str_sub_block = "OptnOnSpotAndFutrsInf"
-	dict_own_paths = _DICT_PATHS
-	list_date_cols = _LIST_DATE_COLS
-	list_decimal_cols = _LIST_DECIMAL_COLS
+    str_source_key = "instruments_file_optn_on_spot_and_futures"
+    cls_contract = INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES
+    str_sub_block = "OptnOnSpotAndFutrsInf"
+    dict_own_paths = _DICT_PATHS
+    list_date_cols = _LIST_DATE_COLS
+    list_decimal_cols = _LIST_DECIMAL_COLS

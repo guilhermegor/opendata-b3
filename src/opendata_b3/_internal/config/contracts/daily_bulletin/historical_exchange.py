@@ -46,8 +46,8 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 # str_name (human label), str_source_key (routes provenance), tuple_required, tuple_cnpj_cols.
 # No CNPJ column: this dataset keys on instrument symbols, not legal entities.
 BDI_HISTORICAL_EXCHANGE = FileContract(
-	"BDI Historical Exchange Rates",
-	"bdi_historical_exchange",
-	("RPT_DT", "ASST", "TCKR_SYMB", "PRIC_VAL"),
-	(),
+    "BDI Historical Exchange Rates",
+    "bdi_historical_exchange",
+    ("RPT_DT", "ASST", "TCKR_SYMB", "PRIC_VAL"),
+    (),
 )

@@ -30,20 +30,20 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 # order), tuple_cnpj_cols, bool_full_column. No CNPJ column: this dataset keys on ticker
 # symbols / ISINs, not legal entities.
 BDI_BTB_LENDING_OPEN_POSITIONS = FileContract(
-	"BDI BTB Lending Open Positions",
-	"bdi_btb_lending_open_positions",
-	(
-		"RPT_DT",
-		"DT_REF",
-		"TCKR_SYMB",
-		"ISIN",
-		"COMPANY",
-		"TYPE",
-		"MARKET",
-		"STOCK_BALANCE",
-		"AVG_PRIC",
-		"BALANCE",
-	),
-	(),
-	bool_full_column=True,
+    "BDI BTB Lending Open Positions",
+    "bdi_btb_lending_open_positions",
+    (
+        "RPT_DT",
+        "DT_REF",
+        "TCKR_SYMB",
+        "ISIN",
+        "COMPANY",
+        "TYPE",
+        "MARKET",
+        "STOCK_BALANCE",
+        "AVG_PRIC",
+        "BALANCE",
+    ),
+    (),
+    bool_full_column=True,
 )

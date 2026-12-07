@@ -14,18 +14,18 @@ place.
 from __future__ import annotations
 
 from opendata_b3._internal.config.contracts.daily_bulletin.btb_lending_open_positions import (
-	BDI_BTB_LENDING_OPEN_POSITIONS,
+    BDI_BTB_LENDING_OPEN_POSITIONS,
 )
 from opendata_b3._internal.config.contracts.daily_bulletin.historical_exchange import (
-	BDI_HISTORICAL_EXCHANGE,
+    BDI_HISTORICAL_EXCHANGE,
 )
 from opendata_b3._internal.config.contracts.daily_bulletin.stocks_summary import (
-	BDI_STOCKS_SUMMARY,
+    BDI_STOCKS_SUMMARY,
 )
 
 
 __all__ = [
-	"BDI_BTB_LENDING_OPEN_POSITIONS",
-	"BDI_HISTORICAL_EXCHANGE",
-	"BDI_STOCKS_SUMMARY",
+    "BDI_BTB_LENDING_OPEN_POSITIONS",
+    "BDI_HISTORICAL_EXCHANGE",
+    "BDI_STOCKS_SUMMARY",
 ]

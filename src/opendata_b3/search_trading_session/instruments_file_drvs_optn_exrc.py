@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE_DRVS_OPTN_EXRC
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
-	_BaseInstrumentsFileReader,
+    _BaseInstrumentsFileReader,
 )
 
 
@@ -30,20 +30,20 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 # renders the reference tag clipped to `DerivOptnExrcInst` — its PDF columns cut long tags; the
 # real file spells it `DerivOptnExrcInstrmId`, which is what resolves.
 _DICT_PATHS: dict[str, str] = {
-	"ASST_STTLM_IND": "AsstSttlmInd/OthrId/Id",
-	"ASST_STTLM_IND_TP": "AsstSttlmInd/OthrId/Tp/Prtry",
-	"ASST_STTLM_IND_MKT_IDR_CD": "AsstSttlmInd/PlcOfListg/MktIdrCd",
-	"CLNR_DAYS": "ClnrDays",
-	"DERIV_OPTN_EXRC_INSTRM_ID": "DerivOptnExrcInstrmId/OthrId/Id",
-	"DERIV_OPTN_EXRC_INSTRM_ID_TP": "DerivOptnExrcInstrmId/OthrId/Tp/Prtry",
-	"DERIV_OPTN_EXRC_INSTRM_ID_MKT_IDR_CD": "DerivOptnExrcInstrmId/PlcOfListg/MktIdrCd",
-	"ISIN": "ISIN",
-	"OPTN_DLVRY_TP_NM": "OptnDlvryTp",
-	"SCTY_CTGY_NM": "SctyCtgy",
-	"STTLM_IND_MLTPLR": "SttlmIndMltplr",
-	"TCKR_SYMB": "TckrSymb",
-	"WDRWL_DAYS": "WdrwlDays",
-	"WRKG_DAYS": "WrkgDays",
+    "ASST_STTLM_IND": "AsstSttlmInd/OthrId/Id",
+    "ASST_STTLM_IND_TP": "AsstSttlmInd/OthrId/Tp/Prtry",
+    "ASST_STTLM_IND_MKT_IDR_CD": "AsstSttlmInd/PlcOfListg/MktIdrCd",
+    "CLNR_DAYS": "ClnrDays",
+    "DERIV_OPTN_EXRC_INSTRM_ID": "DerivOptnExrcInstrmId/OthrId/Id",
+    "DERIV_OPTN_EXRC_INSTRM_ID_TP": "DerivOptnExrcInstrmId/OthrId/Tp/Prtry",
+    "DERIV_OPTN_EXRC_INSTRM_ID_MKT_IDR_CD": "DerivOptnExrcInstrmId/PlcOfListg/MktIdrCd",
+    "ISIN": "ISIN",
+    "OPTN_DLVRY_TP_NM": "OptnDlvryTp",
+    "SCTY_CTGY_NM": "SctyCtgy",
+    "STTLM_IND_MLTPLR": "SttlmIndMltplr",
+    "TCKR_SYMB": "TckrSymb",
+    "WDRWL_DAYS": "WdrwlDays",
+    "WRKG_DAYS": "WrkgDays",
 }
 
 # Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
@@ -54,29 +54,29 @@ _LIST_DECIMAL_COLS: tuple[str, ...] = ()
 
 
 class InstrumentsFileDrvsOptnExrcReader(_BaseInstrumentsFileReader):
-	"""Reader for the ``DrvsOptnExrcInf`` records of B3's instruments file.
+    """Reader for the ``DrvsOptnExrcInf`` records of B3's instruments file.
 
-	Covers exercício de opções sobre derivativos. Downloads ``IN{yymmdd}.zip``, keeps the records
-	carrying ``DrvsOptnExrcInf``, flattens this block's fields plus the record-level common
-	columns, validates against ``INSTRUMENTS_FILE_DRVS_OPTN_EXRC``, applies explicit types, and
-	stamps provenance. No persistence — a distributable library returns the frame.
+    Covers exercício de opções sobre derivativos. Downloads ``IN{yymmdd}.zip``, keeps the records
+    carrying ``DrvsOptnExrcInf``, flattens this block's fields plus the record-level common
+    columns, validates against ``INSTRUMENTS_FILE_DRVS_OPTN_EXRC``, applies explicit types, and
+    stamps provenance. No persistence — a distributable library returns the frame.
 
-	Parameters
-	----------
-	date_ref : datetime.date
-		Trading session to read; the URL is built for this date.
-	path_raw : pathlib.Path, optional
-		Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
-		``None`` (default) uses a temporary directory removed on exit.
-	cls_logger : LogEmitter, optional
-		Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
-	cls_retry_policy : RetryPolicy, optional
-		Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
-	"""
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session to read; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip`` (the datalake's bronze layer).
+        ``None`` (default) uses a temporary directory removed on exit.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download; ``None`` uses the seam's own default.
+    """
 
-	str_source_key = "instruments_file_drvs_optn_exrc"
-	cls_contract = INSTRUMENTS_FILE_DRVS_OPTN_EXRC
-	str_sub_block = "DrvsOptnExrcInf"
-	dict_own_paths = _DICT_PATHS
-	list_date_cols = _LIST_DATE_COLS
-	list_decimal_cols = _LIST_DECIMAL_COLS
+    str_source_key = "instruments_file_drvs_optn_exrc"
+    cls_contract = INSTRUMENTS_FILE_DRVS_OPTN_EXRC
+    str_sub_block = "DrvsOptnExrcInf"
+    dict_own_paths = _DICT_PATHS
+    list_date_cols = _LIST_DATE_COLS
+    list_decimal_cols = _LIST_DECIMAL_COLS

@@ -27,18 +27,18 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
 INSTRUMENTS_FILE_OTC = FileContract(
-	"Pesquisa por Pregão Instruments File — OTCInf",
-	"instruments_file_otc",
-	(
-		"RPT_DT",
-		"OTHR_ID",
-		"MKT_IDR_CD",
-		"ASST",
-		"ASST_DESC",
-		"MKT_NM",
-		"SGMT_NM",
-		"CTRCT_TP",
-		"TRAD_ORGN_CD",
-	),
-	(),
+    "Pesquisa por Pregão Instruments File — OTCInf",
+    "instruments_file_otc",
+    (
+        "RPT_DT",
+        "OTHR_ID",
+        "MKT_IDR_CD",
+        "ASST",
+        "ASST_DESC",
+        "MKT_NM",
+        "SGMT_NM",
+        "CTRCT_TP",
+        "TRAD_ORGN_CD",
+    ),
+    (),
 )

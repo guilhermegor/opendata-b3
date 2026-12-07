@@ -58,9 +58,9 @@ import pandas as pd
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.http_downloader import url_filename
 from opendata_b3._internal.utils.provenance import (
-	hash_artifact,
-	resolve_package_version,
-	stamp_provenance,
+    hash_artifact,
+    resolve_package_version,
+    stamp_provenance,
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
@@ -79,171 +79,171 @@ _REQUIRED_ATTRS: tuple[str, ...] = ("str_source_key", "cls_contract", "dict_dtyp
 
 
 class _BasePregaoReader(IngestionReader):
-	"""Template-method base for a Boletim Diário (BDI) tabular-file reader.
+    """Template-method base for a Boletim Diário (BDI) tabular-file reader.
 
-	Subclasses set the three required class attributes (:attr:`str_source_key`,
-	:attr:`cls_contract`, :attr:`dict_dtypes`), implement :meth:`build_url`, and — for
-	ZIP/compound payloads — override :meth:`locate_table`. Everything else (download with
-	retry, raw-artifact retention, contract enforcement, dtype coercion, provenance stamping)
-	is inherited.
+    Subclasses set the three required class attributes (:attr:`str_source_key`,
+    :attr:`cls_contract`, :attr:`dict_dtypes`), implement :meth:`build_url`, and — for
+    ZIP/compound payloads — override :meth:`locate_table`. Everything else (download with
+    retry, raw-artifact retention, contract enforcement, dtype coercion, provenance stamping)
+    is inherited.
 
-	Attributes
-	----------
-	str_source_key : str
-		Source key routed into provenance (must be set by the subclass).
-	cls_contract : FileContract
-		The contract the downloaded table must satisfy (must be set by the subclass).
-	dict_dtypes : dict of {str: str}
-		Column→dtype mapping enforced via ``apply_dtypes`` (must be set by the subclass).
-	list_date_cols : sequence of str or None
-		Columns coerced to ``datetime.date`` (default ``None``).
-	list_decimal_cols : sequence of str or None
-		Columns coerced to exact :class:`decimal.Decimal` (default ``None``) — money and any
-		other value whose fractional part carries meaning, never a binary float dtype.
-	str_sheet : str
-		Excel worksheet name; ``""`` reads the first sheet, ignored for CSV/JSON.
-	str_csv_sep : str
-		CSV delimiter (default ``";"``), ignored for Excel/JSON.
-	"""
+    Attributes
+    ----------
+    str_source_key : str
+        Source key routed into provenance (must be set by the subclass).
+    cls_contract : FileContract
+        The contract the downloaded table must satisfy (must be set by the subclass).
+    dict_dtypes : dict of {str: str}
+        Column→dtype mapping enforced via ``apply_dtypes`` (must be set by the subclass).
+    list_date_cols : sequence of str or None
+        Columns coerced to ``datetime.date`` (default ``None``).
+    list_decimal_cols : sequence of str or None
+        Columns coerced to exact :class:`decimal.Decimal` (default ``None``) — money and any
+        other value whose fractional part carries meaning, never a binary float dtype.
+    str_sheet : str
+        Excel worksheet name; ``""`` reads the first sheet, ignored for CSV/JSON.
+    str_csv_sep : str
+        CSV delimiter (default ``";"``), ignored for Excel/JSON.
+    """
 
-	# Required — declared as bare annotations so an unset subclass raises AttributeError; the
-	# __init_subclass__ guard turns that into a clear error at class-definition time instead.
-	str_source_key: str
-	cls_contract: FileContract
-	dict_dtypes: dict[str, str]
+    # Required — declared as bare annotations so an unset subclass raises AttributeError; the
+    # __init_subclass__ guard turns that into a clear error at class-definition time instead.
+    str_source_key: str
+    cls_contract: FileContract
+    dict_dtypes: dict[str, str]
 
-	# Optional read knobs with sensible defaults; a subclass overrides only what differs.
-	list_date_cols: Sequence[str] | None = None
-	# Columns coerced to exact Decimal — money and anything whose fractional part matters.
-	list_decimal_cols: Sequence[str] | None = None
-	str_sheet: str = ""
-	str_csv_sep: str = ";"
+    # Optional read knobs with sensible defaults; a subclass overrides only what differs.
+    list_date_cols: Sequence[str] | None = None
+    # Columns coerced to exact Decimal — money and anything whose fractional part matters.
+    list_decimal_cols: Sequence[str] | None = None
+    str_sheet: str = ""
+    str_csv_sep: str = ";"
 
-	def __init_subclass__(cls, **kwargs: object) -> None:
-		"""Fail loudly at subclass creation if a required class attribute is missing.
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        """Fail loudly at subclass creation if a required class attribute is missing.
 
-		Parameters
-		----------
-		**kwargs : object
-			Forwarded to :meth:`object.__init_subclass__`.
+        Parameters
+        ----------
+        **kwargs : object
+            Forwarded to :meth:`object.__init_subclass__`.
 
-		Raises
-		------
-		NotImplementedError
-			If the subclass does not set every attribute in :data:`_REQUIRED_ATTRS`.
-		"""
-		super().__init_subclass__(**kwargs)
-		list_missing = [str_attr for str_attr in _REQUIRED_ATTRS if not hasattr(cls, str_attr)]
-		if list_missing:
-			raise NotImplementedError(
-				f"{cls.__name__} must set class attribute(s): {', '.join(list_missing)}"
-			)
+        Raises
+        ------
+        NotImplementedError
+            If the subclass does not set every attribute in :data:`_REQUIRED_ATTRS`.
+        """
+        super().__init_subclass__(**kwargs)
+        list_missing = [str_attr for str_attr in _REQUIRED_ATTRS if not hasattr(cls, str_attr)]
+        if list_missing:
+            raise NotImplementedError(
+                f"{cls.__name__} must set class attribute(s): {', '.join(list_missing)}"
+            )
 
-	def __init__(
-		self,
-		date_ref: date | None = None,
-		path_raw: Path | None = None,
-		cls_logger: LogEmitter | None = None,
-		cls_retry_policy: RetryPolicy | None = None,
-	) -> None:
-		"""Initialize the reader.
+    def __init__(
+        self,
+        date_ref: date | None = None,
+        path_raw: Path | None = None,
+        cls_logger: LogEmitter | None = None,
+        cls_retry_policy: RetryPolicy | None = None,
+    ) -> None:
+        """Initialize the reader.
 
-		Parameters
-		----------
-		date_ref : datetime.date, optional
-			Reference date the source URL is built for (default ``None`` — a source whose
-			URL is date-independent ignores it).
-		path_raw : pathlib.Path, optional
-			Directory in which to **keep** the downloaded raw artifact (the datalake's bronze
-			layer). ``None`` (default) uses a temporary directory removed on exit.
-		cls_logger : LogEmitter, optional
-			Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
-		cls_retry_policy : RetryPolicy, optional
-			Injected retry/backoff schedule for the download; ``None`` uses the download
-			seam's own default.
-		"""
-		self.date_ref = date_ref
-		self.path_raw = path_raw
-		self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
-		self._cls_retry_policy = cls_retry_policy
+        Parameters
+        ----------
+        date_ref : datetime.date, optional
+            Reference date the source URL is built for (default ``None`` — a source whose
+            URL is date-independent ignores it).
+        path_raw : pathlib.Path, optional
+            Directory in which to **keep** the downloaded raw artifact (the datalake's bronze
+            layer). ``None`` (default) uses a temporary directory removed on exit.
+        cls_logger : LogEmitter, optional
+            Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+        cls_retry_policy : RetryPolicy, optional
+            Injected retry/backoff schedule for the download; ``None`` uses the download
+            seam's own default.
+        """
+        self.date_ref = date_ref
+        self.path_raw = path_raw
+        self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
+        self._cls_retry_policy = cls_retry_policy
 
-	@abstractmethod
-	def build_url(self) -> str:
-		"""Return the source URL to download (may depend on :attr:`date_ref`).
+    @abstractmethod
+    def build_url(self) -> str:
+        """Return the source URL to download (may depend on :attr:`date_ref`).
 
-		Returns
-		-------
-		str
-			The http/https URL of the source artifact.
+        Returns
+        -------
+        str
+            The http/https URL of the source artifact.
 
-		Raises
-		------
-		NotImplementedError
-			Always — a concrete reader must implement this.
-		"""
-		raise NotImplementedError
+        Raises
+        ------
+        NotImplementedError
+            Always — a concrete reader must implement this.
+        """
+        raise NotImplementedError
 
-	def locate_table(self, path_download: Path) -> Path:
-		"""Return the path of the tabular file to read from the downloaded artifact.
+    def locate_table(self, path_download: Path) -> Path:
+        """Return the path of the tabular file to read from the downloaded artifact.
 
-		The default is identity: the download **is** the table (a direct CSV/XLSX/JSON). A
-		ZIP or otherwise compound source overrides this to extract and select the member
-		(e.g. via ``_internal.utils.zip_extractor``).
+        The default is identity: the download **is** the table (a direct CSV/XLSX/JSON). A
+        ZIP or otherwise compound source overrides this to extract and select the member
+        (e.g. via ``_internal.utils.zip_extractor``).
 
-		Parameters
-		----------
-		path_download : pathlib.Path
-			The file :meth:`read` downloaded.
+        Parameters
+        ----------
+        path_download : pathlib.Path
+            The file :meth:`read` downloaded.
 
-		Returns
-		-------
-		pathlib.Path
-			The tabular file to hand to the reader.
-		"""
-		return path_download
+        Returns
+        -------
+        pathlib.Path
+            The tabular file to hand to the reader.
+        """
+        return path_download
 
-	def read(self) -> pd.DataFrame:
-		"""Fetch, read, and provenance-stamp the source into a typed DataFrame.
+    def read(self) -> pd.DataFrame:
+        """Fetch, read, and provenance-stamp the source into a typed DataFrame.
 
-		Downloads :meth:`build_url` into the workspace chosen by :attr:`path_raw` (a temporary
-		directory when unset, a kept directory when set), reaches the tabular file via
-		:meth:`locate_table`, reads it under :attr:`cls_contract` + :attr:`dict_dtypes`
-		(raising :class:`ContractError` on violation), then stamps provenance (source URL,
-		fetch time, content hash of the **raw** artifact, package version) and returns the
-		frame. No persistence is performed.
+        Downloads :meth:`build_url` into the workspace chosen by :attr:`path_raw` (a temporary
+        directory when unset, a kept directory when set), reaches the tabular file via
+        :meth:`locate_table`, reads it under :attr:`cls_contract` + :attr:`dict_dtypes`
+        (raising :class:`ContractError` on violation), then stamps provenance (source URL,
+        fetch time, content hash of the **raw** artifact, package version) and returns the
+        frame. No persistence is performed.
 
-		Returns
-		-------
-		pd.DataFrame
-			The typed, contract-validated, provenance-stamped rows.
+        Returns
+        -------
+        pd.DataFrame
+            The typed, contract-validated, provenance-stamped rows.
 
-		Notes
-		-----
-		The download seam is imported inside this method rather than at module load, so that
-		importing the package never triggers network setup — only a reader that actually runs
-		pulls it in.
-		"""
-		from opendata_b3._internal.utils.http_downloader import download_file
+        Notes
+        -----
+        The download seam is imported inside this method rather than at module load, so that
+        importing the package never triggers network setup — only a reader that actually runs
+        pulls it in.
+        """
+        from opendata_b3._internal.utils.http_downloader import download_file
 
-		str_url = self.build_url()
-		with raw_workspace(self.path_raw) as path_dir:
-			path_download = download_file(str_url, path_dir / url_filename(str_url))
-			str_msg = f"downloaded {self.str_source_key} from {str_url}"
-			self._cls_logger.log_message(str_msg, "info")
-			path_table = self.locate_table(path_download)
-			df_typed = read_table(
-				path_table,
-				self.str_sheet,
-				self.dict_dtypes,
-				self.cls_contract,
-				list_date_cols=self.list_date_cols,
-				list_decimal_cols=self.list_decimal_cols,
-				str_csv_sep=self.str_csv_sep,
-			)
-			return stamp_provenance(
-				df_typed,
-				str_url,
-				self.cls_contract,
-				hash_artifact(path_download),
-				resolve_package_version(_DISTRIBUTION_NAME),
-			)
+        str_url = self.build_url()
+        with raw_workspace(self.path_raw) as path_dir:
+            path_download = download_file(str_url, path_dir / url_filename(str_url))
+            str_msg = f"downloaded {self.str_source_key} from {str_url}"
+            self._cls_logger.log_message(str_msg, "info")
+            path_table = self.locate_table(path_download)
+            df_typed = read_table(
+                path_table,
+                self.str_sheet,
+                self.dict_dtypes,
+                self.cls_contract,
+                list_date_cols=self.list_date_cols,
+                list_decimal_cols=self.list_decimal_cols,
+                str_csv_sep=self.str_csv_sep,
+            )
+            return stamp_provenance(
+                df_typed,
+                str_url,
+                self.cls_contract,
+                hash_artifact(path_download),
+                resolve_package_version(_DISTRIBUTION_NAME),
+            )

@@ -64,7 +64,7 @@ exclude = [
 
 [format]
 quote-style = "double"
-indent-style = "tab"
+indent-style = "space"
 docstring-code-format = false
 docstring-code-line-length = 79  # original python standard - readability in terminal (help)
 
@@ -85,7 +85,6 @@ select = [
     "TID", # flake8-tidy-imports - enables the banned-api gate below
 ]
 ignore = [
-    "D206",  # docstring should be indented with spaces, not tabs
     # E701 (multiple statements on one line) is deliberately NOT ignored. It is
     # tempting to add it here to allow `if cond: break`, but that would be dead
     # config: `ruff format` (Black semantics, not configurable) expands a compound

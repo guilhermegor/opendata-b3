@@ -1,25 +1,31 @@
-# opendata-b3 <img src="assets/b3-logo.png" align="right" width="200" style="border-radius: 15px;" alt="opendata-b3">
+<!-- readme-archetype: library -->
+# opendata-b3
+
+<p align="center"><img src="https://raw.githubusercontent.com/guilhermegor/opendata-b3/main/assets/b3-logo.png" width="200" alt="Logo da B3"></p>
 
 [![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-![Python Version](https://img.shields.io/badge/python-3.10+-blue.svg)
-![PyPI Version](https://img.shields.io/pypi/v/opendata-b3)
-[![Snyk Vulnerabilities](https://snyk.io/test/github/guilhermegor/opendata-b3/badge.svg)](https://snyk.io/test/github/guilhermegor/opendata-b3)
-[![Snyk License](https://snyk.io/advisor/python/opendata-b3/badge.svg)](https://snyk.io/advisor/python/opendata-b3)
-![PyPI Downloads](https://static.pepy.tech/badge/opendata-b3)
-[![Linting](https://img.shields.io/badge/linting-ruff_|_codespell-blue)](https://github.com/astral-sh/ruff)
-![Formatting: isort](https://img.shields.io/badge/formatting-isort-%231674b1)
-![Test Coverage](./coverage.svg)
+![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+[![PyPI](https://img.shields.io/pypi/v/opendata-b3.svg)](https://pypi.org/project/opendata-b3/)
+[![Downloads](https://img.shields.io/pepy/dt/opendata-b3)](https://pepy.tech/projects/opendata-b3)
+[![Docs](https://img.shields.io/badge/docs-latest-blue.svg)](https://guilhermegor.github.io/opendata-b3/)
+[![Linting](https://img.shields.io/badge/linting-ruff_%7C_codespell-blue)](https://github.com/astral-sh/ruff)
+[![Mypy](https://img.shields.io/badge/type--checked-mypy-blue)](https://mypy-lang.org)
+![Test Coverage](https://raw.githubusercontent.com/guilhermegor/opendata-b3/main/coverage.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Open Issues](https://img.shields.io/github/issues/guilhermegor/opendata-b3)
 ![Contributions Welcome](https://img.shields.io/badge/contributions-welcome-darkgreen.svg)
+
+<!-- slug: overview -->
+## Visão geral
 
 Biblioteca Python simples e eficiente para acessar os conjuntos de dados públicos da B3 (a bolsa
 brasileira). Cada _reader_ transforma um pregão em um `pandas.DataFrame` tipado, validado por
 contrato e com proveniência — valores monetários como `Decimal` exato, nunca um `float` com perda.
 
-## ✨ Principais recursos
+<!-- slug: features -->
+## Funcionalidades
 
-### 📊 Readers do Boletim Diário (BDI)
+### Readers do Boletim Diário (BDI)
 
 As tabelas do BDI são servidas por uma **API de POST** (`arquivos.b3.com.br/bdi`) — a consulta vai
 no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já fazem isso.
@@ -28,7 +34,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiBtbLendingOpenPositionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_lending_open_positions/) — o retrato das posições em aberto de empréstimo de ativos (BTB) (`BTBLendingOpenPosition`).
 - [`BdiHistoricalExchangeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/historical_exchange/) — as taxas de câmbio oficiais do Banco Central sob a Resolução BCB nº 120 (`HistoricalExchange`), com cinco anos de histórico.
 
-### 🗂️ Readers da Pesquisa por Pregão
+### Readers da Pesquisa por Pregão
 
 O arquivo de instrumentos do pregão (`IN{aammdd}.zip`, BVBG.028.02) é **um download lido de dezoito
 formas**: cada registro aninha os seus campos sob exatamente um de 20 blocos `InstrmInf`. O
@@ -58,29 +64,38 @@ não passe por pregão pequeno.
   [`InstrumentsFileFicReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fic/) (fundos de investimento).
 - [`InstrumentsLayoutMetaReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_layout_meta/) — _snapshot_ tipado do layout autoritativo da B3, para o _datalake_ e para o job semanal de deriva de contrato.
 
-### 🔒 Fidelidade por construção
+### Fidelidade por construção
 - **Tipagem explícita** — toda coluna tipada na carga, nunca a inferência do pandas.
 - **Decimais exatos** — dinheiro e qualquer valor cuja parte fracionária importa é `decimal.Decimal`, nunca um `float` binário.
 - **Contratos** — uma fonte que remove uma coluna obrigatória falha de forma barulhenta com `ContractError`, verificado contra os layouts publicados pela própria B3.
 
-### 🧾 Proveniência & camada bronze
+### Proveniência & camada bronze
 - Seis colunas de proveniência em todo _frame_ (`url`, `updated_at`, `source_key`, `package_version`, `ingestion_run_id`, `content_hash`).
 - Passe `path_raw=` para reter cada página bruta da fonte para a camada bronze de um _datalake_.
 
-## 🚀 Primeiros passos
+<!-- slug: documentation -->
+## Documentação
 
-### Pré-requisitos
-- Python 3.10+
-- Poetry (recomendado)
+O site de documentação fica em https://guilhermegor.github.io/opendata-b3/. Para servi-lo localmente, rode
+`bash bin/poe_exec.sh docs_serve`.
 
+<!-- slug: getting-started -->
+## Primeiros passos
+
+O Python 3.10+ é o único pré-requisito; o `bin/venv.sh` instala o
+[Poetry](https://python-poetry.org/) quando ele estiver ausente.
+
+<!-- slug: install -->
 ### Instalação
 
-**Opção 1: Pip (recomendado)**
+#### Como dependência
+
 ```bash
 pip install opendata-b3
 ```
 
-**Opção 2: Build a partir do código-fonte**
+#### Para desenvolver
+
 ```bash
 git clone https://github.com/guilhermegor/opendata-b3.git
 cd opendata-b3
@@ -88,7 +103,9 @@ bash bin/venv.sh
 bash bin/poe_exec.sh init
 ```
 
-### Uso básico
+<!-- slug: usage -->
+### Uso
+
 ```python
 from datetime import date
 from opendata_b3.daily_bulletin import BdiBtbLendingOpenPositionsReader
@@ -96,6 +113,50 @@ from opendata_b3.daily_bulletin import BdiBtbLendingOpenPositionsReader
 df = BdiBtbLendingOpenPositionsReader(date(2025, 1, 2)).read()
 print(df[["TCKR_SYMB", "STOCK_BALANCE", "BALANCE"]].head())
 ```
+
+`date_ref` é **obrigatório** — o endpoint do BDI é endereçado por data, então não existe um padrão
+"mais recente". Veja a [documentação](https://guilhermegor.github.io/opendata-b3/) para cada _reader_
+e mais receitas.
+
+<!-- slug: project-structure -->
+## Estrutura do projeto
+
+```text
+opendata-b3/
+├── .github/
+│   ├── workflows/
+│   ├── CODEOWNERS
+│   └── PULL_REQUEST_TEMPLATE.md
+├── assets/
+│   └── b3-logo.png
+├── bin/
+├── docs/
+├── src/opendata_b3/
+│   ├── daily_bulletin/          # readers do Boletim Diário do Pregão (BDI)
+│   ├── search_trading_session/  # readers da Pesquisa por Pregão
+│   └── _internal/               # privado: contracts, utils, ports
+├── tests/
+│   ├── unit/
+│   └── integration/
+├── LICENSE
+├── poe_tasks*.toml
+├── poetry.lock
+├── pyproject.toml
+├── README.md
+└── requirements.txt
+```
+
+<!-- slug: development -->
+## Desenvolvimento
+
+```bash
+bash bin/poe_exec.sh unit_tests
+bash bin/poe_exec.sh integration_tests
+bash bin/poe_exec.sh lint
+```
+
+<!-- slug: public-api -->
+## API pública
 
 Cada _reader_ é importado pela sua **macro-seção** (`opendata_b3.daily_bulletin`,
 `opendata_b3.search_trading_session`, …) — a única forma pública. A raiz do pacote não exporta
@@ -118,50 +179,34 @@ _readers_.
 > macro-seções e ~105 datasets previstos, a raiz viraria uma lista de mais de cem nomes. Troque o
 > _import_ pela seção correspondente.
 
-`date_ref` é **obrigatório** — o endpoint do BDI é endereçado por data, então não existe um padrão
-"mais recente". Veja a [documentação](https://guilhermegor.github.io/opendata-b3/) para cada _reader_
-e mais receitas.
+<!-- slug: publishing -->
+## Publicação
 
-### Rodando os testes
-```bash
-bash bin/poe_exec.sh unit_tests
-bash bin/poe_exec.sh integration_tests
-```
+Os lançamentos são feitos pelos workflows de release em `.github/workflows/`; a tag do git é a versão. Veja
+[Fazendo releases](https://github.com/guilhermegor/opendata-b3/blob/main/docs/contributing.md#fazendo-releases).
 
-## 📂 Estrutura do projeto
-```
-opendata-b3/
-├── .github/
-│   ├── workflows/
-│   ├── CODEOWNERS
-│   └── PULL_REQUEST_TEMPLATE.md
-├── assets/
-│   └── b3-logo.png
-├── bin/
-├── docs/
-├── src/opendata_b3/
-│   ├── daily_bulletin/          # readers do Boletim Diário do Pregão (BDI)
-│   ├── search_trading_session/  # readers da Pesquisa por Pregão
-│   └── _internal/               # privado: contracts, utils, ports
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   └── performance/
-├── LICENSE
-├── poe_tasks*.toml
-├── poetry.lock
-├── pyproject.toml
-├── README.md
-└── requirements.txt
-```
+<!-- slug: contributing -->
+## Contribuindo
 
-## 👨‍💻 Autores
+Veja o [CONTRIBUTING.md](https://github.com/guilhermegor/opendata-b3/blob/main/CONTRIBUTING.md) para as regras de branch, commit e revisão.
+
+<!-- slug: license -->
+## Licença
+
+Este projeto é licenciado sob a Licença MIT; veja [LICENSE](https://github.com/guilhermegor/opendata-b3/blob/main/LICENSE).
+
+<!-- slug: authors -->
+## Autores
+
 - guilhermegor — [GitHub](https://github.com/guilhermegor) | [LinkedIn](https://www.linkedin.com/in/guilhermegor)
 
-## 📜 Licença
-Este projeto é licenciado sob a Licença MIT — veja [LICENSE](LICENSE).
+<!-- slug: useful-links -->
+## Links úteis
 
-## 🔗 Links úteis
-- [Documentação](https://guilhermegor.github.io/opendata-b3/)
 - [Repositório no GitHub](https://github.com/guilhermegor/opendata-b3)
 - [Rastreador de issues](https://github.com/guilhermegor/opendata-b3/issues)
+- [Documentação](https://guilhermegor.github.io/opendata-b3/)
+
+---
+
+<sub>Gerado a partir do template lib-minimal via [BlueprintX](https://github.com/guilhermegor/blueprintx). Biblioteca comunitária e não oficial, sem vínculo com a B3; o logo da B3 pertence à própria B3.</sub>

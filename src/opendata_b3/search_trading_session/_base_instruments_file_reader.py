@@ -8,7 +8,7 @@ record with a ``*`` wildcard; a per-type reader keeps the records carrying its o
 maps that block's full field list.
 
 That makes them the same read with different projections, so the lifecycle — build the URL,
-download with retry, retain the raw artifact, extract the single XML member, flatten through
+download with retry, retain the raw artifact, extract the latest snapshot's XML, flatten through
 :func:`~opendata_b3._internal.utils.xml_reader.read_xml`, validate, type, stamp provenance —
 lives here **once**, and a concrete reader declares only what differs:
 

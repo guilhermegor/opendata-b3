@@ -275,7 +275,7 @@ Two decisions taken while implementing:
 - **`date_ref` is required, with no default.** The BDI endpoint is date-addressed. Defaulting to
   "last business day" was rejected: whenever the guess is wrong (holiday, late publication,
   backfill) it silently reads a *different* session, which is far worse than failing at
-  construction. It also avoids pulling in `wwdates` before a reader actually needs a calendar.
+  construction. It also avoids pulling in `purecalendars` before a reader actually needs a calendar.
 
 Open follow-up: provenance hashes **page 1 only**. For a multi-page read that is a partial
 fingerprint — fine for identifying the source, insufficient for drift detection across the whole

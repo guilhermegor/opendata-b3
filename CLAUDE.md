@@ -66,8 +66,8 @@ of your public `__all__`. The internal imports are package-qualified
 - **No `.env`** — a distributable library has no runtime env to seed (unlike the service
   tiers), so none is shipped.
 - **Logging via dependency injection** — never hard-import a logging backend in a helper;
-  inject a logger (stdlib default), as `_internal/utils/retry.py`'s `LogEmitter` shows. The
-  in-repo `logs.py` helper is **opt-in** at scaffold time; see `_internal/utils/CLAUDE.md`.
+  inject a logger (stdlib default), as `LogEmitter` in `_internal/utils/retry/` shows; see
+  `_internal/utils/CLAUDE.md`.
 - **Every imported package is a direct dependency.** If a module `import`s a package, declare
   it in `pyproject.toml` — even when it is already installed transitively via another dep. A
   transitive presence is an accident of another package's tree and breaks silently the day that

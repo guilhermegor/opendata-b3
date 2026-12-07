@@ -25,7 +25,7 @@ Três defeitos acoplados faziam a CI **passar sem instalar nada**:
 3. `poetry check --lock` morava dentro do step guardado por `if: cache-hit != 'true'` → o gate
    era desligado pela mesma condição que o tornaria barato.
 
-Medido no `wwdates`: `Install Dependencies` = `skipped` nos 15 jobs da matriz, job inteiro
+Medido no `purecalendars`: `Install Dependencies` = `skipped` nos 15 jobs da matriz, job inteiro
 `success`. **Um step pulado não é um step que falha** — o sinal está na conclusão dos *steps*,
 não do *job*.
 

@@ -148,16 +148,6 @@ jobs:
       - name: Install Dependencies
         if: steps.cached-venv.outputs.cache-hit != 'true'
         run: |
-          # temporary pyproject without Windows platform-specific dependencies
-          cp pyproject.toml pyproject.original.toml
-          cat pyproject.original.toml | python -c '
-          import sys, re
-          content = sys.stdin.read()
-          content = re.sub(r".*platform\s*=\s*\"win32\".*", "", content)
-          content = re.sub(r"pywin32\s*=.*\n", "", content)
-          print(content)
-          ' > pyproject.toml
-
           # install dependencies, excluding dev and docs groups if present
           without_groups=()
           if grep -q '\[tool.poetry.group.dev\]' pyproject.toml; then
@@ -168,15 +158,11 @@ jobs:
           fi
           if [ ${#without_groups[@]} -gt 0 ]; then
             echo "Excluding groups: ${without_groups[*]}"
-            poetry install --no-interaction --no-root --without $(IFS=,; echo "${without_groups[*]}")
+            poetry install --no-interaction --no-root --without "$(IFS=,; echo "${without_groups[*]}")"
           else
             echo "No groups to exclude, installing all dependencies"
             poetry install --no-interaction --no-root
           fi
-
-          # restore original pyproject.toml
-          mv pyproject.original.toml pyproject.toml
-          poetry env activate
 
       - name: Build Package
         env:

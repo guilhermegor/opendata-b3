@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
+language: en-US
+
+# The conventions live in the CLAUDE.md files; path_instructions below repeats only the rules that
+# are expensive to get wrong.
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "**/CLAUDE.md"
+      - docs/contributing.md
+
+reviews:
+  profile: assertive
+  # Finish a review whose PR merged first; its findings become follow-up issues.
+  abort_on_close: false
+  # Keep generated text out of the PR description, which follows the repository template.
+  high_level_summary_in_walkthrough: true
+  # bin/pr_gate.py owns every label.
+  suggested_labels: false
+  auto_apply_labels: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: false
+  path_filters:
+    - "!poetry.lock"
+    - "!coverage.svg"
+  path_instructions:
+    - path: "src/**/*.py"
+      instructions: >-
+        One public class per module, named after the file. Type every frame with `apply_dtypes`,
+        never pandas inference. A column whose fractional part carries meaning is never a binary
+        float. Every class declares the runtime checker metaclass and every function uses
+        `@type_checker`, Pydantic models excepted.
+    - path: "src/**/_internal/config/contracts/**"
+      instructions: >-
+        A FileContract follows B3's published layout document, never another reader's contract:
+        its tests assert the contract as written, so a wrong column still passes. When a field
+        comes from an XML element, its attributes must be mapped too.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Every gate exists both here and in .pre-commit-config.yaml. Each `on:` event must be a real
+        workflow trigger. A downloaded binary is pinned and checksum-verified before it runs.
+    - path: "docs/**"
+      instructions: >-
+        Every page outside `exclude_docs` is published and must be in mkdocs.yml `nav:`. Published
+        pages are in pt-BR. Flag counts restated in prose that can be derived from the code.
+  # Off: this repository already runs the same tool. Everything else stays on, because a finding
+  # from a tool we do not run points at a missing gate.
+  tools:
+    ruff:
+      enabled: false
+    shellcheck:
+      enabled: false
+    yamllint:
+      enabled: false
+    sqlfluff:
+      enabled: false
+    actionlint:
+      enabled: false

@@ -1,11 +1,9 @@
 name: Run Tests
 
 on:
+  # No `outputs:` here: that context exposes only `jobs.<id>.outputs`, never `.result`, so a
+  # "did the tests pass" output could never be true. A caller reads `needs.<job>.result`.
   workflow_call:
-    outputs:
-      ready_for_release:
-        description: "Whether all tests passed successfully"
-        value: ${{ jobs.test.result == 'success' }}
   workflow_dispatch:
   pull_request:
     branches:
@@ -88,6 +86,24 @@ jobs:
         # "found twice" error on the deeper DDD tree).
         run: cd src && poetry run mypy --config-file ../mypy.ini .
 
+      - name: Run Filename Check
+        run: git ls-files -z | xargs -0 bash bin/check_unix_filenames.sh
+
+      - name: Run Workflow Lint (actionlint)
+        # Not a dev-dependency: `actionlint-py` ships only an sdist that downloads the binary at
+        # build time. The checksum is verified before extraction, and LINT_ACTIONS_REQUIRED turns
+        # the wrapper's local "absent, skip" into a failure.
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+          LINT_ACTIONS_REQUIRED: "1"
+        run: |
+          curl -fsSL -o /tmp/actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum --check -
+          sudo tar -xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint
+          bash bin/lint_actions.sh
+
   test:
     name: Run Automated Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -118,10 +134,9 @@ jobs:
           virtualenvs-create: true
           version: 2.2.1
 
-      # Unconditional, BEFORE the cache restore and BEFORE the step that rewrites
-      # pyproject.toml — so it validates the same committed tree a developer checks locally.
-      # Guarded by `cache-hit != 'true'` it was switched off by exactly the condition that
-      # makes it cheap, and run after the rewrite it graded a file that is not in the repo.
+      # Unconditional and BEFORE the cache restore, so it validates the same committed tree a
+      # developer checks locally. Guarded by `cache-hit != 'true'` it was switched off by exactly
+      # the condition that makes it cheap.
       - name: Validate Lock File
         # Fail loud on a stale lock instead of silently regenerating it. A poetry.lock
         # that no longer matches pyproject.toml means dependencies changed without
@@ -152,23 +167,7 @@ jobs:
 
       - name: Install Dependencies
         if: steps.cached-venv.outputs.cache-hit != 'true'
-        run: |
-          cp pyproject.toml pyproject.original.toml
-          cat pyproject.original.toml | python -c '
-          import sys, re, os as _os
-          content = sys.stdin.read()
-          if _os.name != "nt":
-              content = re.sub(r".*platform\s*=\s*\"win32\".*", "", content)
-              content = re.sub(r"pywin32\s*=.*\n", "", content)
-          print(content)
-          ' > pyproject.toml
-
-          echo "No groups to exclude, installing all dependencies"
-          poetry install --no-interaction --no-root
-
-          # Restore original pyproject.toml
-          mv pyproject.original.toml pyproject.toml
-          poetry env activate
+        run: poetry install --no-interaction --no-root
 
       - name: Run Spell Check (codespell)
         if: runner.os == 'Linux'

@@ -59,6 +59,7 @@ def _reconcile(path_tmp: Path, **dict_env: str) -> tuple[int, str]:
 		[shutil.which("bash") or "bash", str(path_script)],
 		capture_output=True,
 		text=True,
+		encoding="utf-8",
 		check=False,
 		env={
 			**os.environ,

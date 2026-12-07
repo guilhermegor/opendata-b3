@@ -78,6 +78,7 @@ def _run(
 		[str_bash, str(_bin_script(str_script)), *args],
 		capture_output=True,
 		text=True,
+		encoding="utf-8",
 		check=False,
 		cwd=str(cwd) if cwd is not None else None,
 		env=dict_full_env,
@@ -154,6 +155,7 @@ def test_wire_corporate_ca_points_tls_at_the_union_bundle(tmp_path: Path) -> Non
 		],
 		capture_output=True,
 		text=True,
+		encoding="utf-8",
 		check=False,
 		env=dict_env,
 	)

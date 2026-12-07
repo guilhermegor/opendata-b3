@@ -48,7 +48,7 @@ include = [
 ]
 
 [tool.poetry.dependencies]
-python = ">=3.10,<4.0"
+python = ">=3.11,<4.0"
 # Runtime type-checking engine behind _internal/utils/typing. A main (not dev) dependency:
 # library code imports it via @type_checker / metaclass=TypeChecker, so it must ship to
 # consumers of the wheel.

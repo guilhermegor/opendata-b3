@@ -4,7 +4,7 @@
 <p align="center"><img src="https://raw.githubusercontent.com/guilhermegor/opendata-b3/main/assets/b3-logo.png" width="200" alt="Logo da B3"></p>
 
 [![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 [![PyPI](https://img.shields.io/pypi/v/opendata-b3.svg)](https://pypi.org/project/opendata-b3/)
 [![Downloads](https://img.shields.io/pepy/dt/opendata-b3)](https://pepy.tech/projects/opendata-b3)
 [![Docs](https://img.shields.io/badge/docs-latest-blue.svg)](https://guilhermegor.github.io/opendata-b3/)
@@ -82,7 +82,7 @@ O site de documentação fica em https://guilhermegor.github.io/opendata-b3/. Pa
 <!-- slug: getting-started -->
 ## Primeiros passos
 
-O Python 3.10+ é o único pré-requisito; o `bin/venv.sh` instala o
+O Python 3.11+ é o único pré-requisito; o `bin/venv.sh` instala o
 [Poetry](https://python-poetry.org/) quando ele estiver ausente.
 
 <!-- slug: install -->

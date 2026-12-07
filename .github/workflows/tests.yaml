@@ -34,7 +34,7 @@ jobs:
       - name: Set Up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Install Poetry
         uses: snok/install-poetry@v1
@@ -67,7 +67,7 @@ jobs:
           # change a cache hit — precisely the diff Dependabot's `versioning-strategy:
           # lockfile-only` produces, so every bump PR would restore a pre-bump .venv, skip
           # the install and go green testing the dependency set it was meant to change.
-          key: venv-${{ runner.os }}-3.10-${{ hashFiles('poetry.lock', 'pyproject.toml') }}
+          key: venv-${{ runner.os }}-3.11-${{ hashFiles('poetry.lock', 'pyproject.toml') }}
 
       - name: Install Dependencies
         if: steps.cached-venv.outputs.cache-hit != 'true'
@@ -158,7 +158,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7

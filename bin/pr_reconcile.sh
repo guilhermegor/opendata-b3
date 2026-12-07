@@ -30,26 +30,31 @@ close_linked_issues() {
 			print_status "info" "PR #$str_pr -> closing issue $str_issue_repo#$str_issue"
 			gh issue close "$str_issue" --repo "$str_issue_repo" --reason completed \
 				--comment "Closed by #$str_pr (reconciled: a bot-performed merge does not close linked issues)." ||
-				print_status "warning" "could not close issue $str_issue_repo#$str_issue"
+				report_failure "PR #$str_pr -> could not close issue #$str_issue"
 		fi
 	done
 }
 
 delete_head_branch() {
 	local str_pr="$1"
-	local str_ref str_is_fork str_merged_sha str_live_sha
+	local str_head str_is_fork str_merged_sha str_ref str_refs str_live_sha
 
-	str_ref="$(gh pr view "$str_pr" --json headRefName --jq .headRefName 2>/dev/null || echo "")"
-	str_is_fork="$(gh pr view "$str_pr" --json isCrossRepository --jq .isCrossRepository 2>/dev/null || echo "true")"
-	str_merged_sha="$(gh pr view "$str_pr" --json headRefOid --jq .headRefOid 2>/dev/null || echo "")"
-
-	[[ -n "$str_ref" && "$str_is_fork" == "false" && -n "$str_merged_sha" ]] || return 0
-
-	str_live_sha="$(gh api "repos/$GH_REPO/git/refs/heads/$str_ref" --jq .object.sha 2>/dev/null || echo "")"
-
-	if [[ -z "$str_live_sha" ]]; then
+	if ! str_head="$(gh pr view "$str_pr" --json isCrossRepository,headRefOid,headRefName \
+		--jq '"\(.isCrossRepository) \(.headRefOid) \(.headRefName)"')"; then
+		report_failure "PR #$str_pr -> could not read its head branch"
 		return 0
 	fi
+	read -r str_is_fork str_merged_sha str_ref <<<"$str_head"
+	[[ "$str_is_fork" == "false" ]] || return 0
+
+	# matching-refs answers an empty list for a deleted branch, so only a real failure exits non-zero.
+	if ! str_refs="$(gh api "repos/$GH_REPO/git/matching-refs/heads/$str_ref" \
+		--jq '.[] | "\(.ref) \(.object.sha)"')"; then
+		report_failure "PR #$str_pr -> could not read branch $str_ref"
+		return 0
+	fi
+	str_live_sha="$(awk -v ref="refs/heads/$str_ref" '$1 == ref { print $2 }' <<<"$str_refs")"
+	[[ -n "$str_live_sha" ]] || return 0
 
 	if [[ "$str_live_sha" != "$str_merged_sha" ]]; then
 		print_status "warning" \
@@ -60,7 +65,7 @@ delete_head_branch() {
 	if push_delete_with_lease "$str_ref" "$str_merged_sha"; then
 		print_status "success" "PR #$str_pr -> deleted branch $str_ref"
 	else
-		print_status "warning" "PR #$str_pr -> branch $str_ref moved or could not be deleted, leaving it"
+		report_failure "PR #$str_pr -> could not delete branch $str_ref"
 	fi
 }
 
@@ -73,10 +78,10 @@ push_delete_with_lease() {
 	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader \
 		GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $str_auth" \
 		git push --force-with-lease="refs/heads/$str_ref:$str_sha" \
-		"https://github.com/$GH_REPO.git" ":refs/heads/$str_ref" >/dev/null 2>&1
+		"https://github.com/$GH_REPO.git" ":refs/heads/$str_ref"
 }
 
-# An unreadable API fails the run at the end: a sweep that did nothing must not look like one
+# A failed API call or push fails the run at the end: a sweep that did nothing must not look like one
 # that found nothing to do.
 bool_failed=false
 

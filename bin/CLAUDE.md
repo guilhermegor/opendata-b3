@@ -68,7 +68,8 @@ must route through the resolver.** How each surface routes:
 |---------|---------------------|
 | `poe_tasks*.toml` / `.pre-commit-config.yaml` | `bash bin/poetry_exec.sh <args>` — the wrapper resolves+`exec`s Poetry, routing resolution status to **stderr** so `$(… version -s)` stays clean |
 | sourcing `bin/*.sh` that needs Poetry (`precommit.sh`) | source `lib/bootstrap.sh`, `bootstrap_init` + `ensure_poetry`, then `run_poetry run …` |
-| optional-linter `bin/*.sh` (`lint_sql.sh`, `lint_yaml.sh`, `lint_shell.sh`, `lint_actions.sh`) | **resolve, don't install**: `resolve_python` → `resolve_poetry \|\| skip (exit 0)` → `run_poetry run …`. Never guard on `command -v poetry` (it misses a `python -m poetry`-only box and skips silently) |
+| optional-linter `bin/*.sh` (`lint_sql.sh`, `lint_yaml.sh`, `lint_shell.sh`) | **resolve, don't install**: `resolve_python` → `resolve_poetry \|\| skip (exit 0)` → `run_poetry run …`. Never guard on `command -v poetry` (it misses a `python -m poetry`-only box and skips silently) |
+| `lint_actions.sh` | Poetry's `actionlint`, then a system one, then skip (exit 0). With `LINT_ACTIONS_REQUIRED=1` a missing `actionlint` fails |
 
 **Pip-vendored lint CLIs (`shellcheck`, `shfmt`) resolve via `poetry run`, not bare
 PATH.** `shellcheck-py`/`shfmt-py` are dev-deps that vendor their binaries into the
@@ -86,7 +87,7 @@ pre-commit hooks and **skips gracefully** when run off a git work tree (a shippe
 with no `.git`) so `init` still completes.
 
 `bin/pr_reconcile.sh` (called by `pr-reconcile.yml`) closes the linked issues and deletes the
-branch of merged PRs. A read that fails exits 1, so a sweep that did nothing is never green.
+branch of merged PRs. A failed API call or push exits 1, so a sweep that did nothing is never green.
 
 ## Testing shell scripts
 

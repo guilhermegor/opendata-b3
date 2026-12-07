@@ -1,8 +1,7 @@
 name: Run Tests
 
 on:
-  # No `outputs:` here: that context exposes only `jobs.<id>.outputs`, never `.result`, so a
-  # "did the tests pass" output could never be true. A caller reads `needs.<job>.result`.
+  # No `outputs:` here. A caller reads `needs.<job>.result`.
   workflow_call:
   workflow_dispatch:
   pull_request:

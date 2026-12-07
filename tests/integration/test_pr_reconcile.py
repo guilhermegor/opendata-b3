@@ -17,16 +17,18 @@ case "$*" in
 *"issue view"*) echo OPEN ;;
 *"--json state "*) echo "${STUB_STATE:-MERGED}" ;;
 *"--json closingIssuesReferences"*) echo "o/r#65" ;;
-*"--json headRefName"*) echo feat-x ;;
-*"--json isCrossRepository"*) echo false ;;
-*"--json headRefOid"*) echo aaa111 ;;
-*"git/refs/heads/feat-x"*) echo "${STUB_LIVE_SHA:-aaa111}" ;;
+*"--json isCrossRepository"*) echo "false aaa111 feat-x" ;;
+*"matching-refs/heads/feat-x"*)
+	echo "refs/heads/feat-x-2 ccc333"
+	[[ -n "${STUB_LIVE_SHA-aaa111}" ]] && echo "refs/heads/feat-x ${STUB_LIVE_SHA-aaa111}"
+	;;
 *"pr list"*) echo 7 ;;
 esac
 exit 0
 """
 _GIT_STUB = """#!/bin/bash
 echo "git $*" >>"$STUB_LOG"
+[[ "${STUB_FAIL:-}" != "git $1" ]]
 """
 
 
@@ -98,16 +100,22 @@ def test_reconcile_merged_pr_deletes_branch_with_lease(tmp_path: Path) -> None:
 	assert "git push --force-with-lease=refs/heads/feat-x:aaa111" in str_log
 
 
-def test_reconcile_branch_moved_after_merge_is_kept(tmp_path: Path) -> None:
-	"""A branch with commits newer than the merge is left alone.
+@pytest.mark.parametrize("str_live_sha", ["bbb222", ""])
+def test_reconcile_moved_or_deleted_branch_is_left_alone(
+	tmp_path: Path, str_live_sha: str
+) -> None:
+	"""A branch that moved after the merge, or is already gone, is not pushed to.
 
 	Parameters
 	----------
 	tmp_path : pathlib.Path
 		Pytest temporary directory.
+	str_live_sha : str
+		The branch's current sha, empty when it is gone.
 	"""
-	_, str_log = _reconcile(tmp_path, STUB_LIVE_SHA="bbb222")
+	int_code, str_log = _reconcile(tmp_path, STUB_LIVE_SHA=str_live_sha)
 
+	assert int_code == 0
 	assert "git push" not in str_log
 
 
@@ -126,17 +134,27 @@ def test_reconcile_unmerged_pr_is_ignored(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-	"str_call", ["pr list", "--json state ", "--json closingIssuesReferences", "issue view"]
+	"str_call",
+	[
+		"pr list",
+		"--json state ",
+		"--json closingIssuesReferences",
+		"issue view",
+		"issue close",
+		"--json isCrossRepository",
+		"matching-refs",
+		"git push",
+	],
 )
-def test_reconcile_failed_read_fails_the_run(tmp_path: Path, str_call: str) -> None:
-	"""A read that fails (such as an unknown ``--json`` field) is never a silent no-op.
+def test_reconcile_failed_call_fails_the_run(tmp_path: Path, str_call: str) -> None:
+	"""A call that fails (such as an unknown ``--json`` field) is never a silent no-op.
 
 	Parameters
 	----------
 	tmp_path : pathlib.Path
 		Pytest temporary directory.
 	str_call : str
-		The ``gh`` call that fails.
+		The ``gh`` or ``git`` call that fails.
 	"""
 	int_code, _ = _reconcile(tmp_path, STUB_FAIL=str_call)
 

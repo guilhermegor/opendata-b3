@@ -266,6 +266,27 @@ repos:
         files: ^(docs/|README\.md|src/)
         pass_filenames: false
 
+      - id: check-docs-drift
+        name: docs drift (poe tasks, __all__)
+        entry: bash bin/poetry_exec.sh run python bin/check_docs_drift.py
+        language: system
+        always_run: true
+        pass_filenames: false
+
+      - id: dynamic-version-stub
+        name: tag-versioned projects keep the 0.0.0 version stub
+        entry: bash bin/poetry_exec.sh run python bin/check_dynamic_version_stub.py
+        language: system
+        files: ^pyproject\.toml$
+        pass_filenames: false
+
+      - id: template-residue
+        name: no template placeholder ships in the wheel
+        entry: bash bin/poetry_exec.sh run python bin/check_template_residue.py
+        language: system
+        files: ^(src/|pyproject\.toml)
+        pass_filenames: false
+
       - id: check-logo-sync
         name: README and docs logos are the same image
         entry: bash bin/check_logo_sync.sh

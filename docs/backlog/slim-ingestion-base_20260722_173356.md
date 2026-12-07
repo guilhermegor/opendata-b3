@@ -62,8 +62,8 @@ No `stpstone`, no headless browser, no PDF engine at import time.
       empty extras now is speculative — add each extra in the PR of the first module that
       imports it, and keep this box as the reminder that the `Reader` port must never grow a
       top-level import of either.
-- [ ] **`wwdates` rewiring**: `stpstone.utils.calendars.calendar_br` / `calendar_abc` →
-      `wwdates`. Only once a reader actually needs a business-calendar date; declare it in
+- [ ] **`purecalendars` rewiring**: `stpstone.utils.calendars.calendar_br` / `calendar_abc` →
+      `purecalendars`. Only once a reader actually needs a business-calendar date; declare it in
       `pyproject.toml` in that same PR.
 - [ ] **Docs**: `docs/usage.md` + `README.md` — what the public API is, that `_internal` is
       off-limits, the optional extras, and a worked example of the PoC reader.

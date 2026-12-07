@@ -1,8 +1,9 @@
 # **Arquivo de instrumentos (BVBG.028.02) — Pesquisa por Pregão**
 
-Leitura do **arquivo de instrumentos** do pregão (`IN{aammdd}.zip`), um XML ISO-20022
-`InstrumentReport` (BVBG.028.02) que identifica todos os instrumentos registrados na B3 para a
-sessão, publicado em `www.b3.com.br/pesquisapregao/download`.
+Leitura do **arquivo de instrumentos** do pregão (`IN{aammdd}.zip`), que identifica todos os
+instrumentos registrados na B3 para a sessão, publicado em `www.b3.com.br/pesquisapregao/download`.
+O _download_ é um zip dentro de um zip, com um XML ISO-20022 `InstrumentReport` (BVBG.028.02) por
+_snapshot_ intradiário; o _reader_ lê o de maior `CreDtAndTm`.
 
 > **Veja também:** [Visão geral da seção](index.md) para a forma do _reader_, proveniência e
 > `path_raw` · [Uso](../../usage.md) para instalação e o conceito geral.

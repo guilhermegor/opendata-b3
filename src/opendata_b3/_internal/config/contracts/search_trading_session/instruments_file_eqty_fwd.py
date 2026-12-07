@@ -1,6 +1,7 @@
 """Data contract — instruments file, ``EqtyFwdInf`` block.
 
-B3's ``IN{yymmdd}.zip`` holds one BVBG.028.02 ``InstrumentReport`` XML whose every ``<Instrm>``
+B3's ``IN{yymmdd}.zip`` is a ZIP inside a ZIP; its inner archive holds one BVBG.028.02
+``InstrumentReport`` XML per intraday snapshot (the latest is read), whose every ``<Instrm>``
 record nests its type-specific fields under exactly one of 20 ``<InstrmInf>`` sub-blocks. This
 contract covers the records carrying **``EqtyFwdInf``** — termo de ações.
 

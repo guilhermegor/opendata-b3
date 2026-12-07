@@ -160,8 +160,9 @@ _LIST_DECIMAL_COLS: tuple[str, ...] = (
 class InstrumentsFileReader(_BaseInstrumentsFileReader):
 	"""Reader for B3's Pesquisa por Pregão consolidated instruments file (BVBG.028.02).
 
-	Downloads ``IN{yymmdd}.zip``, extracts its single XML member, flattens each instrument record
-	into a row via :func:`~opendata_b3._internal.utils.xml_reader.read_xml`, validates against
+	Downloads ``IN{yymmdd}.zip`` (a ZIP inside a ZIP, one XML per intraday snapshot), extracts the
+	latest snapshot's XML, flattens each instrument record into a row via
+	:func:`~opendata_b3._internal.utils.xml_reader.read_xml`, validates against
 	:data:`~opendata_b3._internal.config.contracts.INSTRUMENTS_FILE`, applies explicit types, and
 	stamps provenance. No persistence — a distributable library returns the frame.
 

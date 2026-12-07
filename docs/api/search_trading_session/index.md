@@ -12,8 +12,8 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
 ## Padrões implementados
 
 - **[Arquivo de instrumentos (BVBG.028.02)](instruments_file.md)** — `InstrumentsFileReader`: lê o
-  `IN{aammdd}.zip` do pregão (um XML ISO-20022 `InstrumentReport`) e devolve uma linha por
-  instrumento registrado — ações, futuros, opções, ouro, estratégias e renda fixa — achatando os
+  `IN{aammdd}.zip` do pregão (um zip dentro de um zip, com um XML ISO-20022 `InstrumentReport` por
+  _snapshot_ intradiário) e devolve uma linha por instrumento registrado — ações, futuros, opções, ouro, estratégias e renda fixa — achatando os
   blocos específicos de cada tipo num único _frame_. Inaugura esta seção e é a base da família de 18
   variantes de instrumentos.
 - **Instrumentos por tipo** — dezessete _readers_ que leem o **mesmo** `IN{aammdd}.zip` e projetam

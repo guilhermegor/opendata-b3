@@ -26,11 +26,12 @@ Every finding is a hard error (exit 1).
 """
 
 import ast
+import io
 import pathlib
 import sys
+import tokenize
 
 
-# The metaclasses from ``_internal.utils.typing`` that apply runtime checking.
 _CHECKER_METACLASSES = {"TypeChecker", "ABCTypeCheckerMeta", "ProtocolTypeCheckerMeta"}
 
 
@@ -124,7 +125,77 @@ def _decorator_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
     return names
 
 
-def _check_class(node: ast.ClassDef, filepath: str) -> int:
+_MARKER = "type-checker-ok:"
+
+
+def comment_lines(str_source: str) -> dict[int, str]:
+    """Map line number to comment text, for real ``COMMENT`` tokens only.
+
+    ⚠️ **Read tokens, never raw lines.** A substring scan of the source cannot tell a comment
+    from a string literal, so ``def f(x: str = "type-checker-ok: reason") -> str:`` would hand
+    back a reason and wave an undecorated function through — a gate reporting success for a
+    file it never actually exempted. ``check_comment_language.py`` tokenizes for the same
+    reason. A file that will not tokenize yields no exemptions, so a syntax error can never
+    widen the gate.
+
+    Parameters
+    ----------
+    str_source : str
+        The file's full source text.
+
+    Returns
+    -------
+    dict of int to str
+        Comment text keyed by 1-based line number.
+    """
+    dict_comments: dict[int, str] = {}
+    try:
+        for cls_tok in tokenize.generate_tokens(io.StringIO(str_source).readline):
+            if cls_tok.type == tokenize.COMMENT:
+                dict_comments[cls_tok.start[0]] = cls_tok.string
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return {}
+    return dict_comments
+
+
+def _escape_reason(
+    node: ast.FunctionDef | ast.AsyncFunctionDef, *, dict_comments: dict[int, str]
+) -> str | None:
+    """Return the written reason for skipping the checker, or ``None`` when there is none.
+
+    Scans the contiguous comment block immediately above the function **and** its signature
+    lines, because ``ruff format`` re-wraps a long signature and pushes a trailing comment onto
+    the closing-paren line — the same widening ``check_complexity.sh`` needed after a correctly
+    written escape was silently voided.
+
+    ⚠️ A bare ``# type-checker-ok`` is NOT accepted. The reason is the whole point: an
+    unexplained marker is a rule the next reader widens.
+
+    Parameters
+    ----------
+    node : ast.FunctionDef or ast.AsyncFunctionDef
+        The function that lacks ``@type_checker``.
+    dict_comments : dict of int to str
+        Comment text by line number, from :func:`comment_lines`.
+
+    Returns
+    -------
+    str or None
+        The reason text, or ``None`` when no reason-carrying marker is present.
+    """
+    int_first = min([node.lineno, *[d.lineno for d in node.decorator_list]])
+    int_last = node.body[0].lineno if node.body else node.lineno
+    int_top = int_first
+    while int_top - 1 in dict_comments:
+        int_top -= 1
+    for int_line in range(int_top, int_last):
+        str_comment = dict_comments.get(int_line, "")
+        if _MARKER in str_comment:
+            return str_comment.split(_MARKER, 1)[1].strip() or None
+    return None
+
+
+def _check_class(node: ast.ClassDef, *, filepath: str) -> int:
     """Check one public class for correct runtime-checker application.
 
     Parameters
@@ -149,7 +220,6 @@ def _check_class(node: ast.ClassDef, filepath: str) -> int:
             )
             return 1
         return 0
-    # Metaclasses are inherited: only a hierarchy root (no base) must declare one.
     if node.bases:
         return 0
     if metaclass not in _CHECKER_METACLASSES:
@@ -177,14 +247,17 @@ def check_file(filepath: str) -> int:
     """
     errors = 0
     with open(filepath, encoding="utf-8") as fh:
-        tree = ast.parse(fh.read(), filename=filepath)
+        str_source = fh.read()
+    dict_comments = comment_lines(str_source)
+    tree = ast.parse(str_source, filename=filepath)
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and not _is_dunder(node.name):
-            errors += _check_class(node, filepath)
+            errors += _check_class(node, filepath=filepath)
         elif (
             isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
             and not _is_dunder(node.name)
             and "type_checker" not in _decorator_names(node)
+            and _escape_reason(node, dict_comments=dict_comments) is None
         ):
             print(
                 f"❌ {node.name}() at line {node.lineno} ({filepath}): a standalone function must "
@@ -194,12 +267,6 @@ def check_file(filepath: str) -> int:
     return errors
 
 
-# Directory names excluded from the doctrine, mirroring the ruff.toml / mypy.ini excludes:
-#   - ``typing``           — the runtime type-checking engine itself (intrinsic metaprogramming);
-#   - ``chassis``          — cross-cutting reference scaffolding with deliberate loose typing;
-#   - ``example_feature``  — the DDD example capability, reference scaffolding, not production.
-# Keeping the three gates' exclusion boundary identical avoids a file that ruff/mypy ignore
-# tripping this hook (and vice versa).
 _EXCLUDED_PARTS = {"typing", "chassis", "example_feature"}
 
 
@@ -213,12 +280,14 @@ def _source_files() -> list[pathlib.Path]:
         ``**/example_feature/`` are exempt, mirroring ruff.toml / mypy.ini).
     """
     return sorted(
-        p
-        for p in pathlib.Path("src").rglob("*.py")
-        if _EXCLUDED_PARTS.isdisjoint(p.parts)
+        p for p in pathlib.Path("src").rglob("*.py") if _EXCLUDED_PARTS.isdisjoint(p.parts)
     )
 
 
 if __name__ == "__main__":
+    for cls_stream in (sys.stdout, sys.stderr):
+        if hasattr(cls_stream, "reconfigure"):
+            cls_stream.reconfigure(encoding="utf-8", errors="replace")
+
     total_errors = sum(check_file(str(p)) for p in _source_files())
     sys.exit(1 if total_errors > 0 else 0)

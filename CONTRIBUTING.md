@@ -119,9 +119,8 @@ All commits must follow the [Conventional Commits](https://www.conventionalcommi
         - This command executes:
             - **Ruff**: Linting, formatting, and flagging deprecated Python features
             - **Codespell**: Spelling verification in comments and docstrings
-            - **Automated tests**: All test cases matching the project's testing standards
    - Ensure 100% test coverage for critical components
-   - Run tests locally before pushing changes
+   - Run tests locally before pushing changes: `bash bin/poe_exec.sh unit_tests`
 
 4. **Test-Driven Development**:
    - Write tests before implementation when possible

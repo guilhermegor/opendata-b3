@@ -53,10 +53,9 @@ source "$SCRIPT_DIR/lib/common.sh"
 source "$SCRIPT_DIR/lib/bootstrap.sh"
 ```
 
-`get_corporate_ca.sh` is the **manual** generator for `bin/corporate_ca.pem` — it
-disables TLS verification *on purpose* to capture a TLS-inspecting proxy's CA,
-so run it only on such a network. The pem is git-ignored; its mere presence
-opts a project into corporate-SSL mode on the next `poe venv`.
+`get_corporate_ca.sh` generates `bin/corporate_ca.pem` from the Windows trust store; on
+other systems it prints where to copy the CA from. The pem is git-ignored; its mere presence
+opts a project into corporate-SSL mode on the next `bash bin/venv.sh`.
 
 ## Resolve Poetry — never call a bare `poetry`
 

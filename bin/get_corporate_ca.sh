@@ -25,8 +25,10 @@ for str_store in ("ROOT", "CA"):
     except (AttributeError, OSError) as exc:
         print(f"Cannot read the {str_store} store: {exc}", file=sys.stderr)
         continue
-    for bytes_der, _str_encoding, _obj_trust in list_certs:
-        if bytes_der in set_seen:
+    for bytes_der, str_encoding, obj_trust in list_certs:
+        # obj_trust is True, or the set of purposes: keep only CAs trusted for TLS servers.
+        bool_tls = obj_trust is True or ssl.Purpose.SERVER_AUTH.oid in (obj_trust or ())
+        if str_encoding != "x509_asn" or not bool_tls or bytes_der in set_seen:
             continue
         set_seen.add(bytes_der)
         list_pem.append(ssl.DER_cert_to_PEM_cert(bytes_der))
@@ -49,7 +51,7 @@ explain_manual_route() {
 	print_status "info" "    Debian/Ubuntu  /etc/ssl/certs/ca-certificates.crt"
 	print_status "info" "    RHEL/Fedora    /etc/pki/tls/certs/ca-bundle.crt"
 	print_status "info" "    macOS          security find-certificate -a -p /Library/Keychains/System.keychain"
-	print_status "info" "Then re-run 'poe venv'."
+	print_status "info" "Then re-run 'bash bin/venv.sh'."
 }
 
 main() {
@@ -70,7 +72,7 @@ main() {
 	print_status "success" "Trust store exported ($str_count certs): $CORPORATE_CA_PEM"
 
 	wire_corporate_ca
-	print_status "info" "Re-run 'poe venv' to install dependencies through the proxy."
+	print_status "info" "Re-run 'bash bin/venv.sh' to install dependencies through the proxy."
 }
 
 main "$@"

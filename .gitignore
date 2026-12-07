@@ -52,6 +52,7 @@ site/
 
 # Corporate CA (generated locally by `poe get_corporate_ca` — never committed)
 bin/corporate_ca.pem
+bin/ca_bundle.pem
 
 # Claude Code machine-local settings + its mid-save temp siblings. The
 # `.tmp.<pid>.<hash>` file is written briefly during a save; a `git add -A` that

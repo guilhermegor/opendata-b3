@@ -49,19 +49,24 @@ def collect_sources(str_corporate: str, *, path_out: pathlib.Path) -> list:
     list of str
         Candidate paths; not all of them necessarily exist.
     """
+    path_corporate = pathlib.Path(str_corporate)
     list_sources = [str_corporate]
 
     for str_var in TUPLE_CA_ENV_VARS:
         str_existing = os.environ.get(str_var, "")
-        if str_existing and pathlib.Path(str_existing) != path_out:
+        if str_existing and pathlib.Path(str_existing) not in (path_out, path_corporate):
             list_sources.append(str_existing)
 
     try:
         import certifi  # noqa: PLC0415 -- optional dependency, imported lazily
-
-        list_sources.append(certifi.where())
     except ModuleNotFoundError:
-        print("certifi not importable — union built without it", file=sys.stderr)
+        # pip's own copy: behind the proxy, certifi cannot be installed before the CA is wired.
+        try:
+            from pip._vendor import certifi  # noqa: PLC0415
+        except ModuleNotFoundError:
+            print("certifi not importable — union built without it", file=sys.stderr)
+            return list_sources
+    list_sources.append(certifi.where())
 
     return list_sources
 
@@ -78,7 +83,8 @@ def dedupe_certificates(list_sources: list) -> tuple:
     -------
     tuple
         ``(list_blocks, int_non_corporate)`` — the unique PEM blocks in first-seen order,
-        and how many of them came from a source OTHER than the corporate certificate.
+        and how many certificates the sources OTHER than the corporate one hold, duplicates
+        included: a corporate file that already is a full bundle is not a narrow one.
     """
     list_blocks: list[str] = []
     set_bodies: set[str] = set()
@@ -90,13 +96,13 @@ def dedupe_certificates(list_sources: list) -> tuple:
             continue
         str_text = path_source.read_text(encoding="utf-8", errors="replace")
         for str_block in RE_PEM_BLOCK.findall(str_text):
+            if int_index > 0:
+                int_non_corporate += 1
             str_body = "".join(str_block.split())
             if str_body in set_bodies:
                 continue
             set_bodies.add(str_body)
             list_blocks.append(str_block)
-            if int_index > 0:
-                int_non_corporate += 1
 
     return list_blocks, int_non_corporate
 

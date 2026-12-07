@@ -4,7 +4,12 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import re
 import sys
-import tomllib
+
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
+    import tomli as tomllib  # type: ignore[no-redef]
 
 
 _RE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*")

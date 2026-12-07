@@ -20,10 +20,17 @@ resolves *and* connects, so the hostname path is still caught there.
 
 from __future__ import annotations
 
+import os
 import socket
 from typing import NoReturn
 
 import pytest
+
+
+# A commit from a linked worktree exports GIT_DIR to its hooks. Inherited by a test that runs
+# `git init` elsewhere, it re-initialises the REAL repository and sets `core.bare = true` there.
+for _str_name in [k for k in os.environ if k.startswith("GIT_")]:
+	del os.environ[_str_name]
 
 
 class NetworkAccessError(RuntimeError):

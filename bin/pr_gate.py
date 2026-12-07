@@ -64,7 +64,7 @@ RISK_ORDER = ("src", "tests", "other", "ci", "deps", "docs")
 RISK_PATHS = {
     "src": ("src/",),
     "tests": ("tests/",),
-    "ci": (".github/", "bin/", "Makefile", "tasks.sh", ".pre-commit-config.yaml"),
+    "ci": (".github/", "bin/", ".pre-commit-config.yaml"),
     "deps": ("pyproject.toml", LOCKFILE, "requirements.txt"),
     "docs": ("docs/", "mkdocs.yml", "README.md", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md"),
 }

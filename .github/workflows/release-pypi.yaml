@@ -261,7 +261,7 @@ jobs:
   # the mike logic lives in ONE place a maintainer can also trigger manually (workflow_dispatch)
   # to refresh the site after a docs-only change. A prerelease (suffix like a1/b1/rc1) builds the
   # wheel but must NOT move `latest` — the guard below skips the deploy. GitHub Pages must serve
-  # from the gh-pages branch (`make enable_pages`).
+  # from the gh-pages branch (`poe enable_pages`).
   deploy_docs:
     needs: [pypi, details]
     if: needs.details.outputs.suffix == ''

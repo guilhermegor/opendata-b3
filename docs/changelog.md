@@ -9,8 +9,7 @@ acompanham o que de fato foi publicado.
 pelo `cz changelog`. A página publicada é regenerada **do zero a cada build da documentação** (o
 workflow de docs roda `cz changelog` antes do `mkdocs build`), então ela sempre reflete o branch
 padrão — a CI nunca faz commit do `CHANGELOG.md` de volta no repositório. Você nunca a edita à mão.
-Regenere ou pré-visualize localmente a qualquer momento com `make changelog` (ou
-`bash tasks.sh changelog`).
+Regenere ou pré-visualize localmente a qualquer momento com `bash bin/poe_exec.sh changelog`.
 
 ---
 

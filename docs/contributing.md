@@ -9,14 +9,13 @@ Tudo o que você precisa para desenvolver, testar e publicar esta biblioteca.
 
 ## Preparando o ambiente de desenvolvimento
 
-O projeto traz tanto um `Makefile` quanto um `tasks.sh` paralelo, então use o que servir para a sua
-máquina — **`make init`**, ou **`bash tasks.sh init`** quando o `make` não estiver disponível (por
-exemplo, um shell padrão do Windows).
+Os comandos são tarefas do [poe](https://poethepoet.natn.io/), chamadas por `bin/poe_exec.sh`, que
+encontra o poe sem precisar ativar o ambiente virtual (inclusive no Git Bash do Windows).
 
 ```bash
-make init        # semeia o .env, cria o venv do Poetry + instala deps, instala os hooks do pre-commit
-# ou, sem make:
-bash tasks.sh init
+bash bin/venv.sh            # cria o .venv e instala as dependências, inclusive o poe
+bash bin/poe_exec.sh init   # semeia o .env, instala os hooks e configura o repositório
+bash bin/poe_exec.sh        # lista todas as tarefas
 ```
 
 O `init` compõe `ensure_env` (semear `.env`), `venv` (criar o virtualenv do Poetry, instalar
@@ -26,9 +25,9 @@ O `init` compõe `ensure_env` (semear `.env`), `venv` (criar o virtualenv do Poe
 ## Testes e lint
 
 ```bash
-make unit_tests          # poetry run pytest tests/unit/
-make integration_tests   # poetry run pytest tests/integration/
-make lint                # ruff + mypy + codespell + pydocstyle + gates de shell/sql/yaml
+bash bin/poe_exec.sh unit_tests          # poetry run pytest tests/unit/
+bash bin/poe_exec.sh integration_tests   # poetry run pytest tests/integration/
+bash bin/poe_exec.sh lint                # ruff + mypy + codespell + pydocstyle + gates de shell/sql/yaml
 ```
 
 A CI roda os mesmos gates em cada pull request; mantenha-os verdes localmente antes de dar push.
@@ -40,7 +39,7 @@ erros de empacotamento (um `__init__` faltando, um subpacote `_internal/` não e
 testes na árvore de código nunca revelam:
 
 ```bash
-make install_dist_locally    # python -m build → instala → smoke-import → reporta o wheel construído
+bash bin/poe_exec.sh install_dist_locally    # python -m build → instala → smoke-import → reporta o wheel construído
 ```
 
 ## Publicando a documentação (versionada, via mike)
@@ -85,17 +84,17 @@ GitHub App sem direitos de admin do repositório), então faça-o com a sua pró
 `gh`:
 
 ```bash
-make enable_pages          # ou: bash tasks.sh enable_pages
+bash bin/poe_exec.sh enable_pages
 ```
 
-Isto já roda dentro de `make init` / `bash tasks.sh init`, e é **idempotente e não bloqueante** —
+Isto já roda dentro de `poe init`, e é **idempotente e não bloqueante** —
 avisa e continua se o `gh` estiver ausente/não autenticado, se nenhum remote resolver, ou se você
 não for admin do repositório (um fork), então nunca quebra o `init`.
 
 **A ordem importa:** o branch `gh-pages` não existe até o primeiro deploy de release criá-lo. Até
 lá, o `enable_pages` deliberadamente deixa o Pages intocado (para que o site nunca aponte para um
 branch vazio) e pede que você rode de novo. Então: faça o primeiro release, depois rode
-`make enable_pages` uma vez. Alternativa manual: *Settings → Pages → Build and deployment →
+`poe enable_pages` uma vez. Alternativa manual: *Settings → Pages → Build and deployment →
 Source: Deploy from a branch → `gh-pages` / `/`*.
 
 ## Pull requests
@@ -117,7 +116,7 @@ GitHub:
 - O workflow de release roda a **suíte completa de testes** como gate rígido, constrói com
   `python -m build` e publica via **OIDC trusted publishing** (`pypa/gh-action-pypi-publish`) — sem
   `PYPI_TOKEN` armazenado.
-- O changelog é regenerado a partir das tags no momento do release/build (`make changelog`
+- O changelog é regenerado a partir das tags no momento do release/build (`poe changelog`
   localmente); a CI nunca faz commit do `CHANGELOG.md` de volta no branch padrão protegido.
 
 ### Configuração do mantenedor — trusted publisher (uma vez, antes do primeiro release)
@@ -161,16 +160,16 @@ cabeçalho do `README.md`). Para trocá-la:
 
 ## Proteção do repositório & segurança (uma vez, com script)
 
-`make init` roda três helpers com gate de admin. Eles são **idempotentes e não bloqueantes**: sem
+`poe init` roda três helpers com gate de admin. Eles são **idempotentes e não bloqueantes**: sem
 `gh`, sem auth, sem um remote do GitHub, ou sem direitos de admin do repositório, eles avisam e
 pulam, então o `init` ainda completa para contribuidores e scaffolds offline. Rode qualquer um
 deles isoladamente depois:
 
-| Alvo | O que provisiona |
+| Tarefa | O que provisiona |
 |--------|--------------------|
-| `make enable_pages` | Fonte do GitHub Pages (branch gh-pages para docs versionada, senão Actions) |
-| `make enable_repo_rules` | O ruleset de branch `pr-quality-gate` + as configurações de merge que o PR gate precisa |
-| `make enable_security` | Relato privado de vulnerabilidades, alertas do Dependabot, atualizações de segurança do Dependabot |
+| `poe enable_pages` | Fonte do GitHub Pages (branch gh-pages para docs versionada, senão Actions) |
+| `poe enable_repo_rules` | O ruleset de branch `pr-quality-gate` + as configurações de merge que o PR gate precisa |
+| `poe enable_security` | Relato privado de vulnerabilidades, alertas do Dependabot, atualizações de segurança do Dependabot |
 
 ### O ruleset `pr-quality-gate`
 
@@ -209,7 +208,7 @@ gratuito para estudantes, professores e mantenedores de OSS populares verificado
 ### Segurança
 
 `SECURITY.md` na raiz do repositório é autodetectado pelo GitHub (sem chamada de API) e vira a
-*Security policy* para Enabled; `make enable_security` liga a entrada correspondente de relato
+*Security policy* para Enabled; `poe enable_security` liga a entrada correspondente de relato
 privado, mais os alertas do Dependabot e as atualizações de segurança. Bumps de versão comuns são
 separados — veja `.github/dependabot.yml`, que usa `versioning-strategy: lockfile-only` para
 atualizar o `poetry.lock` (mantendo a CI honesta sobre o que os consumidores instalam) sem nunca
@@ -243,7 +242,7 @@ contagem de linhas acompanha quantos hashes de dependência mudaram, não o risc
 | `src` | `src/` | ❌ define o que "passar" significa |
 | `tests` | `tests/` | ❌ define o que "passar" significa |
 | `other` | qualquer coisa não casada | ❌ desconhecido = inseguro (default-deny) |
-| `ci` | `.github/`, `bin/`, `Makefile`, `tasks.sh`, `.pre-commit-config.yaml` | ✅ |
+| `ci` | `.github/`, `bin/`, `.pre-commit-config.yaml` | ✅ |
 | `deps` | `pyproject.toml`, `poetry.lock`, `requirements.txt` | ✅ (a suíte de testes é o gate) |
 | `docs` | `docs/`, `mkdocs.yml`, `README.md`, `CHANGELOG.md`, … | ✅ |
 

@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -111,6 +112,54 @@ def test_poetry_exec_version_keeps_stdout_clean() -> None:
 
 	# The resolution status the wrapper emits lands on stderr, not stdout.
 	assert "Detected OS" in cls_result.stderr
+
+
+# --------------------------
+# bin/lib/bootstrap.sh
+# --------------------------
+
+
+@pytest.mark.skipif(os.name == "nt", reason="asserts POSIX paths")
+def test_wire_corporate_ca_points_tls_at_the_union_bundle(tmp_path: Path) -> None:
+	"""The exported TLS variables name a bundle holding the corporate CA and the public ones.
+
+	Parameters
+	----------
+	tmp_path : pathlib.Path
+		Pytest temporary directory standing in for ``bin/``.
+	"""
+	str_begin, str_end = "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----"
+	(tmp_path / "corporate_ca.pem").write_text(f"{str_begin}\nAAAA\n{str_end}\n")
+	# resolve_poetry is stubbed so the test never writes to the user's Poetry config.
+	str_code = """
+		set -euo pipefail
+		source "$1/common.sh"
+		source "$1/bootstrap.sh"
+		resolve_poetry() { return 1; }
+		BIN_DIR="$2" CORPORATE_CA_PEM="$2/corporate_ca.pem" PYTHON="$3"
+		wire_corporate_ca >/dev/null
+		printf '%s' "$REQUESTS_CA_BUNDLE"
+	"""
+	tuple_tls = ("_CA_BUNDLE", "_CERT", "_CERT_FILE")
+	dict_env = {k: v for k, v in os.environ.items() if not k.endswith(tuple_tls)}
+	cls_result = subprocess.run(  # noqa: S603
+		[
+			shutil.which("bash") or "bash",
+			"-c",
+			str_code,
+			"bash",
+			str(_bin_script("lib")),
+			str(tmp_path),
+			sys.executable,
+		],
+		capture_output=True,
+		text=True,
+		check=False,
+		env=dict_env,
+	)
+
+	assert cls_result.stdout == str(tmp_path / "ca_bundle.pem"), cls_result.stderr
+	assert (tmp_path / "ca_bundle.pem").read_text().count(str_begin) > 1
 
 
 # --------------------------

@@ -210,6 +210,20 @@ repos:
         files: (^|/)(CLAUDE|AGENTS)\.md$|^bin/check_agents_md_pairs\.sh$
         pass_filenames: false
 
+      - id: lint-deps
+        name: deptry (every imported package is a direct dependency)
+        entry: bash bin/lint_deps.sh
+        language: system
+        files: ^(pyproject\.toml|src/.*\.py)$
+        pass_filenames: false
+
+      - id: unreachable-modules
+        name: every module is reached from a public one
+        entry: bash bin/poetry_exec.sh run python bin/check_unreachable_modules.py
+        language: system
+        files: ^(src/.*\.py|bin/check_unreachable_modules\.py|\.unreachable-modules\.txt)$
+        pass_filenames: false
+
       - id: check-docs-language
         name: docs language matches theme.language
         entry: bash bin/poetry_exec.sh run python bin/check_docs_language.py

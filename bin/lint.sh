@@ -45,6 +45,12 @@ bash bin/check_readme_structure.sh --require-footer README.md
 print_status info "AGENTS.md pairs"
 bash bin/check_agents_md_pairs.sh --root .
 
+print_status info "dependencies"
+bash bin/lint_deps.sh
+
+print_status info "unreachable modules"
+$POETRY run python bin/check_unreachable_modules.py
+
 print_status info "docs language"
 $POETRY run python bin/check_docs_language.py
 

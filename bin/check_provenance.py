@@ -26,18 +26,11 @@ import pathlib
 import sys
 
 
-# The read whose provenance stamp this hook enforces (the CALL form — see the module docstring
-# for why the trailing paren matters) and the stamp token that must accompany it.
-_READ_TOKEN = "read_table("
-_STAMP_TOKEN = "stamp_provenance"
+_READ_MARKER = "read_table("
+_STAMP_MARKER = "stamp_provenance"
 
-# Directory names excluded from the doctrine, mirroring bin/check_typing.py's excludes:
-#   - ``typing``           — the runtime type-checking engine itself;
-#   - ``chassis``          — cross-cutting reference scaffolding;
-#   - ``example_feature``  — the DDD example capability, reference scaffolding, not production.
 _EXCLUDED_PARTS = {"typing", "chassis", "example_feature"}
 
-# The seam files that *define* the tokens (rather than *use* them) — exempt from pairing.
 _SEAM_FILENAMES = {"tabular_reader.py", "provenance.py"}
 
 
@@ -55,12 +48,12 @@ def check_file(filepath: str) -> int:
         1 when ``read_table`` appears without ``stamp_provenance``, else 0.
     """
     str_source = pathlib.Path(filepath).read_text(encoding="utf-8")
-    if _READ_TOKEN not in str_source:
+    if _READ_MARKER not in str_source:
         return 0
-    if _STAMP_TOKEN in str_source:
+    if _STAMP_MARKER in str_source:
         return 0
     print(
-        f"❌ {filepath}: calls '{_READ_TOKEN}' but never references '{_STAMP_TOKEN}' — a "
+        f"❌ {filepath}: calls '{_READ_MARKER}' but never references '{_STAMP_MARKER}' — a "
         f"file/scrape read must stamp provenance (utils.provenance.stamp_provenance) so its "
         f"bronze rows stay traceable."
     )
@@ -84,5 +77,16 @@ def _source_files() -> list[pathlib.Path]:
 
 
 if __name__ == "__main__":
-    total_errors = sum(check_file(str(p)) for p in _source_files())
+    for cls_stream in (sys.stdout, sys.stderr):
+        if hasattr(cls_stream, "reconfigure"):
+            cls_stream.reconfigure(encoding="utf-8", errors="replace")
+
+    list_targets = _source_files()
+    if not list_targets:
+        print("❌ no Python files found under src/ — refusing to report success.")
+        sys.exit(1)
+
+    total_errors = sum(check_file(str(p)) for p in list_targets)
+    if total_errors == 0:
+        print(f"✅ provenance stamp OK ({len(list_targets)} file(s) checked)")
     sys.exit(1 if total_errors > 0 else 0)

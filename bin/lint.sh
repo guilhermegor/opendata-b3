@@ -39,6 +39,12 @@ $POETRY run python bin/check_provenance.py
 print_status info "docs skeleton (slug + nav)"
 $POETRY run python bin/check_docs_sections.py
 
+print_status info "docs language"
+$POETRY run python bin/check_docs_language.py
+
+print_status info "description sync"
+$POETRY run bash bin/check_description_sync.sh
+
 print_status info "unix filename validity"
 bash bin/check_unix_filenames.sh
 

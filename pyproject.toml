@@ -2,7 +2,7 @@
 name = "opendata-b3"
 # Stub: poetry-dynamic-versioning takes the published version from the git tag (vX.Y.Z).
 version = "0.0.0"
-description = "Simple and efficient Python library for B3 open market data"
+description = "Biblioteca Python simples e eficiente para acessar os conjuntos de dados públicos da B3."
 authors = ["guilhermegor"]
 readme = "README.md"
 license = "MIT"

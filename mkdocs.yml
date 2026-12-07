@@ -1,5 +1,5 @@
 site_name: opendata-b3
-site_description: Documentação do opendata-b3
+site_description: Biblioteca Python simples e eficiente para acessar os conjuntos de dados públicos da B3.
 repo_url: https://github.com/guilhermegor/opendata-b3
 nav:
   - Início: index.md
@@ -35,7 +35,7 @@ nav:
           - Metadados de layout: api/search_trading_session/instruments_layout_meta.md
   - FAQ: faq.md
   - Contribuindo: contributing.md
-  - Changelog: changelog.md
+  - Histórico de versões: changelog.md
 
 theme:
   name: material

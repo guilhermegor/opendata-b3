@@ -3,8 +3,8 @@
 Docs rot **structurally** before they rot factually: a canonical page is deleted, a new page
 never reaches ``mkdocs.yml`` ``nav:`` (MkDocs still *builds* it — it just vanishes from
 navigation, which is how a page silently goes missing), or a page family drifts apart heading by
-heading. This gate catches all three mechanically, and is wired into both ``.pre-commit-config.yaml``
-and ``.github/workflows/tests.yaml`` (gate parity).
+heading. This gate catches all three mechanically, and is wired into both
+``.pre-commit-config.yaml`` and ``.github/workflows/tests.yaml`` (gate parity).
 
 It enforces the **invariant, never the prose**:
 
@@ -31,8 +31,6 @@ import sys
 import yaml
 
 
-# The canonical skeleton — English slugs present in every tier. A repo may replace this set via
-# `required_pages:` in docs/.docs-skeleton.yaml (e.g. to add `architecture.md`).
 _DEFAULT_REQUIRED_PAGES = (
     "index.md",
     "usage.md",
@@ -57,7 +55,7 @@ class _MkDocsSafeLoader(yaml.SafeLoader):
     """
 
 
-def _ignore_unknown(loader: _MkDocsSafeLoader, tag_suffix: str, node: yaml.Node) -> None:  # noqa: ARG001
+def _ignore_unknown(loader: _MkDocsSafeLoader, tag_suffix: str, node: yaml.Node) -> None:  # noqa: PLR0917 -- PyYAML multi-constructor signature
     """Resolve any unknown YAML tag to ``None`` (see :class:`_MkDocsSafeLoader`).
 
     Parameters
@@ -74,7 +72,6 @@ def _ignore_unknown(loader: _MkDocsSafeLoader, tag_suffix: str, node: yaml.Node)
     None
         Always ``None`` — the value is irrelevant to this gate.
     """
-    return None
 
 
 _MkDocsSafeLoader.add_multi_constructor("tag:yaml.org,2002:python/name:", _ignore_unknown)
@@ -112,15 +109,15 @@ def _load_config() -> dict:
     Returns
     -------
     dict
-        The parsed ``docs/.docs-skeleton.yaml`` (``required_pages`` / ``section_families``), or an
-        empty dict when the repo ships no override.
+        The parsed ``docs/.docs-skeleton.yaml`` (``required_pages`` /
+        ``section_families``), or an empty dict when the repo ships no override.
     """
     if not _SKELETON_CONFIG.exists():
         return {}
     return yaml.safe_load(_SKELETON_CONFIG.read_text(encoding="utf-8")) or {}
 
 
-def _check_layer1(set_nav_files: set[str], tuple_required: tuple[str, ...]) -> list[str]:
+def _check_layer1(set_nav_files: set[str], *, tuple_required: tuple[str, ...]) -> list[str]:
     """Return errors for canonical pages that are missing on disk or absent from ``nav:``.
 
     Parameters
@@ -173,7 +170,8 @@ def _check_layer2(dict_families: dict) -> list[str]:
     Parameters
     ----------
     dict_families : dict
-        ``{glob: [heading, ...]}`` from the repo's ``docs/.docs-skeleton.yaml`` (repo-owned labels).
+        ``{glob: [heading, ...]}`` from the repo's ``docs/.docs-skeleton.yaml``
+        (repo-owned labels).
 
     Returns
     -------
@@ -190,7 +188,8 @@ def _check_layer2(dict_families: dict) -> list[str]:
             for str_heading in list_required:
                 if str_heading not in set_have:
                     list_errors.append(
-                        f"❌ docs/{str_rel}: family '{str_glob}' requires a '{str_heading}' section"
+                        f"❌ docs/{str_rel}: family '{str_glob}' requires "
+                        f"a '{str_heading}' section"
                     )
     return list_errors
 
@@ -206,13 +205,17 @@ def main() -> int:
     if not _MKDOCS_YML.exists():
         print("No mkdocs.yml — skipping docs-skeleton check.")
         return 0
-    # Loader is SafeLoader-derived: unknown tags (incl. any !!python/object) hit the catch-all
-    # constructor and resolve to None — it never constructs arbitrary Python. Safe despite yaml.load.
-    dict_mkdocs = yaml.load(_MKDOCS_YML.read_text(encoding="utf-8"), Loader=_MkDocsSafeLoader) or {}
+    dict_mkdocs = (
+        yaml.load(
+            _MKDOCS_YML.read_text(encoding="utf-8"),
+            Loader=_MkDocsSafeLoader,  # noqa: S506 — SafeLoader-derived, see the comment above
+        )
+        or {}
+    )
     set_nav_files = _nav_files(dict_mkdocs.get("nav"))
     dict_config = _load_config()
     tuple_required = tuple(dict_config.get("required_pages") or _DEFAULT_REQUIRED_PAGES)
-    list_errors = _check_layer1(set_nav_files, tuple_required)
+    list_errors = _check_layer1(set_nav_files, tuple_required=tuple_required)
     list_errors += _check_layer2(dict_config.get("section_families") or {})
     for str_error in list_errors:
         print(str_error)
@@ -220,4 +223,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for cls_stream in (sys.stdout, sys.stderr):
+        if hasattr(cls_stream, "reconfigure"):
+            cls_stream.reconfigure(encoding="utf-8", errors="replace")
+
     sys.exit(main())

@@ -196,6 +196,20 @@ repos:
           - yaml
         pass_filenames: false
 
+      - id: check-docs-language
+        name: docs language matches theme.language
+        entry: bash bin/poetry_exec.sh run python bin/check_docs_language.py
+        language: system
+        files: ^mkdocs\.yml$|\.md$|^bin/check_(docs_language|docs_gap|comment_language)\.py$
+        pass_filenames: false
+
+      - id: check-description-sync
+        name: manifest, mkdocs and GitHub About share one description
+        entry: bash bin/poetry_exec.sh run bash bin/check_description_sync.sh
+        language: system
+        files: ^(pyproject\.toml|mkdocs\.yml|bin/check_description_sync\.sh|bin/lib/description_sources\.py)$
+        pass_filenames: false
+
       - id: lint-actions
         name: actionlint (github actions workflows)
         entry: bash bin/lint_actions.sh

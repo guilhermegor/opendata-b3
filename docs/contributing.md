@@ -32,6 +32,15 @@ bash bin/poe_exec.sh lint                # ruff + mypy + codespell + pydocstyle 
 
 A CI roda os mesmos gates em cada pull request; mantenha-os verdes localmente antes de dar push.
 
+## Idioma da documentação
+
+O `README.md`, o `CONTRIBUTING.md` e as páginas publicadas de `docs/` são escritos em português do
+Brasil, o idioma declarado em `theme.language` no `mkdocs.yml`. O `bin/check_docs_language.py`
+reprova um parágrafo em outro idioma; para uma exceção, escreva `docs-lang:ok` no parágrafo.
+
+A descrição do projeto é uma só no `pyproject.toml`, no `mkdocs.yml` e no campo _About_ do GitHub. O
+`bin/check_description_sync.sh` confere as três (o _About_, só com `GH_TOKEN` definido).
+
 ## Verificando o pacote construído
 
 Antes de abrir um PR de release, confirme que o _wheel_ realmente constrói e importa — isto pega

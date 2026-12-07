@@ -1,4 +1,4 @@
-# **Changelog**
+# **Histórico de versões**
 
 Histórico de releases deste projeto. As entradas são geradas a partir das mensagens de
 [Conventional Commit](https://www.conventionalcommits.org/) via

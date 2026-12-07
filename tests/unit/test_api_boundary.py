@@ -485,6 +485,7 @@ def test_importing_the_package_pulls_no_optional_heavy_dependency() -> None:
 		[sys.executable, "-c", str_code],
 		capture_output=True,
 		text=True,
+		encoding="utf-8",
 		check=False,
 		cwd=_REPO_ROOT,
 		env=dict_env,

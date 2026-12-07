@@ -79,7 +79,7 @@ def _git(list_args: list) -> str:
     try:
         # Constant, trusted argv built in-process; no shell involved.
         cls_proc = subprocess.run(  # noqa: S603
-            ["git", *list_args], capture_output=True, text=True, check=False
+            ["git", *list_args], capture_output=True, text=True, encoding="utf-8", check=False
         )
     except OSError:
         return ""

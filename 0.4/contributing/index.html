@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Documentação do opendata-b3">
+        <meta name="description" content="Biblioteca Python simples e eficiente para acessar os conjuntos de dados públicos da B3.">
       
       
       
@@ -1314,6 +1314,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idioma-da-documentacao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Idioma da documentação
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verificando-o-pacote-construido" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1535,7 +1546,7 @@
   <span class="md-ellipsis">
     
   
-    Changelog
+    Histórico de versões
   
 
     
@@ -1590,6 +1601,17 @@
     <span class="md-ellipsis">
       
         Testes e lint
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idioma-da-documentacao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Idioma da documentação
       
     </span>
   </a>
@@ -1839,6 +1861,12 @@ encontra o poe sem precisar ativar o ambiente virtual (inclusive no Git Bash do 
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>lint<span class="w">                </span><span class="c1"># ruff + mypy + codespell + pydocstyle + gates de shell/sql/yaml</span>
 </span></code></pre></div>
 <p>A CI roda os mesmos gates em cada pull request; mantenha-os verdes localmente antes de dar push.</p>
+<h2 id="idioma-da-documentacao">Idioma da documentação<a class="headerlink" href="#idioma-da-documentacao" title="Permanent link">&para;</a></h2>
+<p>O <code>README.md</code>, o <code>CONTRIBUTING.md</code> e as páginas publicadas de <code>docs/</code> são escritos em português do
+Brasil, o idioma declarado em <code>theme.language</code> no <code>mkdocs.yml</code>. O <code>bin/check_docs_language.py</code>
+reprova um parágrafo em outro idioma; para uma exceção, escreva <code>docs-lang:ok</code> no parágrafo.</p>
+<p>A descrição do projeto é uma só no <code>pyproject.toml</code>, no <code>mkdocs.yml</code> e no campo <em>About</em> do GitHub. O
+<code>bin/check_description_sync.sh</code> confere as três (o <em>About</em>, só com <code>GH_TOKEN</code> definido).</p>
 <h2 id="verificando-o-pacote-construido">Verificando o pacote construído<a class="headerlink" href="#verificando-o-pacote-construido" title="Permanent link">&para;</a></h2>
 <p>Antes de abrir um PR de release, confirme que o <em>wheel</em> realmente constrói e importa — isto pega
 erros de empacotamento (um <code>__init__</code> faltando, um subpacote <code>_internal/</code> não enviado) que os

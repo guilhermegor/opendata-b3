@@ -72,7 +72,6 @@ não passe por pregão pequeno.
 ### Pré-requisitos
 - Python 3.10+
 - Poetry (recomendado)
-- Opcional: Makefile
 
 ### Instalação
 
@@ -85,10 +84,8 @@ pip install opendata-b3
 ```bash
 git clone https://github.com/guilhermegor/opendata-b3.git
 cd opendata-b3
-pyenv install 3.12.2
-pyenv local 3.12.2
-poetry install --no-root
-poetry shell
+bash bin/venv.sh
+bash bin/poe_exec.sh init
 ```
 
 ### Uso básico
@@ -127,8 +124,8 @@ e mais receitas.
 
 ### Rodando os testes
 ```bash
-poetry run pytest tests/unit/ -v
-poetry run pytest tests/integration/ -v
+bash bin/poe_exec.sh unit_tests
+bash bin/poe_exec.sh integration_tests
 ```
 
 ## 📂 Estrutura do projeto
@@ -151,7 +148,7 @@ opendata-b3/
 │   ├── integration/
 │   └── performance/
 ├── LICENSE
-├── Makefile
+├── poe_tasks*.toml
 ├── poetry.lock
 ├── pyproject.toml
 ├── README.md

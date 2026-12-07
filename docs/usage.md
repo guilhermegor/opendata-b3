@@ -78,9 +78,9 @@ Veja a [Referência da API](api/index.md) para a lista completa de _readers_, or
 ## Executando os testes
 
 ```bash
-make unit_tests         # apenas testes unitários
-make integration_tests  # apenas testes de integração
-make test_cov           # testes unitários + relatório de cobertura + badge
+bash bin/poe_exec.sh unit_tests         # apenas testes unitários
+bash bin/poe_exec.sh integration_tests  # apenas testes de integração
+bash bin/poe_exec.sh test_cov           # testes unitários + relatório de cobertura + badge
 ```
 
 ---
@@ -88,7 +88,7 @@ make test_cov           # testes unitários + relatório de cobertura + badge
 ## Lint e formatação
 
 ```bash
-make lint          # ruff check + ruff format + codespell + pydocstyle
+bash bin/poe_exec.sh lint  # todos os gates, na ordem da CI
 ```
 
 ---

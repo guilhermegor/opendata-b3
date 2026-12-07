@@ -60,8 +60,8 @@ def _run(
 	cwd : pathlib.Path or None, optional
 		Working directory to run from; defaults to the current directory.
 	dict_env : dict of {str: str} or None, optional
-		Extra environment variables layered on top of the current environment; ``None``
-		inherits the environment unchanged.
+		Extra environment variables layered on top of the current environment, which is
+		inherited without its ``GIT_*`` variables.
 
 	Returns
 	-------
@@ -69,7 +69,10 @@ def _run(
 		The finished process with decoded ``stdout`` and ``stderr``.
 	"""
 	str_bash = shutil.which("bash") or "bash"
-	dict_full_env = {**os.environ, **dict_env} if dict_env else None
+	# A commit from a linked worktree exports GIT_DIR to its hooks; inherited, it makes `cwd` look
+	# like that repository, so the scripts under test would act on the real one.
+	dict_base = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+	dict_full_env = {**dict_base, **(dict_env or {})}
 	# The argument vector is constant and trusted -- a resolved bash plus the repo's own
 	# script -- with no untrusted input interpolated, so the bandit subprocess warning is
 	# a false positive here.

@@ -88,6 +88,9 @@ jobs:
       - name: Run Filename Check
         run: git ls-files -z | xargs -0 bash bin/check_unix_filenames.sh
 
+      - name: Run README Structure Check
+        run: bash bin/check_readme_structure.sh --require-footer README.md
+
       - name: Run Docs Language Enforcement
         run: poetry run python bin/check_docs_language.py
 

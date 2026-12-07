@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
 language: en-US
 
-# The conventions live in the CLAUDE.md files; path_instructions below repeats only the rules that
+# The conventions live in the AGENTS.md files; path_instructions below repeats only the rules that
 # are expensive to get wrong.
 knowledge_base:
   code_guidelines:
     enabled: true
     filePatterns:
-      - "**/CLAUDE.md"
+      - "**/AGENTS.md"
       - docs/contributing.md
 
 reviews:

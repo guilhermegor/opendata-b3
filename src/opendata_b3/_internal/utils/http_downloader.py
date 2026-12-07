@@ -3,7 +3,7 @@
 One reusable place for "download a file from a URL". The transport uses the standard
 library (``urllib.request``) so the skeleton stays dependency-free for peripheral I/O —
 the same choice as ``webhook`` adapters. This is the **only** place network downloads
-should happen (the "library coupling" seam rule in CLAUDE.md): callers depend on
+should happen (the "library coupling" seam rule in AGENTS.md): callers depend on
 ``download_file``, not on a vendor API, so a transport change is confined here and tests
 mock at this boundary.
 

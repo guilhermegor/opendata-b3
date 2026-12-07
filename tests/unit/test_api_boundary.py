@@ -2,7 +2,7 @@
 
 ``_internal`` ships inside the wheel (so imports resolve after ``pip install``) but is **not**
 public API. That is a convention, and a convention guarded only by a paragraph in a
-``CLAUDE.md`` is probabilistic: it holds when whoever is editing happens to read it. These four
+``AGENTS.md`` is probabilistic: it holds when whoever is editing happens to read it. These four
 tests make it mechanical, so the boundary survives contributors, sessions, and models:
 
 1. :func:`test_public_surface_matches_the_frozen_snapshot` — widening the API is a deliberate

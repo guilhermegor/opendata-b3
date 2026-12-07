@@ -203,6 +203,13 @@ repos:
         files: ^(README\.md|bin/check_readme_structure\.sh|bin/lib/md_structure\.sh)$
         pass_filenames: false
 
+      - id: agents-md-pairs
+        name: every CLAUDE.md has an AGENTS.md pair
+        entry: bash bin/check_agents_md_pairs.sh --root .
+        language: system
+        files: (^|/)(CLAUDE|AGENTS)\.md$|^bin/check_agents_md_pairs\.sh$
+        pass_filenames: false
+
       - id: check-docs-language
         name: docs language matches theme.language
         entry: bash bin/poetry_exec.sh run python bin/check_docs_language.py

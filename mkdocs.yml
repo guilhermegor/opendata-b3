@@ -88,6 +88,7 @@ exclude_docs: |
   # design specs / working notes, not published
   superpowers/
   # docs/ authoring guidance, not a published page
+  AGENTS.md
   CLAUDE.md
   # scaffolding-lessons mirrors (also git-ignored) — never publish backport notes
   blueprintx-lessons.md

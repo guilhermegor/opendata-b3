@@ -42,6 +42,9 @@ $POETRY run python bin/check_docs_sections.py
 print_status info "README structure"
 bash bin/check_readme_structure.sh --require-footer README.md
 
+print_status info "AGENTS.md pairs"
+bash bin/check_agents_md_pairs.sh --root .
+
 print_status info "docs language"
 $POETRY run python bin/check_docs_language.py
 

@@ -1824,27 +1824,26 @@ raiz do repositório contém a política oficial de branch/PR e de mensagens de 
 </blockquote>
 <hr />
 <h2 id="preparando-o-ambiente-de-desenvolvimento">Preparando o ambiente de desenvolvimento<a class="headerlink" href="#preparando-o-ambiente-de-desenvolvimento" title="Permanent link">&para;</a></h2>
-<p>O projeto traz tanto um <code>Makefile</code> quanto um <code>tasks.sh</code> paralelo, então use o que servir para a sua
-máquina — <strong><code>make init</code></strong>, ou <strong><code>bash tasks.sh init</code></strong> quando o <code>make</code> não estiver disponível (por
-exemplo, um shell padrão do Windows).</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>make<span class="w"> </span>init<span class="w">        </span><span class="c1"># semeia o .env, cria o venv do Poetry + instala deps, instala os hooks do pre-commit</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># ou, sem make:</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>bash<span class="w"> </span>tasks.sh<span class="w"> </span>init
+<p>Os comandos são tarefas do <a href="https://poethepoet.natn.io/">poe</a>, chamadas por <code>bin/poe_exec.sh</code>, que
+encontra o poe sem precisar ativar o ambiente virtual (inclusive no Git Bash do Windows).</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>bash<span class="w"> </span>bin/venv.sh<span class="w">            </span><span class="c1"># cria o .venv e instala as dependências, inclusive o poe</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>init<span class="w">   </span><span class="c1"># semeia o .env, instala os hooks e configura o repositório</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w">        </span><span class="c1"># lista todas as tarefas</span>
 </span></code></pre></div>
 <p>O <code>init</code> compõe <code>ensure_env</code> (semear <code>.env</code>), <code>venv</code> (criar o virtualenv do Poetry, instalar
 <strong>todas</strong> as dependências, incluindo dev + docs) e <code>precommit</code> (instalar os hooks do git). O Poetry
 é instalado automaticamente se estiver ausente.</p>
 <h2 id="testes-e-lint">Testes e lint<a class="headerlink" href="#testes-e-lint" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>make<span class="w"> </span>unit_tests<span class="w">          </span><span class="c1"># poetry run pytest tests/unit/</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>make<span class="w"> </span>integration_tests<span class="w">   </span><span class="c1"># poetry run pytest tests/integration/</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>make<span class="w"> </span>lint<span class="w">                </span><span class="c1"># ruff + mypy + codespell + pydocstyle + gates de shell/sql/yaml</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>unit_tests<span class="w">          </span><span class="c1"># poetry run pytest tests/unit/</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>integration_tests<span class="w">   </span><span class="c1"># poetry run pytest tests/integration/</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>lint<span class="w">                </span><span class="c1"># ruff + mypy + codespell + pydocstyle + gates de shell/sql/yaml</span>
 </span></code></pre></div>
 <p>A CI roda os mesmos gates em cada pull request; mantenha-os verdes localmente antes de dar push.</p>
 <h2 id="verificando-o-pacote-construido">Verificando o pacote construído<a class="headerlink" href="#verificando-o-pacote-construido" title="Permanent link">&para;</a></h2>
 <p>Antes de abrir um PR de release, confirme que o <em>wheel</em> realmente constrói e importa — isto pega
 erros de empacotamento (um <code>__init__</code> faltando, um subpacote <code>_internal/</code> não enviado) que os
 testes na árvore de código nunca revelam:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>make<span class="w"> </span>install_dist_locally<span class="w">    </span><span class="c1"># python -m build → instala → smoke-import → reporta o wheel construído</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>install_dist_locally<span class="w">    </span><span class="c1"># python -m build → instala → smoke-import → reporta o wheel construído</span>
 </span></code></pre></div>
 <h2 id="publicando-a-documentacao-versionada-via-mike">Publicando a documentação (versionada, via mike)<a class="headerlink" href="#publicando-a-documentacao-versionada-via-mike" title="Permanent link">&para;</a></h2>
 <p>O site publicado é <strong>versionado</strong>: um consumidor fixado em um release mais antigo lê a documentação
@@ -1902,15 +1901,15 @@ versões no branch <code>gh-pages</code> e o MkDocs-Material renderiza o seletor
 <em>Deploy from a branch → gh-pages</em>. O <code>GITHUB_TOKEN</code> do workflow não pode mudar isso (é um token de
 GitHub App sem direitos de admin do repositório), então faça-o com a sua própria autenticação do
 <code>gh</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>make<span class="w"> </span>enable_pages<span class="w">          </span><span class="c1"># ou: bash tasks.sh enable_pages</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>enable_pages
 </span></code></pre></div>
-<p>Isto já roda dentro de <code>make init</code> / <code>bash tasks.sh init</code>, e é <strong>idempotente e não bloqueante</strong> —
+<p>Isto já roda dentro de <code>poe init</code>, e é <strong>idempotente e não bloqueante</strong> —
 avisa e continua se o <code>gh</code> estiver ausente/não autenticado, se nenhum remote resolver, ou se você
 não for admin do repositório (um fork), então nunca quebra o <code>init</code>.</p>
 <p><strong>A ordem importa:</strong> o branch <code>gh-pages</code> não existe até o primeiro deploy de release criá-lo. Até
 lá, o <code>enable_pages</code> deliberadamente deixa o Pages intocado (para que o site nunca aponte para um
 branch vazio) e pede que você rode de novo. Então: faça o primeiro release, depois rode
-<code>make enable_pages</code> uma vez. Alternativa manual: <em>Settings → Pages → Build and deployment →
+<code>poe enable_pages</code> uma vez. Alternativa manual: <em>Settings → Pages → Build and deployment →
 Source: Deploy from a branch → <code>gh-pages</code> / <code>/</code></em>.</p>
 <h2 id="pull-requests">Pull requests<a class="headerlink" href="#pull-requests" title="Permanent link">&para;</a></h2>
 <ol>
@@ -1930,7 +1929,7 @@ GitHub:</p>
 <li>O workflow de release roda a <strong>suíte completa de testes</strong> como gate rígido, constrói com
   <code>python -m build</code> e publica via <strong>OIDC trusted publishing</strong> (<code>pypa/gh-action-pypi-publish</code>) — sem
   <code>PYPI_TOKEN</code> armazenado.</li>
-<li>O changelog é regenerado a partir das tags no momento do release/build (<code>make changelog</code>
+<li>O changelog é regenerado a partir das tags no momento do release/build (<code>poe changelog</code>
   localmente); a CI nunca faz commit do <code>CHANGELOG.md</code> de volta no branch padrão protegido.</li>
 </ul>
 <h3 id="configuracao-do-mantenedor-trusted-publisher-uma-vez-antes-do-primeiro-release">Configuração do mantenedor — trusted publisher (uma vez, antes do primeiro release)<a class="headerlink" href="#configuracao-do-mantenedor-trusted-publisher-uma-vez-antes-do-primeiro-release" title="Permanent link">&para;</a></h3>
@@ -1986,28 +1985,28 @@ cabeçalho do <code>README.md</code>). Para trocá-la:</p>
    e no <code>README.md</code>.</li>
 </ol>
 <h2 id="protecao-do-repositorio-seguranca-uma-vez-com-script">Proteção do repositório &amp; segurança (uma vez, com script)<a class="headerlink" href="#protecao-do-repositorio-seguranca-uma-vez-com-script" title="Permanent link">&para;</a></h2>
-<p><code>make init</code> roda três helpers com gate de admin. Eles são <strong>idempotentes e não bloqueantes</strong>: sem
+<p><code>poe init</code> roda três helpers com gate de admin. Eles são <strong>idempotentes e não bloqueantes</strong>: sem
 <code>gh</code>, sem auth, sem um remote do GitHub, ou sem direitos de admin do repositório, eles avisam e
 pulam, então o <code>init</code> ainda completa para contribuidores e scaffolds offline. Rode qualquer um
 deles isoladamente depois:</p>
 <table>
 <thead>
 <tr>
-<th>Alvo</th>
+<th>Tarefa</th>
 <th>O que provisiona</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>make enable_pages</code></td>
+<td><code>poe enable_pages</code></td>
 <td>Fonte do GitHub Pages (branch gh-pages para docs versionada, senão Actions)</td>
 </tr>
 <tr>
-<td><code>make enable_repo_rules</code></td>
+<td><code>poe enable_repo_rules</code></td>
 <td>O ruleset de branch <code>pr-quality-gate</code> + as configurações de merge que o PR gate precisa</td>
 </tr>
 <tr>
-<td><code>make enable_security</code></td>
+<td><code>poe enable_security</code></td>
 <td>Relato privado de vulnerabilidades, alertas do Dependabot, atualizações de segurança do Dependabot</td>
 </tr>
 </tbody>
@@ -2075,7 +2074,7 @@ Free ativo.</p>
 </blockquote>
 <h3 id="seguranca">Segurança<a class="headerlink" href="#seguranca" title="Permanent link">&para;</a></h3>
 <p><code>SECURITY.md</code> na raiz do repositório é autodetectado pelo GitHub (sem chamada de API) e vira a
-<em>Security policy</em> para Enabled; <code>make enable_security</code> liga a entrada correspondente de relato
+<em>Security policy</em> para Enabled; <code>poe enable_security</code> liga a entrada correspondente de relato
 privado, mais os alertas do Dependabot e as atualizações de segurança. Bumps de versão comuns são
 separados — veja <code>.github/dependabot.yml</code>, que usa <code>versioning-strategy: lockfile-only</code> para
 atualizar o <code>poetry.lock</code> (mantendo a CI honesta sobre o que os consumidores instalam) sem nunca
@@ -2127,7 +2126,7 @@ contagem de linhas acompanha quantos hashes de dependência mudaram, não o risc
 </tr>
 <tr>
 <td><code>ci</code></td>
-<td><code>.github/</code>, <code>bin/</code>, <code>Makefile</code>, <code>tasks.sh</code>, <code>.pre-commit-config.yaml</code></td>
+<td><code>.github/</code>, <code>bin/</code>, <code>.pre-commit-config.yaml</code></td>
 <td>✅</td>
 </tr>
 <tr>

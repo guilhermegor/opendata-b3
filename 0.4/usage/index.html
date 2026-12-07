@@ -1584,13 +1584,13 @@ quebra de contrato fica, assim, reproduzível contra os bytes exatos:</p>
 <p>Veja a <a href="../api/">Referência da API</a> para a lista completa de <em>readers</em>, organizada por seção.</p>
 <hr />
 <h2 id="executando-os-testes">Executando os testes<a class="headerlink" href="#executando-os-testes" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>make<span class="w"> </span>unit_tests<span class="w">         </span><span class="c1"># apenas testes unitários</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>make<span class="w"> </span>integration_tests<span class="w">  </span><span class="c1"># apenas testes de integração</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>make<span class="w"> </span>test_cov<span class="w">           </span><span class="c1"># testes unitários + relatório de cobertura + badge</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>unit_tests<span class="w">         </span><span class="c1"># apenas testes unitários</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>integration_tests<span class="w">  </span><span class="c1"># apenas testes de integração</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>test_cov<span class="w">           </span><span class="c1"># testes unitários + relatório de cobertura + badge</span>
 </span></code></pre></div>
 <hr />
 <h2 id="lint-e-formatacao">Lint e formatação<a class="headerlink" href="#lint-e-formatacao" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>make<span class="w"> </span>lint<span class="w">          </span><span class="c1"># ruff check + ruff format + codespell + pydocstyle</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>bash<span class="w"> </span>bin/poe_exec.sh<span class="w"> </span>lint<span class="w">  </span><span class="c1"># todos os gates, na ordem da CI</span>
 </span></code></pre></div>
 <hr />
 <h2 id="publicando-no-pypi">Publicando no PyPI<a class="headerlink" href="#publicando-no-pypi" title="Permanent link">&para;</a></h2>

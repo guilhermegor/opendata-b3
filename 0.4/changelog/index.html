@@ -1523,8 +1523,7 @@ acompanham o que de fato foi publicado.</p>
 pelo <code>cz changelog</code>. A página publicada é regenerada <strong>do zero a cada build da documentação</strong> (o
 workflow de docs roda <code>cz changelog</code> antes do <code>mkdocs build</code>), então ela sempre reflete o branch
 padrão — a CI nunca faz commit do <code>CHANGELOG.md</code> de volta no repositório. Você nunca a edita à mão.
-Regenere ou pré-visualize localmente a qualquer momento com <code>make changelog</code> (ou
-<code>bash tasks.sh changelog</code>).</p>
+Regenere ou pré-visualize localmente a qualquer momento com <code>bash bin/poe_exec.sh changelog</code>.</p>
 <hr />
 <!-- Single-sourced from the repo-root CHANGELOG.md — never edit the entries here by hand. -->
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>

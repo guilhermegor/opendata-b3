@@ -57,6 +57,8 @@ beartype = ">=0.22"
 pandas = ">=2.1.0"
 openpyxl = ">=3.1.0"
 defusedxml = "^0.7.1"
+# CNPJ/CPF mask, unmask and validation behind _internal/utils/br_identifiers.
+purepii-br = ">=2.0.0"
 
 [tool.poetry.group.dev.dependencies]
 poethepoet = ">=0.35"

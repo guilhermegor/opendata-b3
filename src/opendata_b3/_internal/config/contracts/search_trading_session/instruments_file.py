@@ -1,7 +1,8 @@
 """Data contract — Pesquisa por Pregão consolidated instruments file (BVBG.028.02).
 
-B3's ``IN{yymmdd}.zip`` from ``www.b3.com.br/pesquisapregao/download`` holds one ISO-20022
-``InstrumentReport`` (BVBG.028.02) XML: the day's registered instruments, one record per
+B3's ``IN{yymmdd}.zip`` from ``www.b3.com.br/pesquisapregao/download`` is a ZIP inside a ZIP;
+its inner archive holds one ISO-20022 ``InstrumentReport`` (BVBG.028.02) XML per intraday
+snapshot, the latest of which is read: the day's registered instruments, one record per
 instrument, across every market (equities, futures, options, gold, strategies, fixed income).
 
 Column layout is derived from B3's **authoritative** ``BVBG.028 para UP2DATA`` field mapping

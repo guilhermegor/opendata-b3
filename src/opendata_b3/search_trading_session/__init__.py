@@ -20,6 +20,7 @@ opendata_b3.search_trading_session import InstrumentsFileReader``. The package r
 readers (issue #163, 0.2.0).
 """
 
+from opendata_b3.search_trading_session.daily_liquidity_limits import DailyLiquidityLimitsReader
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
@@ -64,6 +65,7 @@ from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveR
 
 
 __all__ = [
+    "DailyLiquidityLimitsReader",
     "DerivativesMarketSwapMarketRatesReader",
     "IndexReportReader",
     "InstrumentsFileAdrReader",

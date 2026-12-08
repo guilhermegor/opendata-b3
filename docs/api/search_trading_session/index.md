@@ -45,6 +45,8 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   um XML ISO-20022 com o resumo de negociação de cada instrumento no dia.
 - **[Fatores primitivos de risco](primitive_risk_factors.md)** — `PrimitiveRiskFactorsReader`: lê o
   `FP{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
+- **[Limites diários de liquidez](daily_liquidity_limits.md)** — `DailyLiquidityLimitsReader`: lê o
+  `LD{aammdd}.zip`, um `.txt` sem cabeçalho cujas linhas terminam em `;`.
 
 Cada padrão ganha a sua própria página, com **Descrição** e **Exemplos**. Ao migrar um novo dataset
 desta seção, acrescente uma página nesta pasta e registre-a no `nav:` do `mkdocs.yml` no mesmo

@@ -19,13 +19,21 @@ columns still flow through to the frame (and must be typed in the reader's ``dic
 from __future__ import annotations
 
 from opendata_b3._internal.config.contracts.daily_bulletin import (
+    BDI_ANALYTICAL_FRAMEWORK,
     BDI_BTB_LENDING_OPEN_POSITIONS,
     BDI_BTB_LOAN_BALANCE,
+    BDI_COE_INVENTORY,
+    BDI_COE_REGISTRATION,
     BDI_CONSOLIDATED_RECORDS,
     BDI_DI_OVER,
     BDI_ECONOMIC_INDICATORS,
     BDI_HISTORICAL_EXCHANGE,
     BDI_INSTRUMENT_REGISTRATION,
+    BDI_OTC_INVENTORY_CCP,
+    BDI_OTC_INVENTORY_WCCP,
+    BDI_OTC_REGISTRATION_CCP,
+    BDI_OTC_REGISTRATION_WCCP,
+    BDI_REGISTER,
     BDI_REPODEBENTURE,
     BDI_REPURCHASE_DEALINGS,
     BDI_STOCK,
@@ -64,6 +72,14 @@ from opendata_b3._internal.utils.tabular_reader import (
 
 
 __all__ = [
+    "BDI_ANALYTICAL_FRAMEWORK",
+    "BDI_COE_INVENTORY",
+    "BDI_COE_REGISTRATION",
+    "BDI_OTC_INVENTORY_CCP",
+    "BDI_OTC_INVENTORY_WCCP",
+    "BDI_OTC_REGISTRATION_CCP",
+    "BDI_OTC_REGISTRATION_WCCP",
+    "BDI_REGISTER",
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
     "BDI_CONSOLIDATED_RECORDS",

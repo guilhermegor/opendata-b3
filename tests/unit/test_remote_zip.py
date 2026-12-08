@@ -189,6 +189,13 @@ def test_iter_member_yields_bounded_chunks(
     assert b"".join(list_chunks) == BIG
 
 
+def _http_error(int_code: int) -> error.HTTPError:
+    """Build an HTTPError with a real body so Python 3.14 has no temp file to clean up."""
+    cls_err = error.HTTPError(_URL, int_code, "x", {}, io.BytesIO(b""))  # type: ignore[arg-type]
+    cls_err.close()
+    return cls_err
+
+
 def test_get_range_maps_cut_connection_and_throttling_to_retryable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -201,12 +208,10 @@ def test_get_range_maps_cut_connection_and_throttling_to_retryable(
 
         return _open
 
-    for exc in (IncompleteRead(b"x"), error.HTTPError(_URL, 429, "slow", {}, None)):
+    for exc in (IncompleteRead(b"x"), _http_error(429)):
         monkeypatch.setattr(remote_zip._OPENER, "open", opener(exc))
         with pytest.raises(OSError):
             remote_zip._get_range(_URL, "bytes=0-9", 5)
-    monkeypatch.setattr(
-        remote_zip._OPENER, "open", opener(error.HTTPError(_URL, 404, "gone", {}, None))
-    )
+    monkeypatch.setattr(remote_zip._OPENER, "open", opener(_http_error(404)))
     with pytest.raises(RemoteZipError):
         remote_zip._get_range(_URL, "bytes=0-9", 5)

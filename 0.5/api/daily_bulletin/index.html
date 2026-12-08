@@ -709,6 +709,34 @@
   
   
     <li class="md-nav__item">
+      <a href="repurchase_dealings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Negociações compromissadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="stocks_summary/" class="md-nav__link">
         
   
@@ -1698,6 +1726,10 @@ fazem isso; quem chama não precisa saber.</p>
   referenciados em moeda. <strong>Histórico de cinco anos completos mais o ano corrente</strong>, ao contrário
   dos demais datasets da seção. O <em>reader</em> desfaz uma troca de nomes da API, publicando o ativo em
   <code>ASST</code> e o instrumento em <code>TCKR_SYMB</code> como manda o glossário.</li>
+<li><strong><a href="repurchase_dealings/">Negociações compromissadas</a></strong> — <code>BdiRepurchaseDealingsReader</code>: as
+  negociações compromissadas de renda fixa registradas na NoMe (tabela <code>RepurchaseDealings</code>). Uma
+  linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e
+  volume financeiro. <strong>Contrato de coluna completa</strong> (as 6 colunas da fonte, em ordem).</li>
 <li><strong><a href="stocks_summary/">Resumo diário do mercado à vista de ações</a></strong> — <code>BdiStocksSummaryReader</code>: o
   resumo por pregão do mercado à vista (tabela <code>DailyAverageStocks</code>). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.</li>

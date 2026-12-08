@@ -19,6 +19,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.btb_lending_open_posi
 from opendata_b3._internal.config.contracts.daily_bulletin.btb_loan_balance import (
     BDI_BTB_LOAN_BALANCE,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.economic_indicators import (
+    BDI_ECONOMIC_INDICATORS,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.historical_exchange import (
     BDI_HISTORICAL_EXCHANGE,
 )
@@ -30,6 +33,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin.stocks_summary import
 __all__ = [
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
+    "BDI_ECONOMIC_INDICATORS",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_STOCKS_SUMMARY",
 ]

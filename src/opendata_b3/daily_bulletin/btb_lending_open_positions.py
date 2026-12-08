@@ -33,8 +33,11 @@ from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
 class BdiBtbLendingOpenPositionsReader(_BaseBdiReader):
     """Reader for the BDI securities-lending open positions (``BTBLendingOpenPosition``).
 
-    Single-page: the endpoint returns the session's open-position rows in one response, so the
-    inherited ``int_max_pages = 1`` default applies and is not overridden here.
+    Paginated: the table has several 1 000-row pages (2 974 rows over three pages on
+    2026-12-04), so ``int_max_pages`` is ``None`` and the read runs until the first empty page.
+    ``str_sort`` asks B3 for ``TckrSymb,Market`` order, which is unique per row: B3's default
+    sorts by ticker only, and rows tied on it shift between requests, so a page boundary could
+    repeat one row and lose another.
 
     The ten columns are taken from a **live** ``BTBLendingOpenPosition`` response, reconciled
     against B3's official *Posição em Aberto* glossary — not inferred from stpstone, which
@@ -50,6 +53,10 @@ class BdiBtbLendingOpenPositionsReader(_BaseBdiReader):
         B3's table name under ``arquivos.b3.com.br/bdi/table``.
     cls_contract : FileContract
         The columns a consumer may rely on.
+    int_max_pages : None
+        Read until the source returns an empty page.
+    str_sort : str
+        Sort sent as ``?sort=``; ticker and market identify one row.
     list_date_cols : tuple of str
         ``RPT_DT`` (report-generation date) and ``DT_REF`` (trading session) arrive as ISO
         timestamps and are coerced to pure :class:`datetime.date`.
@@ -71,6 +78,8 @@ class BdiBtbLendingOpenPositionsReader(_BaseBdiReader):
     str_source_key = "bdi_btb_lending_open_positions"
     str_endpoint = "BTBLendingOpenPosition"
     cls_contract = BDI_BTB_LENDING_OPEN_POSITIONS
+    int_max_pages = None
+    str_sort = "TckrSymb,Market"
     list_date_cols = ("RPT_DT", "DT_REF")
     dict_dtypes = {  # noqa: RUF012 - declarative class-level config, matching the base's contract
         "TCKR_SYMB": "str",

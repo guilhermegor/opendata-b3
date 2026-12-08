@@ -22,9 +22,16 @@ Pagination is **declared, never assumed**
 -----------------------------------------
 ``…/<page>/<pageSize>`` looks uniformly paginated. It is not, and guessing corrupts data:
 
-- **32 of the 38** datasets are single-page — hence :attr:`int_max_pages` defaults to ``1``.
-- **5** are genuinely paginated and set ``int_max_pages = None`` to read until exhaustion.
-- **3** are actively hostile: the endpoint **echoes the same rows for every page number**. A
+- Most datasets were assumed single-page, hence :attr:`int_max_pages` defaults to ``1``. That
+  assumption was **not** checked for every endpoint and was wrong for at least two:
+  ``BTBLendingOpenPosition`` (2 974 rows over three pages on 2026-12-04) and ``BTBLoanBalance``
+  (4 757 rows over five). A paginated dataset sets ``int_max_pages = None`` to read until
+  exhaustion. A single-page reader that receives a completely full page logs a warning, since
+  the table may continue.
+- A paginated dataset also needs a **sort** (:attr:`str_sort`): B3 sorts by ticker only, so
+  rows tied on it shift between requests and a page boundary can repeat one row and lose another.
+- Some endpoints (three were reported) are actively hostile: the endpoint **echoes the same
+  rows for every page number**. A
   naive "loop until ``values`` is empty" would append those rows once per page up to the
   ceiling, silently multiplying the dataset — a corruption no contract check would catch,
   because every row is individually valid.
@@ -214,6 +221,12 @@ class _BaseBdiReader(IngestionReader):
         this wrong towards ``None`` on an echoing endpoint and the dataset multiplies; get it
         wrong towards ``1`` on a paginated one and rows are silently dropped — so set it from
         the source's observed behaviour, never from the URL shape.
+    str_sort : str or None
+        B3 field names to sort by, comma-separated (``"TckrSymb,Market"``), sent as
+        ``?sort=…`` after the page size. ``None`` (default) leaves the URL unchanged. B3 sorts
+        by ticker alone unless told otherwise, so rows tied on the ticker change order between
+        requests and a paginated read can repeat one row and lose another at a page boundary;
+        a paginated reader declares a sort that is unique per row.
     dict_field_renames : dict of {str: str} or None
         API field name → published column name, for the fields where the endpoint's own name
         would publish the wrong meaning. Empty by default, because a rename is a liability: it
@@ -238,6 +251,8 @@ class _BaseBdiReader(IngestionReader):
     # Pagination is DECLARED, never assumed — see the module docstring. One page by default,
     # which is what 32 of the 38 BDI datasets serve; a genuinely paginated dataset sets None.
     int_max_pages: int | None = 1
+    # Sort sent to B3 as ?sort=; see the class docstring for why a paginated reader needs one.
+    str_sort: str | None = None
     # Renames are the exception, not a styling layer — see the class docstring.
     dict_field_renames: dict[str, str] | None = None
 
@@ -306,10 +321,11 @@ class _BaseBdiReader(IngestionReader):
             The fully-formed endpoint URL for that page.
         """
         str_day = f"{self.date_ref:%Y-%m-%d}"
-        return (
+        str_url = (
             f"{BDI_TABLE_BASE}/{self.str_endpoint}/{str_day}/{str_day}"
             f"/{int_page}/{self.int_page_size}"
         )
+        return f"{str_url}?sort={self.str_sort}" if self.str_sort else str_url
 
     def read(self) -> pd.DataFrame:
         """Read the endpoint into one typed, provenance-stamped DataFrame.
@@ -368,6 +384,12 @@ class _BaseBdiReader(IngestionReader):
             if cls_page.df_rows.empty:
                 break
             int_rows = len(cls_page.df_rows)
+            if self.int_max_pages == 1 and int_rows >= self.int_page_size:
+                self._cls_logger.log_message(
+                    f"{self.str_source_key}: the single page is full ({int_rows} rows); "
+                    "the table may have more pages and the data may be cut off",
+                    "warning",
+                )
             self._cls_logger.log_message(
                 f"{self.str_source_key}: page {int_page} fetched ({int_rows} rows)",
                 "info",

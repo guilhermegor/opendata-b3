@@ -36,6 +36,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Negociação consolidada de renda fixa](consolidated_records.md)** —
+  `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
+  instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
+  **Paginado e grande** (230 páginas em 04/12/2026), com ordem `?sort=` obrigatória.
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.

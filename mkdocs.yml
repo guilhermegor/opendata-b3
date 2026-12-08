@@ -46,6 +46,7 @@ nav:
           - "Derivativos — Taxas de swap": api/search_trading_session/derivatives_market_swap_market_rates.md
           - "Preços do pregão": api/search_trading_session/price_report.md
           - Fatores primitivos de risco: api/search_trading_session/primitive_risk_factors.md
+          - Cenários de superfície: api/search_trading_session/surface_scenarios.md
           - Limites diários de liquidez: api/search_trading_session/daily_liquidity_limits.md
           - Grupos de instrumentos padronizados: api/search_trading_session/mapping_standardized_instrument_groups.md
   - FAQ: faq.md

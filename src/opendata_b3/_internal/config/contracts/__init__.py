@@ -34,6 +34,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
 )
 from opendata_b3._internal.config.contracts.search_trading_session import (
     DAILY_LIQUIDITY_LIMITS,
+    DERIVATIVES_MARKET_OPTION_REFERENCE_PREMIUM,
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
     INDEX_REPORT,
     INSTRUMENTS_FILE,
@@ -67,6 +68,7 @@ from opendata_b3._internal.utils.tabular_reader import (
 
 
 __all__ = [
+    "DERIVATIVES_MARKET_OPTION_REFERENCE_PREMIUM",
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
     "BDI_CONSOLIDATED_RECORDS",

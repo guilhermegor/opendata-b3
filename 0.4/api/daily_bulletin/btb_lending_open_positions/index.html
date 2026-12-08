@@ -1585,10 +1585,14 @@
 </blockquote>
 <hr />
 <h2 id="descricao">Descrição<a class="headerlink" href="#descricao" title="Permanent link">&para;</a></h2>
-<p><code>BdiBtbLendingOpenPositionsReader</code> baixa a tabela paginada do pregão, valida o <strong>contrato</strong> de
+<p><code>BdiBtbLendingOpenPositionsReader</code> baixa a tabela do pregão, valida o <strong>contrato</strong> de
 colunas, aplica os <strong>tipos declarados</strong> — nunca a inferência do pandas — e devolve um <code>DataFrame</code>
 com uma linha por instrumento ainda em aberto: a quantidade emprestada, o preço médio de empréstimo
 e o saldo financeiro da posição.</p>
+<p>A tabela é <strong>paginada de verdade</strong>: em 04/12/2026 eram 2 974 linhas em três páginas de 1 000, e o
+<em>reader</em> lê até a primeira página vazia. Ele pede à B3 a ordem <code>TckrSymb,Market</code> (<code>?sort=</code>), que é
+única por linha: a ordem padrão da B3 usa só o ticker, e linhas empatadas trocam de lugar entre
+requisições, o que poderia repetir uma linha e perder outra na fronteira entre páginas.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 10 colunas da fonte são fixadas em ordem
 (<code>bool_full_column=True</code>), então tanto uma coluna <strong>ausente</strong> quanto uma coluna <strong>acrescentada</strong> pela
 B3 viram <code>ContractError</code> (deriva de contrato), em vez de passar despercebidas. Os nomes foram

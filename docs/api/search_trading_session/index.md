@@ -35,6 +35,8 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
 - **[Metadados de layout (BVBG.028 UP2DATA)](instruments_layout_meta.md)** —
   `InstrumentsLayoutMetaReader`: baixa a planilha autoritativa de layout da B3 e devolve um _snapshot_
   tipado dos campos declarados (para o _datalake_ e para o job semanal de deriva de contrato).
+- **[Fatores primitivos de risco](primitive_risk_factors.md)** — `PrimitiveRiskFactorsReader`: lê o
+  `FP{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
 
 Cada padrão ganha a sua própria página, com **Descrição** e **Exemplos**. Ao migrar um novo dataset
 desta seção, acrescente uma página nesta pasta e registre-a no `nav:` do `mkdocs.yml` no mesmo

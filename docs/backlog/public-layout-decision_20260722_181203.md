@@ -23,7 +23,8 @@ is orphaned.
 
 Detail per section:
 
-- **`daily_bulletin` (39)** — every `b3_bdi_*` issue, #4–#42. Sub-families visible in the names
+- **`daily_bulletin` (41)** — every `b3_bdi_*` issue, #4–#42, plus the two consolidated
+  trades files (see the 2026-12-08 note). Sub-families visible in the names
   (`btb`, `derivatives`, `equities`, `fixed_income`, `indexes`, `securities`, `stocks`,
   `operations`, `clearing_adr_custody`). One host exception: `b3_bdi_stocks_trade_by_trade`
   serves from `drp.b3.com.br/rapinegocios/tickercsv/` — it is still the BDI trade-by-trade

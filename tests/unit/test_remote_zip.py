@@ -215,3 +215,41 @@ def test_get_range_maps_cut_connection_and_throttling_to_retryable(
     monkeypatch.setattr(remote_zip._OPENER, "open", opener(_http_error(404)))
     with pytest.raises(RemoteZipError):
         remote_zip._get_range(_URL, "bytes=0-9", 5)
+
+
+def _zip64_archive(monkeypatch: pytest.MonkeyPatch) -> bytes:
+    """Write an archive whose central directory carries ZIP64 extras and a ZIP64 end record.
+
+    ``zipfile`` only emits those past 4 GiB, so the limit is lowered while writing; the bytes
+    are the real format, with ZIP64 extra fields in the local and central headers.
+    """
+    monkeypatch.setattr(zipfile, "ZIP64_LIMIT", 100)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("a.txt", b"alpha\n")
+        with zf.open("big.txt", "w", force_zip64=True) as cls_out:
+            cls_out.write(BIG)
+    monkeypatch.undo()
+    return buf.getvalue()
+
+
+def test_zip64_archive_lists_and_streams(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A ZIP64 archive (ZIP64 extras and end record) is listed and a member streams intact."""
+    bytes_zip = _zip64_archive(monkeypatch)
+    assert b"PK\x06\x06" in bytes_zip  # ZIP64 end of central directory record
+
+    def fake(str_url: str, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
+        n = len(bytes_zip)
+        m = re.fullmatch(r"bytes=(-?)(\d+)(?:-(\d+))?", str_range)
+        if m.group(1):
+            start, end = max(n - int(m.group(2)), 0), n - 1
+        else:
+            start, end = int(m.group(2)), min(int(m.group(3)), n - 1)
+        return 206, {"content-range": f"bytes {start}-{end}/{n}"}, bytes_zip[start : end + 1]
+
+    monkeypatch.setattr(remote_zip, "_get_range", fake)
+    list_found = list_members(_URL)
+    assert [m.str_name for m in list_found] == ["a.txt", "big.txt"]
+    assert list_found[1].int_uncompressed_size == len(BIG)
+    assert b"".join(iter_member(_URL, list_found[1], int_first_block=512)) == BIG
+    assert b"".join(iter_member(_URL, list_found[0], int_first_block=512)) == b"alpha\n"

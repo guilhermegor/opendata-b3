@@ -97,6 +97,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
     ),
     "search_trading_session": frozenset(
         {
+            "DerivativesMarketMarginScenariosReader",
             "DerivativesMarketSwapMarketRatesReader",
             "IndexReportReader",
             "InstrumentsFileAdrReader",
@@ -110,6 +111,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "InstrumentsFileFutrCtrctsReader",
             "InstrumentsFileFxdIncmNonTrdblReader",
             "InstrumentsFileFxdIncmReader",
+            "InstrumentsFileIndicatorsReader",
             "InstrumentsFileIntlBdReader",
             "InstrumentsFileNtlBdReader",
             "InstrumentsFileOptnOnEqtsReader",
@@ -118,6 +120,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "InstrumentsFileReader",
             "InstrumentsFileStrtgyReader",
             "InstrumentsLayoutMetaReader",
+            "MaximumTheoreticalMarginReader",
             "PriceReportReader",
             "PrimitiveRiskFactorsReader",
         }

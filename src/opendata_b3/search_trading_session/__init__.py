@@ -23,6 +23,8 @@ readers (issue #163, 0.2.0).
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
+from opendata_b3.search_trading_session.fee_daily_unit_cost import FeeDailyUnitCostReader
+from opendata_b3.search_trading_session.fee_unit_cost import FeeUnitCostReader
 from opendata_b3.search_trading_session.index_report import IndexReportReader
 from opendata_b3.search_trading_session.instruments_file import InstrumentsFileReader
 from opendata_b3.search_trading_session.instruments_file_adr import InstrumentsFileAdrReader
@@ -61,11 +63,15 @@ from opendata_b3.search_trading_session.instruments_file_strtgy import Instrumen
 from opendata_b3.search_trading_session.instruments_layout_meta import InstrumentsLayoutMetaReader
 from opendata_b3.search_trading_session.price_report import PriceReportReader
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
+from opendata_b3.search_trading_session.variable_fees import VariableFeesReader
 
 
 __all__ = [
     "DerivativesMarketSwapMarketRatesReader",
+    "FeeDailyUnitCostReader",
+    "FeeUnitCostReader",
     "IndexReportReader",
+    "VariableFeesReader",
     "InstrumentsFileAdrReader",
     "InstrumentsFileBtcReader",
     "InstrumentsFileCshReader",

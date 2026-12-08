@@ -98,7 +98,10 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
     "search_trading_session": frozenset(
         {
             "DerivativesMarketSwapMarketRatesReader",
+            "FeeDailyUnitCostReader",
+            "FeeUnitCostReader",
             "IndexReportReader",
+            "VariableFeesReader",
             "InstrumentsFileAdrReader",
             "InstrumentsFileBtcReader",
             "InstrumentsFileCshReader",

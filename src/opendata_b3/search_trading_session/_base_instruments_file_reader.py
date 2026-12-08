@@ -206,6 +206,8 @@ class _BaseInstrumentsFileReader(IngestionReader):
             If the subclass does not set every attribute in :data:`_REQUIRED_ATTRS`.
         """
         super().__init_subclass__(**kwargs)
+        if cls.__dict__.get("bool_abstract_base", False):
+            return  # an intermediate base; the concrete readers below it are checked
         list_missing = [str_attr for str_attr in _REQUIRED_ATTRS if not hasattr(cls, str_attr)]
         if list_missing:
             raise NotImplementedError(

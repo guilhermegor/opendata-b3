@@ -64,19 +64,19 @@ def test_build_url_uses_yymmdd() -> None:
 
 def test_read_day0_returns_only_first_scenario_day0_as_decimal(ranges: list[str]) -> None:
     """Read day0 returns only first scenario day0 as decimal."""
-    df = SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
-    assert len(df) == 2
-    assert set(df["HLDNG_PRD_DAYS"]) == {0}
-    assert df["PHI1"].iloc[0] == Decimal("0.3000")
-    assert df["DELTA_STRK"].iloc[1] == Decimal("0.50")
-    assert df["DT_REF"].iloc[0] == date(2026, 12, 7)
-    assert {"url", "content_hash"} <= set(df.columns)
+    df_out = SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
+    assert len(df_out) == 2
+    assert set(df_out["HLDNG_PRD_DAYS"]) == {0}
+    assert df_out["PHI1"].iloc[0] == Decimal("0.3000")
+    assert df_out["DELTA_STRK"].iloc[1] == Decimal("0.50")
+    assert df_out["DT_REF"].iloc[0] == date(2026, 12, 7)
+    assert {"url", "content_hash"} <= set(df_out.columns)
 
 
 def test_read_defaults_to_every_factor(ranges: list[str]) -> None:
     """Read defaults to every factor."""
-    df = SurfaceScenariosReader(date(2026, 12, 7)).read()
-    assert sorted(set(df["FPR_ID"])) == [10, 20]
+    df_out = SurfaceScenariosReader(date(2026, 12, 7)).read()
+    assert sorted(set(df_out["FPR_ID"])) == [10, 20]
 
 
 def test_read_day0_unknown_factor_raises(ranges: list[str]) -> None:
@@ -97,9 +97,9 @@ def test_iter_scenarios_streams_every_row_in_chunks(ranges: list[str]) -> None:
 def test_iter_scenarios_filters_days(ranges: list[str]) -> None:
     """Iter scenarios filters days."""
     list_frames = list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([10], days=[1]))
-    df = list_frames[0]
-    assert set(df["HLDNG_PRD_DAYS"]) == {1}
-    assert set(df["SCNR_ID"]) == {1, 2}
+    df_out = list_frames[0]
+    assert set(df_out["HLDNG_PRD_DAYS"]) == {1}
+    assert set(df_out["SCNR_ID"]) == {1, 2}
 
 
 def test_list_factors_joins_names_and_status(
@@ -107,11 +107,11 @@ def test_list_factors_joins_names_and_status(
 ) -> None:
     """List factors joins names and status."""
     monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", lambda self: {10: "VLRAPT4"})
-    df = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
-    assert df["name"].iloc[0] == "VLRAPT4"
-    assert df["name"].isna().tolist() == [False, True]
-    assert df["name_status"].tolist() == ["OK", "NOT_IN_FP"]
-    assert df["COMPRESSED_BYTES"].gt(0).all()
+    df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+    assert df_out["name"].iloc[0] == "VLRAPT4"
+    assert df_out["name"].isna().tolist() == [False, True]
+    assert df_out["name_status"].tolist() == ["OK", "NOT_IN_FP"]
+    assert df_out["COMPRESSED_BYTES"].gt(0).all()
 
 
 @pytest.mark.parametrize(
@@ -132,9 +132,9 @@ def test_list_factors_fp_failure_keeps_name_null(
         raise cls_err
 
     monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
-    df = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
-    assert df["name"].isna().all()
-    assert set(df["name_status"]) == {str_status}
+    df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+    assert df_out["name"].isna().all()
+    assert set(df_out["name_status"]) == {str_status}
 
 
 def test_list_factors_on_fp_error_raise(

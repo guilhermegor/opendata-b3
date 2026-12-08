@@ -36,6 +36,12 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
+  indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
+  `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
+- **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
+  dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
+  média, fator diário e taxa SELIC.
 - **[Histórico de taxas de câmbio (Res. BCB nº 120)](historical_exchange.md)** —
   `BdiHistoricalExchangeReader`: as taxas de câmbio oficiais determinadas pelo Banco Central
   (tabela `HistoricalExchange`), que a B3 usa para precificar contratos futuros e de opções
@@ -45,6 +51,17 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Estoque de renda fixa](stock.md)** — `BdiStockReader`: o volume em estoque dos instrumentos de
   renda fixa de balcão registrados na B3 (tabela `Stock`). Uma linha por tipo de instrumento, com
   quantidades, volumes e número de instrumentos.
+- **[Cadastro de instrumentos (Balcão)](instrument_registration.md)** —
+  `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
+  `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e
+  cada página repete a lista de _tickers_ da sessão inteira.
+- **[Negociações compromissadas de debêntures](repodebenture.md)** — `BdiRepodebentureReader`: as
+  operações compromissadas com debêntures registradas na B3 (tabela `Repodebenture`), uma linha por
+  instrumento e data de compromisso. **Paginado de verdade**: lê até a primeira página vazia.
+- **[Negociações compromissadas](repurchase_dealings.md)** — `BdiRepurchaseDealingsReader`: as
+  negociações compromissadas de renda fixa registradas na NoMe (tabela `RepurchaseDealings`). Uma
+  linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e
+  volume financeiro. **Contrato de coluna completa** (as 6 colunas da fonte, em ordem).
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.

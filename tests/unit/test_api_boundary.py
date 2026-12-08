@@ -84,8 +84,13 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
         {
             "BdiBtbLendingOpenPositionsReader",
             "BdiBtbLoanBalanceReader",
+            "BdiEconomicIndicatorsReader",
+            "BdiDiOverReader",
             "BdiHistoricalExchangeReader",
             "BdiStockReader",
+            "BdiInstrumentRegistrationReader",
+            "BdiRepodebentureReader",
+            "BdiRepurchaseDealingsReader",
             "BdiStocksSummaryReader",
         }
     ),

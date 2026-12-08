@@ -123,7 +123,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#8",
     ),
-    "DIover": ("DI over", "Renda fixa", STATE_ISSUE, "#196"),
+    "DIover": ("DI over", "Renda fixa", STATE_IMPLEMENTED, "di_over"),
     "DailyAverageDerivatives2": ("Derivativos", "Resumo", STATE_ISSUE, "#18"),
     "DailyAverageStocks": ("Ações", "Resumo de ações", STATE_IMPLEMENTED, "stocks_summary"),
     "DeadlineDepositSecurities": (
@@ -149,8 +149,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "EconomicIndicators": (
         "Indicadores econômicos",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#197",
+        STATE_IMPLEMENTED,
+        "economic_indicators",
     ),
     "EletronicTerm": ("Termo eletrônico", "Derivativos de balcão", STATE_ISSUE, "#198"),
     "FlexibleOptions": ("Opções flexíveis", "Derivativos de balcão", STATE_ISSUE, "#199"),
@@ -206,7 +206,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#20",
     ),
-    "InstrumentRegistration": ("Cadastro de instrumentos", "Renda fixa", STATE_ISSUE, "#200"),
+    "InstrumentRegistration": (
+        "Cadastro de instrumentos",
+        "Renda fixa",
+        STATE_IMPLEMENTED,
+        "instrument_registration",
+    ),
     "InstrumentsDerivatives": (
         "Cadastro de instrumentos",
         "Derivativos de bolsa",
@@ -258,8 +263,18 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     ),
     "Register": ("Registro", "Renda fixa", STATE_ISSUE, "#209"),
     "Renewals": ("Renovações", "Empréstimos de ativos", STATE_ISSUE, "#7"),
-    "Repodebenture": ("Debêntures negociações compromissadas", "Renda fixa", STATE_ISSUE, "#210"),
-    "RepurchaseDealings": ("Negociações compromissadas", "Renda fixa", STATE_ISSUE, "#211"),
+    "Repodebenture": (
+        "Debêntures negociações compromissadas",
+        "Renda fixa",
+        STATE_IMPLEMENTED,
+        "repodebenture",
+    ),
+    "RepurchaseDealings": (
+        "Negociações compromissadas",
+        "Renda fixa",
+        STATE_IMPLEMENTED,
+        "repurchase_dealings",
+    ),
     "SaleOff": ("Liquidação", "Renda fixa", STATE_ISSUE, "#212"),
     "SharesInvesVolum": (
         "Participação dos investidores",

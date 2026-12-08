@@ -123,7 +123,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#8",
     ),
-    "DIover": ("DI over", "Renda fixa", STATE_ISSUE, "#196"),
+    "DIover": ("DI over", "Renda fixa", STATE_IMPLEMENTED, "di_over"),
     "DailyAverageDerivatives2": ("Derivativos", "Resumo", STATE_ISSUE, "#18"),
     "DailyAverageStocks": ("Ações", "Resumo de ações", STATE_IMPLEMENTED, "stocks_summary"),
     "DeadlineDepositSecurities": (
@@ -264,7 +264,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "Register": ("Registro", "Renda fixa", STATE_ISSUE, "#209"),
     "Renewals": ("Renovações", "Empréstimos de ativos", STATE_ISSUE, "#7"),
     "Repodebenture": ("Debêntures negociações compromissadas", "Renda fixa", STATE_ISSUE, "#210"),
-    "RepurchaseDealings": ("Negociações compromissadas", "Renda fixa", STATE_ISSUE, "#211"),
+    "RepurchaseDealings": (
+        "Negociações compromissadas",
+        "Renda fixa",
+        STATE_IMPLEMENTED,
+        "repurchase_dealings",
+    ),
     "SaleOff": ("Liquidação", "Renda fixa", STATE_ISSUE, "#212"),
     "SharesInvesVolum": (
         "Participação dos investidores",

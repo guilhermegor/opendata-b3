@@ -140,8 +140,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "DebenturesBusiness": (
         "Negócios de VM de renda fixa realizados no Puma",
         "Renda fixa",
-        STATE_ISSUE,
-        "#22",
+        STATE_IMPLEMENTED,
+        "debentures_business",
     ),
     "DerivativesMtM": ("Derivativos - mark to market", "Resumo", STATE_ISSUE, "#13"),
     "DerivativesOperation2": ("Derivativos - resumo das operações", "Resumo", STATE_ISSUE, "#17"),
@@ -235,7 +235,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "OTCInventoryWCCP": ("Estoque sem CCP", "Derivativos de balcão", STATE_ISSUE, "#204"),
     "OTCRegistrationCCP": ("Registro com CCP", "Derivativos de balcão", STATE_ISSUE, "#205"),
     "OTCRegistrationWCCP": ("Registro sem CCP", "Derivativos de balcão", STATE_ISSUE, "#206"),
-    "OpenPositionsEquities": ("Posições em aberto", "Derivativos de bolsa", STATE_ISSUE, "#207"),
+    "OpenPositionsEquities": (
+        "Posições em aberto",
+        "Derivativos de bolsa",
+        STATE_IMPLEMENTED,
+        "open_positions_equities",
+    ),
     "OptionsPurshase": (
         "Ações mais negociadas - opções de compra",
         "Maiores oscilações",
@@ -280,7 +285,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_IMPLEMENTED,
         "repurchase_dealings",
     ),
-    "SaleOff": ("Liquidação", "Renda fixa", STATE_ISSUE, "#212"),
+    "SaleOff": ("Liquidação", "Renda fixa", STATE_IMPLEMENTED, "sale_off"),
     "SharesInvesVolum": (
         "Participação dos investidores",
         "Indicadores e informativos",
@@ -301,10 +306,10 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         "#30",
     ),
     "SwapFlex": ("Swap", "Derivativos de balcão", STATE_ISSUE, "#216"),
-    "TDA": ("TDA - Valores nominais", "Renda fixa", STATE_ISSUE, "#217"),
+    "TDA": ("TDA - Valores nominais", "Renda fixa", STATE_IMPLEMENTED, "tda"),
     "TickByTickDerivatives": ("Negócio a negócio", "Derivativos de bolsa", STATE_ISSUE, "#218"),
     "TickByTickVariableIncome": ("Negócio a negócio", "Resumo de ações", STATE_ISSUE, "#219"),
-    "Trade": ("Negócio a negócio", "Renda fixa", STATE_ISSUE, "#220"),
+    "Trade": ("Negócio a negócio", "Renda fixa", STATE_IMPLEMENTED, "trade"),
     "ValidLotsSettle": (
         "Lotes válidos para a liquidação de contratos - café Arábica",
         "Indicadores e informativos",

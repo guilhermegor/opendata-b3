@@ -18,6 +18,9 @@ rather than shortening a name away from the dataset it migrates.
 
 from __future__ import annotations
 
+from opendata_b3._internal.config.contracts.search_trading_session.daily_liquidity_limits import (
+    DAILY_LIQUIDITY_LIMITS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
@@ -81,6 +84,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_f
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_layout_meta import (
     INSTRUMENTS_LAYOUT_META,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.mapping_standardized_instrument_groups import (  # noqa: E501
+    MAPPING_STANDARDIZED_INSTRUMENT_GROUPS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.price_report import (
     PRICE_REPORT,
 )
@@ -93,6 +99,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.surface_scena
 
 
 __all__ = [
+    "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",
@@ -114,6 +121,7 @@ __all__ = [
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
     "INSTRUMENTS_LAYOUT_META",
+    "MAPPING_STANDARDIZED_INSTRUMENT_GROUPS",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
     "SURFACE_SCENARIOS",

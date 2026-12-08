@@ -84,6 +84,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
         {
             "BdiBtbLendingOpenPositionsReader",
             "BdiBtbLoanBalanceReader",
+            "BdiConsolidatedRecordsReader",
             "BdiEconomicIndicatorsReader",
             "BdiDiOverReader",
             "BdiHistoricalExchangeReader",
@@ -92,10 +93,12 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "BdiRepodebentureReader",
             "BdiRepurchaseDealingsReader",
             "BdiStocksSummaryReader",
+            "BdiConsolidatedTradesReader",
         }
     ),
     "search_trading_session": frozenset(
         {
+            "DailyLiquidityLimitsReader",
             "DerivativesMarketSwapMarketRatesReader",
             "IndexReportReader",
             "InstrumentsFileAdrReader",
@@ -117,6 +120,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "InstrumentsFileReader",
             "InstrumentsFileStrtgyReader",
             "InstrumentsLayoutMetaReader",
+            "MappingStandardizedInstrumentGroupsReader",
             "PriceReportReader",
             "PrimitiveRiskFactorsReader",
             "SurfaceScenariosReader",

@@ -36,6 +36,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
+  dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
+  média, fator diário e taxa SELIC.
 - **[Histórico de taxas de câmbio (Res. BCB nº 120)](historical_exchange.md)** —
   `BdiHistoricalExchangeReader`: as taxas de câmbio oficiais determinadas pelo Banco Central
   (tabela `HistoricalExchange`), que a B3 usa para precificar contratos futuros e de opções

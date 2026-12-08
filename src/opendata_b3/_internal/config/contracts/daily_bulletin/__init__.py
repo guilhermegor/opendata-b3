@@ -22,6 +22,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.btb_loan_balance impo
 from opendata_b3._internal.config.contracts.daily_bulletin.historical_exchange import (
     BDI_HISTORICAL_EXCHANGE,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.repodebenture import (
+    BDI_REPODEBENTURE,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.stocks_summary import (
     BDI_STOCKS_SUMMARY,
 )
@@ -31,5 +34,6 @@ __all__ = [
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
     "BDI_HISTORICAL_EXCHANGE",
+    "BDI_REPODEBENTURE",
     "BDI_STOCKS_SUMMARY",
 ]

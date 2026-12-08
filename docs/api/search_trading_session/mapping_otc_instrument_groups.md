@@ -1,0 +1,49 @@
+# **Mapeamento de grupos de instrumentos OTC**
+
+Leitura do arquivo diário **mapeamento de grupos de instrumentos otc** da Pesquisa por Pregão (`MO{aammdd}.zip`),
+publicado em `www.b3.com.br/pesquisapregao/download`.
+
+> **Veja também:** [Visão geral da seção](index.md) para a forma do _reader_, proveniência e
+> `path_raw`.
+
+---
+
+## Descrição
+
+`MappingOtcInstrumentGroupsReader` baixa o `MO{aammdd}.zip`, que contém outro ZIP com o `MapeamentoGruposInstrumentosOTC.txt`: um arquivo
+separado por `;`, **sem linha de cabeçalho de colunas**. A primeira linha é o registro de
+cabeçalho (`01;dd/mm/aaaa`) e as demais são registros `02`.
+
+O layout vem de `MapeamentodeGruposdeInstrumentosOTC-Atualizado2.xlsx` (aba `MAPEAMENTO INSTRUMENTOS OTC`), conferido contra arquivos reais de cinco sessões
+entre 28/11/2025 e 07/12/2026.
+
+| Coluna | Campo do layout | Tipo |
+|--------|-----------------|------|
+| `DT_REF` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
+| `RCRD_TP` | Tipo do registro (fixo `02`) | texto |
+| `INSTRM_GRP_ID` | ID do grupo de instrumentos | `Int64` |
+| `UNDRLYG_CHMBR_ID` | Câmara do ativo-objeto (`BVMF`) | texto |
+| `UNDRLYG_INSTRM_ID` | Instrumento do ativo-objeto (pode ser ISIN) | texto |
+| `UNDRLYG_INSTRM_ORIGIN` | Origem do instrumento (`8`) | texto |
+| `RISK_FRMLA_ID` | ID da fórmula de risco | `Int64` |
+| `FPR_ID` | ID do FPR | `Int64` |
+| `QLFR_ID` | ID do qualificador | `Int64` |
+| `QLFR_DESC` | Descrição do qualificador | texto |
+
+### Diferenças entre o documento e o arquivo real
+
+- Nenhuma: o arquivo observado confere com o documento.
+
+---
+
+## Exemplos
+
+```python
+from datetime import date
+from opendata_b3.search_trading_session import MappingOtcInstrumentGroupsReader
+
+df = MappingOtcInstrumentGroupsReader(date(2026, 12, 7)).read()
+print(df.head())
+```
+
+`date_ref` é **obrigatório** — o endpoint é endereçado por data.

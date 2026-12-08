@@ -120,6 +120,10 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "InstrumentsLayoutMetaReader",
             "PriceReportReader",
             "PrimitiveRiskFactorsReader",
+            "InstrumentGroupParametersReader",
+            "MappingOtcInstrumentGroupsReader",
+            "RiskFormulasReader",
+            "StandardizedInstrumentGroupsReader",
         }
     ),
 }

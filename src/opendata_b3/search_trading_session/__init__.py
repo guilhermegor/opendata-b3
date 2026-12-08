@@ -24,6 +24,9 @@ from opendata_b3.search_trading_session.derivatives_market_swap_market_rates imp
     DerivativesMarketSwapMarketRatesReader,
 )
 from opendata_b3.search_trading_session.index_report import IndexReportReader
+from opendata_b3.search_trading_session.instrument_group_parameters import (
+    InstrumentGroupParametersReader,
+)
 from opendata_b3.search_trading_session.instruments_file import InstrumentsFileReader
 from opendata_b3.search_trading_session.instruments_file_adr import InstrumentsFileAdrReader
 from opendata_b3.search_trading_session.instruments_file_btc import InstrumentsFileBtcReader
@@ -59,8 +62,15 @@ from opendata_b3.search_trading_session.instruments_file_optn_on_spot_and_future
 from opendata_b3.search_trading_session.instruments_file_otc import InstrumentsFileOtcReader
 from opendata_b3.search_trading_session.instruments_file_strtgy import InstrumentsFileStrtgyReader
 from opendata_b3.search_trading_session.instruments_layout_meta import InstrumentsLayoutMetaReader
+from opendata_b3.search_trading_session.mapping_otc_instrument_groups import (
+    MappingOtcInstrumentGroupsReader,
+)
 from opendata_b3.search_trading_session.price_report import PriceReportReader
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
+from opendata_b3.search_trading_session.risk_formulas import RiskFormulasReader
+from opendata_b3.search_trading_session.standardized_instrument_groups import (
+    StandardizedInstrumentGroupsReader,
+)
 
 
 __all__ = [
@@ -87,4 +97,8 @@ __all__ = [
     "InstrumentsLayoutMetaReader",
     "PriceReportReader",
     "PrimitiveRiskFactorsReader",
+    "InstrumentGroupParametersReader",
+    "MappingOtcInstrumentGroupsReader",
+    "RiskFormulasReader",
+    "StandardizedInstrumentGroupsReader",
 ]

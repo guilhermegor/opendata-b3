@@ -24,6 +24,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.derivatives_m
 from opendata_b3._internal.config.contracts.search_trading_session.index_report import (
     INDEX_REPORT,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.instrument_group_parameters import (  # noqa: E501
+    INSTRUMENT_GROUP_PARAMETERS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file import (
     INSTRUMENTS_FILE,
 )
@@ -81,11 +84,20 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_f
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_layout_meta import (
     INSTRUMENTS_LAYOUT_META,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.mapping_otc_instrument_groups import (  # noqa: E501
+    MAPPING_OTC_INSTRUMENT_GROUPS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.price_report import (
     PRICE_REPORT,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.primitive_risk_factors import (
     PRIMITIVE_RISK_FACTORS,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.risk_formulas import (
+    RISK_FORMULAS,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.standardized_instrument_groups import (  # noqa: E501
+    STANDARDIZED_INSTRUMENT_GROUPS,
 )
 
 
@@ -113,4 +125,8 @@ __all__ = [
     "INSTRUMENTS_LAYOUT_META",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
+    "INSTRUMENT_GROUP_PARAMETERS",
+    "MAPPING_OTC_INSTRUMENT_GROUPS",
+    "RISK_FORMULAS",
+    "STANDARDIZED_INSTRUMENT_GROUPS",
 ]

@@ -34,6 +34,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
 from opendata_b3._internal.config.contracts.search_trading_session import (
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
     INDEX_REPORT,
+    INSTRUMENT_GROUP_PARAMETERS,
     INSTRUMENTS_FILE,
     INSTRUMENTS_FILE_ADR,
     INSTRUMENTS_FILE_BTC,
@@ -53,8 +54,11 @@ from opendata_b3._internal.config.contracts.search_trading_session import (
     INSTRUMENTS_FILE_OTC,
     INSTRUMENTS_FILE_STRTGY,
     INSTRUMENTS_LAYOUT_META,
+    MAPPING_OTC_INSTRUMENT_GROUPS,
     PRICE_REPORT,
     PRIMITIVE_RISK_FACTORS,
+    RISK_FORMULAS,
+    STANDARDIZED_INSTRUMENT_GROUPS,
 )
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
@@ -98,6 +102,10 @@ __all__ = [
     "INSTRUMENTS_LAYOUT_META",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
+    "INSTRUMENT_GROUP_PARAMETERS",
+    "MAPPING_OTC_INSTRUMENT_GROUPS",
+    "RISK_FORMULAS",
+    "STANDARDIZED_INSTRUMENT_GROUPS",
     "ContractError",
     "FileContract",
     "find_file_problems",

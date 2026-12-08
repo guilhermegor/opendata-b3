@@ -59,6 +59,9 @@ from opendata_b3.search_trading_session.instruments_file_optn_on_spot_and_future
 from opendata_b3.search_trading_session.instruments_file_otc import InstrumentsFileOtcReader
 from opendata_b3.search_trading_session.instruments_file_strtgy import InstrumentsFileStrtgyReader
 from opendata_b3.search_trading_session.instruments_layout_meta import InstrumentsLayoutMetaReader
+from opendata_b3.search_trading_session.mapping_standardized_instrument_groups import (
+    MappingStandardizedInstrumentGroupsReader,
+)
 from opendata_b3.search_trading_session.price_report import PriceReportReader
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
 
@@ -85,6 +88,7 @@ __all__ = [
     "InstrumentsFileReader",
     "InstrumentsFileStrtgyReader",
     "InstrumentsLayoutMetaReader",
+    "MappingStandardizedInstrumentGroupsReader",
     "PriceReportReader",
     "PrimitiveRiskFactorsReader",
 ]

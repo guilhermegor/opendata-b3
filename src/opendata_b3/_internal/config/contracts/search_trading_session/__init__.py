@@ -81,6 +81,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_f
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_layout_meta import (
     INSTRUMENTS_LAYOUT_META,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.mapping_standardized_instrument_groups import (  # noqa: E501
+    MAPPING_STANDARDIZED_INSTRUMENT_GROUPS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.price_report import (
     PRICE_REPORT,
 )
@@ -111,6 +114,7 @@ __all__ = [
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
     "INSTRUMENTS_LAYOUT_META",
+    "MAPPING_STANDARDIZED_INSTRUMENT_GROUPS",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
 ]

@@ -16,6 +16,7 @@ nav:
           - DI over: api/daily_bulletin/di_over.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
+          - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md

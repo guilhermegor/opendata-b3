@@ -75,6 +75,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_f
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_layout_meta import (
     INSTRUMENTS_LAYOUT_META,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.primitive_risk_factors import (
+    PRIMITIVE_RISK_FACTORS,
+)
 
 
 __all__ = [
@@ -97,4 +100,5 @@ __all__ = [
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
     "INSTRUMENTS_LAYOUT_META",
+    "PRIMITIVE_RISK_FACTORS",
 ]

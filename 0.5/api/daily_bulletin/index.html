@@ -737,6 +737,34 @@
   
   
     <li class="md-nav__item">
+      <a href="instrument_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cadastro de instrumentos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="repodebenture/" class="md-nav__link">
         
   
@@ -1785,6 +1813,10 @@ fazem isso; quem chama não precisa saber.</p>
   referenciados em moeda. <strong>Histórico de cinco anos completos mais o ano corrente</strong>, ao contrário
   dos demais datasets da seção. O <em>reader</em> desfaz uma troca de nomes da API, publicando o ativo em
   <code>ASST</code> e o instrumento em <code>TCKR_SYMB</code> como manda o glossário.</li>
+<li><strong><a href="instrument_registration/">Cadastro de instrumentos (Balcão)</a></strong> —
+  <code>BdiInstrumentRegistrationReader</code>: o cadastro dos instrumentos de renda fixa de balcão (tabela
+  <code>InstrumentRegistration</code>). <strong>Paginado de verdade e pesado</strong>: cerca de 270 mil linhas por pregão, e
+  cada página repete a lista de <em>tickers</em> da sessão inteira.</li>
 <li><strong><a href="repodebenture/">Negociações compromissadas de debêntures</a></strong> — <code>BdiRepodebentureReader</code>: as
   operações compromissadas com debêntures registradas na B3 (tabela <code>Repodebenture</code>), uma linha por
   instrumento e data de compromisso. <strong>Paginado de verdade</strong>: lê até a primeira página vazia.</li>

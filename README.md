@@ -51,6 +51,7 @@ _reader_ lê o de maior `CreDtAndTm`, o definitivo, porque os _snapshots_ são c
 confere a contagem de registros que o próprio arquivo declara, para que um download incompleto
 não passe por pregão pequeno.
 
+- [`FeeDailyUnitCostReader`, `FeeUnitCostReader`, `VariableFeesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fee_files/) — tarifação do `DI`, `UN` e `VA` (custo unitário diário, custo unitário e informações variáveis).
 - [`IndexReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/index_report/) — índices, IOPV de ETFs e preço de referência de BDRs do `IR{aammdd}.zip`, numa só tabela.
 - [`InstrumentsFileReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file/) — todos os tipos sob o layout de 52 colunas publicado pela B3.
 - **Por tipo**, cada um com a lista *completa* de campos do seu bloco:

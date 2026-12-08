@@ -33,6 +33,8 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
 )
 from opendata_b3._internal.config.contracts.search_trading_session import (
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
+    FEE_DAILY_UNIT_COST,
+    FEE_UNIT_COST,
     INDEX_REPORT,
     INSTRUMENTS_FILE,
     INSTRUMENTS_FILE_ADR,
@@ -55,6 +57,7 @@ from opendata_b3._internal.config.contracts.search_trading_session import (
     INSTRUMENTS_LAYOUT_META,
     PRICE_REPORT,
     PRIMITIVE_RISK_FACTORS,
+    VARIABLE_FEES,
 )
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
@@ -76,6 +79,8 @@ __all__ = [
     "BDI_REPURCHASE_DEALINGS",
     "BDI_STOCKS_SUMMARY",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
+    "FEE_DAILY_UNIT_COST",
+    "FEE_UNIT_COST",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",
@@ -98,6 +103,7 @@ __all__ = [
     "INSTRUMENTS_LAYOUT_META",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
+    "VARIABLE_FEES",
     "ContractError",
     "FileContract",
     "find_file_problems",

@@ -21,6 +21,11 @@ from __future__ import annotations
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.fee_files import (
+    FEE_DAILY_UNIT_COST,
+    FEE_UNIT_COST,
+    VARIABLE_FEES,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.index_report import (
     INDEX_REPORT,
 )
@@ -91,7 +96,10 @@ from opendata_b3._internal.config.contracts.search_trading_session.primitive_ris
 
 __all__ = [
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
+    "FEE_DAILY_UNIT_COST",
+    "FEE_UNIT_COST",
     "INDEX_REPORT",
+    "VARIABLE_FEES",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",
     "INSTRUMENTS_FILE_BTC",

@@ -10,8 +10,8 @@ terminator, not a sixth column.
 
 Columns, in file order, after ``FILE_DATE`` (the first line's date, broadcast to every row):
 ``CLEARING_HOUSE_ID`` (``BVMF`` in the observed file), ``INSTRUMENT_ORIGIN`` (``8`` in the
-observed file), ``INSTRUMENT_ID``, ``INSTRUMENT_SYMBOL`` and ``LIQUIDITY_LIMIT`` (integer in
-the observed file, although the layout allows 4 decimals).
+observed file), ``INSTRUMENT_ID``, ``INSTRUMENT_SYMBOL`` and ``LIQUIDITY_LIMIT`` (an exact
+``Decimal``, 4 decimal places per the layout).
 
 This is a **full-column** contract: the file carries exactly these fields.
 """

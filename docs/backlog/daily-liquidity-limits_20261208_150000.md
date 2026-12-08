@@ -9,8 +9,8 @@ Branch: `feat/45-daily-liquidity-limits`.
 - [x] Página `docs/api/search_trading_session/daily_liquidity_limits.md`
 - [x] Testes unitários offline, conferidos contra o `LD261204` real
 - [x] Registro nos arquivos compartilhados
-- [ ] Dono confirma a fonte do layout do `LD` (abaixo) e os nomes das colunas
-- [ ] Dono confirma `LIQUIDITY_LIMIT` como `Int64`
+- [x] Dono confirmou a fonte do layout do `LD` (abaixo) e os nomes das colunas em inglês
+- [x] Dono decidiu `LIQUIDITY_LIMIT` como `Decimal` com 4 casas
 
 ## Decisões
 
@@ -23,5 +23,5 @@ Branch: `feat/45-daily-liquidity-limits`.
   `Identificação do Instrumento` (alfanumérico, 255), `Símbolo do Instrumento` (alfanumérico, 255)
   e `Limite de Liquidez` (numérico, **13.4**, formato `9999999999999.9999`). Os exemplos da planilha
   terminam em `;`.
-- A planilha declara `Limite de Liquidez` com 4 casas decimais; o arquivo observado só traz
-  inteiros e `Int64` falha alto num valor fracionário. Decisão de dtype pendente com o dono.
+- `LIQUIDITY_LIMIT` é `Decimal` (decisão do dono, 2026-12-08), lido do texto da fonte, nunca via
+  `float`; `100.5000` lê como `Decimal("100.5000")` e um inteiro continua exato.

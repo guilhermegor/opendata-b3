@@ -18,8 +18,9 @@ from opendata_b3.search_trading_session._base_pregao_terminated_text_reader impo
 class DailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     """Reader for B3's daily liquidity limits file.
 
-    ``LIQUIDITY_LIMIT`` is a whole quantity, a nullable ``Int64``; the identifiers stay text so
-    no leading zero or symbol is lost. The trailing ``;`` of each line is a terminator, stripped
+    ``LIQUIDITY_LIMIT`` is an exact :class:`decimal.Decimal` (the layout declares ``13.4``),
+    parsed from the source text, never via ``float``; the identifiers stay text so no leading
+    zero or symbol is lost. The trailing ``;`` of each line is a terminator, stripped
     by the base; a value after the last documented field raises ``ValueError``.
 
     Parameters
@@ -50,9 +51,9 @@ class DailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
         "INSTRUMENT_ORIGIN": "string",
         "INSTRUMENT_ID": "string",
         "INSTRUMENT_SYMBOL": "string",
-        "LIQUIDITY_LIMIT": "Int64",
     }
     list_date_cols = ("FILE_DATE",)
+    list_decimal_cols = ("LIQUIDITY_LIMIT",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

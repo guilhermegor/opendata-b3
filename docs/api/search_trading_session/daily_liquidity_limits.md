@@ -31,7 +31,7 @@ real de `04/12/2026` (100.153 registros).
 | `INSTRUMENT_ORIGIN` | Origem do instrumento (`8` no arquivo observado) | texto |
 | `INSTRUMENT_ID` | Identificação do instrumento | texto |
 | `INSTRUMENT_SYMBOL` | Símbolo do instrumento | texto |
-| `LIQUIDITY_LIMIT` | Limite de liquidez (a planilha declara numérico `13.4`; o arquivo observado só traz inteiros) | `Int64` |
+| `LIQUIDITY_LIMIT` | Limite de liquidez (planilha: numérico `13.4`, formato `9999999999999.9999`) | `decimal.Decimal` |
 
 ---
 

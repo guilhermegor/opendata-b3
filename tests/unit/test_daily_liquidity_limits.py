@@ -7,6 +7,7 @@ the same nested ZIP-in-ZIP B3 serves.
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 import io
 from pathlib import Path
 import zipfile
@@ -83,8 +84,30 @@ def test_read_strips_terminator_and_types_columns(monkeypatch: pytest.MonkeyPatc
         "409606",
         "400000146475",
     ]
-    assert df_out["LIQUIDITY_LIMIT"].tolist() == [999999999, 100, 1066300, 9999999999999]
-    assert str(df_out["LIQUIDITY_LIMIT"].dtype) == "Int64"
+    assert df_out["LIQUIDITY_LIMIT"].tolist() == [
+        Decimal("999999999"),
+        Decimal("100"),
+        Decimal("1066300"),
+        Decimal("9999999999999"),
+    ]
+    assert all(isinstance(v, Decimal) for v in df_out["LIQUIDITY_LIMIT"])
+
+
+def test_liquidity_limit_keeps_the_fractional_part_exactly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``9999999999999.9999`` and ``100.5000`` read exactly, not through a float."""
+    _patch_download(
+        monkeypatch,
+        "04/12/2026\nBVMF;8;1;A;100.5000;\nBVMF;8;2;B;9999999999999.9999;\nBVMF;8;3;C;7;\n",
+    )
+    df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
+    assert df_out["LIQUIDITY_LIMIT"].tolist() == [
+        Decimal("100.5000"),
+        Decimal("9999999999999.9999"),
+        Decimal("7"),
+    ]
+    assert str(df_out["LIQUIDITY_LIMIT"].iloc[0]) == "100.5000"
 
 
 def test_build_url_uses_the_ld_file_code() -> None:

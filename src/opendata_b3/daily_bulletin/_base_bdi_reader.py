@@ -581,4 +581,8 @@ class _BaseBdiReader(IngestionReader):
             pascal_to_upper_snake(dict_renames.get(str_field, str_field))
             for str_field in list_fields
         ]
-        return pd.DataFrame(_trim_unnamed_tail(list_values, len(list_cols)), columns=list_cols)
+        # dtype=object keeps each value as parsed: left to infer, pandas widens a column of whole
+        # numbers and nulls to float64 (96 becomes 96.0), which apply_dtypes refuses as lossy.
+        return pd.DataFrame(
+            _trim_unnamed_tail(list_values, len(list_cols)), columns=list_cols, dtype=object
+        )

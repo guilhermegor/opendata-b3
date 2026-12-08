@@ -20,7 +20,7 @@ da API, capturados em 2026-12-08.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
-| `INSTRUMENT_TYPE` | `string` | |
+| `TCKR_SYMB` | `string` | tipo do instrumento, não um _ticker_ |
 | `TRAD_QTY` | `Int64` | |
 | `FINANCIAL_VOL` | `Decimal` | |
 

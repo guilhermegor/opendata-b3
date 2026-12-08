@@ -20,11 +20,11 @@ da API, capturados em 2026-12-08.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
-| `INSTRUMENT_TYPE` | `string` | |
+| `TCKR_SYMB` | `string` | tipo do instrumento, não um _ticker_ |
 | `TRAD_QTY` | `Int64` | |
 | `FINANCIAL_VOL` | `Decimal` | |
 
-Uma linha fixa por pregão, com `INSTRUMENT_TYPE = COE`: número de contratos e volume financeiro (R$) registrados no dia.
+Uma linha fixa por pregão, com `TCKR_SYMB = COE`: número de contratos e volume financeiro (R$) registrados no dia.
 
 !!! note "Divergências entre o documento e a fonte"
     O glossário só define duas medidas e não traz lista de colunas; os nomes vêm dos metadados da API.

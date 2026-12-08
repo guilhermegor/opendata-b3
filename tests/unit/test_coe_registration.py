@@ -92,7 +92,7 @@ def test_values_are_exact_and_the_first_row_is_untouched(_patch_download: None) 
     """Decimals equal the source text, never a binary float."""
     df_out = BdiCoeRegistrationReader(_DATE).read()
 
-    assert str(df_out["INSTRUMENT_TYPE"].iloc[0]) == "COE"
+    assert str(df_out["TCKR_SYMB"].iloc[0]) == "COE"
     assert str(df_out["FINANCIAL_VOL"].iloc[0]) == "75985086"
     assert df_out["FINANCIAL_VOL"].iloc[0] == Decimal("75985086")
 

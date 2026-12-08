@@ -50,8 +50,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "AnalyticalFramework2": (
         "Quadro analítico das posições em aberto",
         "Derivativos de bolsa",
-        STATE_ISSUE,
-        "#189",
+        STATE_IMPLEMENTED,
+        "analytical_framework",
     ),
     "AverageChart": (
         "Médias diárias – volume em um ano (R$ em milhões)",

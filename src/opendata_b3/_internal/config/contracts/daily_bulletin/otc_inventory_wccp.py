@@ -5,8 +5,7 @@ Derivativos de Balcão (BDI),
 checked against **live** ``OTCInventoryWCCP`` responses (queried 2026-12-08); where the document
 names no columns, the names and PT labels come from the API's own table metadata.
 
-Column names are the API's field names converted to ``UPPER_SNAKE_CASE`` by the BDI base,
-except the renamed field (see the reader).
+Column names are the API's field names converted to ``UPPER_SNAKE_CASE`` by the BDI base.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's *complete* header, in
 order, and ``bool_full_column=True``, so a B3-*added* column surfaces as drift.
@@ -23,7 +22,7 @@ BDI_OTC_INVENTORY_WCCP = FileContract(
     "BDI Otc Inventory Without Ccp",
     "bdi_otc_inventory_wccp",
     (
-        "INSTRUMENT_TYPE",
+        "TCKR_SYMB",
         "TRAD_QTY",
         "FINANCIAL_VOL",
     ),

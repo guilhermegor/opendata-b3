@@ -94,7 +94,8 @@ def test_values_are_exact_and_the_first_row_is_untouched(_patch_download: None) 
     """Decimals equal the source text, never a binary float."""
     df_out = BdiRegisterReader(_DATE).read()
 
-    assert str(df_out["INSTRUMENT_TYPE"].iloc[0]) == "DIM"
+    assert df_out["RPT_DT"].iloc[0] == _DATE
+    assert str(df_out["TCKR_SYMB"].iloc[0]) == "DIM"
     assert str(df_out["REGISTER_VOLUME"].iloc[0]) == "40000000"
     assert df_out["REGISTER_VOLUME"].iloc[1] == Decimal("8451752761.21")
 

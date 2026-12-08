@@ -108,8 +108,10 @@ def test_values_are_exact_and_the_first_row_is_untouched(_patch_download: None) 
     """Decimals equal the source text, never a binary float."""
     df_out = BdiAnalyticalFrameworkReader(_DATE).read()
 
+    assert df_out["DATE_REF"].iloc[0] == _DATE
     assert (
-        str(df_out["MARKET"].iloc[0]) == "Opções sobre Futuro de D11 - opção sobre futuro - compra"
+        str(df_out["TCKR_SYMB"].iloc[0])
+        == "Opções sobre Futuro de D11 - opção sobre futuro - compra"
     )
     assert str(df_out["REF_VALUE"].iloc[0]) == "0.07"
     assert df_out["REF_VALUE"].iloc[2] == Decimal("229.93717")

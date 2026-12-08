@@ -21,11 +21,11 @@ da API, capturados em 2026-12-08.
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
 | `RPT_DT` | `date` | |
-| `INSTRUMENT_TYPE` | `string` | |
+| `TCKR_SYMB` | `string` | tipo do instrumento, não um _ticker_ |
 | `QUANTITY_INSTRUMENT` | `Int64` | |
 | `REGISTER_VOLUME` | `Decimal` | |
 
-Uma linha por tipo de instrumento (`DIM`, `RDB`, `CCI`, …). `INSTRUMENT_TYPE` é o campo `TckrSymb` da API, renomeado como no [estoque](stock.md): o valor é um tipo, não um _ticker_. `REGISTER_VOLUME` chega inteiro ou decimal na mesma coluna e a API o declara inteiro mesmo com centavos; é `Decimal` exato.
+Uma linha por tipo de instrumento (`DIM`, `RDB`, `CCI`, …). `TCKR_SYMB` é o campo `TckrSymb` da API, mantido com o nome da fonte: o valor é um tipo de instrumento, não um _ticker_. `REGISTER_VOLUME` chega inteiro ou decimal na mesma coluna e a API o declara inteiro mesmo com centavos; é `Decimal` exato.
 
 !!! note "Divergências entre o documento e a fonte"
     O glossário chama os dois últimos campos de "campo alfanumérico", mas a fonte envia números; diz também que o arquivo é CSV (D-1), e a tabela BDI é JSON. Nomes, ordem e significado casam 1:1.

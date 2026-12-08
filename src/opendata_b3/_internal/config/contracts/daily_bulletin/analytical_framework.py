@@ -6,8 +6,7 @@ checked against **live** ``AnalyticalFramework2`` responses (queried 2026-12-08)
 document
 names no columns, the names and PT labels come from the API's own table metadata.
 
-Column names are the API's field names converted to ``UPPER_SNAKE_CASE`` by the BDI base,
-except the renamed field (see the reader).
+Column names are the API's field names converted to ``UPPER_SNAKE_CASE`` by the BDI base.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's *complete* header, in
 order, and ``bool_full_column=True``, so a B3-*added* column surfaces as drift.
@@ -25,7 +24,7 @@ BDI_ANALYTICAL_FRAMEWORK = FileContract(
     "bdi_analytical_framework",
     (
         "DATE_REF",
-        "MARKET",
+        "TCKR_SYMB",
         "ASST",
         "TIPO",
         "OPN_INTRST",

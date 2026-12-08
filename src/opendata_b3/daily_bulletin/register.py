@@ -35,8 +35,6 @@ class BdiRegisterReader(_BaseBdiReader):
         B3's table name under ``arquivos.b3.com.br/bdi/table``.
     cls_contract : FileContract
         The columns a consumer may rely on.
-    dict_field_renames : dict of {str: str}
-        Renames the API field whose name would publish the wrong meaning.
     dict_dtypes : dict of {str: str}
         Text and count columns.
     list_decimal_cols : tuple of str
@@ -47,10 +45,9 @@ class BdiRegisterReader(_BaseBdiReader):
     str_source_key = "bdi_register"
     str_endpoint = "Register"
     cls_contract = BDI_REGISTER
-    dict_field_renames = {"TckrSymb": "InstrumentType"}  # noqa: RUF012 - declarative config
     list_date_cols = ("RPT_DT",)
     dict_dtypes = {  # noqa: RUF012 - declarative class-level config
-        "INSTRUMENT_TYPE": "str",
+        "TCKR_SYMB": "str",
         "QUANTITY_INSTRUMENT": "Int64",
     }
     list_decimal_cols = ("REGISTER_VOLUME",)

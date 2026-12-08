@@ -149,8 +149,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "EconomicIndicators": (
         "Indicadores econômicos",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#197",
+        STATE_IMPLEMENTED,
+        "economic_indicators",
     ),
     "EletronicTerm": ("Termo eletrônico", "Derivativos de balcão", STATE_ISSUE, "#198"),
     "FlexibleOptions": ("Opções flexíveis", "Derivativos de balcão", STATE_ISSUE, "#199"),

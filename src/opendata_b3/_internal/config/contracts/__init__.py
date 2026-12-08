@@ -22,6 +22,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_BTB_LENDING_OPEN_POSITIONS,
     BDI_BTB_LOAN_BALANCE,
     BDI_DI_OVER,
+    BDI_ECONOMIC_INDICATORS,
     BDI_HISTORICAL_EXCHANGE,
     BDI_REPODEBENTURE,
     BDI_REPURCHASE_DEALINGS,
@@ -62,6 +63,7 @@ from opendata_b3._internal.utils.tabular_reader import (
 __all__ = [
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
+    "BDI_ECONOMIC_INDICATORS",
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_REPODEBENTURE",

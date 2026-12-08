@@ -36,6 +36,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
+  indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
+  `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.

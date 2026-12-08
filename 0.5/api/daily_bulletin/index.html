@@ -653,6 +653,34 @@
   
   
     <li class="md-nav__item">
+      <a href="consolidated_records/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Negociação consolidada
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="economic_indicators/" class="md-nav__link">
         
   
@@ -1829,6 +1857,10 @@ fazem isso; quem chama não precisa saber.</p>
   <code>BdiBtbLoanBalanceReader</code>: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela <code>BTBLoanBalance</code>), com taxas de doador e tomador. <strong>Paginado de verdade</strong>:
   lê até a primeira página vazia.</li>
+<li><strong><a href="consolidated_records/">Negociação consolidada de renda fixa</a></strong> —
+  <code>BdiConsolidatedRecordsReader</code>: as negociações de renda fixa de balcão consolidadas por
+  instrumento, data de liquidação e classificação do negócio (tabela <code>ConsolidatedRecords</code>).
+  <strong>Paginado e grande</strong> (230 páginas em 04/12/2026), com ordem <code>?sort=</code> obrigatória.</li>
 <li><strong><a href="economic_indicators/">Indicadores econômicos</a></strong> — <code>BdiEconomicIndicatorsReader</code>: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   <code>EconomicIndicators</code>). Uma página por pregão, uma linha por ativo e indicador.</li>

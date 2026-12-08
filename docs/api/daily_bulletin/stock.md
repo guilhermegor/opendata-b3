@@ -47,6 +47,12 @@ data oculta (`DT_REF`), que o glossário não cita e que repete `RPT_DT` em toda
     resultado. O _reader_ renomeia o campo para `INSTRUMENT_TYPE`, o termo em inglês do glossário
     (_Instrument type_).
 
+### Códigos não documentados
+
+A fonte envia cinco códigos de `INSTRUMENT_TYPE` que o glossário não define: `DIRG`, `DIRP`,
+`IECI`, `IECP` e `LCD`. O _reader_ os devolve exatamente como vêm, sem rótulo nem descrição, para
+não atribuir a eles um significado que a B3 não publica. Trate-os como não documentados.
+
 ### Valores ausentes
 
 Nenhuma coluna é inteiramente nula em todo pregão, mas há ausências que o consumidor deve esperar,

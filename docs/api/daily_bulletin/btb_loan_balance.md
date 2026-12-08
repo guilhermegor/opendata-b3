@@ -19,9 +19,9 @@ doador e tomador.
 O endpoint é **paginado de verdade**: uma sessão ocupa várias páginas de 1 000 linhas (cinco em
 04/12/2026) e o _reader_ lê até a primeira página vazia.
 
-> **Atenção:** na fonte, a ordem das linhas não é estável na fronteira entre páginas. Em
-> 04/12/2026 a mesma linha de `MBRF3` (mercado `Neg. Eletrônica D+1`) aparece no fim da página 3 e
-> no início da página 4. O _reader_ devolve as linhas como a B3 as enviou, sem remover duplicatas.
+A B3 ordena só pelo ticker, e linhas empatadas trocam de lugar entre requisições: na fronteira
+entre páginas uma linha pode se repetir e outra sumir (em 04/12/2026, `SNCI11` e `BMMT11`). Por isso
+o _reader_ pede a ordem `TckrSymb,Market` (`?sort=`), única por linha.
 
 É um **contrato de coluna completa**: as 17 colunas da fonte são fixadas em ordem
 (`bool_full_column=True`), então uma coluna ausente ou acrescentada pela B3 vira `ContractError`.

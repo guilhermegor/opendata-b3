@@ -4,8 +4,7 @@ The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's *
 are checked — endpoint, contract, dtypes, pagination mode — offline, against rows excerpted from
 a live response (session 2026-12-04). The excerpt keeps the source's irregularities: the two
 group headers ``Dnr`` / ``Tkr`` are ``null`` on every row, floats carry binary noise
-(``0.19949999999999998``), ``BRLValue`` mixes integers and decimals, and the same ``MBRF3`` row
-repeats across a page boundary.
+(``0.19949999999999998``) and ``BRLValue`` mixes integers and decimals.
 """
 
 from __future__ import annotations
@@ -118,7 +117,7 @@ _ROW_EVEN = [
     None,
     None,
 ]  # noqa: E501
-_PAGES = {1: [_ROW_ETF, _ROW_A1AP, _ROW_MBRF], 2: [_ROW_MBRF, _ROW_EVEN]}
+_PAGES = {1: [_ROW_ETF, _ROW_A1AP], 2: [_ROW_MBRF, _ROW_EVEN]}
 
 
 @pytest.fixture
@@ -138,7 +137,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
-        int_page = int(str_url.rsplit("/", 2)[1])
+        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
         dict_table = {
             "columns": [{"name": str_name} for str_name in _COLUMNS],
             "values": _PAGES.get(int_page, []),
@@ -165,14 +164,18 @@ def test_reader_is_declared_paginated() -> None:
     assert BdiBtbLoanBalanceReader.int_max_pages is None
 
 
-def test_read_concatenates_every_page_and_keeps_the_boundary_duplicate(
-    _patch_download: None,
-) -> None:
-    """All pages are read; the row the source repeats across the boundary is not dropped."""
+def test_reader_asks_b3_for_a_row_unique_sort() -> None:
+    """Ticker and market identify one row; B3's ticker-only order lets tied rows shift pages."""
+    assert BdiBtbLoanBalanceReader.str_sort == "TckrSymb,Market"
+    assert BdiBtbLoanBalanceReader(_DATE).build_url(2).endswith("/2/1000?sort=TckrSymb,Market")
+
+
+def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: None) -> None:
+    """All pages are read and every (ticker, market) pair appears once."""
     df_out = BdiBtbLoanBalanceReader(_DATE).read()
 
-    assert len(df_out) == 5
-    assert (df_out["TCKR_SYMB"] == "MBRF3").sum() == 2
+    assert len(df_out) == 4
+    assert not df_out.duplicated(["TCKR_SYMB", "MARKET"]).any()
 
 
 def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
@@ -224,7 +227,7 @@ def test_rates_and_volume_keep_the_source_text_exactly(_patch_download: None) ->
     assert df_mbrf["BRLVALUE"] == Decimal("86864842.44")
     assert df_out["BRLVALUE"].iloc[0] == Decimal(0)
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["BRLVALUE"])
-    assert sum(df_out["BRLVALUE"]) == Decimal("174132915.95")
+    assert sum(df_out["BRLVALUE"]) == Decimal("87268073.51")
 
 
 def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
@@ -232,7 +235,7 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
     df_out = BdiBtbLoanBalanceReader(_DATE).read()
 
     assert (df_out["source_key"] == "bdi_btb_loan_balance").all()
-    assert df_out["url"].iloc[0].endswith("/1/1000")
+    assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
 
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:

@@ -26,9 +26,9 @@ class BdiBtbLoanBalanceReader(_BaseBdiReader):
 
     Genuinely paginated: a session spans several 1 000-row pages (five on 2026-12-04, then an
     empty page), so ``int_max_pages`` is ``None`` and the read runs until exhaustion. The
-    endpoint's row order is not stable across a page boundary: on 2026-12-04 the last rows of
-    page 3 and the first row of page 4 repeat the same ``MBRF3`` row, and the reader keeps it
-    as sent.
+    B3 sorts by ticker only, and rows tied on it change order between requests, so a page
+    boundary can repeat one row and lose another (on 2026-12-04, ``SNCI11`` and ``BMMT11`` went
+    missing). ``str_sort`` asks for ``TckrSymb,Market``, which is unique per row.
 
     Attributes
     ----------
@@ -40,6 +40,8 @@ class BdiBtbLoanBalanceReader(_BaseBdiReader):
         The columns a consumer may rely on.
     int_max_pages : None
         Read until the source returns an empty page.
+    str_sort : str
+        Sort sent as ``?sort=``; ticker and market identify one row.
     list_date_cols : tuple of str
         ``RPT_DT`` (hidden report date) and ``DT_REF`` (trading session).
     dict_dtypes : dict of {str: str}
@@ -55,6 +57,7 @@ class BdiBtbLoanBalanceReader(_BaseBdiReader):
     str_endpoint = "BTBLoanBalance"
     cls_contract = BDI_BTB_LOAN_BALANCE
     int_max_pages = None
+    str_sort = "TckrSymb,Market"
     list_date_cols = ("RPT_DT", "DT_REF")
     dict_dtypes = {  # noqa: RUF012 - declarative class-level config, matching the base's contract
         "TCKR_SYMB": "str",

@@ -32,6 +32,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   quantidade emprestada, o preço médio de empréstimo e o saldo financeiro. **Contrato de coluna
   completa** (as 10 colunas da fonte, em ordem), verificado contra uma resposta ao vivo e o glossário
   oficial da B3.
+- **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
+  dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
+  média, fator diário e taxa SELIC.
 - **[Histórico de taxas de câmbio (Res. BCB nº 120)](historical_exchange.md)** —
   `BdiHistoricalExchangeReader`: as taxas de câmbio oficiais determinadas pelo Banco Central
   (tabela `HistoricalExchange`), que a B3 usa para precificar contratos futuros e de opções

@@ -19,7 +19,9 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from dataclasses import dataclass
+import http.client
 import io
+import re
 import struct
 from urllib import error, request
 import zipfile
@@ -41,6 +43,13 @@ _LOCAL_HEADER_MAGIC: bytes = b"PK\x03\x04"
 _EXTRA_SLACK: int = 256
 _FIRST_BLOCK: int = 64 << 10
 _MAX_BLOCK: int = 8 << 20
+# Inflated bytes yielded at once, so one 8 MB block of a hostile or corrupt stream (deflate
+# expands up to ~1000x) cannot allocate gigabytes.
+_MAX_CHUNK: int = 1 << 20
+# Client errors a CDN raises under load; worth a retry, unlike 403/404/416.
+_RETRYABLE_4XX: frozenset[int] = frozenset({408, 429})
+_RE_CONTENT_RANGE = re.compile(r"bytes (?P<first>\d+)-(?P<last>\d+)/(?P<size>\d+)")
+_RE_FROM = re.compile(r"bytes=(?P<first>\d+)-\d+")
 _DEFAULT_RETRY_POLICY = RetryPolicy(int_max_attempts=3, float_base_wait_s=2.0)
 
 
@@ -116,24 +125,56 @@ def _get_range(
             dict_headers = {k.lower(): v for k, v in cls_response.headers.items()}
             return int_status, dict_headers, cls_response.read()
     except error.HTTPError as cls_err:
-        if cls_err.code >= 500:  # noqa: PLR2004
+        if cls_err.code >= 500 or cls_err.code in _RETRYABLE_4XX:  # noqa: PLR2004
             raise OSError(f"HTTP {cls_err.code} for {str_url!r}") from cls_err
         raise RemoteZipError(f"HTTP {cls_err.code} for {str_url!r} ({str_range})") from cls_err
     except error.URLError as cls_err:
         raise OSError(f"range request failed for {str_url!r}: {cls_err}") from cls_err
+    except http.client.HTTPException as cls_err:
+        # IncompleteRead (connection cut mid-body) is an HTTPException, not an OSError.
+        raise OSError(f"range request broke off for {str_url!r}: {cls_err!r}") from cls_err
+
+
+@type_checker
+def _check_span(
+    str_range: str, dict_headers: dict[str, str], bytes_body: bytes
+) -> tuple[int, int]:
+    """Check a 206 answer against what was asked and return ``(first_byte, archive_size)``.
+
+    A body shorter than the ``Content-Range`` it announces (a cut connection that did not raise)
+    is a transient fault and raises :class:`OSError`, so the retry schedule runs; a missing or
+    unusable ``Content-Range``, or one that starts elsewhere than requested, is a server that
+    cannot be trusted and raises :class:`RemoteZipError` (never retried).
+    """
+    cls_match = _RE_CONTENT_RANGE.fullmatch(dict_headers.get("content-range", ""))
+    if cls_match is None:
+        raise RemoteZipError(f"no usable Content-Range for {str_range}")
+    int_first, int_last = int(cls_match["first"]), int(cls_match["last"])
+    cls_asked = _RE_FROM.fullmatch(str_range)
+    if cls_asked is not None and int(cls_asked["first"]) != int_first:
+        raise RemoteZipError(f"asked {str_range}, server answered from byte {int_first}")
+    if len(bytes_body) != int_last - int_first + 1:
+        raise OSError(f"short read for {str_range}: {len(bytes_body)} bytes")
+    return int_first, int(cls_match["size"])
 
 
 @type_checker
 def _fetch(
     str_url: str, str_range: str, cls_retry_policy: RetryPolicy | None
 ) -> tuple[dict[str, str], bytes]:
-    """Run :func:`_get_range` under the retry schedule and return ``(headers, body)``."""
-    _, dict_headers, bytes_body = call_with_backoff(
-        lambda: _get_range(str_url, str_range, _TIMEOUT_S),
-        cls_retry_policy or _DEFAULT_RETRY_POLICY,
-        str_label="remote_zip",
+    """Run :func:`_get_range` + :func:`_check_span` under the retry schedule.
+
+    Returns ``(headers, body)`` of an answer whose body matches its ``Content-Range``.
+    """
+
+    def _once() -> tuple[dict[str, str], bytes]:
+        _, dict_headers, bytes_body = _get_range(str_url, str_range, _TIMEOUT_S)
+        _check_span(str_range, dict_headers, bytes_body)
+        return dict_headers, bytes_body
+
+    return call_with_backoff(
+        _once, cls_retry_policy or _DEFAULT_RETRY_POLICY, str_label="remote_zip"
     )
-    return dict_headers, bytes_body
 
 
 class _TailFile(io.RawIOBase):
@@ -259,14 +300,30 @@ def iter_member(
         + cls_member.int_compressed_size
     )
     cls_inflate = zlib.decompressobj(-15)
+    bool_deflated = cls_member.int_compress_type == zipfile.ZIP_DEFLATED
     bytes_head = b""
     bool_header_done = False
     int_left = cls_member.int_compressed_size
+    int_emitted = 0
+
+    def _inflate(bytes_in: bytes) -> Generator[bytes, None, None]:
+        """Inflate in pieces of at most :data:`_MAX_CHUNK`; corrupt data is an error."""
+        try:
+            bytes_pending = bytes_in
+            while bytes_pending:
+                bytes_out = cls_inflate.decompress(bytes_pending, _MAX_CHUNK)
+                bytes_pending = cls_inflate.unconsumed_tail
+                if bytes_out:
+                    yield bytes_out
+        except zlib.error as cls_err:
+            raise RemoteZipError(f"corrupt deflate stream: {cls_err}") from cls_err
+
     int_block = int_first_block + int_limit - int_pos - cls_member.int_compressed_size
     while int_left > 0 and int_pos < int_limit:
         int_stop = min(int_pos + int_block, int_limit)
         _, bytes_body = _fetch(str_url, f"bytes={int_pos}-{int_stop - 1}", cls_retry_policy)
-        int_pos = int_stop
+        # A server may answer less than asked (RFC 9110); continue from what it gave.
+        int_pos += len(bytes_body)
         int_block = min(int_block * 2, _MAX_BLOCK)
         if not bool_header_done:
             bytes_head += bytes_body
@@ -281,11 +338,16 @@ def iter_member(
             bytes_body, bytes_head, bool_header_done = bytes_head[int_skip:], b"", True
         bytes_take = bytes_body[:int_left]
         int_left -= len(bytes_take)
-        if bytes_take:
-            yield (
-                cls_inflate.decompress(bytes_take)
-                if cls_member.int_compress_type == zipfile.ZIP_DEFLATED
-                else bytes_take
-            )
-    if cls_member.int_compress_type == zipfile.ZIP_DEFLATED:
-        yield cls_inflate.flush()
+        for bytes_out in _inflate(bytes_take) if bool_deflated else [bytes_take]:
+            int_emitted += len(bytes_out)
+            if int_emitted > cls_member.int_uncompressed_size:
+                raise RemoteZipError(f"{cls_member.str_name}: inflates past its declared size")
+            yield bytes_out
+    if int_left > 0:
+        raise RemoteZipError(f"{cls_member.str_name}: archive ended {int_left} bytes early")
+    bytes_rest = cls_inflate.flush() if bool_deflated else b""
+    int_emitted += len(bytes_rest)
+    if bytes_rest:
+        yield bytes_rest
+    if int_emitted != cls_member.int_uncompressed_size:
+        raise RemoteZipError(f"{cls_member.str_name}: inflated {int_emitted} bytes, expected size")

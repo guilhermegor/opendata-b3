@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+import dataclasses
+from http.client import IncompleteRead
 import io
 import re
+from urllib import error
 import zipfile
 
 import pytest
 
 from opendata_b3._internal.utils import remote_zip
 from opendata_b3._internal.utils.remote_zip import RemoteZipError, iter_member, list_members
+from opendata_b3._internal.utils.retry import RetryPolicy
 
 
 BIG = b"".join(f"line {i};{i * 7}\n".encode() for i in range(20000))
@@ -96,3 +101,112 @@ def test_get_range_refuses_a_server_that_ignores_range(monkeypatch: pytest.Monke
     monkeypatch.setattr(remote_zip._OPENER, "open", lambda *a, **k: _Resp())
     with pytest.raises(RemoteZipError):
         remote_zip._get_range("https://example.com/x.zip", "bytes=0-9", 5)
+
+
+_URL = "https://example.com/x.zip"
+_NO_WAIT = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0)
+
+
+def test_iter_member_continues_after_a_server_answers_less_than_asked(
+    server: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A 206 shorter than the range asked (legal) must not leave a gap in the stream."""
+    cls_big = list_members(_URL)[1]
+    fn_real = remote_zip._get_range
+
+    def clipped(str_url: str, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
+        int_status, dict_headers, bytes_body = fn_real(str_url, str_range, int_timeout_s)
+        first, last, size = re.fullmatch(
+            r"bytes (\d+)-(\d+)/(\d+)", dict_headers["content-range"]
+        ).groups()
+        bytes_body = bytes_body[:300]
+        dict_headers = {
+            "content-range": f"bytes {first}-{int(first) + len(bytes_body) - 1}/{size}"
+        }
+        return int_status, dict_headers, bytes_body
+
+    monkeypatch.setattr(remote_zip, "_get_range", clipped)
+    assert b"".join(iter_member(_URL, cls_big, int_first_block=512)) == BIG
+
+
+def test_short_body_is_retried_then_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A body shorter than its Content-Range is a transient fault, not data."""
+    list_calls: list[int] = []
+
+    def flaky(str_url: str, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
+        list_calls.append(1)
+        bytes_body = b"0123456789"
+        return (
+            206,
+            {"content-range": "bytes 0-9/100"},
+            bytes_body[: 4 if len(list_calls) == 1 else 10],
+        )
+
+    monkeypatch.setattr(remote_zip, "_get_range", flaky)
+    _, bytes_body = remote_zip._fetch(_URL, "bytes=0-9", _NO_WAIT)
+    assert bytes_body == b"0123456789"
+    assert len(list_calls) == 2
+
+
+def test_answer_starting_elsewhere_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A Content-Range that does not start where asked is never accepted."""
+    monkeypatch.setattr(
+        remote_zip,
+        "_get_range",
+        lambda u, r, t: (206, {"content-range": "bytes 5-9/100"}, b"56789"),
+    )
+    with pytest.raises(RemoteZipError, match="from byte 5"):
+        remote_zip._fetch(_URL, "bytes=0-4", _NO_WAIT)
+
+
+def test_missing_content_range_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A 206 without a usable Content-Range raises RemoteZipError, not KeyError."""
+    monkeypatch.setattr(remote_zip, "_get_range", lambda u, r, t: (206, {}, b"x"))
+    with pytest.raises(RemoteZipError, match="Content-Range"):
+        list_members(_URL, _NO_WAIT)
+
+
+@pytest.mark.parametrize("int_delta", [-5, 5])
+def test_iter_member_checks_the_declared_uncompressed_size(
+    server: list[str], int_delta: int
+) -> None:
+    """A member that inflates past, or short of, its declared size is an error."""
+    cls_wrong = dataclasses.replace(
+        list_members(_URL)[1], int_uncompressed_size=len(BIG) + int_delta
+    )
+    with pytest.raises(RemoteZipError):
+        b"".join(iter_member(_URL, cls_wrong, int_first_block=512))
+
+
+def test_iter_member_yields_bounded_chunks(
+    server: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No yielded chunk exceeds the inflate cap, however much one block expands to."""
+    monkeypatch.setattr(remote_zip, "_MAX_CHUNK", 1000)
+    cls_big = list_members(_URL)[1]
+    list_chunks = list(iter_member(_URL, cls_big, int_first_block=1 << 20))
+    assert max(map(len, list_chunks)) <= 1000
+    assert b"".join(list_chunks) == BIG
+
+
+def test_get_range_maps_cut_connection_and_throttling_to_retryable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """IncompleteRead and HTTP 429 are retryable OSError; 404 is not."""
+    monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
+
+    def opener(exc: Exception) -> Callable[..., None]:
+        def _open(*a: object, **k: object) -> None:
+            raise exc
+
+        return _open
+
+    for exc in (IncompleteRead(b"x"), error.HTTPError(_URL, 429, "slow", {}, None)):
+        monkeypatch.setattr(remote_zip._OPENER, "open", opener(exc))
+        with pytest.raises(OSError):
+            remote_zip._get_range(_URL, "bytes=0-9", 5)
+    monkeypatch.setattr(
+        remote_zip._OPENER, "open", opener(error.HTTPError(_URL, 404, "gone", {}, None))
+    )
+    with pytest.raises(RemoteZipError):
+        remote_zip._get_range(_URL, "bytes=0-9", 5)

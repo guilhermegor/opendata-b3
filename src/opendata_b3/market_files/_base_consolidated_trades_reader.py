@@ -263,10 +263,12 @@ class _BaseConsolidatedTradesReader(IngestionReader):
         Raises
         ------
         ValueError
-            If a row's field count differs from the header's.
+            If there is no header line, or a row's field count differs from the header's.
         """
         sep = self.str_csv_sep
         list_rows = [s.removesuffix("\r") for s in str_body.split("\n") if s.strip()]
+        if not list_rows:
+            raise ValueError(f"{self.str_file_name}: no header after the status line")
         list_header = [pascal_to_upper_snake(s) for s in list_rows[0].split(sep)]
         set_decimal_idx = {
             i for i, s in enumerate(list_header) if s in (self.list_decimal_cols or ())

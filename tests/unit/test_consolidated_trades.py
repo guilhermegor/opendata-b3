@@ -128,6 +128,14 @@ def test_read_missing_status_line_raises(dict_state: dict[str, object]) -> None:
         ConsolidatedTradesReader(date(2026, 12, 7)).read()
 
 
+def test_read_status_line_only_raises(dict_state: dict[str, object]) -> None:
+    """A file holding only the status line (no header) fails loudly, not with an IndexError."""
+    dict_state["bytes"] = b"Status do Arquivo: Final\n"
+
+    with pytest.raises(ValueError, match="no header"):
+        ConsolidatedTradesReader(date(2026, 12, 7)).read()
+
+
 def test_read_ragged_row_raises(dict_state: dict[str, object]) -> None:
     """A row with the wrong number of fields is rejected, not shifted."""
     dict_state["bytes"] = _csv(str_body="2026-12-07;BGIF27;X\n")

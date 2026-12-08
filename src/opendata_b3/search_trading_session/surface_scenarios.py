@@ -62,22 +62,22 @@ _COLUMNS = (
     "FPR_ID",
     "SCNR_ID",
     "SCNR_TP",
-    "HLDNG_PRD_DAYS",
-    "DELTA_STRK",
-    "CLNDR_DAYS",
-    "BUS_DAYS",
-    "PHI1",
-    "PHI2",
+    "HLDNG_PRD_DAY",
+    "DELTA_STRK_PRC",
+    "VRTX_CLNDR_DAYS",
+    "VRTX_WTHDRWL_DAYS",
+    "PHI1_VAL",
+    "PHI2_VAL",
 )
-_DECIMAL_COLS = ("DELTA_STRK", "PHI1", "PHI2")
+_DECIMAL_COLS = ("DELTA_STRK_PRC", "PHI1_VAL", "PHI2_VAL")
 _DTYPES = {
     "RCRD_TP": "string",
     "FPR_ID": "Int64",
     "SCNR_ID": "Int64",
     "SCNR_TP": "Int64",
-    "HLDNG_PRD_DAYS": "Int64",
-    "CLNDR_DAYS": "Int64",
-    "BUS_DAYS": "Int64",
+    "HLDNG_PRD_DAY": "Int64",
+    "VRTX_CLNDR_DAYS": "Int64",
+    "VRTX_WTHDRWL_DAYS": "Int64",
 }
 _IDX_SCENARIO = 2
 _IDX_DAY = 4
@@ -341,7 +341,8 @@ class SurfaceScenariosReader(IngestionReader):
         Returns
         -------
         pd.DataFrame
-            Typed rows (``DELTA_STRK``, ``PHI1``, ``PHI2`` exact ``Decimal``), provenance-stamped.
+            Typed rows (``DELTA_STRK_PRC``, ``PHI1_VAL``, ``PHI2_VAL`` exact ``Decimal``),
+            provenance-stamped.
 
         Raises
         ------

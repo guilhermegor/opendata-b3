@@ -28,10 +28,29 @@ fluxo com `zlib`. Nada é gravado em disco (o _cache_ cabe aos pacotes `hub-*`).
 no primeiro bloco de dia 0. Os dias 1 a 10 são os cenários de estresse, entregues por
 `iter_scenarios`, sempre por fator pedido: nunca se baixa todo membro por padrão.
 
-Colunas: `DT_REF`, `RCRD_TP`, `FPR_ID`, `SCNR_ID`, `SCNR_TP`, `HLDNG_PRD_DAYS` (dia),
-`DELTA_STRK`, `CLNDR_DAYS`, `BUS_DAYS` (vértice), `PHI1`, `PHI2`. `DELTA_STRK`, `PHI1` e `PHI2` são
-`Decimal` exatos; os demais, `Int64`. `read_day0` acrescenta as colunas de proveniência; os blocos
-de `iter_scenarios` não, pois o _hash_ do conteúdo só existe ao fim do fluxo.
+### Colunas
+
+A B3 publica o layout (`CenariosdoTipoSuperficie-Atualizado2.xlsx`) só com rótulos em português,
+sem nomes de coluna. Cada coluna abaixo traduz o seu rótulo; `DELTA_STRK_PRC`, `PHI1_VAL` e
+`PHI2_VAL` são `Decimal` exatos (17,4 na B3) e os demais numéricos, `Int64`.
+
+| Rótulo da B3 | Coluna | Tipo B3 | Tipo no pacote |
+|--------------|--------|---------|----------------|
+| Cabeçalho: Data (dd/mm/aaaa) | `DT_REF` | Date 10 | `date` |
+| Corpo: Tipo (fixo "02") | `RCRD_TP` | Numérico 2 | `string` |
+| ID do FPR | `FPR_ID` | Numérico 10 | `Int64` |
+| ID do Cenário | `SCNR_ID` | Numérico 10 | `Int64` |
+| Tipo do Cenário (1 Envelope, 2 Coerente, 3 Zig Zag) | `SCNR_TP` | Numérico 1 | `Int64` |
+| Dia do Holding Period | `HLDNG_PRD_DAY` | Numérico 2 | `Int64` |
+| Delta/Preço de Exercício | `DELTA_STRK_PRC` | Numérico 17,4 | `Decimal` |
+| Dias Corridos do Vértice | `VRTX_CLNDR_DAYS` | Numérico 6 | `Int64` |
+| Dias de Saque do Vértice | `VRTX_WTHDRWL_DAYS` | Numérico 6 | `Int64` |
+| Valor em Phi1 | `PHI1_VAL` | Numérico 17,4 | `Decimal` |
+| Valor em Phi2 | `PHI2_VAL` | Numérico 17,4 | `Decimal` |
+
+**Inferência, não documentada pela B3:** "Dias de Saque do Vértice" é lido como os dias úteis do
+vértice (par dos "Dias Corridos"), por isso o nome da coluna segue o rótulo (`WTHDRWL`, saque) e
+não essa leitura.
 
 ### Nomes dos fatores
 
@@ -67,7 +86,7 @@ import duckdb
 
 reader.read().to_parquet("superficie_2026-12-07.parquet", compression="zstd")
 duckdb.sql(
-    "SELECT FPR_ID, DELTA_STRK, PHI1 FROM 'superficie_2026-12-07.parquet' "
-    "WHERE BUS_DAYS = 9 ORDER BY FPR_ID, DELTA_STRK"
+    "SELECT FPR_ID, DELTA_STRK_PRC, PHI1_VAL FROM 'superficie_2026-12-07.parquet' "
+    "WHERE VRTX_WTHDRWL_DAYS = 9 ORDER BY FPR_ID, DELTA_STRK_PRC"
 ).show()
 ```

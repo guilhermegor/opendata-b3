@@ -67,9 +67,9 @@ def test_read_day0_returns_only_first_scenario_day0_as_decimal(ranges: list[str]
     """Read day0 returns only first scenario day0 as decimal."""
     df_out = SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
     assert len(df_out) == 2
-    assert set(df_out["HLDNG_PRD_DAYS"]) == {0}
-    assert df_out["PHI1"].iloc[0] == Decimal("0.3000")
-    assert df_out["DELTA_STRK"].iloc[1] == Decimal("0.50")
+    assert set(df_out["HLDNG_PRD_DAY"]) == {0}
+    assert df_out["PHI1_VAL"].iloc[0] == Decimal("0.3000")
+    assert df_out["DELTA_STRK_PRC"].iloc[1] == Decimal("0.50")
     assert df_out["DT_REF"].iloc[0] == date(2026, 12, 7)
     assert {"url", "content_hash"} <= set(df_out.columns)
 
@@ -99,7 +99,7 @@ def test_iter_scenarios_filters_days(ranges: list[str]) -> None:
     """Iter scenarios filters days."""
     list_frames = list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([10], days=[1]))
     df_out = list_frames[0]
-    assert set(df_out["HLDNG_PRD_DAYS"]) == {1}
+    assert set(df_out["HLDNG_PRD_DAY"]) == {1}
     assert set(df_out["SCNR_ID"]) == {1, 2}
 
 

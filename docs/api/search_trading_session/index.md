@@ -43,6 +43,12 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   tipado dos campos declarados (para o _datalake_ e para o job semanal de deriva de contrato).
 - **[Preços do pregão (BVBG.086.01)](price_report.md)** — `PriceReportReader`: lê o `PR{aammdd}.zip`,
   um XML ISO-20022 com o resumo de negociação de cada instrumento no dia.
+- **[Cenários de margem para ativos líquidos](derivatives_market_margin_scenarios.md)** —
+  `DerivativesMarketMarginScenariosReader`: lê o `CN{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
+- **[Instrumentos indicadores (BVBG.029.02)](instruments_file_indicators.md)** —
+  `InstrumentsFileIndicatorsReader`: lê o `II{aammdd}.zip`, um XML ISO-20022.
+- **[Margem teórica máxima](maximum_theoretical_margin.md)** — `MaximumTheoreticalMarginReader`: lê o
+  `MT{aammdd}.zip`, um CSV com registros `INSTRUMENT` e `MTM`.
 - **[Fatores primitivos de risco](primitive_risk_factors.md)** — `PrimitiveRiskFactorsReader`: lê o
   `FP{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
 

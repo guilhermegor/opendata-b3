@@ -59,6 +59,9 @@ class _BasePregaoTextReader(_BasePregaoReader):
         Record type that marks the header (default ``"01"``).
     str_body_type : str
         Record type that marks a row (default ``"02"``).
+    int_header_fields : int
+        Number of ``;`` fields of the header record (default 2: type and date; a file that also
+        names itself in the header declares 3). The date is always the second field.
     """
 
     # The parent's creation-time guard also runs for this intermediate base, so the attributes it
@@ -73,6 +76,7 @@ class _BasePregaoTextReader(_BasePregaoReader):
     str_header_date_format: str = "%d/%m/%Y"
     str_header_type: str = "01"
     str_body_type: str = "02"
+    int_header_fields: int = 2
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         """Fail loudly at subclass creation if a file-specific attribute is missing.
@@ -146,7 +150,7 @@ class _BasePregaoTextReader(_BasePregaoReader):
         list_lines = [s.removesuffix("\r") for s in str_text.split("\n")]
         list_lines = [s for s in list_lines if s.strip()]
         list_head = list_lines[0].split(sep) if list_lines else []
-        if len(list_head) != 2 or list_head[0] != self.str_header_type:
+        if len(list_head) != self.int_header_fields or list_head[0] != self.str_header_type:
             raise ValueError(
                 f"{self.str_member}: first line is not a {self.str_header_type} header"
             )

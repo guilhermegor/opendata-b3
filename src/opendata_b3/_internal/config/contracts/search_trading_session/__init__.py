@@ -18,6 +18,9 @@ rather than shortening a name away from the dataset it migrates.
 
 from __future__ import annotations
 
+from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_margin_scenarios import (  # noqa: E501
+    DERIVATIVES_MARKET_MARGIN_SCENARIOS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
@@ -60,6 +63,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_f
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_fxd_incm_non_trdbl import (  # noqa: E501
     INSTRUMENTS_FILE_FXD_INCM_NON_TRDBL,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_indicators import (  # noqa: E501
+    INSTRUMENTS_FILE_INDICATORS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_intl_bd import (  # noqa: E501
     INSTRUMENTS_FILE_INTL_BD,
 )
@@ -81,6 +87,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_f
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_layout_meta import (
     INSTRUMENTS_LAYOUT_META,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.maximum_theoretical_margin import (  # noqa: E501
+    MAXIMUM_THEORETICAL_MARGIN,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.price_report import (
     PRICE_REPORT,
 )
@@ -90,6 +99,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.primitive_ris
 
 
 __all__ = [
+    "DERIVATIVES_MARKET_MARGIN_SCENARIOS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",
@@ -110,7 +120,9 @@ __all__ = [
     "INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES",
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
+    "INSTRUMENTS_FILE_INDICATORS",
     "INSTRUMENTS_LAYOUT_META",
+    "MAXIMUM_THEORETICAL_MARGIN",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
 ]

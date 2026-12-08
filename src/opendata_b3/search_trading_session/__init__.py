@@ -20,6 +20,9 @@ opendata_b3.search_trading_session import InstrumentsFileReader``. The package r
 readers (issue #163, 0.2.0).
 """
 
+from opendata_b3.search_trading_session.derivatives_market_margin_scenarios import (
+    DerivativesMarketMarginScenariosReader,
+)
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
@@ -48,6 +51,9 @@ from opendata_b3.search_trading_session.instruments_file_fxd_incm import (
 from opendata_b3.search_trading_session.instruments_file_fxd_incm_non_trdbl import (
     InstrumentsFileFxdIncmNonTrdblReader,
 )
+from opendata_b3.search_trading_session.instruments_file_indicators import (
+    InstrumentsFileIndicatorsReader,
+)
 from opendata_b3.search_trading_session.instruments_file_intl_bd import InstrumentsFileIntlBdReader
 from opendata_b3.search_trading_session.instruments_file_ntl_bd import InstrumentsFileNtlBdReader
 from opendata_b3.search_trading_session.instruments_file_optn_on_eqts import (
@@ -59,11 +65,15 @@ from opendata_b3.search_trading_session.instruments_file_optn_on_spot_and_future
 from opendata_b3.search_trading_session.instruments_file_otc import InstrumentsFileOtcReader
 from opendata_b3.search_trading_session.instruments_file_strtgy import InstrumentsFileStrtgyReader
 from opendata_b3.search_trading_session.instruments_layout_meta import InstrumentsLayoutMetaReader
+from opendata_b3.search_trading_session.maximum_theoretical_margin import (
+    MaximumTheoreticalMarginReader,
+)
 from opendata_b3.search_trading_session.price_report import PriceReportReader
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
 
 
 __all__ = [
+    "DerivativesMarketMarginScenariosReader",
     "DerivativesMarketSwapMarketRatesReader",
     "IndexReportReader",
     "InstrumentsFileAdrReader",
@@ -77,6 +87,7 @@ __all__ = [
     "InstrumentsFileFutrCtrctsReader",
     "InstrumentsFileFxdIncmNonTrdblReader",
     "InstrumentsFileFxdIncmReader",
+    "InstrumentsFileIndicatorsReader",
     "InstrumentsFileIntlBdReader",
     "InstrumentsFileNtlBdReader",
     "InstrumentsFileOptnOnEqtsReader",
@@ -85,6 +96,7 @@ __all__ = [
     "InstrumentsFileReader",
     "InstrumentsFileStrtgyReader",
     "InstrumentsLayoutMetaReader",
+    "MaximumTheoreticalMarginReader",
     "PriceReportReader",
     "PrimitiveRiskFactorsReader",
 ]

@@ -188,6 +188,8 @@ class _BaseInstrumentsFileReader(IngestionReader):
     dict_common_paths: Mapping[str, str] = _COMMON_PATHS
     dict_full_paths: Mapping[str, tuple[str, ...]] | None = None
     dict_joins: Mapping[str, tuple[str, str, str]] = {}  # noqa: RUF012 - never mutated
+    # Local name of the repeating record; another BVBG message (029 holds <Inds>) overrides it.
+    str_row_tag: str = _ROW_TAG
 
     list_date_cols: Sequence[str] = ()
     list_decimal_cols: Sequence[str] = ()
@@ -397,7 +399,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
             path_xml = self._locate_xml(path_download, path_dir)
             df_typed = read_xml(
                 path_xml,
-                _ROW_TAG,
+                self.str_row_tag,
                 self.dict_paths,
                 self.dict_dtypes,
                 self.cls_contract,

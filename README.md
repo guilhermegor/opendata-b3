@@ -35,6 +35,11 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiBtbLoanBalanceReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_balance/) — o resumo diário dos empréstimos de ativos registrados (`BTBLoanBalance`).
 - [`BdiConsolidatedRecordsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_records/) — as negociações de renda fixa de balcão consolidadas por pregão (`ConsolidatedRecords`).
 - [`BdiStockReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stock/) — o estoque dos instrumentos de renda fixa de balcão registrados na B3 (`Stock`).
+- [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
+- [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).
+- [`BdiDebenturesBusinessReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/debentures_business/) — os negócios de renda fixa realizados no Puma (`DebenturesBusiness`).
+- [`BdiTradeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/trade/) — o negócio a negócio de renda fixa de balcão (`Trade`).
+- [`BdiOpenPositionsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/open_positions_equities/) — as posições em aberto de futuros e opções (`OpenPositionsEquities`).
 - [`BdiEconomicIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/economic_indicators/) — os indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (`EconomicIndicators`).
 - [`BdiRepodebentureReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repodebenture/) — as negociações compromissadas com debêntures (`Repodebenture`).
 - [`BdiDiOverReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/di_over/) — a taxa DI over (depósito interfinanceiro de um dia) de cada pregão (`DIover`).

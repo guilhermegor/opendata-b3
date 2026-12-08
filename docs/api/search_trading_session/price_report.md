@@ -34,12 +34,34 @@ Cada valor monetário carrega a sua **moeda** numa coluna companheira `<COLUNA>_
 (`MIN_PRIC_CCY`, `ADJSTD_QT_CCY`…): no ISO-20022 a moeda é um *atributo* do elemento. As quantidades
 (`OPN_INTRST`, `OSCN_PCTG`…) não têm moeda.
 
-### O que ainda não foi conferido
+### Conferência com o arquivo real
 
-O arquivo real não pôde ser baixado quando este _reader_ foi escrito: o endpoint da B3 respondeu 524 e
-500 em todas as tentativas. As colunas e os caminhos seguem **só o catálogo**, e o nome do elemento de
-registro (`PricRpt`) é o do padrão ISO-20022 da família (`IndxRpt` no `IR`), não observado. Uma conferência
-contra um `PR` real, com a lista de colunas sempre nulas, está pendente.
+Conferido contra o `PR261207` real: **50.616 registros** `<PricRpt>` no _snapshot_ mais recente.
+Todo elemento e todo atributo do arquivo está no catálogo, nenhum campo do catálogo falta nele, a
+ordem dos elementos é a do catálogo e nenhum valor tem mais casas decimais do que o tipo do catálogo
+permite. O único atributo é `Ccy`, nos 22 valores monetários. Nenhuma coluna é nula no _frame_
+inteiro; cada coluna opcional é nula só nas linhas cujo instrumento não a envia.
+
+### O que o arquivo real traz de irregular
+
+- **Várias versões no mesmo arquivo.** O `.zip` interno traz quatro XML, gerados às 18:37, 19:12, 19:30
+  e 20:32. Todos têm os mesmos 50.616 registros, mas os valores de 151 a 320 deles mudam de um para o
+  outro. O _reader_ lê o de `CreDtAndTm` mais recente.
+- **A data é do registro.** No `PR261207`, 8 contratos futuros chegam com `TRAD_DT` = 2026-12-08, a
+  data do pregão seguinte. A coluna não é uma constante do arquivo.
+- **O identificador não é único.** Um instrumento do mercado a termo (`MKT_DATA_STRM_ID` = `T`) vem uma
+  vez por prazo (`DAYS_TO_STTLM`), com o mesmo `OTHR_ID`. A chave de uma linha é
+  `(TRAD_DT, OTHR_ID, DAYS_TO_STTLM)`; no arquivo conferido ela não se repete.
+- **Preços negativos.** Preços, limites e oscilações chegam negativos em alguns instrumentos (por
+  exemplo `-0.115`); o _reader_ mantém o valor como veio.
+- **Moedas além do real.** Os preços e as cotações de ajuste de contratos em moeda estrangeira trazem
+  `USD`, `EUR`, `JPY`, `CHF` e outras em `<COLUNA>_CCY`; só `NTL_*` é sempre `BRL` e `INTL_*`, `USD`.
+- **Registros quase vazios.** Há instrumentos só com `OPN_INTRST`, e outros sem preço, com só a cotação
+  de ajuste.
+- **Contagem declarada.** `TtlNbOfMsg` vale 50.616, igual aos registros, então um arquivo incompleto é
+  rejeitado por ela. O XML começa com uma marca de ordem de bytes (_BOM_), que o _parser_ aceita.
+- **Identificador da mensagem em maiúsculas.** O arquivo traz `BVMF.217.01`; o catálogo escreve
+  `bvmf.217.01`. É só a grafia, e nenhum campo depende dela.
 
 ---
 

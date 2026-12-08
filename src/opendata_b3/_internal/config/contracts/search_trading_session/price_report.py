@@ -10,6 +10,12 @@ Columns come from the catalog's field table for ``BVBG.086.01`` (items 1.0 to 5.
 Every amount (``…CurrencyAnd…DecimalAmount``) is mapped together with its ``Ccy`` attribute as a
 companion ``<COL>_CCY`` column.
 
+Checked against a real ``PR261207.zip`` (50,616 ``PricRpt`` in its latest snapshot): every element
+and attribute of the file is in the catalog, none declared by the catalog is missing from it, the
+element order is the catalog's, and no value has more decimals than its catalog type allows. The
+only attribute anywhere is ``Ccy``, on exactly the 22 amounts. No column is null for the whole
+frame.
+
 This is a **subset** contract (``bool_full_column=False``): it requires the five items that are
 ``[1..1]`` in the catalog — trade date, ticker, security id, its type and the listing market. Every
 price and quantity is ``[0..1]`` (most are rule R2: sent only when the instrument has it), so it

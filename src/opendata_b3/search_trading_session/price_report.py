@@ -13,7 +13,12 @@ The download, the nested ZIP and the choice among snapshots are inherited from
 :class:`~opendata_b3.search_trading_session._base_instruments_file_reader._BaseInstrumentsFileReader`
 (the PR archive has the same envelope and the same ``BizGrpDtls/CreDtAndTm`` header, as the IR one
 does). The base's instrument projection is unused and ``read`` is replaced only because the base
-hard-wires the ``Instrm`` row tag and the instruments file's declared-count path.
+hard-wires the ``Instrm`` row tag.
+
+The header's ``TtlNbOfMsg`` **is** a record count here (50,616 in all four snapshots of
+``PR261207``, equal to the ``PricRpt`` parsed), so a truncated download is rejected by it. An
+instrument is one row per ``(TRAD_DT, OTHR_ID, DAYS_TO_STTLM)``: a term-market instrument repeats
+once per settlement term, and a future trading on the next session's date repeats under it.
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.xml_reader import read_xml
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
+    _DECLARED_COUNT_PATH,
     _DISTRIBUTION_NAME,
     _BaseInstrumentsFileReader,
 )
@@ -151,14 +157,17 @@ class PriceReportReader(_BaseInstrumentsFileReader):
         ContractError
             When the frame violates :attr:`cls_contract`.
         ValueError
-            When the archive holds no XML member, a snapshot does not declare ``CreDtAndTm``, or
-            the chosen snapshot holds no ``PricRpt`` record.
+            When the archive holds no XML member, a snapshot does not declare ``CreDtAndTm``, the
+            chosen snapshot holds no ``PricRpt`` record, or its declared ``TtlNbOfMsg`` differs
+            from the records parsed (an incomplete download).
         """
-        from opendata_b3._internal.utils.http_downloader import download_file, url_filename
+        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
 
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_download = download_file(str_url, path_dir / url_filename(str_url))
+            path_download = downloader_for(self._cls_retry_policy)(
+                str_url, path_dir / url_filename(str_url)
+            )
             self._cls_logger.log_message(
                 f"downloaded {self.str_source_key} from {str_url}", "info"
             )
@@ -171,6 +180,7 @@ class PriceReportReader(_BaseInstrumentsFileReader):
                 self.cls_contract,
                 list_date_cols=self.list_all_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
+                str_declared_count_path=_DECLARED_COUNT_PATH,
             )
             if df_typed.empty:
                 raise ValueError(f"{path_xml.name} holds no {_ROW_TAG} record")

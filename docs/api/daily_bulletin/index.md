@@ -36,6 +36,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Negociação consolidada de renda fixa](consolidated_records.md)** —
+  `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
+  instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
+  **Paginado e grande** (230 páginas em 04/12/2026), com ordem `?sort=` obrigatória.
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
@@ -62,6 +66,12 @@ Duas irregularidades do formato que os _readers_ absorvem:
   negociações compromissadas de renda fixa registradas na NoMe (tabela `RepurchaseDealings`). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e
   volume financeiro. **Contrato de coluna completa** (as 6 colunas da fonte, em ordem).
+- **[Negócios consolidados do pregão](consolidated_trades.md)** — `BdiConsolidatedTradesReader`: o
+  `TradeInformationConsolidatedFile`, uma linha por instrumento com preços, quantidade de negócios
+  e volume financeiro do dia. Vem de `arquivos.b3.com.br/api/download` (pedido do nome e da data,
+  depois _download_ por _token_) e não da API de tabelas do BDI; o arquivo é um CSV com uma linha de
+  status antes do cabeçalho. O _download_ vive numa base privada que o arquivo do _after-market_
+  reaproveitará.
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.

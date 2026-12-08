@@ -47,6 +47,9 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   `FP{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
 - **[Limites diários de liquidez](daily_liquidity_limits.md)** — `DailyLiquidityLimitsReader`: lê o
   `LD{aammdd}.zip`, um `.txt` sem cabeçalho cujas linhas terminam em `;`.
+- **[Grupos de instrumentos padronizados](mapping_standardized_instrument_groups.md)** —
+  `MappingStandardizedInstrumentGroupsReader`: lê o `MP{aammdd}.zip`, o mapeamento de grupos de
+  instrumentos para fórmulas de risco e FPR (com duas colunas `INFERIDO_*` fora do layout da B3).
 
 Cada padrão ganha a sua própria página, com **Descrição** e **Exemplos**. Ao migrar um novo dataset
 desta seção, acrescente uma página nesta pasta e registre-a no `nav:` do `mkdocs.yml` no mesmo

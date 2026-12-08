@@ -23,7 +23,9 @@ Latin-1 byte in a later session should fail loudly instead of being silently mis
 from __future__ import annotations
 
 from collections.abc import Sequence
+import csv
 from datetime import datetime
+import io
 from pathlib import Path
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
@@ -129,7 +131,8 @@ class _BasePregaoTextReader(_BasePregaoReader):
         Returns
         -------
         str
-            ``DT_REF;<columns…>`` then one line per body record, the date in ISO form.
+            ``DT_REF;<columns…>`` then one line per body record, the date in ISO form. Fields are
+            quoted where CSV needs it, so the read returns what the file says.
 
         Raises
         ------
@@ -138,14 +141,19 @@ class _BasePregaoTextReader(_BasePregaoReader):
             record type or a field count different from :attr:`list_columns`.
         """
         sep = self.str_csv_sep
-        list_lines = [s for s in str_text.splitlines() if s.strip()]
+        # Only LF ends a record: str.splitlines() would also cut on \x85, \u2028 and \x1c, which
+        # can sit inside a text field. B3's quotes are plain text, so fields are split literally.
+        list_lines = [s.removesuffix("\r") for s in str_text.split("\n")]
+        list_lines = [s for s in list_lines if s.strip()]
         list_head = list_lines[0].split(sep) if list_lines else []
         if len(list_head) != 2 or list_head[0] != self.str_header_type:
             raise ValueError(
                 f"{self.str_member}: first line is not a {self.str_header_type} header"
             )
         str_date = datetime.strptime(list_head[1], self.str_header_date_format).date().isoformat()
-        list_out = [sep.join([self.str_header_date_col, *self.list_columns])]
+        buf_out = io.StringIO()
+        cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
+        cls_writer.writerow([self.str_header_date_col, *self.list_columns])
         for int_line, str_line in enumerate(list_lines[1:], start=2):
             list_fields = str_line.split(sep)
             if list_fields[0] != self.str_body_type or len(list_fields) != len(self.list_columns):
@@ -153,5 +161,5 @@ class _BasePregaoTextReader(_BasePregaoReader):
                     f"{self.str_member} line {int_line}: expected a {self.str_body_type} record "
                     f"with {len(self.list_columns)} fields, got {len(list_fields)}"
                 )
-            list_out.append(sep.join([str_date, *list_fields]))
-        return "\n".join(list_out) + "\n"
+            cls_writer.writerow([str_date, *list_fields])
+        return buf_out.getvalue()

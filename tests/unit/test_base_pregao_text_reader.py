@@ -117,3 +117,19 @@ def test_subclass_without_layout_attributes_fails() -> None:
 
             def build_url(self) -> str:
                 return ""
+
+
+def test_read_keeps_a_leading_quote_and_unicode_line_separators(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Quotes are plain text and only LF ends a record, so odd characters survive intact."""
+    str_text = (
+        "01;04/12/2026\r\n"
+        '02;1;"QUOTED;2;1;BVMF;A\x85B;8;0;0;0\r\n'
+        "02;2;SEP\u2028X;2;1;BVMF;C;8;0;0;0\r\n"
+    )
+    _patch_download(monkeypatch, str_text)
+    df_out = PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
+
+    assert df_out["FPR_NM"].tolist() == ['"QUOTED', "SEP\u2028X"]
+    assert df_out["INDCTR_INSTRM_ID"].tolist() == ["A\x85B", "C"]

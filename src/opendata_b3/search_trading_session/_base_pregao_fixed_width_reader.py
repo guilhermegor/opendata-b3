@@ -30,12 +30,13 @@ stream line by line if a sibling ever ships hundreds of megabytes.
 from __future__ import annotations
 
 import csv
-from decimal import Decimal
 import io
 from pathlib import Path
+import re
 import zipfile
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
+from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3._internal.utils.zip_extractor import extract_member_to_memory
 from opendata_b3.search_trading_session._base_pregao_reader import _BasePregaoReader
 
@@ -48,6 +49,33 @@ _REQUIRED_ATTRS: tuple[str, ...] = (
     "dict_dtypes",
     "tuple_fields",
 )
+
+
+_RE_ASCII_DIGITS: re.Pattern[str] = re.compile(r"[0-9]+")
+
+
+@type_checker
+def _insert_decimal_point(str_digits: str, int_places: int) -> str:
+    """Return ``str_digits`` with ``int_places`` implied decimals made explicit, as text.
+
+    Done on the text so no digit is lost to a context precision.
+
+    Parameters
+    ----------
+    str_digits : str
+        ASCII digits only.
+    int_places : int
+        Number of implied decimal places.
+
+    Returns
+    -------
+    str
+        E.g. ``("0000716", 7)`` -> ``"0.0000716"``; the integer part has no leading zeros.
+    """
+    if int_places == 0:
+        return str_digits.lstrip("0") or "0"
+    str_padded = str_digits.rjust(int_places + 1, "0")
+    return (str_padded[:-int_places].lstrip("0") or "0") + "." + str_padded[-int_places:]
 
 
 class _BasePregaoFixedWidthReader(_BasePregaoReader):
@@ -101,6 +129,10 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         set_used = (
             set(cls.dict_implied_decimals) | set(cls.dict_signs) | set(cls.dict_signs.values())
         )
+        if set(cls.dict_signs) - set(cls.dict_implied_decimals):
+            raise ValueError(
+                f"{cls.__name__}: dict_signs needs dict_implied_decimals for the column"
+            )
         if set_used - set_names:
             raise ValueError(f"{cls.__name__}: undeclared field(s) {sorted(set_used - set_names)}")
 
@@ -120,8 +152,8 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         Raises
         ------
         ValueError
-            If the archive layout is not the one described above, a line is shorter than the
-            declared layout, or a sign/numeric field is malformed.
+            If the archive layout is not the one described above, a line is not exactly the
+            declared width, or a sign/numeric field is malformed.
         """
         with zipfile.ZipFile(path_download) as zip_outer:
             list_outer = zip_outer.namelist()
@@ -142,7 +174,8 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         with path_csv.open("w", encoding="utf-8", newline="") as file_csv:
             writer = csv.writer(file_csv, delimiter=self.str_csv_sep)
             writer.writerow(list_out_cols)
-            for int_row, str_line in enumerate(str_text.splitlines(), start=1):
+            for int_row, str_line in enumerate(str_text.split("\n"), start=1):
+                str_line = str_line.removesuffix("\r")  # noqa: PLW2901
                 if not str_line.strip():
                     continue
                 writer.writerow(self._parse_line(str_line, int_row, list_out_cols))
@@ -168,10 +201,10 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         Raises
         ------
         ValueError
-            If the line is shorter than the layout, or a numeric/sign field is malformed.
+            If the line is not exactly the layout width, or a numeric/sign field is malformed.
         """
         int_width = max(int_end for _, _, int_end in self.tuple_fields)
-        if len(str_line) < int_width:
+        if len(str_line) != int_width:
             raise ValueError(f"line {int_row}: {len(str_line)} chars, layout needs {int_width}")
         dict_cells = {
             str_name: str_line[int_start - 1 : int_end].strip()
@@ -179,9 +212,9 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         }
         for str_name, int_places in self.dict_implied_decimals.items():
             str_digits = dict_cells[str_name]
-            if not str_digits.isdigit():
+            if not _RE_ASCII_DIGITS.fullmatch(str_digits):
                 raise ValueError(f"line {int_row}: {str_name} is not numeric: {str_digits!r}")
-            str_value = format(Decimal(str_digits).scaleb(-int_places), "f")
+            str_value = _insert_decimal_point(str_digits, int_places)
             str_sign = (
                 dict_cells[self.dict_signs[str_name]] if str_name in self.dict_signs else "+"
             )

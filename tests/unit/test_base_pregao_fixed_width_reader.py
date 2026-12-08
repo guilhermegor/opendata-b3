@@ -155,3 +155,47 @@ def test_subclass_with_undeclared_sign_column_fails_at_definition() -> None:
                     The URL.
                 """
                 return "x"
+
+
+def test_read_rejects_line_longer_than_layout(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Extra trailing text is layout drift, not something to drop silently."""
+    _patch(monkeypatch, _build_ex([_LINES[0] + "X"]))
+    with pytest.raises(ValueError, match="layout needs 17"):
+        _Reader().read()
+
+
+def test_read_splits_lines_only_on_newline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Latin-1 x85 inside a field is data; it must not end the record."""
+    _patch(monkeypatch, _build_ex(["001+0071600A\x85B   ", "002-0000050IPCA  "]))
+    df_out = _Reader().read()
+
+    assert len(df_out) == 2
+    assert df_out["LABEL"].tolist()[0] == "A\x85B"
+
+
+def test_read_rejects_non_ascii_digits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Superscript or other Unicode digits are not numeric source text."""
+    _patch(monkeypatch, _build_ex(["001+00716²0LFT   "]))
+    with pytest.raises(ValueError, match="not numeric"):
+        _Reader().read()
+
+
+def test_read_keeps_all_digits_of_a_long_implied_decimal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """More than 28 digits survive: the point is inserted in the text, not by Decimal."""
+    str_digits = "1" * 35
+
+    class _Wide(_Reader):
+        tuple_fields = (("CODE", 1, 3), ("SIGN", 4, 4), ("RATE", 5, 39), ("LABEL", 40, 42))
+
+    _patch(monkeypatch, _build_ex([f"001+{str_digits}LFT"]))
+    assert str(_Wide().read()["RATE"].iloc[0]) == "1" * 32 + "." + "111"
+
+
+def test_sign_for_a_column_without_implied_decimals_fails_at_definition() -> None:
+    """A ``dict_signs`` entry that nothing consumes would be silently ignored."""
+    with pytest.raises(ValueError, match="dict_signs"):
+
+        class _Bad(_Reader):
+            dict_implied_decimals = {}

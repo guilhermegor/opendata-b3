@@ -22,6 +22,7 @@ from opendata_b3.daily_bulletin.historical_exchange import BdiHistoricalExchange
 from opendata_b3.daily_bulletin.instrument_registration import (
     BdiInstrumentRegistrationReader,
 )
+from opendata_b3.daily_bulletin.repodebenture import BdiRepodebentureReader
 from opendata_b3.daily_bulletin.repurchase_dealings import BdiRepurchaseDealingsReader
 from opendata_b3.daily_bulletin.stocks_summary import BdiStocksSummaryReader
 
@@ -32,6 +33,7 @@ __all__ = [
     "BdiDiOverReader",
     "BdiHistoricalExchangeReader",
     "BdiInstrumentRegistrationReader",
+    "BdiRepodebentureReader",
     "BdiRepurchaseDealingsReader",
     "BdiStocksSummaryReader",
 ]

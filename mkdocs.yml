@@ -14,6 +14,7 @@ nav:
           - DI over: api/daily_bulletin/di_over.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
+          - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md
       - Pesquisa por Pregão:

@@ -35,6 +35,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiBtbLoanBalanceReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_balance/) — o resumo diário dos empréstimos de ativos registrados (`BTBLoanBalance`).
 - [`BdiDiOverReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/di_over/) — a taxa DI over (depósito interfinanceiro de um dia) de cada pregão (`DIover`).
 - [`BdiHistoricalExchangeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/historical_exchange/) — as taxas de câmbio oficiais do Banco Central sob a Resolução BCB nº 120 (`HistoricalExchange`), com cinco anos de histórico.
+- [`BdiRepurchaseDealingsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repurchase_dealings/) — as negociações compromissadas de renda fixa (`RepurchaseDealings`).
 
 ### Readers da Pesquisa por Pregão
 

@@ -259,7 +259,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "Register": ("Registro", "Renda fixa", STATE_ISSUE, "#209"),
     "Renewals": ("Renovações", "Empréstimos de ativos", STATE_ISSUE, "#7"),
     "Repodebenture": ("Debêntures negociações compromissadas", "Renda fixa", STATE_ISSUE, "#210"),
-    "RepurchaseDealings": ("Negociações compromissadas", "Renda fixa", STATE_ISSUE, "#211"),
+    "RepurchaseDealings": (
+        "Negociações compromissadas",
+        "Renda fixa",
+        STATE_IMPLEMENTED,
+        "repurchase_dealings",
+    ),
     "SaleOff": ("Liquidação", "Renda fixa", STATE_ISSUE, "#212"),
     "SharesInvesVolum": (
         "Participação dos investidores",

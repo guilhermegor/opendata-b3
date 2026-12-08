@@ -92,7 +92,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     ),
     "COEInventory": ("Estoque", "COE", STATE_ISSUE, "#191"),
     "COERegistration": ("Registro", "COE", STATE_ISSUE, "#192"),
-    "ConsolidatedRecords": ("Negociação consolidada", "Renda fixa", STATE_ISSUE, "#193"),
+    "ConsolidatedRecords": (
+        "Negociação consolidada",
+        "Renda fixa",
+        STATE_IMPLEMENTED,
+        "consolidated_records",
+    ),
     "ConsolidatedTradesDerivatives": (
         "Negócios consolidados do pregão",
         "Derivativos de bolsa",

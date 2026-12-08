@@ -36,6 +36,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Negociação consolidada de renda fixa](consolidated_records.md)** —
+  `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
+  instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
+  **Paginado e grande** (230 páginas em 04/12/2026), com ordem `?sort=` obrigatória.
 - **[Histórico de taxas de câmbio (Res. BCB nº 120)](historical_exchange.md)** —
   `BdiHistoricalExchangeReader`: as taxas de câmbio oficiais determinadas pelo Banco Central
   (tabela `HistoricalExchange`), que a B3 usa para precificar contratos futuros e de opções

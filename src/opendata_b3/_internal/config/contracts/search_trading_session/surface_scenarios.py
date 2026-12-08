@@ -2,8 +2,8 @@
 
 Source of truth: B3's ``CenariosdoTipoSuperficie-Atualizado2.xlsx``, confirmed against the
 members of the 2026-12-07 file. Each member ``SCENARIO_SURFACE_P0000_FPR_<id>.txt`` is headerless:
-a header record ``01;dd/mm/aaaa`` followed by body records ``02;…`` with nine fields and decimal
-commas.
+a header record ``01;dd/mm/aaaa`` followed by body records ``02;…`` with ten fields (the record
+type and nine data fields) and decimal commas.
 
 Columns, in file order, after ``DT_REF`` (the header record's date, broadcast to every row):
 ``RCRD_TP`` (fixed ``02``), ``FPR_ID``, ``SCNR_ID``, ``SCNR_TP``, ``HLDNG_PRD_DAYS`` (holding

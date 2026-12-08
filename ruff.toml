@@ -52,7 +52,7 @@ exclude = [
     # is intrinsic metaprogramming — fully excluded, like src/chassis (mypy excludes it too).
     "src/*/_internal/utils/typing",
 
-    # check tooling: ruff-format would tabify space-indented helpers and trip E101
+    # check tooling, copied from the template
     "bin",
 
     # other

@@ -1,8 +1,8 @@
 """Unit tests for the standardized instrument groups mapping reader.
 
 The fixture is an excerpt of the real ``MP261204`` file (11 fields; the two last ones are not in
-B3's layout document) plus one 9-field record from the pre-2026 layout. The download is faked
-offline with the nested ZIP-in-ZIP B3 serves.
+B3's layout document). The download is faked offline with the nested ZIP-in-ZIP B3 serves; the
+pre-2026 9-field layout is covered by the rejection test.
 """
 
 from __future__ import annotations
@@ -90,6 +90,22 @@ def test_read_types_every_column_and_keeps_undocumented_fields(
     assert df_out["UNDOC_1"].tolist() == [0, 0, 2, 1]
     assert df_out["UNDOC_2"].tolist() == [0, 0, 1, 0]
     assert str(df_out["UNDOC_1"].dtype) == "Int64"
+
+
+def test_ambiguous_first_bound_is_read_day_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``05/06/2017`` as the first non-empty bound must read 5 June, not May 6.
+
+    pandas infers the format of a date column from its first non-empty value, so an ambiguous
+    first value is the case that would silently flip every bound to month-first.
+    """
+    _patch_download(
+        monkeypatch,
+        "01;04/12/2026\n02;1;90;1;8;Valor a Vista;05/06/2017;07/08/2018;0;0;0\n",
+    )
+    df_out = MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()
+
+    assert df_out["MATRTY_INTRVL_START_DT"].tolist() == [date(2017, 6, 5)]
+    assert df_out["MATRTY_INTRVL_END_DT"].tolist() == [date(2018, 8, 7)]
 
 
 def test_url_uses_two_digit_year_date() -> None:

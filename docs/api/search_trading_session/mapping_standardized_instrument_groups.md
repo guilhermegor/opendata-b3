@@ -41,8 +41,8 @@ A B3 não documenta os dois últimos campos do registro `02`. O _reader_ os devo
 inteiros, em `UNDOC_1` e `UNDOC_2`, sem renomear nem reinterpretar. Os nomes são provisórios.
 
 Abaixo está uma **inferência** a partir dos dados, não um fato confirmado pela B3. Foram lidos 23
-pregões com 11 campos (de 05/01/2026 a 04/12/2026; 245.650 registros no total, incluindo 8
-pregões de 2025 com 9 campos), perfilando as duas colunas:
+pregões (15 de 2026 com 11 campos, de 05/01/2026 a 04/12/2026, e 8 de 2025 com 9 campos;
+245.650 registros no total), perfilando as duas colunas:
 
 - **Forma:** ambos são inteiros pequenos, nunca vazios. `UNDOC_1` assume `0`, `1` e `2`;
   `UNDOC_2` assume `0` a `5`.

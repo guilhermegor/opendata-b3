@@ -92,6 +92,11 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
     dict_signs : dict of {str: str}
         ``{value column: sign column}``. The sign field (``+`` or ``-``) is folded into the value
         and the sign column is **not** emitted.
+    dict_fields_by_width : dict of {int: tuple}
+        Optional per-line-width layouts, for a file whose records come in more than one width
+        (a field that widens by a fixed amount). A line whose length is a key is sliced with that
+        layout; every other line uses :attr:`tuple_fields`. Column names must be the same set in
+        every layout.
     str_encoding : str
         Text encoding of the member (default ``"latin-1"``: the files carry accented Portuguese,
         e.g. ``IPCA SINTÉTICO``, and no UTF-8 BOM).
@@ -103,6 +108,7 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
     tuple_fields: tuple[tuple[str, int, int], ...] = ()
     dict_implied_decimals: dict[str, int] = {}  # noqa: RUF012 — read-only class config
     dict_signs: dict[str, str] = {}  # noqa: RUF012 — read-only class config
+    dict_fields_by_width: dict[int, tuple[tuple[str, int, int], ...]] = {}  # noqa: RUF012
     str_encoding: str = "latin-1"
     str_csv_sep: str = ";"
 
@@ -203,12 +209,13 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         ValueError
             If the line is not exactly the layout width, or a numeric/sign field is malformed.
         """
-        int_width = max(int_end for _, _, int_end in self.tuple_fields)
+        tuple_fields = self.dict_fields_by_width.get(len(str_line), self.tuple_fields)
+        int_width = max(int_end for _, _, int_end in tuple_fields)
         if len(str_line) != int_width:
             raise ValueError(f"line {int_row}: {len(str_line)} chars, layout needs {int_width}")
         dict_cells = {
             str_name: str_line[int_start - 1 : int_end].strip()
-            for str_name, int_start, int_end in self.tuple_fields
+            for str_name, int_start, int_end in tuple_fields
         }
         for str_name, int_places in self.dict_implied_decimals.items():
             str_digits = dict_cells[str_name]

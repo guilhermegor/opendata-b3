@@ -18,6 +18,9 @@ rather than shortening a name away from the dataset it migrates.
 
 from __future__ import annotations
 
+from opendata_b3._internal.config.contracts.search_trading_session.index_report import (
+    INDEX_REPORT,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file import (
     INSTRUMENTS_FILE,
 )
@@ -78,6 +81,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_l
 
 
 __all__ = [
+    "INDEX_REPORT",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",
     "INSTRUMENTS_FILE_BTC",

@@ -14,6 +14,7 @@ nav:
           - Resumo de ações: api/daily_bulletin/stocks_summary.md
       - Pesquisa por Pregão:
           - Visão geral: api/search_trading_session/index.md
+          - "Índices, IOPV e BDR": api/search_trading_session/index_report.md
           - Arquivo de instrumentos: api/search_trading_session/instruments_file.md
           - "Instrumentos — Ações": api/search_trading_session/instruments_file_eqty.md
           - "Instrumentos — Opções sobre ações": api/search_trading_session/instruments_file_optn_on_eqts.md

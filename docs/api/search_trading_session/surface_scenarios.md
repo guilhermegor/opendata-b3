@@ -31,26 +31,28 @@ no primeiro bloco de dia 0. Os dias 1 a 10 são os cenários de estresse, entreg
 ### Colunas
 
 A B3 publica o layout (`CenariosdoTipoSuperficie-Atualizado2.xlsx`) só com rótulos em português,
-sem nomes de coluna. Cada coluna abaixo traduz o seu rótulo; `DELTA_STRK_PRC`, `PHI1_VAL` e
-`PHI2_VAL` são `Decimal` exatos (17,4 na B3) e os demais numéricos, `Int64`.
+sem nomes de coluna. Cada coluna é o rótulo em MAIÚSCULAS com `_`, sem acentos, sem tradução e sem
+abreviação. Todas têm rótulo no layout, então nenhuma leva o prefixo `INFERIDO_`.
+`DELTA_PRECO_DE_EXERCICIO`, `VALOR_EM_PHI1` e `VALOR_EM_PHI2` são `Decimal` exatos (17,4 na B3) e os
+demais numéricos, `Int64`.
 
 | Rótulo da B3 | Coluna | Tipo B3 | Tipo no pacote |
 |--------------|--------|---------|----------------|
-| Cabeçalho: Data (dd/mm/aaaa) | `DT_REF` | Date 10 | `date` |
-| Corpo: Tipo (fixo "02") | `RCRD_TP` | Numérico 2 | `string` |
-| ID do FPR | `FPR_ID` | Numérico 10 | `Int64` |
-| ID do Cenário | `SCNR_ID` | Numérico 10 | `Int64` |
-| Tipo do Cenário (1 Envelope, 2 Coerente, 3 Zig Zag) | `SCNR_TP` | Numérico 1 | `Int64` |
-| Dia do Holding Period | `HLDNG_PRD_DAY` | Numérico 2 | `Int64` |
-| Delta/Preço de Exercício | `DELTA_STRK_PRC` | Numérico 17,4 | `Decimal` |
-| Dias Corridos do Vértice | `VRTX_CLNDR_DAYS` | Numérico 6 | `Int64` |
-| Dias de Saque do Vértice | `VRTX_WTHDRWL_DAYS` | Numérico 6 | `Int64` |
-| Valor em Phi1 | `PHI1_VAL` | Numérico 17,4 | `Decimal` |
-| Valor em Phi2 | `PHI2_VAL` | Numérico 17,4 | `Decimal` |
+| Cabeçalho: Data (dd/mm/aaaa) | `DATA` | Date 10 | `date` |
+| Corpo: Tipo (fixo "02") | `TIPO` | Numérico 2 | `string` |
+| ID do FPR | `ID_DO_FPR` | Numérico 10 | `Int64` |
+| ID do Cenário | `ID_DO_CENARIO` | Numérico 10 | `Int64` |
+| Tipo do Cenário (1 Envelope, 2 Coerente, 3 Zig Zag) | `TIPO_DO_CENARIO` | Numérico 1 | `Int64` |
+| Dia do Holding Period | `DIA_DO_HOLDING_PERIOD` | Numérico 2 | `Int64` |
+| Delta/Preço de Exercício | `DELTA_PRECO_DE_EXERCICIO` | Numérico 17,4 | `Decimal` |
+| Dias Corridos do Vértice | `DIAS_CORRIDOS_DO_VERTICE` | Numérico 6 | `Int64` |
+| Dias de Saque do Vértice | `DIAS_DE_SAQUE_DO_VERTICE` | Numérico 6 | `Int64` |
+| Valor em Phi1 | `VALOR_EM_PHI1` | Numérico 17,4 | `Decimal` |
+| Valor em Phi2 | `VALOR_EM_PHI2` | Numérico 17,4 | `Decimal` |
 
 **Inferência, não documentada pela B3:** "Dias de Saque do Vértice" é lido como os dias úteis do
-vértice (par dos "Dias Corridos"), por isso o nome da coluna segue o rótulo (`WTHDRWL`, saque) e
-não essa leitura.
+vértice (par dos "Dias Corridos"), por isso o nome da coluna segue o rótulo
+(`DIAS_DE_SAQUE_DO_VERTICE`) e não essa leitura.
 
 ### Proveniência
 
@@ -77,7 +79,7 @@ from opendata_b3.search_trading_session import SurfaceScenariosReader
 
 reader = SurfaceScenariosReader(date(2026, 12, 7))
 fatores = reader.list_factors()
-ids = fatores.loc[fatores["name"].str.startswith("VLR", na=False), "FPR_ID"].tolist()
+ids = fatores.loc[fatores["name"].str.startswith("VLR", na=False), "ID_DO_FPR"].tolist()
 
 superficie = reader.read_day0(ids)                       # dia 0, só esses fatores
 for bloco in reader.iter_scenarios(ids[:1], days=[5]):   # cenários completos do dia 5
@@ -94,7 +96,7 @@ import duckdb
 
 reader.read().to_parquet("superficie_2026-12-07.parquet", compression="zstd")
 duckdb.sql(
-    "SELECT FPR_ID, DELTA_STRK_PRC, PHI1_VAL FROM 'superficie_2026-12-07.parquet' "
-    "WHERE VRTX_WTHDRWL_DAYS = 9 ORDER BY FPR_ID, DELTA_STRK_PRC"
+    "SELECT ID_DO_FPR, DELTA_PRECO_DE_EXERCICIO, VALOR_EM_PHI1 FROM 'superficie_2026-12-07.parquet' "
+    "WHERE DIAS_DE_SAQUE_DO_VERTICE = 9 ORDER BY ID_DO_FPR, DELTA_PRECO_DE_EXERCICIO"
 ).show()
 ```

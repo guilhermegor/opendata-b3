@@ -58,26 +58,26 @@ _DAY0 = "0"
 _BODY_TYPE = "02"
 _HEADER_TYPE = "01"
 _COLUMNS = (
-    "RCRD_TP",
-    "FPR_ID",
-    "SCNR_ID",
-    "SCNR_TP",
-    "HLDNG_PRD_DAY",
-    "DELTA_STRK_PRC",
-    "VRTX_CLNDR_DAYS",
-    "VRTX_WTHDRWL_DAYS",
-    "PHI1_VAL",
-    "PHI2_VAL",
+    "TIPO",
+    "ID_DO_FPR",
+    "ID_DO_CENARIO",
+    "TIPO_DO_CENARIO",
+    "DIA_DO_HOLDING_PERIOD",
+    "DELTA_PRECO_DE_EXERCICIO",
+    "DIAS_CORRIDOS_DO_VERTICE",
+    "DIAS_DE_SAQUE_DO_VERTICE",
+    "VALOR_EM_PHI1",
+    "VALOR_EM_PHI2",
 )
-_DECIMAL_COLS = ("DELTA_STRK_PRC", "PHI1_VAL", "PHI2_VAL")
+_DECIMAL_COLS = ("DELTA_PRECO_DE_EXERCICIO", "VALOR_EM_PHI1", "VALOR_EM_PHI2")
 _DTYPES = {
-    "RCRD_TP": "string",
-    "FPR_ID": "Int64",
-    "SCNR_ID": "Int64",
-    "SCNR_TP": "Int64",
-    "HLDNG_PRD_DAY": "Int64",
-    "VRTX_CLNDR_DAYS": "Int64",
-    "VRTX_WTHDRWL_DAYS": "Int64",
+    "TIPO": "string",
+    "ID_DO_FPR": "Int64",
+    "ID_DO_CENARIO": "Int64",
+    "TIPO_DO_CENARIO": "Int64",
+    "DIA_DO_HOLDING_PERIOD": "Int64",
+    "DIAS_CORRIDOS_DO_VERTICE": "Int64",
+    "DIAS_DE_SAQUE_DO_VERTICE": "Int64",
 }
 _IDX_SCENARIO = 2
 _IDX_DAY = 4
@@ -143,12 +143,12 @@ def _typed_frame(list_rows: list[list[str]], str_date: str) -> pd.DataFrame:
     df_raw = pd.DataFrame(list_rows, columns=list(_COLUMNS), dtype="string")
     for str_col in _DECIMAL_COLS:
         df_raw[str_col] = df_raw[str_col].str.replace(",", ".", regex=False)
-    df_raw.insert(0, "DT_REF", str_date)
+    df_raw.insert(0, "DATA", str_date)
     list_problems = find_contract_problems(df_raw, SURFACE_SCENARIOS)
     if list_problems:
         raise ContractError(list_problems)
     return apply_dtypes(
-        df_raw, dict_dtypes=_DTYPES, list_date_cols=["DT_REF"], list_decimal_cols=_DECIMAL_COLS
+        df_raw, dict_dtypes=_DTYPES, list_date_cols=["DATA"], list_decimal_cols=_DECIMAL_COLS
     )
 
 
@@ -309,7 +309,7 @@ class SurfaceScenariosReader(IngestionReader):
         Returns
         -------
         pd.DataFrame
-            ``FPR_ID``, ``MEMBER``, ``COMPRESSED_BYTES``, ``UNCOMPRESSED_BYTES``, ``name`` (from
+            ``ID_DO_FPR``, ``MEMBER``, ``COMPRESSED_BYTES``, ``UNCOMPRESSED_BYTES``, ``name`` (from
             the day's ``FP`` file; null when unavailable) and ``name_status`` (``OK``,
             ``FP_TIMEOUT``, ``FP_HTTP_ERROR``, ``FP_PARSE_ERROR`` or ``NOT_IN_FP``).
 
@@ -334,7 +334,7 @@ class SurfaceScenariosReader(IngestionReader):
 
         return pd.DataFrame(
             {
-                "FPR_ID": pd.array(list(dict_members), dtype="Int64"),
+                "ID_DO_FPR": pd.array(list(dict_members), dtype="Int64"),
                 "MEMBER": pd.array([m.str_name for m in dict_members.values()], dtype="string"),
                 "COMPRESSED_BYTES": pd.array(
                     [m.int_compressed_size for m in dict_members.values()], dtype="Int64"
@@ -381,8 +381,8 @@ class SurfaceScenariosReader(IngestionReader):
         Returns
         -------
         pd.DataFrame
-            Typed rows (``DELTA_STRK_PRC``, ``PHI1_VAL``, ``PHI2_VAL`` exact ``Decimal``),
-            provenance-stamped.
+            Typed rows (``DELTA_PRECO_DE_EXERCICIO``, ``VALOR_EM_PHI1``, ``VALOR_EM_PHI2`` exact
+            ``Decimal``), provenance-stamped.
 
         Raises
         ------

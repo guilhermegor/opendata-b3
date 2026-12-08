@@ -13,8 +13,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from opendata_b3.market_files import ConsolidatedTradesReader
-from opendata_b3.market_files._base_consolidated_trades_reader import (
+from opendata_b3.market_data import ConsolidatedTradesReader
+from opendata_b3.market_data._base_consolidated_trades_reader import (
     _BaseConsolidatedTradesReader,
 )
 

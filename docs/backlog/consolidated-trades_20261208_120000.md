@@ -7,7 +7,7 @@ Branch: `feat/43-consolidated-trades`.
 - [x] Base privada da família de downloads de `arquivos.b3.com.br` (fluxo do _token_, linha de status, vírgula decimal)
 - [x] `ConsolidatedTradesReader` sobre a base, contrato de coluna completa (Glossário v3, 15/05/2023)
 - [x] Testes unitários sem rede (fluxo do _token_, tipagem, linha de status)
-- [x] Páginas em `docs/api/market_files/`, `mkdocs.yml`, README e visão geral da API
+- [x] Páginas em `docs/api/market_data/`, `mkdocs.yml`, README e visão geral da API
 - [ ] #44 (`TradeInformationConsolidatedAfterHoursFile`) sobre a mesma base, em outro PR
 - [ ] `/release-py` depois do merge
 

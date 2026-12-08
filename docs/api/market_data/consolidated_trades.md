@@ -72,7 +72,7 @@ do glossário. Uma coluna nova que a B3 passe a enviar fluiria como texto, sem d
 
 ```python
 from datetime import date
-from opendata_b3.market_files import ConsolidatedTradesReader
+from opendata_b3.market_data import ConsolidatedTradesReader
 
 reader = ConsolidatedTradesReader(date(2026, 12, 7))
 df = reader.read()

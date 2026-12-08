@@ -1,9 +1,11 @@
-# **Arquivos de mercado**
+# **Dados de mercado**
 
-A seção `opendata_b3.market_files` lê os arquivos públicos servidos por
-`arquivos.b3.com.br/api/download`. Cada dataset é um **CSV** obtido em dois passos — o pedido do
-nome e da data devolve um _token_, e o _token_ baixa o arquivo. Um _reader_ transforma um pregão em
-um `pandas.DataFrame` tipado, validado por contrato e com proveniência.
+A seção `opendata_b3.market_data` agrupa os arquivos públicos servidos por
+`arquivos.b3.com.br/api/download` e as demais fontes de dados de mercado, conforme a decisão de
+_layout_ público do pacote (`docs/backlog/public-layout-decision_20260722_181203.md`). Cada arquivo
+é um **CSV** obtido em dois passos — o pedido do nome e da data devolve um _token_, e o _token_
+baixa o arquivo. Um _reader_ transforma um pregão em um `pandas.DataFrame` tipado, validado por
+contrato e com proveniência.
 
 > **Veja também:** [Visão geral da API](../index.md) · [Uso](../../usage.md) · [Exemplos](../../examples.md)
 

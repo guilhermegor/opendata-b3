@@ -5,16 +5,16 @@ day's price statistics, trade count, contract quantity and financial volume. Pri
 oscillation and the volume are exact :class:`~decimal.Decimal`; the two counts are ``Int64``.
 
 The download, the status line and the decimal-comma handling come from
-:class:`~opendata_b3.market_files._base_consolidated_trades_reader._BaseConsolidatedTradesReader`,
+:class:`~opendata_b3.market_data._base_consolidated_trades_reader._BaseConsolidatedTradesReader`,
 which the after-market file reuses.
 """
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts.market_files.consolidated_trades import (
+from opendata_b3._internal.config.contracts.market_data.consolidated_trades import (
     CONSOLIDATED_TRADES,
 )
-from opendata_b3.market_files._base_consolidated_trades_reader import (
+from opendata_b3.market_data._base_consolidated_trades_reader import (
     _BaseConsolidatedTradesReader,
 )
 

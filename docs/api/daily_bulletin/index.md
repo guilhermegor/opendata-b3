@@ -42,6 +42,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   referenciados em moeda. **Histórico de cinco anos completos mais o ano corrente**, ao contrário
   dos demais datasets da seção. O _reader_ desfaz uma troca de nomes da API, publicando o ativo em
   `ASST` e o instrumento em `TCKR_SYMB` como manda o glossário.
+- **[Estoque de renda fixa](stock.md)** — `BdiStockReader`: o volume em estoque dos instrumentos de
+  renda fixa de balcão registrados na B3 (tabela `Stock`). Uma linha por tipo de instrumento, com
+  quantidades, volumes e número de instrumentos.
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.

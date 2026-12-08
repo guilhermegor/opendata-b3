@@ -223,11 +223,13 @@ class _BasePregaoReader(IngestionReader):
         importing the package never triggers network setup — only a reader that actually runs
         pulls it in.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file
+        from opendata_b3._internal.utils.http_downloader import downloader_for
 
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_download = download_file(str_url, path_dir / url_filename(str_url))
+            path_download = downloader_for(self._cls_retry_policy)(
+                str_url, path_dir / url_filename(str_url)
+            )
             str_msg = f"downloaded {self.str_source_key} from {str_url}"
             self._cls_logger.log_message(str_msg, "info")
             path_table = self.locate_table(path_download)

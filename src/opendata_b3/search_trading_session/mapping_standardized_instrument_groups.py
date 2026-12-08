@@ -5,9 +5,9 @@ B3's daily mapping of standardized instrument groups to risk formulas and primit
 ``MapeamentoGruposInstrumentosPadronizados.txt``; the lifecycle lives in
 ``_base_pregao_text_reader._BasePregaoTextReader``, so only the layout is declared here.
 
-B3's layout document lists nine fields; the file served since ``2026-01-05`` has eleven (older
-sessions have nine and are rejected loudly by the field-count check). The two extra fields are
-read raw, as ``UNDOC_1`` and ``UNDOC_2``.
+B3's layout document lists nine fields; the file served since ``2026-01-05`` has eleven. Both
+widths are read: a nine-field record gets ``UNDOC_1`` and ``UNDOC_2`` null, and any other width
+is rejected by the parent's field-count check. The two extra fields are read raw.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLO
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 
 
+_INT_DOCUMENTED_FIELDS = 9
 _LIST_BOUND_COLS = ("MATRTY_INTRVL_START_DT", "MATRTY_INTRVL_END_DT")
 
 
@@ -100,6 +101,7 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
             The parent's CSV with the two bound columns in ISO form (empty stays empty).
         """
         sep = self.str_csv_sep
+        str_text = self._pad_nine_field_records(str_text)
         list_rows = list(csv.reader(io.StringIO(super()._to_csv(str_text)), delimiter=sep))
         list_idx = [list_rows[0].index(s) for s in _LIST_BOUND_COLS]
         for list_row in list_rows[1:]:
@@ -111,3 +113,27 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
         buf_out = io.StringIO()
         csv.writer(buf_out, delimiter=sep, lineterminator="\n").writerows(list_rows)
         return buf_out.getvalue()
+
+    def _pad_nine_field_records(self, str_text: str) -> str:
+        """Give every nine-field body record empty ``UNDOC_1`` and ``UNDOC_2``.
+
+        Parameters
+        ----------
+        str_text : str
+            The decoded ``.txt``.
+
+        Returns
+        -------
+        str
+            The text with nine-field ``02`` records extended by two empty fields; every other
+            line is untouched, so the parent still rejects any other width.
+        """
+        sep = self.str_csv_sep
+        list_lines = []
+        for str_line in str_text.split("\n"):
+            str_body = str_line.removesuffix("\r")
+            list_fields = str_body.split(sep)
+            if list_fields[0] == self.str_body_type and len(list_fields) == _INT_DOCUMENTED_FIELDS:
+                str_line = str_body + sep * 2
+            list_lines.append(str_line)
+        return "\n".join(list_lines)

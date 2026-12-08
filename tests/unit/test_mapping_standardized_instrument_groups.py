@@ -2,7 +2,7 @@
 
 The fixture is an excerpt of the real ``MP261204`` file (11 fields; the two last ones are not in
 B3's layout document). The download is faked offline with the nested ZIP-in-ZIP B3 serves; the
-pre-2026 9-field layout is covered by the rejection test.
+pre-2026 9-field layout has its own test.
 """
 
 from __future__ import annotations
@@ -114,19 +114,41 @@ def test_url_uses_two_digit_year_date() -> None:
     assert str_url.endswith("filelist=MP261204.zip")
 
 
+def test_nine_field_record_reads_with_null_undocumented_fields(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A pre-2026 9-field file reads, with UNDOC_1/UNDOC_2 null and the same columns."""
+    _patch_download(
+        monkeypatch,
+        "01;01/12/2025\n02;3524;90;1544;8;Valor a Vista;;;0\n"
+        "02;9665;8;2934;0;Ativo-objeto;17/04/2017;15/08/2018;1\n",
+    )
+    df_out = MappingStandardizedInstrumentGroupsReader(date(2025, 12, 1)).read()
+
+    assert list(df_out.columns)[:12] == list(MAPPING_STANDARDIZED_INSTRUMENT_GROUPS.tuple_required)
+    assert df_out["DT_REF"].unique().tolist() == [date(2025, 12, 1)]
+    assert df_out["INDPNDT_FPR_INDCTR"].tolist() == [0, 1]
+    assert df_out["UNDOC_1"].isna().all()
+    assert df_out["UNDOC_2"].isna().all()
+    assert str(df_out["UNDOC_1"].dtype) == "Int64"
+    assert df_out["MATRTY_INTRVL_END_DT"].tolist()[1] == date(2018, 8, 15)
+
+
 @pytest.mark.parametrize(
     "str_text",
     [
-        "01;04/12/2026\n02;3524;90;1544;8;Valor a Vista;;;0\n",
+        "01;04/12/2026\n02;3524;90;1544;8;Valor a Vista;;\n",
         "01;04/12/2026\n02;3524;90;1544;8;Valor a Vista;;;0;0\n",
+        "01;04/12/2026\n02;3524;90;1544;8;Valor a Vista;;;0;0;0;0\n",
         "01;04/12/2026\n03;3524;90;1544;8;Valor a Vista;;;0;0;0\n",
+        "01;04/12/2026\n03;3524;90;1544;8;Valor a Vista;;;0\n",
         "",
     ],
 )
-def test_pre_2026_nine_field_or_malformed_file_raises(
+def test_other_widths_or_malformed_file_raises(
     monkeypatch: pytest.MonkeyPatch, str_text: str
 ) -> None:
-    """A 9- or 10-field row, a foreign record type or a missing header fails loudly."""
+    """Only 9 or 11 fields read; 8, 10, 12, a foreign record type or no header fail loudly."""
     _patch_download(monkeypatch, str_text)
     with pytest.raises(ValueError):
         MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()

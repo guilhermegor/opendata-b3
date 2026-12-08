@@ -40,9 +40,9 @@ Nenhuma coluna é decimal. As datas do intervalo vêm em `dd/mm/aaaa` e são lid
 A B3 não documenta os dois últimos campos do registro `02`. O _reader_ os devolve **crus**, como
 inteiros, em `UNDOC_1` e `UNDOC_2`, sem renomear nem reinterpretar. Os nomes são provisórios.
 
-Abaixo está uma **inferência** a partir dos dados, não um fato confirmado pela B3. Foram lidos 23
-pregões (15 de 2026 com 11 campos, de 05/01/2026 a 04/12/2026, e 8 de 2025 com 9 campos;
-245.650 registros no total), perfilando as duas colunas:
+Abaixo está uma **inferência** a partir dos dados, não um fato confirmado pela B3. Foram lidos 22
+pregões (15 de 2026 com 11 campos, de 05/01/2026 a 04/12/2026, e os 7 de 2025 com 9 campos
+listados abaixo), perfilando as duas colunas:
 
 - **Forma:** ambos são inteiros pequenos, nunca vazios. `UNDOC_1` assume `0`, `1` e `2`;
   `UNDOC_2` assume `0` a `5`.
@@ -63,8 +63,9 @@ foram mantidos.
 ### Diferenças entre o documento e o arquivo real
 
 - O arquivo tem 11 campos desde 05/01/2026. Os pregões de 02/01, 02/06, 01/08, 02/09, 02/10,
-  03/11 e 01/12/2025 têm 9 campos e **não** são lidos: o _reader_ levanta `ValueError` na
-  conferência de contagem de campos, em vez de preencher os dois campos com nulo.
+  03/11 e 01/12/2025 têm 9 campos (conferido em 01/12/2025) e **são lidos**: `UNDOC_1` e
+  `UNDOC_2` vêm nulos (`Int64`), com as mesmas colunas e a mesma ordem. Só 9 ou 11 campos são
+  aceitos; qualquer outra largura levanta `ValueError`.
 - `MATRTY_INTRVL_START_DT` e `MATRTY_INTRVL_END_DT` vêm vazios na grande maioria dos registros.
 - `RCRD_TP` é constante (`02`) no arquivo observado.
 

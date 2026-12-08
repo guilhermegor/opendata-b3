@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from opendata_b3._internal.utils.retry import LogEmitter
 from opendata_b3._internal.utils.tabular_reader import ContractError, FileContract
 from opendata_b3.daily_bulletin._base_bdi_reader import (
     BDI_TABLE_BASE,
@@ -425,3 +426,108 @@ def test_a_value_with_no_column_name_fails_loudly(monkeypatch: pytest.MonkeyPatc
 
     with pytest.raises(ValueError, match="unnamed tail is not empty"):
         _DefaultPagingReader(_DATE).read()
+
+
+class _SortedReader(_SampleBdiReader):
+    """Paginated adapter that asks B3 for a deterministic order."""
+
+    str_sort = "TckrSymb,Market"
+
+
+class _RecordingLogger(LogEmitter):
+    """Log sink that keeps every message, so a test can assert on warnings."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.list_messages: list[tuple[str, str]] = []
+
+    def log_message(self, str_message: str, str_level: str) -> None:
+        """Record the message instead of emitting it."""
+        self.list_messages.append((str_level, str_message))
+
+
+def test_build_url_without_a_sort_is_unchanged() -> None:
+    """No sort declared: the URL ends at the page size, exactly as before."""
+    assert "?" not in _SampleBdiReader(_DATE).build_url(1)
+
+
+def test_build_url_with_a_sort_appends_it_after_the_page_size() -> None:
+    """A declared sort travels as ``?sort=`` after the page size, in the source's names."""
+    str_url = _SortedReader(_DATE).build_url(2)
+
+    assert (
+        str_url
+        == f"{BDI_TABLE_BASE}/DailyAverageStocks/2025-01-02/2025-01-02/2/1000?sort=TckrSymb,Market"
+    )
+
+
+def test_sorted_pages_are_saved_under_distinct_names_without_the_query(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Raw pages are named by page number only: no ``?sort=`` in a file name, no collision."""
+    _patch_sorted_pages(monkeypatch)
+
+    _SortedReader(_DATE, path_raw=tmp_path).read()
+
+    list_names = sorted(path_file.name for path_file in tmp_path.rglob("*.json"))
+    assert list_names == ["page_0001.json", "page_0002.json", "page_0003.json"]
+
+
+def _patch_sorted_pages(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve two rows on page 1 and one on page 2, then an empty page."""
+    dict_pages = {1: _page([["A1", 1.5], ["B1", 2.5]]), 2: _page([["C1", 3.5]])}
+
+    def _fake_download(
+        str_url: str,
+        path_dest: Path,
+        int_timeout_s: int = 30,  # noqa: ARG001
+        bytes_payload: bytes | None = None,  # noqa: ARG001
+        str_content_type: str | None = None,  # noqa: ARG001
+    ) -> Path:
+        int_page = int(str_url.split("?")[0].rstrip("/").split("/")[-2])
+        path_dest.parent.mkdir(parents=True, exist_ok=True)
+        path_dest.write_bytes(dict_pages.get(int_page, _page([])))
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+
+
+def test_sorted_read_returns_every_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A sorted, paginated read still concatenates all pages."""
+    _patch_sorted_pages(monkeypatch)
+
+    df_out = _SortedReader(_DATE).read()
+
+    assert list(df_out["TCKR_SYMB"]) == ["A1", "B1", "C1"]
+    assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
+
+
+def test_single_page_reader_warns_when_the_page_is_full(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A single-page reader receiving a full page may be cut off, and says so."""
+    _patch_bytes(monkeypatch, _page([["PETR4", 1.5], ["VALE3", 2.5]]))
+    cls_logger = _RecordingLogger()
+
+    class _TwoRowPage(_DefaultPagingReader):
+        int_page_size = 2
+
+    _TwoRowPage(_DATE, cls_logger=cls_logger).read()
+
+    list_warnings = [
+        str_msg for str_lvl, str_msg in cls_logger.list_messages if str_lvl == "warning"
+    ]
+    assert len(list_warnings) == 1
+    assert "may be cut off" in list_warnings[0]
+
+
+def test_single_page_reader_is_silent_when_the_page_is_not_full(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Fewer rows than the page size: nothing to warn about."""
+    _patch_bytes(monkeypatch, _page([["PETR4", 1.5]]))
+    cls_logger = _RecordingLogger()
+
+    _DefaultPagingReader(_DATE, cls_logger=cls_logger).read()
+
+    assert not [str_lvl for str_lvl, _ in cls_logger.list_messages if str_lvl == "warning"]

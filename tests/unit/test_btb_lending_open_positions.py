@@ -84,8 +84,12 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
+        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        dict_page = {"table": {**dict_payload["table"], "values": []}}
         path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps(dict_payload).encode("utf-8"))
+        path_dest.write_bytes(
+            json.dumps(dict_payload if int_page == 1 else dict_page).encode("utf-8")
+        )
         return path_dest
 
     monkeypatch.setattr(
@@ -101,13 +105,20 @@ def test_reader_targets_the_btb_lending_open_position_endpoint() -> None:
     assert "/2025-01-02/2025-01-02/" in str_url
 
 
-def test_reader_is_declared_single_page() -> None:
-    """Answering in one response, this endpoint must keep the single-page default.
+def test_reader_is_declared_paginated_and_sorted() -> None:
+    """The table spans several pages, so it reads to exhaustion in a row-unique order.
 
-    Declared explicitly as a test because getting it wrong towards ``None`` on an echoing
-    endpoint multiplies the dataset — a corruption every row would survive a contract check.
+    On 2026-12-04 it had 2 974 rows over three pages. Declared single-page, the reader returned
+    only the first 1 000 and nothing warned the caller. B3's default sort is by ticker only, so
+    the sort adds the market: ticker and market identify one row.
     """
-    assert BdiBtbLendingOpenPositionsReader.int_max_pages == 1
+    assert BdiBtbLendingOpenPositionsReader.int_max_pages is None
+    assert BdiBtbLendingOpenPositionsReader.str_sort == "TckrSymb,Market"
+    assert (
+        BdiBtbLendingOpenPositionsReader(_DATE)
+        .build_url(2)
+        .endswith("/2/1000?sort=TckrSymb,Market")
+    )
 
 
 def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
@@ -181,7 +192,7 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
     df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
 
     assert (df_out["source_key"] == "bdi_btb_lending_open_positions").all()
-    assert df_out["url"].iloc[0].endswith("/1/1000")
+    assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
 
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:

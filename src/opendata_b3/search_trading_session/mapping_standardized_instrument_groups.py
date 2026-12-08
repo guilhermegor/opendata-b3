@@ -1,0 +1,113 @@
+"""Pesquisa por Pregão standardized instrument groups mapping (``MP{yymmdd}.zip``).
+
+B3's daily mapping of standardized instrument groups to risk formulas and primitive risk factors
+(FPR). The download is a ZIP holding a ZIP holding the headerless
+``MapeamentoGruposInstrumentosPadronizados.txt``; the lifecycle lives in
+``_base_pregao_text_reader._BasePregaoTextReader``, so only the layout is declared here.
+
+B3's layout document lists nine fields; the file served since ``2026-01-05`` has eleven (older
+sessions have nine and are rejected loudly by the field-count check). The two extra fields are
+read raw, as ``UNDOC_1`` and ``UNDOC_2``.
+"""
+
+from __future__ import annotations
+
+import csv
+from datetime import datetime
+import io
+
+from opendata_b3._internal.config.contracts import MAPPING_STANDARDIZED_INSTRUMENT_GROUPS
+from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
+from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
+
+
+_LIST_BOUND_COLS = ("MATRTY_INTRVL_START_DT", "MATRTY_INTRVL_END_DT")
+
+
+class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
+    """Reader for B3's standardized instrument groups mapping file.
+
+    Codes are exact: every ``*_ID`` column, ``INDPNDT_FPR_INDCTR`` and the two undocumented
+    fields are nullable ``Int64``; the maturity interval bounds are ``datetime.date`` (empty
+    for most rows, so nullable). No column is a decimal quantity.
+
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session to read; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip``; ``None`` uses a temporary
+        directory removed on exit.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download.
+    """
+
+    str_source_key = "mapping_standardized_instrument_groups"
+    cls_contract = MAPPING_STANDARDIZED_INSTRUMENT_GROUPS
+    str_member = "MapeamentoGruposInstrumentosPadronizados.txt"
+    list_columns = (
+        "RCRD_TP",
+        "INSTRM_GRP_ID",
+        "RISK_FRMLA_ID",
+        "FPR_ID",
+        "QLFR_ID",
+        "QLFR_DESC",
+        "MATRTY_INTRVL_START_DT",
+        "MATRTY_INTRVL_END_DT",
+        "INDPNDT_FPR_INDCTR",
+        "UNDOC_1",
+        "UNDOC_2",
+    )
+    dict_dtypes = {
+        "RCRD_TP": "string",
+        "INSTRM_GRP_ID": "Int64",
+        "RISK_FRMLA_ID": "Int64",
+        "FPR_ID": "Int64",
+        "QLFR_ID": "Int64",
+        "QLFR_DESC": "string",
+        "INDPNDT_FPR_INDCTR": "Int64",
+        "UNDOC_1": "Int64",
+        "UNDOC_2": "Int64",
+    }
+    list_date_cols = ("DT_REF", *_LIST_BOUND_COLS)
+
+    def build_url(self) -> str:
+        """Return the download URL for :attr:`date_ref`.
+
+        Returns
+        -------
+        str
+            ``…/download?filelist=MP{yymmdd}.zip``.
+        """
+        return f"{PREGAO_DOWNLOAD_BASE}?filelist=MP{self.date_ref:%y%m%d}.zip"
+
+    def _to_csv(self, str_text: str) -> str:
+        """Render the headered CSV, with the maturity bounds rewritten ``dd/mm/aaaa`` to ISO.
+
+        The generic date parse would read an ambiguous ``05/06/2017`` month-first, so the two
+        interval bounds are made unambiguous here, before the typed read.
+
+        Parameters
+        ----------
+        str_text : str
+            The decoded ``.txt``.
+
+        Returns
+        -------
+        str
+            The parent's CSV with the two bound columns in ISO form (empty stays empty).
+        """
+        sep = self.str_csv_sep
+        list_rows = list(csv.reader(io.StringIO(super()._to_csv(str_text)), delimiter=sep))
+        list_idx = [list_rows[0].index(s) for s in _LIST_BOUND_COLS]
+        for list_row in list_rows[1:]:
+            for int_idx in list_idx:
+                if list_row[int_idx]:
+                    list_row[int_idx] = (
+                        datetime.strptime(list_row[int_idx], "%d/%m/%Y").date().isoformat()
+                    )
+        buf_out = io.StringIO()
+        csv.writer(buf_out, delimiter=sep, lineterminator="\n").writerows(list_rows)
+        return buf_out.getvalue()

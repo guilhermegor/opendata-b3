@@ -20,6 +20,7 @@ opendata_b3.search_trading_session import InstrumentsFileReader``. The package r
 readers (issue #163, 0.2.0).
 """
 
+from opendata_b3.search_trading_session.index_report import IndexReportReader
 from opendata_b3.search_trading_session.instruments_file import InstrumentsFileReader
 from opendata_b3.search_trading_session.instruments_file_adr import InstrumentsFileAdrReader
 from opendata_b3.search_trading_session.instruments_file_btc import InstrumentsFileBtcReader
@@ -59,6 +60,7 @@ from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveR
 
 
 __all__ = [
+    "IndexReportReader",
     "InstrumentsFileAdrReader",
     "InstrumentsFileBtcReader",
     "InstrumentsFileCshReader",

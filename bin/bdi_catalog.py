@@ -206,7 +206,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#20",
     ),
-    "InstrumentRegistration": ("Cadastro de instrumentos", "Renda fixa", STATE_ISSUE, "#200"),
+    "InstrumentRegistration": (
+        "Cadastro de instrumentos",
+        "Renda fixa",
+        STATE_IMPLEMENTED,
+        "instrument_registration",
+    ),
     "InstrumentsDerivatives": (
         "Cadastro de instrumentos",
         "Derivativos de bolsa",

@@ -48,6 +48,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   referenciados em moeda. **Histórico de cinco anos completos mais o ano corrente**, ao contrário
   dos demais datasets da seção. O _reader_ desfaz uma troca de nomes da API, publicando o ativo em
   `ASST` e o instrumento em `TCKR_SYMB` como manda o glossário.
+- **[Cadastro de instrumentos (Balcão)](instrument_registration.md)** —
+  `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
+  `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e
+  cada página repete a lista de _tickers_ da sessão inteira.
 - **[Negociações compromissadas de debêntures](repodebenture.md)** — `BdiRepodebentureReader`: as
   operações compromissadas com debêntures registradas na B3 (tabela `Repodebenture`), uma linha por
   instrumento e data de compromisso. **Paginado de verdade**: lê até a primeira página vazia.

@@ -45,6 +45,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   referenciados em moeda. **Histórico de cinco anos completos mais o ano corrente**, ao contrário
   dos demais datasets da seção. O _reader_ desfaz uma troca de nomes da API, publicando o ativo em
   `ASST` e o instrumento em `TCKR_SYMB` como manda o glossário.
+- **[Negociações compromissadas de debêntures](repodebenture.md)** — `BdiRepodebentureReader`: as
+  operações compromissadas com debêntures registradas na B3 (tabela `Repodebenture`), uma linha por
+  instrumento e data de compromisso. **Paginado de verdade**: lê até a primeira página vazia.
 - **[Negociações compromissadas](repurchase_dealings.md)** — `BdiRepurchaseDealingsReader`: as
   negociações compromissadas de renda fixa registradas na NoMe (tabela `RepurchaseDealings`). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e

@@ -23,6 +23,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.di_over import BDI_DI
 from opendata_b3._internal.config.contracts.daily_bulletin.historical_exchange import (
     BDI_HISTORICAL_EXCHANGE,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.repodebenture import (
+    BDI_REPODEBENTURE,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.repurchase_dealings import (
     BDI_REPURCHASE_DEALINGS,
 )
@@ -36,6 +39,7 @@ __all__ = [
     "BDI_BTB_LOAN_BALANCE",
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",
+    "BDI_REPODEBENTURE",
     "BDI_REPURCHASE_DEALINGS",
     "BDI_STOCKS_SUMMARY",
 ]

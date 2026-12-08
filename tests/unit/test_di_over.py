@@ -12,6 +12,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import BDI_DI_OVER
@@ -25,6 +26,8 @@ _ROWS = [
     ["2026-12-04T00:00:00", 4, 2997574, 13.65, 1.00050788, 13.65],
     ["2020-01-02T00:00:00", 9, 3545440.05, 4.4, 1.00017089, 4.4],
     ["1986-03-06T00:00:00", 0, 35, 24.52, 0, 0],
+    # Real missing value: the volume is null on 2025-12-08..11, the rest of the row is intact.
+    ["2025-12-08T00:00:00", 2, None, 14.9, 1.00055131, 14.9],
 ]
 
 
@@ -85,11 +88,11 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     """The six source columns arrive typed as declared, in the source order."""
     df_out = BdiDiOverReader(_DATE).read()
 
-    assert len(df_out) == 3
+    assert len(df_out) == 4
     assert list(df_out.columns[:6]) == list(BDI_DI_OVER.tuple_required)
     assert df_out["RPT_DT"].iloc[0] == date(2026, 12, 4)
     assert str(df_out["NMBR_OPS"].dtype) == "Int64"
-    for str_col in ("FINANCIAL_VOLUME", "AVERAGE", "DAILY_FACTOR", "SELIC_RATE"):
+    for str_col in ("AVERAGE", "DAILY_FACTOR", "SELIC_RATE"):
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col]), str_col
 
 
@@ -98,7 +101,7 @@ def test_count_is_not_published_as_a_ticker(_patch_download: None) -> None:
     df_out = BdiDiOverReader(_DATE).read()
 
     assert "TCKR_SYMB" not in df_out.columns
-    assert df_out["NMBR_OPS"].tolist() == [4, 9, 0]
+    assert df_out["NMBR_OPS"].tolist() == [4, 9, 0, 2]
 
 
 def test_values_are_exact_not_approximate(_patch_download: None) -> None:
@@ -109,6 +112,25 @@ def test_values_are_exact_not_approximate(_patch_download: None) -> None:
     assert df_out["FINANCIAL_VOLUME"].iloc[1] == Decimal("3545440.05")
     assert df_out["FINANCIAL_VOLUME"].iloc[0] == Decimal("2997574")
     assert df_out["DAILY_FACTOR"].iloc[2] == Decimal("0")
+
+
+def test_a_null_volume_is_missing_and_the_rest_of_the_row_survives(
+    _patch_download: None,
+) -> None:
+    """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
+
+    The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
+    """
+    df_out = BdiDiOverReader(_DATE).read()
+    ser_row = df_out[df_out["RPT_DT"] == date(2025, 12, 8)].iloc[0]
+
+    assert pd.isna(ser_row["FINANCIAL_VOLUME"])
+    assert ser_row["NMBR_OPS"] == 2
+    assert ser_row["AVERAGE"] == Decimal("14.9")
+    assert ser_row["DAILY_FACTOR"] == Decimal("1.00055131")
+    assert ser_row["SELIC_RATE"] == Decimal("14.9")
+    assert df_out["FINANCIAL_VOLUME"].notna().sum() == 3
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out["FINANCIAL_VOLUME"].dropna())
 
 
 def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:

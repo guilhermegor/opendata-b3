@@ -31,7 +31,9 @@ class BdiDiOverReader(_BaseBdiReader):
 
     The six columns follow B3's glossary *Taxas DI Over* (version of 15/12/2025) and a live
     response, which agree on count, order and meaning. The glossary types every value
-    "alfanumérico", but the source sends JSON numbers, so they are typed as numbers.
+    "alfanumérico", but the source sends JSON numbers, so they are typed as numbers. The glossary
+    also says a missing value shows as "-"; the source sends JSON ``null`` instead (the volume of
+    2025-12-08 to 2025-12-11), which becomes a missing value, never ``0``.
 
     Attributes
     ----------

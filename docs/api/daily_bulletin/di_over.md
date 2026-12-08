@@ -40,6 +40,10 @@ contra uma resposta **ao vivo**: os dois trazem as mesmas seis colunas, na mesma
     uma contagem, e quem juntasse por essa coluna — um _ticker_ no resto da biblioteca — não
     casaria nada, sem erro algum. O _reader_ renomeia o campo para `NMBR_OPS`.
 
+O glossário diz que um valor ausente aparece como "-", mas a fonte envia `null`: o volume
+financeiro é `null` em quatro pregões (08/12/2025 a 11/12/2025), e o restante da linha vem
+normal. O `null` vira valor ausente (`NA`), nunca `0`.
+
 O glossário classifica todos os valores como "alfanumérico", mas a fonte envia números JSON; por
 isso os valores são tipados como números. Todo valor com parte fracionária é `Decimal` exato, na
 escala da fonte: o fator diário se compõe ao longo de 252 dias úteis, e o erro de um `float64`

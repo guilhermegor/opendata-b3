@@ -16,6 +16,7 @@ Branch: `fix/291-honour-retry-policy`.
 - `downloader_for(política)` devolve `download_file` puro quando não há política, então os
   leitores e os dublês de teste de `download_file` seguem com a assinatura antiga.
 - O leitor do BDI não recebe política e não mudou.
-- `index_report.py` também chama `download_file` sem a política e fica fora desta fatia.
+- `index_report.py` também chamava `download_file` sem a política (leitor entrou depois do
+  issue); passou a usar `downloader_for` como os demais.
 
 Concluído: mantido como registro.

@@ -151,3 +151,38 @@ def test_downloader_for_binds_the_policy_only_when_given(
     with pytest.raises(OSError, match="boom"):
         http_downloader.downloader_for(cls_policy)("https://example.com/data", tmp_path / "out")
     assert len(_count_failing_attempts) == 2
+
+
+def _readers(cls_policy: RetryPolicy) -> list[object]:
+    """One concrete reader per download site, each built with the same policy."""
+    from datetime import date
+
+    from opendata_b3.search_trading_session.index_report import IndexReportReader
+    from opendata_b3.search_trading_session.instruments_file_csh import (
+        InstrumentsFileCshReader,
+    )
+    from opendata_b3.search_trading_session.instruments_layout_meta import (
+        InstrumentsLayoutMetaReader,
+    )
+    from opendata_b3.search_trading_session.primitive_risk_factors import (
+        PrimitiveRiskFactorsReader,
+    )
+
+    cls_date = date(2026, 12, 4)
+    return [
+        PrimitiveRiskFactorsReader(cls_date, cls_retry_policy=cls_policy),
+        InstrumentsFileCshReader(cls_date, cls_retry_policy=cls_policy),
+        IndexReportReader(cls_date, cls_retry_policy=cls_policy),
+        InstrumentsLayoutMetaReader(cls_retry_policy=cls_policy),
+    ]
+
+
+@pytest.mark.parametrize("int_index", range(4))
+def test_every_reader_download_site_honours_the_policy(
+    _count_failing_attempts: list[int], int_index: int
+) -> None:
+    """Each reader hands its policy to the download: 5 attempts, not the default 3."""
+    cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
+    with pytest.raises(OSError, match="boom"):
+        _readers(cls_policy)[int_index].read()  # type: ignore[attr-defined]
+    assert len(_count_failing_attempts) == 5

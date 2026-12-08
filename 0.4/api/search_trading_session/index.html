@@ -14,7 +14,7 @@
         <link rel="prev" href="../daily_bulletin/stocks_summary/">
       
       
-        <link rel="next" href="instruments_file/">
+        <link rel="next" href="index_report/">
       
       
         
@@ -808,6 +808,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index_report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índices, IOPV e BDR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1637,6 +1665,9 @@
 <hr />
 <h2 id="padroes-implementados">Padrões implementados<a class="headerlink" href="#padroes-implementados" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong><a href="index_report/">Índices, IOPV e BDR (BVBG.087.01)</a></strong> — <code>IndexReportReader</code>: lê o
+  <code>IR{aammdd}.zip</code> do pregão e devolve, numa só tabela, os índices, o IOPV dos ETFs e o preço de
+  referência dos BDRs; a coluna <code>BLK_NM</code> diz o bloco de cada linha.</li>
 <li><strong><a href="instruments_file/">Arquivo de instrumentos (BVBG.028.02)</a></strong> — <code>InstrumentsFileReader</code>: lê o
   <code>IN{aammdd}.zip</code> do pregão (um zip dentro de um zip, com um XML ISO-20022 <code>InstrumentReport</code> por
   <em>snapshot</em> intradiário) e devolve uma linha por instrumento registrado — ações, futuros, opções, ouro, estratégias e renda fixa — achatando os

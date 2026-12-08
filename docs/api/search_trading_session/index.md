@@ -11,6 +11,9 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
 
 ## Padrões implementados
 
+- **[Índices, IOPV e BDR (BVBG.087.01)](index_report.md)** — `IndexReportReader`: lê o
+  `IR{aammdd}.zip` do pregão e devolve, numa só tabela, os índices, o IOPV dos ETFs e o preço de
+  referência dos BDRs; a coluna `BLK_NM` diz o bloco de cada linha.
 - **[Arquivo de instrumentos (BVBG.028.02)](instruments_file.md)** — `InstrumentsFileReader`: lê o
   `IN{aammdd}.zip` do pregão (um zip dentro de um zip, com um XML ISO-20022 `InstrumentReport` por
   _snapshot_ intradiário) e devolve uma linha por instrumento registrado — ações, futuros, opções, ouro, estratégias e renda fixa — achatando os
@@ -38,6 +41,8 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
 - **[Metadados de layout (BVBG.028 UP2DATA)](instruments_layout_meta.md)** —
   `InstrumentsLayoutMetaReader`: baixa a planilha autoritativa de layout da B3 e devolve um _snapshot_
   tipado dos campos declarados (para o _datalake_ e para o job semanal de deriva de contrato).
+- **[Fatores primitivos de risco](primitive_risk_factors.md)** — `PrimitiveRiskFactorsReader`: lê o
+  `FP{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
 
 Cada padrão ganha a sua própria página, com **Descrição** e **Exemplos**. Ao migrar um novo dataset
 desta seção, acrescente uma página nesta pasta e registre-a no `nav:` do `mkdocs.yml` no mesmo

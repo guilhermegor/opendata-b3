@@ -72,7 +72,7 @@ repos:
           - --select=D412,D417 # missing blank lines between summary/description, missing arg descriptions
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.11.13
+    rev: v0.17.6
     hooks:
       - id: ruff
         name: ruff check
@@ -80,6 +80,7 @@ repos:
           - --config=ruff.toml
       - id: ruff-format
         name: ruff format
+        types_or: [python, pyi, jupyter] # 0.17 would also reformat Markdown
         args:
           - --config=ruff.toml
 

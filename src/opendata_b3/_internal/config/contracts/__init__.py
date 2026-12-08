@@ -33,6 +33,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_STOCKS_SUMMARY,
 )
 from opendata_b3._internal.config.contracts.search_trading_session import (
+    DAILY_LIQUIDITY_LIMITS,
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
     INDEX_REPORT,
     INSTRUMENTS_FILE,
@@ -78,6 +79,7 @@ __all__ = [
     "BDI_REPURCHASE_DEALINGS",
     "BDI_STOCKS_SUMMARY",
     "BDI_CONSOLIDATED_TRADES",
+    "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",

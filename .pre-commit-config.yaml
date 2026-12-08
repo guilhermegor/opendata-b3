@@ -80,6 +80,7 @@ repos:
           - --config=ruff.toml
       - id: ruff-format
         name: ruff format
+        types_or: [python, pyi, jupyter] # 0.17 would also reformat Markdown
         args:
           - --config=ruff.toml
 

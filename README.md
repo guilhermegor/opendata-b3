@@ -72,6 +72,7 @@ não passe por pregão pequeno.
   [`InstrumentsFileOtcReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_otc/) (balcão),
   [`InstrumentsFileCshReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_csh/) (disponível) e
   [`InstrumentsFileFicReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fic/) (fundos de investimento).
+- [`DerivativesMarketDollarSwapReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_dollar_swap/) — marcação a mercado do swap cambial, uma linha por série (`MM{aammdd}.ex_`, largura fixa).
 - [`DerivativesMarketSwapMarketRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_swap_market_rates/) — taxas teóricas dos vértices das curvas de swap (`TS{aammdd}.ex_`, largura fixa).
 - [`InstrumentsLayoutMetaReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_layout_meta/) — _snapshot_ tipado do layout autoritativo da B3, para o _datalake_ e para o job semanal de deriva de contrato.
 - [`PriceReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/price_report/) — resumo de negociação de cada instrumento no dia, com preços, volumes e ajustes (`PR{aammdd}.zip`).

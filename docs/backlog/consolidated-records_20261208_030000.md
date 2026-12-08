@@ -17,10 +17,19 @@ Branch: `feat/193-consolidated-records`.
 
 - Sem `sort`, a leitura devolveu 229 810 linhas com só 207 531 distintas. Com
   `TckrSymb,SettlementDt,BusinessClass`, as 229 810 são distintas.
-- `NUMBER_OF_TRADES` é nulo em todas as linhas; `OSC` e `ISIN` são `-` em todas. Ficam no contrato
-  porque a fonte as envia.
-- `MAXIMUM` vem cerca de 10⁸ vezes o `CLOSING`, contra o glossário. Mantido como enviado; a decisão
-  de corrigir ou não é do dono.
+- A B3 mistura, na mesma sessão, linhas com o preço máximo multiplicado por 10⁸ (vírgula perdida) e
+  linhas certas (03/12/2026, 16/11/2026, 15/09/2026, 10/03/2026, 16/12/2025; 04/12/2026 só
+  erradas; 10/09/2025 só certas). Decisão do dono (08/12/2026): `MAXIMUM` corrigido, `MAXIMUM_RAW`
+  como enviado, ambos `Decimal`.
+- Regra por linha: se `MAXIMUM_RAW / 10⁸ >= MINIMUM`, divide por 10⁸ (exato); depois exige
+  `MINIMUM <= AVERAGE <= MAXIMUM` (tolerância 0,000001). Não fecha, ou entrada ausente, zero ou
+  negativa: `MAXIMUM` nulo. `CLOSING` não entra na conferência.
+- Conferência: 04/12/2026 completo e amostras de 6 outras sessões resultaram em 0 linhas nulas; nenhuma
+  outra coluna de preço é escalada.
+- `ISIN`, `NUMBER_OF_TRADES`, `OSC` e `QUANTITY` variam por linha; nenhuma está toda nula ou toda
+  `-` como regra.
+- `MAXIMUM_RAW` é acrescentado por `read()` sobre a base, que não foi alterada; contrato e
+  proveniência ficam como estavam.
 - O `INSTRUMENT_CODE` `CCCB` não consta do glossário.
 
 ## Concluído — mantido como registro

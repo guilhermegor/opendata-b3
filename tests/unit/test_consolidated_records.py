@@ -2,9 +2,10 @@
 
 The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's **declarations**
 are checked offline, against rows excerpted from a live response (session 2026-12-04). The
-excerpt keeps the source's irregularities: ``Maximum`` is about 10^8 times ``Closing``,
-``NumberOfTrades`` is ``null``, ``ISIN`` and ``Osc`` are the text ``"-"``, most rows have
-``Quantity`` 0, one row settles on a later date, and whole-number prices arrive as integers.
+excerpt keeps both kinds of row B3 mixes in one session: rows whose ``Maximum`` lost its decimal
+point (10^8 times too large, ISIN ``"-"``) and rows that are right (CFF and CRI with a real ISIN,
+a trade count and an oscillation, from 2026-12-03). It also keeps a later settlement date and
+whole-number prices sent as integers.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import pytest
 
 from opendata_b3._internal.config.contracts import BDI_CONSOLIDATED_RECORDS
 from opendata_b3.daily_bulletin import BdiConsolidatedRecordsReader
+from opendata_b3.daily_bulletin.consolidated_records import correct_maximum
 
 
 _DATE = date(2026, 12, 4)
@@ -65,7 +67,22 @@ _ROW_INTEGER_PRICE = [
     _TS, _TS, "26I09928512", "CCI", "-", "GALLERIA FINANCAS SECURITIZADORA SA.",
     _TS, 0, 340000, 340000, 34000000000000, 340000, 340000, None, 340000, "-", "-",
 ]  # fmt: skip
-_PAGES = {1: [_ROW_ZERO_QTY, _ROW_INTRA, _ROW_EXTRA], 2: [_ROW_FORWARD, _ROW_INTEGER_PRICE]}
+_TS3 = "2026-12-03T00:00:00"
+_ROW_RIGHT_CFF = [
+    _TS3, _TS3, "0286626S35", "CFF", "BREMLPCTF0Y5",
+    "EMPRESARIAL FUNDO DE INVESTIMENTO EM DIREITOS CREDITORIOS MULTISEGMENTOS",
+    _TS3, 4, 111403.85, 111441.36366159, 111478.852085, 111478.852085, 111441.36366159, 2,
+    445765.4, "-", 0.06,
+]  # fmt: skip
+_ROW_RIGHT_CRI = [
+    _TS3, _TS3, "12E0025287", "CRI", "BRRBCSCRI2Q2", "OPEA SECURITIZADORA S/A",
+    _TS3, 50, 724.708899, 724.708899, 724.708899, 724.708899, 724.708899, 2, 36235.44,
+    "INTRAGRUPO", 19.07,
+]  # fmt: skip
+_PAGES = {
+    1: [_ROW_ZERO_QTY, _ROW_INTRA, _ROW_EXTRA],
+    2: [_ROW_FORWARD, _ROW_INTEGER_PRICE, _ROW_RIGHT_CFF, _ROW_RIGHT_CRI],
+}
 
 
 @pytest.fixture
@@ -131,7 +148,7 @@ def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: N
     """All pages are read and every glossary grouping triple appears once."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
 
-    assert len(df_out) == 5
+    assert len(df_out) == 7
     assert not df_out.duplicated(["TCKR_SYMB", "SETTLEMENT_DT", "BUSINESS_CLASS"]).any()
 
 
@@ -148,13 +165,17 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["SETTLEMENT_DT"].iloc[3] == date(2026, 12, 7)
 
 
-def test_source_columns_that_are_entirely_empty_are_justified(_patch_download: None) -> None:
-    """``NUMBER_OF_TRADES`` is null and ``ISIN`` / ``OSC`` are ``"-"`` on every row."""
+def test_isin_trade_count_and_oscillation_are_present_on_right_rows(
+    _patch_download: None,
+) -> None:
+    """Right rows carry a real ISIN, a trade count and an oscillation; the others do not."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
+    ser_cri = df_out[df_out["TCKR_SYMB"] == "12E0025287"].iloc[0]
 
-    assert df_out["NUMBER_OF_TRADES"].isna().all()
-    assert (df_out["ISIN"] == "-").all()
-    assert (df_out["OSC"] == "-").all()
+    assert ser_cri["ISIN"] == "BRRBCSCRI2Q2"
+    assert ser_cri["NUMBER_OF_TRADES"] == 2
+    assert ser_cri["OSC"] == "19.07"
+    assert df_out["NUMBER_OF_TRADES"].isna().sum() == 5
 
 
 def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
@@ -162,6 +183,7 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
     set_provenance = set(BDI_CONSOLIDATED_RECORDS.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
+    set_source_cols -= {"MAXIMUM_RAW"}
     set_declared = (
         set(BdiConsolidatedRecordsReader.dict_dtypes)
         | set(BdiConsolidatedRecordsReader.list_date_cols)
@@ -179,16 +201,80 @@ def test_prices_and_volume_keep_the_source_text_exactly(_patch_download: None) -
 
     assert ser_intra["MINIMUM"] == Decimal("1967.26542069")
     assert ser_intra["VOLUME"] == Decimal("7869.06168276")
-    assert ser_intra["MAXIMUM"] == Decimal("196726542069")
     assert ser_integer["MINIMUM"] == Decimal(340000)
     assert all(isinstance(obj_v, Decimal) for obj_v in df_out["VOLUME"])
 
 
-def test_maximum_is_kept_as_the_source_sends_it(_patch_download: None) -> None:
-    """``MAXIMUM`` is 10^8 times ``CLOSING`` in the source; the reader does not rescale it."""
+def test_scaled_row_is_divided_by_1e8_and_raw_is_kept(_patch_download: None) -> None:
+    """A row whose maximum lost its decimal point is corrected exactly; the sent value stays."""
+    df_out = BdiConsolidatedRecordsReader(_DATE).read()
+    ser_intra = df_out[df_out["TCKR_SYMB"] == "CDB1201SKRD"].iloc[0]
+    ser_integer = df_out[df_out["TCKR_SYMB"] == "26I09928512"].iloc[0]
+
+    assert ser_intra["MAXIMUM"] == Decimal("1967.26542069")
+    assert ser_intra["MAXIMUM_RAW"] == Decimal("196726542069")
+    assert ser_integer["MAXIMUM"] == Decimal(340000)
+
+
+def test_right_row_passes_through_unchanged(_patch_download: None) -> None:
+    """CFF and CRI rows are right in the source: maximum equals raw."""
+    df_out = BdiConsolidatedRecordsReader(_DATE).read()
+    ser_cff = df_out[df_out["TCKR_SYMB"] == "0286626S35"].iloc[0]
+    ser_cri = df_out[df_out["TCKR_SYMB"] == "12E0025287"].iloc[0]
+
+    assert ser_cff["MAXIMUM"] == ser_cff["MAXIMUM_RAW"] == Decimal("111478.852085")
+    assert ser_cri["MAXIMUM"] == ser_cri["MAXIMUM_RAW"] == Decimal("724.708899")
+
+
+def test_every_row_of_the_excerpt_closes_and_none_is_null(_patch_download: None) -> None:
+    """``MINIMUM <= AVERAGE <= MAXIMUM`` holds on every corrected row of the excerpt."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
 
-    assert (df_out["MAXIMUM"] == df_out["CLOSING"] * Decimal(10) ** 8).all()
+    assert df_out["MAXIMUM"].notna().all()
+    assert all(
+        dec_min <= dec_max and dec_avg <= dec_max + Decimal("0.000001")
+        for dec_min, dec_avg, dec_max in zip(
+            df_out["MINIMUM"], df_out["AVERAGE"], df_out["MAXIMUM"], strict=True
+        )
+    )
+    assert df_out.columns.get_loc("MAXIMUM_RAW") + 1 == df_out.columns.get_loc("MAXIMUM")
+
+
+def test_correct_maximum_keeps_a_right_integer_row() -> None:
+    """A right row with whole-number prices is not scaled (``5 / 10^8`` is below the minimum)."""
+    assert correct_maximum(Decimal(5), Decimal(5), Decimal(5)) == Decimal(5)
+
+
+def test_correct_maximum_is_null_when_the_row_does_not_close() -> None:
+    """An average above the corrected maximum, or a maximum below the minimum, gives null."""
+    assert correct_maximum(Decimal(10), Decimal(12), Decimal(11)) is None
+    assert correct_maximum(Decimal(10), Decimal(10), Decimal(9)) is None
+    assert correct_maximum(Decimal(10), Decimal(9), Decimal(11)) is None
+
+
+def test_correct_maximum_tolerates_a_rounded_average() -> None:
+    """The average of a scaled row has 6 decimals, so it may exceed the maximum by 1e-6."""
+    dec_out = correct_maximum(Decimal("1.1"), Decimal("1.100001"), Decimal("110000000"))
+
+    assert dec_out == Decimal("1.1")
+
+
+@pytest.mark.parametrize(
+    ("dec_min", "dec_avg", "dec_max"),
+    [
+        (None, Decimal(1), Decimal(1)),
+        (Decimal(1), None, Decimal(1)),
+        (Decimal(1), Decimal(1), None),
+        (Decimal(0), Decimal(1), Decimal(1)),
+        (Decimal(1), Decimal(-1), Decimal(1)),
+        (Decimal(1), Decimal(1), Decimal(0)),
+    ],
+)
+def test_correct_maximum_is_null_for_missing_zero_or_negative_inputs(
+    dec_min: Decimal | None, dec_avg: Decimal | None, dec_max: Decimal | None
+) -> None:
+    """A missing, zero or negative input leaves the maximum null."""
+    assert correct_maximum(dec_min, dec_avg, dec_max) is None
 
 
 def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:

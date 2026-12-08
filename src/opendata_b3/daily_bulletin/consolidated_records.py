@@ -17,8 +17,45 @@ Usage::
 
 from __future__ import annotations
 
+from decimal import Decimal
+
+import pandas as pd
+
 from opendata_b3._internal.config.contracts import BDI_CONSOLIDATED_RECORDS
+from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
+
+
+_SCALE = Decimal(10) ** 8
+_TOLERANCE = Decimal("0.000001")
+
+
+@type_checker
+def correct_maximum(
+    dec_min: Decimal | None, dec_avg: Decimal | None, dec_max: Decimal | None
+) -> Decimal | None:
+    """Return the maximum price with B3's lost decimal point restored, or ``None``.
+
+    Parameters
+    ----------
+    dec_min, dec_avg, dec_max : decimal.Decimal or None
+        The row's minimum, average and maximum price as sent.
+
+    Returns
+    -------
+    decimal.Decimal or None
+        ``dec_max / 10^8`` when that is still at least ``dec_min``, else ``dec_max``; ``None``
+        when an input is missing, zero or negative, or the result breaks
+        ``dec_min <= dec_avg <= result`` (``dec_avg`` within a 0.000001 tolerance).
+    """
+    if dec_min is None or dec_avg is None or dec_max is None:
+        return None
+    if dec_min <= 0 or dec_avg <= 0 or dec_max <= 0:
+        return None
+    dec_fixed = dec_max / _SCALE if dec_max / _SCALE >= dec_min else dec_max
+    if dec_min - _TOLERANCE <= dec_avg <= dec_fixed + _TOLERANCE and dec_min <= dec_fixed:
+        return dec_fixed
+    return None
 
 
 class BdiConsolidatedRecordsReader(_BaseBdiReader):
@@ -34,13 +71,15 @@ class BdiConsolidatedRecordsReader(_BaseBdiReader):
     The 17 columns are taken from a **live** response, reconciled against B3's *Negociação
     consolidada (Balcão)* glossary (15/12/2025). ``RPT_DT`` is the hidden report date.
 
-    Source irregularities kept as sent, never corrected:
-
-    - ``MAXIMUM`` is about 10^8 times ``CLOSING`` on the sessions read, though the glossary
-      defines it as the day's maximum price.
-    - ``NUMBER_OF_TRADES`` is ``null`` on every row, and ``OSC`` and ``ISIN`` are the text
-      ``"-"`` on every row (the glossary says a missing ISIN is blank).
-    - ``QUANTITY`` is ``0`` on most rows, which still carry prices and volume.
+    ``MAXIMUM`` is **corrected**; ``MAXIMUM_RAW`` keeps what B3 sent. On some rows B3 loses the
+    decimal point of the maximum price, sending it 10^8 times too large, while other rows of the
+    same session are right (2025-12-16, 2026-03-10 and 2026-12-03 mix both; 2025-09-10 had none).
+    The fix is per row and by magnitude: if ``MAXIMUM / 10^8 >= MINIMUM`` the row is scaled and
+    divided by 10^8 (exact, no rounding), otherwise kept. The result must satisfy
+    ``MINIMUM <= AVERAGE <= MAXIMUM`` (``AVERAGE`` carries 6 decimals on scaled rows, hence a
+    tolerance of 0.000001); a row that does not close, or has a missing, zero or negative input,
+    gets a null ``MAXIMUM``. ``CLOSING`` is not used: it is legitimately outside the range on
+    many rows. If B3 fixes the source, right values pass through unchanged.
 
     Attributes
     ----------
@@ -59,11 +98,11 @@ class BdiConsolidatedRecordsReader(_BaseBdiReader):
         to :class:`datetime.date`.
     dict_dtypes : dict of {str: str}
         Explicit types for every non-date, non-decimal column. ``NUMBER_OF_TRADES`` is a
-        nullable ``Int64`` and is entirely null in the source. ``OSC`` stays text because the
-        source sends ``"-"``.
+        nullable ``Int64`` (null on the rows B3 sends without it). ``OSC`` stays text because
+        the source sends ``"-"`` on some rows.
     list_decimal_cols : tuple of str
         Quantity, prices and volume, kept as exact :class:`decimal.Decimal` at the source's
-        own scale.
+        own scale. ``MAXIMUM_RAW`` is added after the read.
     """
 
     str_source_key = "bdi_consolidated_records"
@@ -90,3 +129,21 @@ class BdiConsolidatedRecordsReader(_BaseBdiReader):
         "REFERENCE_PRICE",
         "VOLUME",
     )
+
+    def read(self) -> pd.DataFrame:
+        """Read the table, then correct ``MAXIMUM`` and keep the sent value in ``MAXIMUM_RAW``.
+
+        Returns
+        -------
+        pd.DataFrame
+            The base's typed, provenance-stamped frame with ``MAXIMUM_RAW`` inserted before
+            ``MAXIMUM``.
+        """
+        df_out = super().read()
+        ser_raw = df_out["MAXIMUM"]
+        df_out["MAXIMUM"] = [
+            correct_maximum(*(None if pd.isna(dec) else dec for dec in tuple_row))
+            for tuple_row in zip(df_out["MINIMUM"], df_out["AVERAGE"], ser_raw, strict=True)
+        ]
+        df_out.insert(df_out.columns.get_loc("MAXIMUM"), "MAXIMUM_RAW", ser_raw)
+        return df_out

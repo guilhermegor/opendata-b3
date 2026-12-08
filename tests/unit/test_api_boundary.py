@@ -95,6 +95,22 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "BdiStocksSummaryReader",
         }
     ),
+    "platforms": frozenset(
+        {
+            "TradingHoursCommoditiesFuturesReader",
+            "TradingHoursCryptoFuturesReader",
+            "TradingHoursExchangeRateFuturesReader",
+            "TradingHoursExerciseBlockingOptionsAfterExerciseDateReader",
+            "TradingHoursExerciseBlockingOptionsBeforeExerciseDateReader",
+            "TradingHoursOptionsExerciseReader",
+            "TradingHoursOtcReader",
+            "TradingHoursPmiFutureReader",
+            "TradingHoursRealDenominatedInterestRatesReader",
+            "TradingHoursStockIndexFuturesReader",
+            "TradingHoursStocksReader",
+            "TradingHoursUsdollarDenominatedInterestRatesFuturesReader",
+        }
+    ),
     "search_trading_session": frozenset(
         {
             "DerivativesMarketSwapMarketRatesReader",

@@ -737,6 +737,34 @@
   
   
     <li class="md-nav__item">
+      <a href="stock/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estoque de renda fixa
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="instrument_registration/" class="md-nav__link">
         
   
@@ -1813,6 +1841,9 @@ fazem isso; quem chama não precisa saber.</p>
   referenciados em moeda. <strong>Histórico de cinco anos completos mais o ano corrente</strong>, ao contrário
   dos demais datasets da seção. O <em>reader</em> desfaz uma troca de nomes da API, publicando o ativo em
   <code>ASST</code> e o instrumento em <code>TCKR_SYMB</code> como manda o glossário.</li>
+<li><strong><a href="stock/">Estoque de renda fixa</a></strong> — <code>BdiStockReader</code>: o volume em estoque dos instrumentos de
+  renda fixa de balcão registrados na B3 (tabela <code>Stock</code>). Uma linha por tipo de instrumento, com
+  quantidades, volumes e número de instrumentos.</li>
 <li><strong><a href="instrument_registration/">Cadastro de instrumentos (Balcão)</a></strong> —
   <code>BdiInstrumentRegistrationReader</code>: o cadastro dos instrumentos de renda fixa de balcão (tabela
   <code>InstrumentRegistration</code>). <strong>Paginado de verdade e pesado</strong>: cerca de 270 mil linhas por pregão, e

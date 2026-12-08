@@ -1,0 +1,24 @@
+# **Horários de negociação — Taxas de juros em reais**
+
+Leitura da primeira tabela da página _Trading hours_ > _Derivatives_ > _Interest rates_ da B3.
+
+> **Veja também:** [Visão geral da seção Plataformas](index.md) · [Uso](../../usage.md)
+
+---
+
+## Descrição
+
+`TradingHoursRealDenominatedInterestRatesReader` devolve os contratos de taxas de juros (DI1,
+TIIE, SOFR e opções de política monetária, entre outros), uma linha por contrato. As colunas são as
+de [Taxas de câmbio](trading_hours_exchange_rate_futures.md).
+
+---
+
+## Exemplos
+
+```python
+from opendata_b3.platforms import TradingHoursRealDenominatedInterestRatesReader
+
+df = TradingHoursRealDenominatedInterestRatesReader().read()
+print(df[df["ticker"] == "FUT DI1"].iloc[0])
+```

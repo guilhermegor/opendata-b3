@@ -15,6 +15,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import BDI_CONSOLIDATED_RECORDS
@@ -275,6 +276,24 @@ def test_correct_maximum_is_null_for_missing_zero_or_negative_inputs(
 ) -> None:
     """A missing, zero or negative input leaves the maximum null."""
     assert correct_maximum(dec_min, dec_avg, dec_max) is None
+
+
+def test_read_nulls_maximum_but_keeps_raw_when_the_row_does_not_close(
+    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """End to end: a non-closing row and a row sent without maximum get a null ``MAXIMUM``."""
+    list_open = list(_ROW_RIGHT_CRI)
+    list_open[_COLUMNS.index("Average")] = 900  # average above the maximum: does not close
+    list_missing = list(_ROW_RIGHT_CFF)
+    list_missing[_COLUMNS.index("Maximum")] = None
+    monkeypatch.setitem(_PAGES, 1, [list_open, list_missing])
+    monkeypatch.setitem(_PAGES, 2, [])
+
+    df_out = BdiConsolidatedRecordsReader(_DATE).read()
+
+    assert df_out["MAXIMUM"].isna().all()
+    assert df_out["MAXIMUM_RAW"].iloc[0] == Decimal("724.708899")
+    assert pd.isna(df_out["MAXIMUM_RAW"].iloc[1])
 
 
 def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:

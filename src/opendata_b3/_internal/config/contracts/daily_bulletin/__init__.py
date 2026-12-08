@@ -31,6 +31,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.coe_registration impo
 from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_records import (
     BDI_CONSOLIDATED_RECORDS,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades import (
+    BDI_CONSOLIDATED_TRADES,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.di_over import BDI_DI_OVER
 from opendata_b3._internal.config.contracts.daily_bulletin.economic_indicators import (
     BDI_ECONOMIC_INDICATORS,
@@ -80,6 +83,7 @@ __all__ = [
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
     "BDI_CONSOLIDATED_RECORDS",
+    "BDI_CONSOLIDATED_TRADES",
     "BDI_ECONOMIC_INDICATORS",
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",

@@ -24,6 +24,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_STOCKS_SUMMARY,
 )
 from opendata_b3._internal.config.contracts.search_trading_session import (
+    DERIVATIVES_MARKET_SWAP_MARKET_RATES,
     INSTRUMENTS_FILE,
     INSTRUMENTS_FILE_ADR,
     INSTRUMENTS_FILE_BTC,
@@ -55,6 +56,7 @@ __all__ = [
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_STOCKS_SUMMARY",
+    "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",
     "INSTRUMENTS_FILE_BTC",

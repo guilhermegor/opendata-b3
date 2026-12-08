@@ -33,6 +33,7 @@ nav:
           - "Instrumentos — Disponível (cash)": api/search_trading_session/instruments_file_csh.md
           - "Instrumentos — Fundos de investimento (FIC)": api/search_trading_session/instruments_file_fic.md
           - Metadados de layout: api/search_trading_session/instruments_layout_meta.md
+          - "Derivativos — Taxas de swap": api/search_trading_session/derivatives_market_swap_market_rates.md
   - FAQ: faq.md
   - Contribuindo: contributing.md
   - Histórico de versões: changelog.md

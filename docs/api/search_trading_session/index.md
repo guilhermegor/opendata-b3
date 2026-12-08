@@ -32,6 +32,9 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   [Renda fixa não negociável](instruments_file_fxd_incm_non_trdbl.md) ·
   [Balcão (OTC)](instruments_file_otc.md) · [Disponível (cash)](instruments_file_csh.md) ·
   [Fundos de investimento (FIC)](instruments_file_fic.md).
+- **[Derivativos — taxas de mercado para swaps](derivatives_market_swap_market_rates.md)** —
+  `DerivativesMarketSwapMarketRatesReader`: lê o `TS{aammdd}.ex_`, de largura fixa, com as taxas
+  teóricas dos vértices das curvas de swap.
 - **[Metadados de layout (BVBG.028 UP2DATA)](instruments_layout_meta.md)** —
   `InstrumentsLayoutMetaReader`: baixa a planilha autoritativa de layout da B3 e devolve um _snapshot_
   tipado dos campos declarados (para o _datalake_ e para o job semanal de deriva de contrato).

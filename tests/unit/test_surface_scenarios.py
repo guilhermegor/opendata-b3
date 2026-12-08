@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal
 import io
 import re
+from urllib import error
 import zipfile
 
 import pytest
@@ -114,11 +115,20 @@ def test_list_factors_joins_names_and_status(
     assert df_out["COMPRESSED_BYTES"].gt(0).all()
 
 
+def _wrapped_timeout() -> OSError:
+    """Build what ``download_file`` raises on a connect timeout: OSError from a URLError."""
+    try:
+        raise OSError("Failed to download") from error.URLError(TimeoutError("timed out"))
+    except OSError as cls_err:
+        return cls_err
+
+
 @pytest.mark.parametrize(
     ("cls_err", "str_status"),
     [
         (TimeoutError("x"), "FP_TIMEOUT"),
-        (OSError("Failed: <urlopen error timed out>"), "FP_TIMEOUT"),
+        (_wrapped_timeout(), "FP_TIMEOUT"),
+        (OSError("Failed: <urlopen error timed out>"), "FP_HTTP_ERROR"),
         (OSError("status 500"), "FP_HTTP_ERROR"),
         (zipfile.BadZipFile("bad"), "FP_PARSE_ERROR"),
     ],

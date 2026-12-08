@@ -25,6 +25,7 @@ from datetime import date
 import hashlib
 from pathlib import Path
 import re
+from urllib import error
 import zipfile
 
 import pandas as pd
@@ -152,9 +153,26 @@ def _typed_frame(list_rows: list[list[str]], str_date: str) -> pd.DataFrame:
 
 
 @type_checker
+def _is_timeout(cls_err: BaseException | None) -> bool:
+    """Tell whether an error, or any error it was raised from, is a timeout by type.
+
+    ``download_file`` wraps a connect timeout as ``OSError`` raised from a ``URLError`` whose
+    ``reason`` is the ``TimeoutError`` (``socket.timeout`` is that same class since 3.10); a
+    read timeout surfaces as the bare ``TimeoutError``. Both are found by walking ``__cause__``.
+    """
+    while cls_err is not None:
+        if isinstance(cls_err, TimeoutError) or (
+            isinstance(cls_err, error.URLError) and isinstance(cls_err.reason, TimeoutError)
+        ):
+            return True
+        cls_err = cls_err.__cause__
+    return False
+
+
+@type_checker
 def _fp_status(cls_err: Exception) -> str:
     """Map a name-lookup failure to its ``name_status`` code."""
-    if isinstance(cls_err, TimeoutError) or "timed out" in str(cls_err).lower():
+    if _is_timeout(cls_err):
         return "FP_TIMEOUT"
     return "FP_HTTP_ERROR" if isinstance(cls_err, OSError) else "FP_PARSE_ERROR"
 

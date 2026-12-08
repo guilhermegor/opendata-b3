@@ -9,9 +9,11 @@ provenance stamping — deterministically, with no real I/O.
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils.retry import LogEmitter
@@ -531,3 +533,26 @@ def test_single_page_reader_is_silent_when_the_page_is_not_full(
     _DefaultPagingReader(_DATE, cls_logger=cls_logger).read()
 
     assert not [str_lvl for str_lvl, _ in cls_logger.list_messages if str_lvl == "warning"]
+
+
+class _DecimalReader(_DefaultPagingReader):
+    """Adapter whose second column is an exact decimal, like every BDI rate or quantity."""
+
+    dict_dtypes = {"TCKR_SYMB": "str"}  # noqa: RUF012 - declarative class-level config
+    list_decimal_cols = ("VLM_TRADED_DAY",)
+
+
+def test_a_column_of_whole_numbers_and_nulls_stays_exact(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whole numbers beside a ``null`` must not be widened to float64 before they are typed.
+
+    Excerpt of the live ``InstrumentRegistration`` response (2026-11-12): the indexer percentage
+    arrives as ``96`` or ``null``. Built positionally, pandas turned that column into float64
+    (``96`` became ``96.0``), and ``apply_dtypes`` refused it, so the read failed.
+    """
+    _patch_bytes(monkeypatch, _page([["13I0049561", 96], ["07F0006634", None]]))
+
+    df_out = _DecimalReader(_DATE).read()
+
+    assert df_out["VLM_TRADED_DAY"].iloc[0] == Decimal("96")
+    assert isinstance(df_out["VLM_TRADED_DAY"].iloc[0], Decimal)
+    assert pd.isna(df_out["VLM_TRADED_DAY"].iloc[1])

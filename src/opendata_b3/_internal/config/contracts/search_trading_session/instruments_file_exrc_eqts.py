@@ -26,20 +26,20 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
 INSTRUMENTS_FILE_EXRC_EQTS = FileContract(
-	"Pesquisa por Pregão Instruments File — ExrcEqtsInf",
-	"instruments_file_exrc_eqts",
-	(
-		"RPT_DT",
-		"OTHR_ID",
-		"MKT_IDR_CD",
-		"ASST",
-		"ASST_DESC",
-		"MKT_NM",
-		"SGMT_NM",
-		"DLVRY_TP_NM",
-		"SCTY_CTGY_NM",
-		"TCKR_SYMB",
-		"TRADG_CCY",
-	),
-	(),
+    "Pesquisa por Pregão Instruments File — ExrcEqtsInf",
+    "instruments_file_exrc_eqts",
+    (
+        "RPT_DT",
+        "OTHR_ID",
+        "MKT_IDR_CD",
+        "ASST",
+        "ASST_DESC",
+        "MKT_NM",
+        "SGMT_NM",
+        "DLVRY_TP_NM",
+        "SCTY_CTGY_NM",
+        "TCKR_SYMB",
+        "TRADG_CCY",
+    ),
+    (),
 )

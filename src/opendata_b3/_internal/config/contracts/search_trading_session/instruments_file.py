@@ -34,16 +34,16 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 # Required = the identity/classification columns present on every instrument record regardless of
 # its market sub-block. No CNPJ column: instruments key on ticker/ISIN, not legal entities.
 INSTRUMENTS_FILE = FileContract(
-	"Pesquisa por Pregão Instruments File",
-	"instruments_file",
-	(
-		"RPT_DT",
-		"TCKR_SYMB",
-		"ASST",
-		"ASST_DESC",
-		"SGMT_NM",
-		"MKT_NM",
-		"ISIN",
-	),
-	(),
+    "Pesquisa por Pregão Instruments File",
+    "instruments_file",
+    (
+        "RPT_DT",
+        "TCKR_SYMB",
+        "ASST",
+        "ASST_DESC",
+        "SGMT_NM",
+        "MKT_NM",
+        "ISIN",
+    ),
+    (),
 )

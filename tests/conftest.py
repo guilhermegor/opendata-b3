@@ -30,89 +30,89 @@ import pytest
 # A commit from a linked worktree exports GIT_DIR to its hooks. Inherited by a test that runs
 # `git init` elsewhere, it re-initialises the REAL repository and sets `core.bare = true` there.
 for _str_name in [k for k in os.environ if k.startswith("GIT_")]:
-	del os.environ[_str_name]
+    del os.environ[_str_name]
 
 
 class NetworkAccessError(RuntimeError):
-	"""Raised when a test attempts to open a real network connection."""
+    """Raised when a test attempts to open a real network connection."""
 
 
 def _blocked(*args: object, **kwargs: object) -> NoReturn:
-	"""Reject a network call, naming the target and the fix.
+    """Reject a network call, naming the target and the fix.
 
-	Parameters
-	----------
-	*args : object
-		Positional arguments from the patched socket primitive; the first is the
-		connection target shown in the error message.
-	**kwargs : object
-		Keyword arguments from the patched socket primitive (ignored).
+    Parameters
+    ----------
+    *args : object
+        Positional arguments from the patched socket primitive; the first is the
+        connection target shown in the error message.
+    **kwargs : object
+        Keyword arguments from the patched socket primitive (ignored).
 
-	Raises
-	------
-	NetworkAccessError
-		Always — a real network call is never allowed in a test.
-	"""
-	raise NetworkAccessError(
-		f"A test tried to reach the network ({args[:1]!r}). "
-		"Mock the I/O boundary (the download / HTTP seam) instead, or mark the "
-		"test @pytest.mark.allow_network if it truly must hit the wire."
-	)
+    Raises
+    ------
+    NetworkAccessError
+        Always — a real network call is never allowed in a test.
+    """
+    raise NetworkAccessError(
+        f"A test tried to reach the network ({args[:1]!r}). "
+        "Mock the I/O boundary (the download / HTTP seam) instead, or mark the "
+        "test @pytest.mark.allow_network if it truly must hit the wire."
+    )
 
 
 class _BlockedSocket(socket.socket):
-	"""A socket whose outbound-connection methods are disabled."""
+    """A socket whose outbound-connection methods are disabled."""
 
-	def connect(self, *args: object, **kwargs: object) -> NoReturn:
-		"""Reject ``socket.socket.connect``.
+    def connect(self, *args: object, **kwargs: object) -> NoReturn:
+        """Reject ``socket.socket.connect``.
 
-		Parameters
-		----------
-		*args : object
-			Positional arguments (the address tuple); forwarded to the reporter.
-		**kwargs : object
-			Keyword arguments (ignored).
+        Parameters
+        ----------
+        *args : object
+            Positional arguments (the address tuple); forwarded to the reporter.
+        **kwargs : object
+            Keyword arguments (ignored).
 
-		Raises
-		------
-		NetworkAccessError
-			Always.
-		"""
-		_blocked(*args, **kwargs)
+        Raises
+        ------
+        NetworkAccessError
+            Always.
+        """
+        _blocked(*args, **kwargs)
 
-	def connect_ex(self, *args: object, **kwargs: object) -> NoReturn:
-		"""Reject ``socket.socket.connect_ex``.
+    def connect_ex(self, *args: object, **kwargs: object) -> NoReturn:
+        """Reject ``socket.socket.connect_ex``.
 
-		Parameters
-		----------
-		*args : object
-			Positional arguments (the address tuple); forwarded to the reporter.
-		**kwargs : object
-			Keyword arguments (ignored).
+        Parameters
+        ----------
+        *args : object
+            Positional arguments (the address tuple); forwarded to the reporter.
+        **kwargs : object
+            Keyword arguments (ignored).
 
-		Raises
-		------
-		NetworkAccessError
-			Always.
-		"""
-		_blocked(*args, **kwargs)
+        Raises
+        ------
+        NetworkAccessError
+            Always.
+        """
+        _blocked(*args, **kwargs)
 
 
 @pytest.fixture(autouse=True)
 def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-	"""Swap the socket primitives so no test can open a real connection.
+    """Swap the socket primitives so no test can open a real connection.
 
-	Applied automatically to every test. A test marked ``allow_network`` is left
-	untouched. ``monkeypatch`` restores the real primitives after the test.
+    Applied automatically to every test. A test marked ``allow_network`` is left
+    untouched. ``monkeypatch`` restores the real primitives after the test.
 
-	Parameters
-	----------
-	request : pytest.FixtureRequest
-		The active test request; inspected for the ``allow_network`` opt-out marker.
-	monkeypatch : pytest.MonkeyPatch
-		Pytest's patcher; restores the real primitives at teardown.
-	"""
-	if request.node.get_closest_marker("allow_network") is not None:
-		return
-	monkeypatch.setattr(socket, "socket", _BlockedSocket)
-	monkeypatch.setattr(socket, "create_connection", _blocked)
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        The active test request; inspected for the ``allow_network`` opt-out marker.
+    monkeypatch : pytest.MonkeyPatch
+        Pytest's patcher; restores the real primitives at teardown.
+    """
+    if request.node.get_closest_marker("allow_network") is not None:
+        return
+    monkeypatch.setattr(socket, "socket", _BlockedSocket)
+    monkeypatch.setattr(socket, "create_connection", _blocked)

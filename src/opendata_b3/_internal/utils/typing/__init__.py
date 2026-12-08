@@ -22,9 +22,9 @@ from opendata_b3._internal.utils.typing.validate import validate_type
 
 
 __all__ = [
-	"ABCTypeCheckerMeta",
-	"ProtocolTypeCheckerMeta",
-	"TypeChecker",
-	"type_checker",
-	"validate_type",
+    "ABCTypeCheckerMeta",
+    "ProtocolTypeCheckerMeta",
+    "TypeChecker",
+    "type_checker",
+    "validate_type",
 ]

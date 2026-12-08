@@ -44,37 +44,37 @@ from opendata_b3._internal.utils.typing import type_checker
 @contextmanager
 @type_checker
 def raw_workspace(path_raw: Path | None = None) -> Iterator[Path]:
-	"""Yield a directory for a reader's raw artifacts, kept only if ``path_raw`` is given.
+    """Yield a directory for a reader's raw artifacts, kept only if ``path_raw`` is given.
 
-	Parameters
-	----------
-	path_raw : pathlib.Path, optional
-		Directory in which to **persist** the downloaded artifact and anything extracted
-		from it. Created if absent (parents included). When ``None`` (the default) a
-		temporary directory is used instead and removed on exit, so the read leaves no
-		trace on disk.
+    Parameters
+    ----------
+    path_raw : pathlib.Path, optional
+        Directory in which to **persist** the downloaded artifact and anything extracted
+        from it. Created if absent (parents included). When ``None`` (the default) a
+        temporary directory is used instead and removed on exit, so the read leaves no
+        trace on disk.
 
-	Yields
-	------
-	pathlib.Path
-		The directory the reader should download and extract into.
+    Yields
+    ------
+    pathlib.Path
+        The directory the reader should download and extract into.
 
-	Examples
-	--------
-	Read in memory, leaving nothing behind::
+    Examples
+    --------
+    Read in memory, leaving nothing behind::
 
-		with raw_workspace() as path_dir:
-			...
+        with raw_workspace() as path_dir:
+            ...
 
-	Read and keep the raw artifact for the datalake's bronze layer::
+    Read and keep the raw artifact for the datalake's bronze layer::
 
-		with raw_workspace(Path("/data/bronze/b3/bdi/20250102")) as path_dir:
-			...
-	"""
-	if path_raw is None:
-		with tempfile.TemporaryDirectory() as str_tmp:
-			yield Path(str_tmp)
-		return
+        with raw_workspace(Path("/data/bronze/b3/bdi/20250102")) as path_dir:
+            ...
+    """
+    if path_raw is None:
+        with tempfile.TemporaryDirectory() as str_tmp:
+            yield Path(str_tmp)
+        return
 
-	path_raw.mkdir(parents=True, exist_ok=True)
-	yield path_raw
+    path_raw.mkdir(parents=True, exist_ok=True)
+    yield path_raw

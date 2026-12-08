@@ -22,8 +22,8 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 # str_name (human label), str_source_key (routes provenance), tuple_required, tuple_cnpj_cols.
 # No CNPJ column: this dataset keys on ticker symbols, not legal entities.
 BDI_STOCKS_SUMMARY = FileContract(
-	"BDI Daily Average Stocks",
-	"bdi_stocks_summary",
-	("TCKR_SYMB", "NMBR_TRADES_DAY", "VLM_TRADED_DAY"),
-	(),
+    "BDI Daily Average Stocks",
+    "bdi_stocks_summary",
+    ("TCKR_SYMB", "NMBR_TRADES_DAY", "VLM_TRADED_DAY"),
+    (),
 )

@@ -20,15 +20,15 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 # Required = the layout columns the metadata reader depends on, by their exact Portuguese header.
 # No CNPJ column: a layout spec keys on field names, not legal entities.
 INSTRUMENTS_LAYOUT_META = FileContract(
-	"BVBG.028 UP2DATA Instruments Layout",
-	"instruments_layout_meta",
-	(
-		"Coluna",
-		"Campo",
-		"Abreviação do Campo",
-		"Card.",
-		"Tipo de Dado",
-		"Campo no BVBG.028",
-	),
-	(),
+    "BVBG.028 UP2DATA Instruments Layout",
+    "instruments_layout_meta",
+    (
+        "Coluna",
+        "Campo",
+        "Abreviação do Campo",
+        "Card.",
+        "Tipo de Dado",
+        "Campo no BVBG.028",
+    ),
+    (),
 )

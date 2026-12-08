@@ -62,60 +62,60 @@ _MAX_ISSUE_PAGES = 20
 
 
 def catalog_divergence(
-	frozenset_published: frozenset[str], frozenset_catalogued: frozenset[str]
+    frozenset_published: frozenset[str], frozenset_catalogued: frozenset[str]
 ) -> list[str]:
-	"""Compare B3's published tables against the catalog, in both directions.
+    """Compare B3's published tables against the catalog, in both directions.
 
-	Parameters
-	----------
-	frozenset_published : frozenset of str
-		Table names B3's index currently lists.
-	frozenset_catalogued : frozenset of str
-		Table names :data:`bdi_catalog.BDI_TABLES` records.
+    Parameters
+    ----------
+    frozenset_published : frozenset of str
+        Table names B3's index currently lists.
+    frozenset_catalogued : frozenset of str
+        Table names :data:`bdi_catalog.BDI_TABLES` records.
 
-	Returns
-	-------
-	list of str
-		One message per divergence, sorted for a stable issue body. Empty when they agree.
-	"""
-	list_out = [
-		f"B3 publica `{str_table}`, ausente de `bin/bdi_catalog.py` — nenhuma decisao registrada"
-		for str_table in sorted(frozenset_published - frozenset_catalogued)
-	]
-	list_out += [
-		f"`{str_table}` esta no catalogo mas B3 nao publica mais — tabela aposentada?"
-		for str_table in sorted(frozenset_catalogued - frozenset_published)
-	]
-	return list_out
+    Returns
+    -------
+    list of str
+        One message per divergence, sorted for a stable issue body. Empty when they agree.
+    """
+    list_out = [
+        f"B3 publica `{str_table}`, ausente de `bin/bdi_catalog.py` — nenhuma decisao registrada"
+        for str_table in sorted(frozenset_published - frozenset_catalogued)
+    ]
+    list_out += [
+        f"`{str_table}` esta no catalogo mas B3 nao publica mais — tabela aposentada?"
+        for str_table in sorted(frozenset_catalogued - frozenset_published)
+    ]
+    return list_out
 
 
 def published_tables(list_classifications: list[dict]) -> frozenset[str]:
-	"""Extract every table name from B3's classifications payload.
+    """Extract every table name from B3's classifications payload.
 
-	Parameters
-	----------
-	list_classifications : list of dict
-		The decoded ``/bdi/table/classifications`` response: one object per classification, each
-		carrying a ``tables`` mapping keyed by table name.
+    Parameters
+    ----------
+    list_classifications : list of dict
+        The decoded ``/bdi/table/classifications`` response: one object per classification, each
+        carrying a ``tables`` mapping keyed by table name.
 
-	Returns
-	-------
-	frozenset of str
-		Every table name, across all classifications.
+    Returns
+    -------
+    frozenset of str
+        Every table name, across all classifications.
 
-	Raises
-	------
-	ValueError
-		When the payload lists no table at all. An empty index cannot be distinguished from a
-		total divergence, and reporting all 69 catalog entries as "retired" would be worse than
-		saying nothing — so this fails loudly and the caller skips the week.
-	"""
-	set_out: set[str] = set()
-	for dict_cls in list_classifications:
-		set_out.update((dict_cls.get("tables") or {}).keys())
-	if not set_out:
-		raise ValueError("B3's classifications index listed no table at all")
-	return frozenset(set_out)
+    Raises
+    ------
+    ValueError
+        When the payload lists no table at all. An empty index cannot be distinguished from a
+        total divergence, and reporting all 69 catalog entries as "retired" would be worse than
+        saying nothing — so this fails loudly and the caller skips the week.
+    """
+    set_out: set[str] = set()
+    for dict_cls in list_classifications:
+        set_out.update((dict_cls.get("tables") or {}).keys())
+    if not set_out:
+        raise ValueError("B3's classifications index listed no table at all")
+    return frozenset(set_out)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -124,35 +124,35 @@ def published_tables(list_classifications: list[dict]) -> frozenset[str]:
 
 
 def collect_divergence() -> list[str] | None:
-	"""Fetch B3's index and diff it against the catalog.
+    """Fetch B3's index and diff it against the catalog.
 
-	Returns
-	-------
-	list of str or None
-		The divergence messages (empty when the catalog agrees with B3), or ``None`` when B3 could
-		not be read at all.
+    Returns
+    -------
+    list of str or None
+        The divergence messages (empty when the catalog agrees with B3), or ``None`` when B3 could
+        not be read at all.
 
-	Notes
-	-----
-	``None`` and ``[]`` are **deliberately different**: "I compared and found nothing" and "I never
-	compared" are not the same claim, and collapsing them would let an outage print *catalog agrees
-	with B3 (69 tables)* — a green line asserting a comparison that never happened. That is the
-	exact failure mode this whole check exists to prevent, so it must not be reintroduced by the
-	check's own error handling.
+    Notes
+    -----
+    ``None`` and ``[]`` are **deliberately different**: "I compared and found nothing" and "I never
+    compared" are not the same claim, and collapsing them would let an outage print *catalog agrees
+    with B3 (69 tables)* — a green line asserting a comparison that never happened. That is the
+    exact failure mode this whole check exists to prevent, so it must not be reintroduced by the
+    check's own error handling.
 
-	The index route is a **GET**, unlike the data route it sits beside, which answers 405 to a GET
-	and requires a POST.
-	"""
-	try:
-		with urllib.request.urlopen(  # noqa: S310 - constant https URL, no user input
-			f"{BDI_HOST}{CLASSIFICATIONS_PATH}", timeout=_TIMEOUT_S
-		) as cls_response:
-			list_payload = json.loads(cls_response.read() or "[]")
-		frozenset_published = published_tables(list_payload)
-	except (OSError, ValueError) as cls_err:
-		print(f"skipping: could not read B3's table index ({cls_err})", file=sys.stderr)
-		return None
-	return catalog_divergence(frozenset_published, frozenset(BDI_TABLES))
+    The index route is a **GET**, unlike the data route it sits beside, which answers 405 to a GET
+    and requires a POST.
+    """
+    try:
+        with urllib.request.urlopen(  # noqa: S310 - constant https URL, no user input
+            f"{BDI_HOST}{CLASSIFICATIONS_PATH}", timeout=_TIMEOUT_S
+        ) as cls_response:
+            list_payload = json.loads(cls_response.read() or "[]")
+        frozenset_published = published_tables(list_payload)
+    except (OSError, ValueError) as cls_err:
+        print(f"skipping: could not read B3's table index ({cls_err})", file=sys.stderr)
+        return None
+    return catalog_divergence(frozenset_published, frozenset(BDI_TABLES))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -161,183 +161,183 @@ def collect_divergence() -> list[str] | None:
 
 
 def build_issue_body(list_problems: list[str]) -> str:
-	"""Render the divergence messages into the tracking issue's body (with the dedupe marker).
+    """Render the divergence messages into the tracking issue's body (with the dedupe marker).
 
-	Parameters
-	----------
-	list_problems : list of str
-		The divergence messages.
+    Parameters
+    ----------
+    list_problems : list of str
+        The divergence messages.
 
-	Returns
-	-------
-	str
-		Markdown body carrying the hidden marker used to find this issue again.
-	"""
-	str_lines = "\n".join(f"- {str_problem}" for str_problem in list_problems)
-	return (
-		f"{_ISSUE_MARKER}\n\n"
-		f"O job semanal encontrou **{len(list_problems)}** divergencia(s) entre as tabelas que a "
-		f"B3 publica hoje no BDI e o que `bin/bdi_catalog.py` registra.\n\n{str_lines}\n\n"
-		f"Para cada tabela nova: abra a issue do reader, acrescente a entrada ao catalogo e feche "
-		f"esta issue. O job a reabre enquanto a divergencia persistir.\n"
-	)
+    Returns
+    -------
+    str
+        Markdown body carrying the hidden marker used to find this issue again.
+    """
+    str_lines = "\n".join(f"- {str_problem}" for str_problem in list_problems)
+    return (
+        f"{_ISSUE_MARKER}\n\n"
+        f"O job semanal encontrou **{len(list_problems)}** divergencia(s) entre as tabelas que a "
+        f"B3 publica hoje no BDI e o que `bin/bdi_catalog.py` registra.\n\n{str_lines}\n\n"
+        f"Para cada tabela nova: abra a issue do reader, acrescente a entrada ao catalogo e feche "
+        f"esta issue. O job a reabre enquanto a divergencia persistir.\n"
+    )
 
 
 def _api(str_method: str, str_url: str, dict_body: dict | None = None) -> Any:  # noqa: ANN401
-	"""Call the GitHub API with the workflow token and decode the JSON reply.
+    """Call the GitHub API with the workflow token and decode the JSON reply.
 
-	Parameters
-	----------
-	str_method : str
-		HTTP method.
-	str_url : str
-		Absolute API URL.
-	dict_body : dict, optional
-		JSON payload, when the method takes one.
+    Parameters
+    ----------
+    str_method : str
+        HTTP method.
+    str_url : str
+        Absolute API URL.
+    dict_body : dict, optional
+        JSON payload, when the method takes one.
 
-	Returns
-	-------
-	Any
-		The decoded JSON (an object or an array, per the endpoint).
-	"""
-	bytes_body = None if dict_body is None else json.dumps(dict_body).encode()
-	cls_request = urllib.request.Request(str_url, data=bytes_body, method=str_method)  # noqa: S310
-	cls_request.add_header("Authorization", f"Bearer {os.environ['GITHUB_TOKEN']}")
-	cls_request.add_header("Accept", "application/vnd.github+json")
-	cls_request.add_header("Content-Type", "application/json")
-	with urllib.request.urlopen(cls_request, timeout=_TIMEOUT_S) as cls_response:  # noqa: S310
-		return json.loads(cls_response.read() or "null")
+    Returns
+    -------
+    Any
+        The decoded JSON (an object or an array, per the endpoint).
+    """
+    bytes_body = None if dict_body is None else json.dumps(dict_body).encode()
+    cls_request = urllib.request.Request(str_url, data=bytes_body, method=str_method)  # noqa: S310
+    cls_request.add_header("Authorization", f"Bearer {os.environ['GITHUB_TOKEN']}")
+    cls_request.add_header("Accept", "application/vnd.github+json")
+    cls_request.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(cls_request, timeout=_TIMEOUT_S) as cls_response:  # noqa: S310
+        return json.loads(cls_response.read() or "null")
 
 
 def find_catalog_issue(list_issues: list[dict]) -> dict | None:
-	"""Return the existing catalog issue, open **or closed**, if any.
+    """Return the existing catalog issue, open **or closed**, if any.
 
-	Parameters
-	----------
-	list_issues : list of dict
-		Issues carrying the label, each ``{"number": int, "state": str, "body": str, ...}``.
+    Parameters
+    ----------
+    list_issues : list of dict
+        Issues carrying the label, each ``{"number": int, "state": str, "body": str, ...}``.
 
-	Returns
-	-------
-	dict or None
-		The first issue whose body carries this job's marker, or ``None``.
+    Returns
+    -------
+    dict or None
+        The first issue whose body carries this job's marker, or ``None``.
 
-	Notes
-	-----
-	Two things this must get right:
+    Notes
+    -----
+    Two things this must get right:
 
-	The label is shared with the contract-drift job, so the **marker** is what separates the two
-	trackers — matching on the label alone would make each job hijack the other's issue.
+    The label is shared with the contract-drift job, so the **marker** is what separates the two
+    trackers — matching on the label alone would make each job hijack the other's issue.
 
-	**Closed issues count.** Searching open issues only would mean that once a maintainer closes
-	the tracker while the divergence persists, every subsequent run opens a *brand new* issue — a
-	weekly duplicate instead of the single tracker this job promises.
-	"""
-	for dict_issue in list_issues:
-		if _ISSUE_MARKER in (dict_issue.get("body") or ""):
-			return dict_issue
-	return None
+    **Closed issues count.** Searching open issues only would mean that once a maintainer closes
+    the tracker while the divergence persists, every subsequent run opens a *brand new* issue — a
+    weekly duplicate instead of the single tracker this job promises.
+    """
+    for dict_issue in list_issues:
+        if _ISSUE_MARKER in (dict_issue.get("body") or ""):
+            return dict_issue
+    return None
 
 
 def search_tracker(str_api: str) -> dict | None:
-	"""Walk every page of the labelled issues looking for this job's tracker.
+    """Walk every page of the labelled issues looking for this job's tracker.
 
-	Parameters
-	----------
-	str_api : str
-		The ``.../repos/{owner}/{name}`` API base.
+    Parameters
+    ----------
+    str_api : str
+        The ``.../repos/{owner}/{name}`` API base.
 
-	Returns
-	-------
-	dict or None
-		The tracking issue, in any state and on any page, or ``None`` when it does not exist.
+    Returns
+    -------
+    dict or None
+        The tracking issue, in any state and on any page, or ``None`` when it does not exist.
 
-	Notes
-	-----
-	Pagination is **not** a nicety here. A single ``per_page=100`` request only ever sees the first
-	page, so once the label carries more than 100 issues the tracker becomes invisible and every
-	run opens a duplicate — the same weekly-duplicate failure as searching ``state=open`` only,
-	reached by a different route. ``state=all`` makes it likelier still, since closed issues count
-	toward the page budget.
-	"""
-	int_page = 1
-	while int_page <= _MAX_ISSUE_PAGES:
-		list_page = _api(
-			"GET",
-			f"{str_api}/issues?state=all&labels={_ISSUE_LABEL}"
-			f"&per_page={_ISSUE_PAGE_SIZE}&page={int_page}",
-		)
-		if not list_page:
-			return None
-		dict_found = find_catalog_issue(list_page)
-		if dict_found is not None:
-			return dict_found
-		if len(list_page) < _ISSUE_PAGE_SIZE:
-			return None
-		int_page += 1
-	return None
+    Notes
+    -----
+    Pagination is **not** a nicety here. A single ``per_page=100`` request only ever sees the first
+    page, so once the label carries more than 100 issues the tracker becomes invisible and every
+    run opens a duplicate — the same weekly-duplicate failure as searching ``state=open`` only,
+    reached by a different route. ``state=all`` makes it likelier still, since closed issues count
+    toward the page budget.
+    """
+    int_page = 1
+    while int_page <= _MAX_ISSUE_PAGES:
+        list_page = _api(
+            "GET",
+            f"{str_api}/issues?state=all&labels={_ISSUE_LABEL}"
+            f"&per_page={_ISSUE_PAGE_SIZE}&page={int_page}",
+        )
+        if not list_page:
+            return None
+        dict_found = find_catalog_issue(list_page)
+        if dict_found is not None:
+            return dict_found
+        if len(list_page) < _ISSUE_PAGE_SIZE:
+            return None
+        int_page += 1
+    return None
 
 
 def upsert_issue(str_api: str, list_problems: list[str]) -> None:
-	"""Open the tracking issue, or update it in place if it already exists.
+    """Open the tracking issue, or update it in place if it already exists.
 
-	Parameters
-	----------
-	str_api : str
-		The ``.../repos/{owner}/{name}`` API base.
-	list_problems : list of str
-		The divergence messages to report.
-	"""
-	str_body = build_issue_body(list_problems)
-	dict_existing = search_tracker(str_api)
-	if dict_existing is not None:
-		dict_patch: dict[str, str] = {"body": str_body, "state": "open"}
-		_api("PATCH", f"{str_api}/issues/{dict_existing['number']}", dict_patch)
-		print(f"updated catalog issue #{dict_existing['number']}", file=sys.stderr)
-		return
-	_api(
-		"POST",
-		f"{str_api}/issues",
-		{"title": _ISSUE_TITLE, "body": str_body, "labels": [_ISSUE_LABEL]},
-	)
-	print("opened a new catalog issue", file=sys.stderr)
+    Parameters
+    ----------
+    str_api : str
+        The ``.../repos/{owner}/{name}`` API base.
+    list_problems : list of str
+        The divergence messages to report.
+    """
+    str_body = build_issue_body(list_problems)
+    dict_existing = search_tracker(str_api)
+    if dict_existing is not None:
+        dict_patch: dict[str, str] = {"body": str_body, "state": "open"}
+        _api("PATCH", f"{str_api}/issues/{dict_existing['number']}", dict_patch)
+        print(f"updated catalog issue #{dict_existing['number']}", file=sys.stderr)
+        return
+    _api(
+        "POST",
+        f"{str_api}/issues",
+        {"title": _ISSUE_TITLE, "body": str_body, "labels": [_ISSUE_LABEL]},
+    )
+    print("opened a new catalog issue", file=sys.stderr)
 
 
 def main() -> int:
-	"""Run the check; open/update the tracking issue on divergence. Always exits 0.
+    """Run the check; open/update the tracking issue on divergence. Always exits 0.
 
-	Returns
-	-------
-	int
-		Always ``0`` — a divergence is reported as an issue, never as a failed check.
-	"""
-	list_problems = collect_divergence()
-	if list_problems is None:
-		print("check SKIPPED — B3's index was unreadable; nothing was compared")
-		return 0
-	if not list_problems:
-		print(f"catalog agrees with B3 ({len(BDI_TABLES)} tables)")
-		return 0
+    Returns
+    -------
+    int
+        Always ``0`` — a divergence is reported as an issue, never as a failed check.
+    """
+    list_problems = collect_divergence()
+    if list_problems is None:
+        print("check SKIPPED — B3's index was unreadable; nothing was compared")
+        return 0
+    if not list_problems:
+        print(f"catalog agrees with B3 ({len(BDI_TABLES)} tables)")
+        return 0
 
-	print(f"catalog divergence: {len(list_problems)} problem(s)")
-	for str_problem in list_problems:
-		print(f"  - {str_problem}")
+    print(f"catalog divergence: {len(list_problems)} problem(s)")
+    for str_problem in list_problems:
+        print(f"  - {str_problem}")
 
-	str_repo = os.environ.get("GITHUB_REPOSITORY")
-	if not str_repo or not os.environ.get("GITHUB_TOKEN"):
-		print("no GITHUB_REPOSITORY/GITHUB_TOKEN — reporting to stdout only", file=sys.stderr)
-		return 0
-	try:
-		upsert_issue(f"{_GH_API}/repos/{str_repo}", list_problems)
-	except (OSError, ValueError) as cls_err:
-		# The divergence is already on stdout above, so a GitHub hiccup must not redden a job whose
-		# whole contract is to report by opening an issue rather than by failing.
-		print(
-			f"could not report to GitHub ({cls_err}) — see the divergence above",
-			file=sys.stderr,
-		)
-	return 0
+    str_repo = os.environ.get("GITHUB_REPOSITORY")
+    if not str_repo or not os.environ.get("GITHUB_TOKEN"):
+        print("no GITHUB_REPOSITORY/GITHUB_TOKEN — reporting to stdout only", file=sys.stderr)
+        return 0
+    try:
+        upsert_issue(f"{_GH_API}/repos/{str_repo}", list_problems)
+    except (OSError, ValueError) as cls_err:
+        # The divergence is already on stdout above, so a GitHub hiccup must not redden a job whose
+        # whole contract is to report by opening an issue rather than by failing.
+        print(
+            f"could not report to GitHub ({cls_err}) — see the divergence above",
+            file=sys.stderr,
+        )
+    return 0
 
 
 if __name__ == "__main__":
-	raise SystemExit(main())
+    raise SystemExit(main())

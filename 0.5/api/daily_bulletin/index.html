@@ -653,6 +653,34 @@
   
   
     <li class="md-nav__item">
+      <a href="di_over/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DI over
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="historical_exchange/" class="md-nav__link">
         
   
@@ -1661,6 +1689,9 @@ fazem isso; quem chama não precisa saber.</p>
   <code>BdiBtbLoanBalanceReader</code>: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela <code>BTBLoanBalance</code>), com taxas de doador e tomador. <strong>Paginado de verdade</strong>:
   lê até a primeira página vazia.</li>
+<li><strong><a href="di_over/">Taxas DI over</a></strong> — <code>BdiDiOverReader</code>: a taxa do depósito interfinanceiro de um
+  dia (tabela <code>DIover</code>). Uma linha por pregão, com número de operações, volume financeiro, taxa
+  média, fator diário e taxa SELIC.</li>
 <li><strong><a href="historical_exchange/">Histórico de taxas de câmbio (Res. BCB nº 120)</a></strong> —
   <code>BdiHistoricalExchangeReader</code>: as taxas de câmbio oficiais determinadas pelo Banco Central
   (tabela <code>HistoricalExchange</code>), que a B3 usa para precificar contratos futuros e de opções

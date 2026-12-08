@@ -8,8 +8,8 @@ B3's daily mapping of standardized instrument groups to risk formulas and primit
 B3's layout document lists nine fields; the file served since ``2026-01-05`` has eleven. Both
 widths are read: a nine-field record gets the two extra columns null, and any other width is
 rejected by the parent's field-count check. Those two fields are **not in B3's layout**; their
-names, ``INFERRED_FPR_TREATMENT_CLASS`` and ``INFERRED_FPR_SET_ID``, are inferred from the data
-(evidence in the contract docstring) and the values are read raw.
+names, ``INFERIDO_CLASSE_TRATAMENTO_FPR`` and ``INFERIDO_ID_CONJUNTO_FPR``, are inferred from
+the data (evidence in the contract docstring) and the values are read raw.
 """
 
 from __future__ import annotations
@@ -60,8 +60,8 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
         "MATRTY_INTRVL_START_DT",
         "MATRTY_INTRVL_END_DT",
         "INDPNDT_FPR_INDCTR",
-        "INFERRED_FPR_TREATMENT_CLASS",
-        "INFERRED_FPR_SET_ID",
+        "INFERIDO_CLASSE_TRATAMENTO_FPR",
+        "INFERIDO_ID_CONJUNTO_FPR",
     )
     dict_dtypes = {
         "RCRD_TP": "string",
@@ -71,8 +71,8 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
         "QLFR_ID": "Int64",
         "QLFR_DESC": "string",
         "INDPNDT_FPR_INDCTR": "Int64",
-        "INFERRED_FPR_TREATMENT_CLASS": "Int64",
-        "INFERRED_FPR_SET_ID": "Int64",
+        "INFERIDO_CLASSE_TRATAMENTO_FPR": "Int64",
+        "INFERIDO_ID_CONJUNTO_FPR": "Int64",
     }
     list_date_cols = ("DT_REF", *_LIST_BOUND_COLS)
 

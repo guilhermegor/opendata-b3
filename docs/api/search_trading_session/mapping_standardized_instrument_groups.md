@@ -30,26 +30,26 @@ abaixo seguem a ordem do arquivo.
 | `MATRTY_INTRVL_START_DT` | Data de início do intervalo de vencimentos | `datetime.date` anulável |
 | `MATRTY_INTRVL_END_DT` | Data final do intervalo de vencimentos | `datetime.date` anulável |
 | `INDPNDT_FPR_INDCTR` | Indicador de FPR independente (0 ou 1) | `Int64` |
-| `INFERRED_FPR_TREATMENT_CLASS` | **Fora do layout da B3** (nome inferido dos dados) | `Int64` anulável |
-| `INFERRED_FPR_SET_ID` | **Fora do layout da B3** (nome inferido dos dados) | `Int64` anulável |
+| `INFERIDO_CLASSE_TRATAMENTO_FPR` | **Fora do layout da B3** (nome inferido dos dados) | `Int64` anulável |
+| `INFERIDO_ID_CONJUNTO_FPR` | **Fora do layout da B3** (nome inferido dos dados) | `Int64` anulável |
 
 Nenhuma coluna é decimal. As datas do intervalo vêm em `dd/mm/aaaa` e são lidas dia primeiro.
 
 ### Colunas inferidas (fora do layout da B3)
 
 O layout da B3 não traz os dois últimos campos do registro `02`. O _reader_ os devolve **crus**,
-como inteiros, em `INFERRED_FPR_TREATMENT_CLASS` e `INFERRED_FPR_SET_ID`; os **nomes** foram
-inferidos dos dados (prefixo `INFERRED_`) e **não** vêm da B3. Nos arquivos de 9 campos ficam nulos.
+como inteiros, em `INFERIDO_CLASSE_TRATAMENTO_FPR` e `INFERIDO_ID_CONJUNTO_FPR`; os **nomes** foram
+inferidos dos dados (prefixo `INFERIDO_`) e **não** vêm da B3. Nos arquivos de 9 campos ficam nulos.
 
 Evidência: 53.379 registros de 5 pregões de 2026 (05/01, 02/03, 01/06, 01/10 e 04/12), todos
 com 11 campos.
 
-- **`INFERRED_FPR_TREATMENT_CLASS`** assume `0` (50.172 registros), `1` (3.118) e `2` (89).
+- **`INFERIDO_CLASSE_TRATAMENTO_FPR`** assume `0` (50.172 registros), `1` (3.118) e `2` (89).
   O valor `1` coincide exatamente com `INDPNDT_FPR_INDCTR = 1` (3.118 de 3.118, sem exceção).
   O valor `2` só ocorre com `INDPNDT_FPR_INDCTR = 0`, nas fórmulas `61` e `10` e nos qualificadores
   _Ativo-objeto_, _Taxa de Juros_, _Volatilidade_ e _Curva Forward de Preços_. Leitura: classe
   de tratamento do FPR (`0` padrão, `1` independente, `2` outra forma de vínculo).
-- **`INFERRED_FPR_SET_ID`** é `0` em todos os registros em que a classe não é `2`; quando é `2`,
+- **`INFERIDO_ID_CONJUNTO_FPR`** é `0` em todos os registros em que a classe não é `2`; quando é `2`,
   vale de `1` a `5` (40, 19, 14, 8 e 8 registros para `2`, `1`, `5`, `3` e `4`), sempre nos mesmos
   qualificadores. Leitura: índice de conjunto dentro da classe `2`.
 - Nenhum dos dois parece data, identificador único ou texto; a cardinalidade é mínima.
@@ -60,8 +60,8 @@ mudar se a B3 passar a documentar os campos.
 ### Diferenças entre o documento e o arquivo real
 
 - O arquivo tem 11 campos desde 05/01/2026. Os pregões de 02/01, 02/06, 01/08, 02/09, 02/10,
-  03/11 e 01/12/2025 têm 9 campos (conferido em 01/12/2025) e **são lidos**: `INFERRED_FPR_TREATMENT_CLASS` e
-  `INFERRED_FPR_SET_ID` vêm nulos (`Int64`), com as mesmas colunas e a mesma ordem. Só 9 ou 11 campos são
+  03/11 e 01/12/2025 têm 9 campos (conferido em 01/12/2025) e **são lidos**: `INFERIDO_CLASSE_TRATAMENTO_FPR` e
+  `INFERIDO_ID_CONJUNTO_FPR` vêm nulos (`Int64`), com as mesmas colunas e a mesma ordem. Só 9 ou 11 campos são
   aceitos; qualquer outra largura levanta `ValueError`.
 - `MATRTY_INTRVL_START_DT` e `MATRTY_INTRVL_END_DT` vêm vazios na grande maioria dos registros.
 - `RCRD_TP` é constante (`02`) no arquivo observado.

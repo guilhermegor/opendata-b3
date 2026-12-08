@@ -74,6 +74,14 @@ não passe por pregão pequeno.
 - [`PriceReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/price_report/) — resumo de negociação de cada instrumento no dia, com preços, volumes e ajustes (`PR{aammdd}.zip`).
 - [`PrimitiveRiskFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/primitive_risk_factors/) — fatores primitivos de risco (`FP{aammdd}.zip`).
 
+### Readers de arquivos de mercado
+
+Arquivos CSV servidos por `arquivos.b3.com.br/api/download`, em dois passos (pedido do nome e da
+data, depois _download_ por _token_). A linha `Status do Arquivo` que abre o arquivo é validada e
+descartada.
+
+- [`ConsolidatedTradesReader`](https://guilhermegor.github.io/opendata-b3/api/market_files/consolidated_trades/) — negócios consolidados do pregão (`TradeInformationConsolidatedFile`): preços, quantidade de negócios e volume financeiro por instrumento.
+
 ### Fidelidade por construção
 - **Tipagem explícita** — toda coluna tipada na carga, nunca a inferência do pandas.
 - **Decimais exatos** — dinheiro e qualquer valor cuja parte fracionária importa é `decimal.Decimal`, nunca um `float` binário.

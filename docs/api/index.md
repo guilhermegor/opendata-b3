@@ -11,6 +11,7 @@ uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `E
 |-------|----------------|--------|
 | [Boletim Diário do Pregão (BDI)](daily_bulletin/index.md) | `opendata_b3.daily_bulletin` | **2 _readers_** |
 | [Pesquisa por Pregão](search_trading_session/index.md) | `opendata_b3.search_trading_session` | **1 _reader_** |
+| [Arquivos de mercado](market_files/index.md) | `opendata_b3.market_files` | **1 _reader_** |
 | Plataformas (PUMA) | `opendata_b3.platforms` | _planejada_ |
 | Índices | `opendata_b3.indexes` | _planejada_ |
 | Dados de mercado | `opendata_b3.market_data` | _planejada_ |

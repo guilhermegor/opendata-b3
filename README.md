@@ -33,6 +33,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiStocksSummaryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_summary/) — o resumo por pregão do mercado à vista de ações (`DailyAverageStocks`).
 - [`BdiBtbLendingOpenPositionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_lending_open_positions/) — o retrato das posições em aberto de empréstimo de ativos (BTB) (`BTBLendingOpenPosition`).
 - [`BdiBtbLoanBalanceReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_balance/) — o resumo diário dos empréstimos de ativos registrados (`BTBLoanBalance`).
+- [`BdiStockReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stock/) — o estoque dos instrumentos de renda fixa de balcão registrados na B3 (`Stock`).
 - [`BdiEconomicIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/economic_indicators/) — os indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (`EconomicIndicators`).
 - [`BdiRepodebentureReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repodebenture/) — as negociações compromissadas com debêntures (`Repodebenture`).
 - [`BdiDiOverReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/di_over/) — a taxa DI over (depósito interfinanceiro de um dia) de cada pregão (`DIover`).

@@ -65,6 +65,7 @@ from opendata_b3.search_trading_session.mapping_standardized_instrument_groups i
 )
 from opendata_b3.search_trading_session.price_report import PriceReportReader
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
+from opendata_b3.search_trading_session.surface_scenarios import SurfaceScenariosReader
 
 
 __all__ = [
@@ -93,4 +94,5 @@ __all__ = [
     "MappingStandardizedInstrumentGroupsReader",
     "PriceReportReader",
     "PrimitiveRiskFactorsReader",
+    "SurfaceScenariosReader",
 ]

@@ -31,6 +31,11 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_STOCK,
     BDI_STOCKS_SUMMARY,
 )
+from opendata_b3._internal.config.contracts.market_data import (
+    THEORETICAL_PORTFOLIO_IBOV,
+    THEORETICAL_PORTFOLIO_IBRA,
+    THEORETICAL_PORTFOLIO_IBXL,
+)
 from opendata_b3._internal.config.contracts.search_trading_session import (
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
     INDEX_REPORT,
@@ -98,6 +103,9 @@ __all__ = [
     "INSTRUMENTS_LAYOUT_META",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
+    "THEORETICAL_PORTFOLIO_IBOV",
+    "THEORETICAL_PORTFOLIO_IBRA",
+    "THEORETICAL_PORTFOLIO_IBXL",
     "ContractError",
     "FileContract",
     "find_file_problems",

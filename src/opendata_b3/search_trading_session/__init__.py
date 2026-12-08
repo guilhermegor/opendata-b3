@@ -23,6 +23,10 @@ readers (issue #163, 0.2.0).
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
+from opendata_b3.search_trading_session.fx_market_net_settled_volume import (
+    FxMarketNetSettledVolumeReader,
+)
+from opendata_b3.search_trading_session.fx_market_traded_rates import FxMarketTradedRatesReader
 from opendata_b3.search_trading_session.index_report import IndexReportReader
 from opendata_b3.search_trading_session.instruments_file import InstrumentsFileReader
 from opendata_b3.search_trading_session.instruments_file_adr import InstrumentsFileAdrReader
@@ -61,11 +65,15 @@ from opendata_b3.search_trading_session.instruments_file_strtgy import Instrumen
 from opendata_b3.search_trading_session.instruments_layout_meta import InstrumentsLayoutMetaReader
 from opendata_b3.search_trading_session.price_report import PriceReportReader
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
+from opendata_b3.search_trading_session.tradable_security_list import TradableSecurityListReader
 
 
 __all__ = [
     "DerivativesMarketSwapMarketRatesReader",
+    "FxMarketNetSettledVolumeReader",
+    "FxMarketTradedRatesReader",
     "IndexReportReader",
+    "TradableSecurityListReader",
     "InstrumentsFileAdrReader",
     "InstrumentsFileBtcReader",
     "InstrumentsFileCshReader",

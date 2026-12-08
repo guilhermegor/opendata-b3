@@ -1,0 +1,117 @@
+"""Unit tests for the FX market readers (``CT{yymmdd}`` and ``CV{yymmdd}``).
+
+The rows are verbatim records of the real ``CT261207`` / ``CV261207`` files. B3 serves each as a
+ZIP holding a ZIP holding one extensionless text member; that wrapper is rebuilt here.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import io
+from pathlib import Path
+import zipfile
+
+import pytest
+
+from opendata_b3.search_trading_session import (
+    FxMarketNetSettledVolumeReader,
+    FxMarketTradedRatesReader,
+)
+
+
+_CT_LINES = [
+    "CCO1002220261207202612072026120700005705900005683700005701120261207202612070000568930120020"
+    "261207202612070000000800063911136830036436129043",
+    "CCO1002220261207202612072026120800005705000005636200005684220261207202612080000568930120020"
+    "261207202612080000002800759284496020431590930910",
+]
+_CV_LINES = [
+    "CCO10022202612072026120700851457649870480784978465",
+    "CCO10022202612072026120901753830000000995648083100",
+]
+
+
+def _serve(monkeypatch: pytest.MonkeyPatch, str_name: str, list_lines: list[str]) -> None:
+    """Patch the download seam to serve ``list_lines`` wrapped as ZIP > ZIP > text.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        The patcher for the download seam.
+    str_name : str
+        File code, e.g. ``CT261207``.
+    list_lines : list of str
+        The records of the text member.
+    """
+    buf_inner = io.BytesIO()
+    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
+        zip_inner.writestr(str_name, "\n".join(list_lines) + "\n")
+    buf_outer = io.BytesIO()
+    with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
+        zip_outer.writestr(f"{str_name}.zip", buf_inner.getvalue())
+
+    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+        path_dest.write_bytes(buf_outer.getvalue())
+        return path_dest
+
+    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+
+
+def test_ct_build_url_uses_two_digit_year_date() -> None:
+    """The URL names ``CT`` + yymmdd + ``.zip``."""
+    assert (
+        FxMarketTradedRatesReader(date(2026, 12, 7)).build_url().endswith("?filelist=CT261207.zip")
+    )
+
+
+def test_cv_build_url_uses_two_digit_year_date() -> None:
+    """The URL names ``CV`` + yymmdd + ``.zip``."""
+    assert (
+        FxMarketNetSettledVolumeReader(date(2026, 12, 7))
+        .build_url()
+        .endswith("?filelist=CV261207.zip")
+    )
+
+
+def test_ct_read_types_rates_and_amounts_as_exact_decimals(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Rates keep 4 places, the scenario code and amounts 2; dates and count are typed."""
+    _serve(monkeypatch, "CT261207", _CT_LINES)
+
+    df_out = FxMarketTradedRatesReader(date(2026, 12, 7)).read()
+
+    assert len(df_out) == 2
+    assert df_out["TRANSACTION_ID"].tolist() == ["CCO10022", "CCO10022"]
+    assert df_out["RATE_MAX"].iloc[0] == Decimal("5.7059")
+    assert df_out["RATE_MIN"].iloc[0] == Decimal("5.6837")
+    assert df_out["RATE_AVG"].iloc[0] == Decimal("5.7011")
+    assert df_out["OPENING_RATE"].iloc[0] == Decimal("5.6893")
+    assert df_out["SCENARIO_CODE"].iloc[0] == Decimal("12.00")
+    assert df_out["CONTRACTED_COUNT"].tolist() == [8, 28]
+    assert df_out["CONTRACTED_USD"].iloc[0] == Decimal("63911136.83")
+    assert df_out["CONTRACTED_BRL"].iloc[0] == Decimal("364361290.43")
+    assert df_out["FILE_DATE"].iloc[0] == date(2026, 12, 7)
+    assert df_out["CONTRACTED_SETTLEMENT_DATE"].tolist() == [date(2026, 12, 7), date(2026, 12, 8)]
+    assert not df_out["RATE_MAX"].isna().any()
+
+
+def test_cv_read_types_net_settled_amounts_as_exact_decimals(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """USD and BRL amounts keep 2 places; the settlement date is a date."""
+    _serve(monkeypatch, "CV261207", _CV_LINES)
+
+    df_out = FxMarketNetSettledVolumeReader(date(2026, 12, 7)).read()
+
+    assert df_out["NET_SETTLED_USD"].tolist() == [
+        Decimal("851457649.87"),
+        Decimal("1753830000.00"),
+    ]
+    assert df_out["NET_SETTLED_BRL"].tolist() == [
+        Decimal("4807849784.65"),
+        Decimal("9956480831.00"),
+    ]
+    assert df_out["SETTLEMENT_DATE"].tolist() == [date(2026, 12, 7), date(2026, 12, 9)]
+    assert df_out["FILE_DATE"].iloc[0] == date(2026, 12, 7)

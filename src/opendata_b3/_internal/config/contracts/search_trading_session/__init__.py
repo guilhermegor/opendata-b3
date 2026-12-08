@@ -21,6 +21,12 @@ from __future__ import annotations
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.fx_market_net_settled_volume import (  # noqa: E501
+    FX_MARKET_NET_SETTLED_VOLUME,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.fx_market_traded_rates import (
+    FX_MARKET_TRADED_RATES,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.index_report import (
     INDEX_REPORT,
 )
@@ -87,11 +93,17 @@ from opendata_b3._internal.config.contracts.search_trading_session.price_report 
 from opendata_b3._internal.config.contracts.search_trading_session.primitive_risk_factors import (
     PRIMITIVE_RISK_FACTORS,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.tradable_security_list import (
+    TRADABLE_SECURITY_LIST,
+)
 
 
 __all__ = [
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
+    "FX_MARKET_NET_SETTLED_VOLUME",
+    "FX_MARKET_TRADED_RATES",
     "INDEX_REPORT",
+    "TRADABLE_SECURITY_LIST",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",
     "INSTRUMENTS_FILE_BTC",

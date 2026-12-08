@@ -384,11 +384,13 @@ class _BaseInstrumentsFileReader(IngestionReader):
         The download seam is imported inside this method rather than at module load, so that
         importing the package never triggers network setup — only a reader that runs pulls it in.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file, url_filename
+        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
 
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_download = download_file(str_url, path_dir / url_filename(str_url))
+            path_download = downloader_for(self._cls_retry_policy)(
+                str_url, path_dir / url_filename(str_url)
+            )
             self._cls_logger.log_message(
                 f"downloaded {self.str_source_key} from {str_url}", "info"
             )

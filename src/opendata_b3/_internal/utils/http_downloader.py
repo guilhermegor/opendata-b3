@@ -15,6 +15,8 @@ NOT followed (a redirect could hop to an internal target that bypasses the up-fr
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
 from http.client import HTTPMessage
 import ipaddress
 from pathlib import Path
@@ -23,7 +25,7 @@ from typing import IO, TYPE_CHECKING
 from urllib import error, request
 from urllib.parse import urlsplit
 
-from opendata_b3._internal.utils.retry import retry_with_backoff
+from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff
 
 
 # Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
@@ -47,6 +49,11 @@ _ALLOWED_SCHEMES: frozenset[str] = frozenset({"http", "https"})
 # SSRF-blocked host) is NOT retried, so a permanent error still fails fast.
 _DOWNLOAD_MAX_ATTEMPTS: int = 3
 _DOWNLOAD_BASE_WAIT_S: float = 2.0
+_DEFAULT_RETRY_POLICY = RetryPolicy(
+    int_max_attempts=_DOWNLOAD_MAX_ATTEMPTS,
+    float_base_wait_s=_DOWNLOAD_BASE_WAIT_S,
+    tuple_exceptions=(OSError,),
+)
 
 
 class _NoRedirectHandler(request.HTTPRedirectHandler, metaclass=TypeChecker):
@@ -119,11 +126,6 @@ def url_filename(str_url: str) -> str:
     return str_name if str_name else "download"
 
 
-@retry_with_backoff(
-    int_max_attempts=_DOWNLOAD_MAX_ATTEMPTS,
-    float_base_wait_s=_DOWNLOAD_BASE_WAIT_S,
-    tuple_exceptions=(OSError,),
-)
 @type_checker
 def download_file(
     str_url: str,
@@ -131,6 +133,7 @@ def download_file(
     int_timeout_s: int = _TIMEOUT_SECONDS,
     bytes_payload: bytes | None = None,
     str_content_type: str | None = None,
+    cls_retry_policy: RetryPolicy | None = None,
 ) -> Path:
     """Download ``str_url`` to ``path_dest`` and return the written path.
 
@@ -156,6 +159,10 @@ def download_file(
         ``Content-Type`` for the payload (e.g. ``"application/json"``). The seam does not infer
         it: what the bytes *mean* is the caller's knowledge, and guessing here would make one
         encoding the silent default for every future endpoint.
+    cls_retry_policy : RetryPolicy, optional
+        The retry schedule for transient failures; it **replaces** the default (3 attempts,
+        2 s exponential base wait, ``OSError`` only) rather than nesting inside it. ``None``
+        (default) keeps the default schedule.
 
     Returns
     -------
@@ -168,7 +175,72 @@ def download_file(
         If the URL is empty, its scheme is not http/https, or its host resolves to a
         non-public (private / loopback / link-local / reserved) address.
     OSError
-        If the download fails (network error, non-2xx status, redirect, timeout, write).
+        If the download fails (network error, non-2xx status, redirect, timeout, write) on
+        the last attempt.
+    """
+    return call_with_backoff(
+        lambda: _download_once(str_url, path_dest, int_timeout_s, bytes_payload, str_content_type),
+        cls_retry_policy or _DEFAULT_RETRY_POLICY,
+        str_label="download_file",
+    )
+
+
+@type_checker
+def downloader_for(cls_retry_policy: RetryPolicy | None) -> Callable[..., Path]:
+    """Return :func:`download_file`, bound to ``cls_retry_policy`` only when one is given.
+
+    Without a policy the plain function is returned, so callers (and test doubles of
+    ``download_file`` with the original signature) see the call exactly as before.
+
+    Parameters
+    ----------
+    cls_retry_policy : RetryPolicy or None
+        The caller's retry schedule, if any.
+
+    Returns
+    -------
+    Callable[..., pathlib.Path]
+        The download callable to use.
+    """
+    if cls_retry_policy is None:
+        return download_file
+    return partial(download_file, cls_retry_policy=cls_retry_policy)
+
+
+@type_checker
+def _download_once(
+    str_url: str,
+    path_dest: Path,
+    int_timeout_s: int,
+    bytes_payload: bytes | None,
+    str_content_type: str | None,
+) -> Path:
+    """Run one download attempt; :func:`download_file` wraps it in the retry schedule.
+
+    Parameters
+    ----------
+    str_url : str
+        The (http/https) URL to download.
+    path_dest : pathlib.Path
+        Destination file path.
+    int_timeout_s : int
+        Socket timeout in seconds.
+    bytes_payload : bytes or None
+        Request body; ``None`` issues a ``GET``.
+    str_content_type : str or None
+        ``Content-Type`` for the payload.
+
+    Returns
+    -------
+    pathlib.Path
+        ``path_dest``.
+
+    Raises
+    ------
+    ValueError
+        On a bad URL or non-public host (never retried).
+    OSError
+        On any transport failure.
     """
     if not str_url.strip():
         raise ValueError("empty download URL")

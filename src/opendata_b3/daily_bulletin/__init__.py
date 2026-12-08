@@ -17,6 +17,7 @@ from opendata_b3.daily_bulletin.btb_lending_open_positions import (
     BdiBtbLendingOpenPositionsReader,
 )
 from opendata_b3.daily_bulletin.btb_loan_balance import BdiBtbLoanBalanceReader
+from opendata_b3.daily_bulletin.di_over import BdiDiOverReader
 from opendata_b3.daily_bulletin.historical_exchange import BdiHistoricalExchangeReader
 from opendata_b3.daily_bulletin.repurchase_dealings import BdiRepurchaseDealingsReader
 from opendata_b3.daily_bulletin.stocks_summary import BdiStocksSummaryReader
@@ -25,6 +26,7 @@ from opendata_b3.daily_bulletin.stocks_summary import BdiStocksSummaryReader
 __all__ = [
     "BdiBtbLendingOpenPositionsReader",
     "BdiBtbLoanBalanceReader",
+    "BdiDiOverReader",
     "BdiHistoricalExchangeReader",
     "BdiRepurchaseDealingsReader",
     "BdiStocksSummaryReader",

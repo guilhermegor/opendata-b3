@@ -30,41 +30,38 @@ abaixo seguem a ordem do arquivo.
 | `MATRTY_INTRVL_START_DT` | Data de início do intervalo de vencimentos | `datetime.date` anulável |
 | `MATRTY_INTRVL_END_DT` | Data final do intervalo de vencimentos | `datetime.date` anulável |
 | `INDPNDT_FPR_INDCTR` | Indicador de FPR independente (0 ou 1) | `Int64` |
-| `UNDOC_1` | **Não documentado pela B3** | `Int64` |
-| `UNDOC_2` | **Não documentado pela B3** | `Int64` |
+| `INFERRED_FPR_TREATMENT_CLASS` | **Fora do layout da B3** (nome inferido dos dados) | `Int64` anulável |
+| `INFERRED_FPR_SET_ID` | **Fora do layout da B3** (nome inferido dos dados) | `Int64` anulável |
 
 Nenhuma coluna é decimal. As datas do intervalo vêm em `dd/mm/aaaa` e são lidas dia primeiro.
 
-### Campos não documentados
+### Colunas inferidas (fora do layout da B3)
 
-A B3 não documenta os dois últimos campos do registro `02`. O _reader_ os devolve **crus**, como
-inteiros, em `UNDOC_1` e `UNDOC_2`, sem renomear nem reinterpretar. Os nomes são provisórios.
+O layout da B3 não traz os dois últimos campos do registro `02`. O _reader_ os devolve **crus**,
+como inteiros, em `INFERRED_FPR_TREATMENT_CLASS` e `INFERRED_FPR_SET_ID`; os **nomes** foram
+inferidos dos dados (prefixo `INFERRED_`) e **não** vêm da B3. Nos arquivos de 9 campos ficam nulos.
 
-Abaixo está uma **inferência** a partir dos dados, não um fato confirmado pela B3. Foram lidos 22
-pregões (15 de 2026 com 11 campos, de 05/01/2026 a 04/12/2026, e os 7 de 2025 com 9 campos
-listados abaixo), perfilando as duas colunas:
+Evidência: 53.379 registros de 5 pregões de 2026 (05/01, 02/03, 01/06, 01/10 e 04/12), todos
+com 11 campos.
 
-- **Forma:** ambos são inteiros pequenos, nunca vazios. `UNDOC_1` assume `0`, `1` e `2`;
-  `UNDOC_2` assume `0` a `5`.
-- **`UNDOC_1 = 1` coincide exatamente com `INDPNDT_FPR_INDCTR = 1`** nos registros de 11 campos.
-  Só aparece nas fórmulas `90` (valor à vista) e `10` (curva _forward_ de preços).
-- **`UNDOC_1 = 2` é novo:** aparece só nas fórmulas `61` e `10`, com os qualificadores
-  _Ativo-objeto_, _Taxa de Juros_, _Volatilidade_ e _Curva Forward de Preços_.
-- **`UNDOC_2` só é diferente de zero quando `UNDOC_1 = 2`**, e vale então de `1` a `5`. Cada valor
-  agrupa conjuntos de FPR parecidos entre vários grupos de instrumentos (o `UNDOC_2` é constante
-  dentro de um mesmo grupo).
-- Nenhum dos dois parece data, identificador único ou código de texto; a cardinalidade é mínima.
+- **`INFERRED_FPR_TREATMENT_CLASS`** assume `0` (50.172 registros), `1` (3.118) e `2` (89).
+  O valor `1` coincide exatamente com `INDPNDT_FPR_INDCTR = 1` (3.118 de 3.118, sem exceção).
+  O valor `2` só ocorre com `INDPNDT_FPR_INDCTR = 0`, nas fórmulas `61` e `10` e nos qualificadores
+  _Ativo-objeto_, _Taxa de Juros_, _Volatilidade_ e _Curva Forward de Preços_. Leitura: classe
+  de tratamento do FPR (`0` padrão, `1` independente, `2` outra forma de vínculo).
+- **`INFERRED_FPR_SET_ID`** é `0` em todos os registros em que a classe não é `2`; quando é `2`,
+  vale de `1` a `5` (40, 19, 14, 8 e 8 registros para `2`, `1`, `5`, `3` e `4`), sempre nos mesmos
+  qualificadores. Leitura: índice de conjunto dentro da classe `2`.
+- Nenhum dos dois parece data, identificador único ou texto; a cardinalidade é mínima.
 
-Leitura provável, de **baixa confiança**: `UNDOC_1` seria uma classificação do tratamento do FPR
-(`0` padrão, `1` independente, `2` composto ou vinculado) e `UNDOC_2` um índice de conjunto
-dentro da classe `2`. Como a evidência não fecha o significado, os nomes `UNDOC_1` e `UNDOC_2`
-foram mantidos.
+A confiança é **baixa**: a evidência é estrutural e não fecha o significado, então os nomes podem
+mudar se a B3 passar a documentar os campos.
 
 ### Diferenças entre o documento e o arquivo real
 
 - O arquivo tem 11 campos desde 05/01/2026. Os pregões de 02/01, 02/06, 01/08, 02/09, 02/10,
-  03/11 e 01/12/2025 têm 9 campos (conferido em 01/12/2025) e **são lidos**: `UNDOC_1` e
-  `UNDOC_2` vêm nulos (`Int64`), com as mesmas colunas e a mesma ordem. Só 9 ou 11 campos são
+  03/11 e 01/12/2025 têm 9 campos (conferido em 01/12/2025) e **são lidos**: `INFERRED_FPR_TREATMENT_CLASS` e
+  `INFERRED_FPR_SET_ID` vêm nulos (`Int64`), com as mesmas colunas e a mesma ordem. Só 9 ou 11 campos são
   aceitos; qualquer outra largura levanta `ValueError`.
 - `MATRTY_INTRVL_START_DT` e `MATRTY_INTRVL_END_DT` vêm vazios na grande maioria dos registros.
 - `RCRD_TP` é constante (`02`) no arquivo observado.

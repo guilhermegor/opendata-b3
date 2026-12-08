@@ -6,8 +6,10 @@ B3's daily mapping of standardized instrument groups to risk formulas and primit
 ``_base_pregao_text_reader._BasePregaoTextReader``, so only the layout is declared here.
 
 B3's layout document lists nine fields; the file served since ``2026-01-05`` has eleven. Both
-widths are read: a nine-field record gets ``UNDOC_1`` and ``UNDOC_2`` null, and any other width
-is rejected by the parent's field-count check. The two extra fields are read raw.
+widths are read: a nine-field record gets the two extra columns null, and any other width is
+rejected by the parent's field-count check. Those two fields are **not in B3's layout**; their
+names, ``INFERRED_FPR_TREATMENT_CLASS`` and ``INFERRED_FPR_SET_ID``, are inferred from the data
+(evidence in the contract docstring) and the values are read raw.
 """
 
 from __future__ import annotations
@@ -28,9 +30,9 @@ _LIST_BOUND_COLS = ("MATRTY_INTRVL_START_DT", "MATRTY_INTRVL_END_DT")
 class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
     """Reader for B3's standardized instrument groups mapping file.
 
-    Codes are exact: every ``*_ID`` column, ``INDPNDT_FPR_INDCTR`` and the two undocumented
-    fields are nullable ``Int64``; the maturity interval bounds are ``datetime.date`` (empty
-    for most rows, so nullable). No column is a decimal quantity.
+    Codes are exact: every ``*_ID`` column, ``INDPNDT_FPR_INDCTR`` and the two inferred
+    (not in B3's layout) fields are nullable ``Int64``; the maturity interval bounds are
+    ``datetime.date`` (empty for most rows, so nullable). No column is a decimal quantity.
 
     Parameters
     ----------
@@ -58,8 +60,8 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
         "MATRTY_INTRVL_START_DT",
         "MATRTY_INTRVL_END_DT",
         "INDPNDT_FPR_INDCTR",
-        "UNDOC_1",
-        "UNDOC_2",
+        "INFERRED_FPR_TREATMENT_CLASS",
+        "INFERRED_FPR_SET_ID",
     )
     dict_dtypes = {
         "RCRD_TP": "string",
@@ -69,8 +71,8 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
         "QLFR_ID": "Int64",
         "QLFR_DESC": "string",
         "INDPNDT_FPR_INDCTR": "Int64",
-        "UNDOC_1": "Int64",
-        "UNDOC_2": "Int64",
+        "INFERRED_FPR_TREATMENT_CLASS": "Int64",
+        "INFERRED_FPR_SET_ID": "Int64",
     }
     list_date_cols = ("DT_REF", *_LIST_BOUND_COLS)
 
@@ -115,7 +117,7 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
         return buf_out.getvalue()
 
     def _pad_nine_field_records(self, str_text: str) -> str:
-        """Give every nine-field body record empty ``UNDOC_1`` and ``UNDOC_2``.
+        """Give every nine-field body record two empty trailing (inferred) fields.
 
         Parameters
         ----------

@@ -8,10 +8,16 @@ the document. The file is headerless: a header record ``01;dd/mm/aaaa`` followed
 Columns, in file order, after ``DT_REF`` (the header record's date, broadcast to every row):
 ``RCRD_TP`` (fixed ``02``), ``INSTRM_GRP_ID``, ``RISK_FRMLA_ID``, ``FPR_ID``, ``QLFR_ID``,
 ``QLFR_DESC``, ``MATRTY_INTRVL_START_DT`` and ``MATRTY_INTRVL_END_DT`` (both usually empty),
-``INDPNDT_FPR_INDCTR`` (0 or 1), then the two **undocumented** fields ``UNDOC_1`` and ``UNDOC_2``.
+``INDPNDT_FPR_INDCTR`` (0 or 1), then two fields **absent from B3's layout**,
+``INFERRED_FPR_TREATMENT_CLASS`` and ``INFERRED_FPR_SET_ID``.
 
-The two undocumented names are provisional: the data does not settle what they mean, so they are
-kept as read (nullable ``Int64``), never reinterpreted.
+Both names are inferred from the data, not from B3, and kept as read (nullable ``Int64``; null
+for the nine-field files). Evidence, 53,379 records of five 2026 sessions:
+``INFERRED_FPR_TREATMENT_CLASS`` takes 0 (94%), 1 and 2; it equals 1 exactly where
+``INDPNDT_FPR_INDCTR`` is 1, and 2 only for 89 records of risk formulas 61 and 10 (qualifiers
+asset, interest rate, volatility, forward curve), which are never independent.
+``INFERRED_FPR_SET_ID`` is 0 for every record unless the class is 2, then 1 to 5, spread over
+the same qualifiers, so it looks like a set index within that class. Confidence is low.
 
 This is a **full-column** contract: the file publishes the complete field list.
 """
@@ -35,8 +41,8 @@ MAPPING_STANDARDIZED_INSTRUMENT_GROUPS = FileContract(
         "MATRTY_INTRVL_START_DT",
         "MATRTY_INTRVL_END_DT",
         "INDPNDT_FPR_INDCTR",
-        "UNDOC_1",
-        "UNDOC_2",
+        "INFERRED_FPR_TREATMENT_CLASS",
+        "INFERRED_FPR_SET_ID",
     ),
     (),
     bool_full_column=True,

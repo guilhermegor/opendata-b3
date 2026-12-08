@@ -9,11 +9,19 @@ Branch: `feat/45-daily-liquidity-limits`.
 - [x] Página `docs/api/search_trading_session/daily_liquidity_limits.md`
 - [x] Testes unitários offline, conferidos contra o `LD261204` real
 - [x] Registro nos arquivos compartilhados
-- [ ] Dono confirma a fonte do layout do `LD` e os nomes das colunas
+- [ ] Dono confirma a fonte do layout do `LD` (abaixo) e os nomes das colunas
 - [ ] Dono confirma `LIQUIDITY_LIMIT` como `Int64`
 
 ## Decisões
 
 - O `;` final é terminador (decisão do dono): valor depois do último campo documentado levanta
   `ValueError`. A base `_base_pregao_text_reader` ficou intacta.
-- Não há documento de layout da B3 para o `LD`; as colunas vêm do arquivo real e do stpstone.
+- Fonte do layout: planilha **Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx** (aba "Limites de Liquidez Diária"), linkada em "Layout dos
+  arquivos" da Pesquisa por Pregão da B3 como "Layout Limites de Liquidez Diária":
+  <https://www.b3.com.br/data/files/9D/31/33/D7/416D47108F1C3B47AC094EA8/Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx>. Cabeçalho `Data` (`dd/mm/aaaa`); corpo com `Identificação da Câmara` (alfanumérico, 16),
+  `Origem do Instrumento` (alfanumérico, 10; `4` ISIN, `8` Symbol, `H` Clearinghouse),
+  `Identificação do Instrumento` (alfanumérico, 255), `Símbolo do Instrumento` (alfanumérico, 255)
+  e `Limite de Liquidez` (numérico, **13.4**, formato `9999999999999.9999`). Os exemplos da planilha
+  terminam em `;`.
+- A planilha declara `Limite de Liquidez` com 4 casas decimais; o arquivo observado só traz
+  inteiros e `Int64` falha alto num valor fracionário. Decisão de dtype pendente com o dono.

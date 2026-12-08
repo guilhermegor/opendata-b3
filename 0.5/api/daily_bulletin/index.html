@@ -709,6 +709,34 @@
   
   
     <li class="md-nav__item">
+      <a href="repodebenture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Negociações compromissadas de debêntures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="repurchase_dealings/" class="md-nav__link">
         
   
@@ -1726,6 +1754,9 @@ fazem isso; quem chama não precisa saber.</p>
   referenciados em moeda. <strong>Histórico de cinco anos completos mais o ano corrente</strong>, ao contrário
   dos demais datasets da seção. O <em>reader</em> desfaz uma troca de nomes da API, publicando o ativo em
   <code>ASST</code> e o instrumento em <code>TCKR_SYMB</code> como manda o glossário.</li>
+<li><strong><a href="repodebenture/">Negociações compromissadas de debêntures</a></strong> — <code>BdiRepodebentureReader</code>: as
+  operações compromissadas com debêntures registradas na B3 (tabela <code>Repodebenture</code>), uma linha por
+  instrumento e data de compromisso. <strong>Paginado de verdade</strong>: lê até a primeira página vazia.</li>
 <li><strong><a href="repurchase_dealings/">Negociações compromissadas</a></strong> — <code>BdiRepurchaseDealingsReader</code>: as
   negociações compromissadas de renda fixa registradas na NoMe (tabela <code>RepurchaseDealings</code>). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e

@@ -18,6 +18,9 @@ rather than shortening a name away from the dataset it migrates.
 
 from __future__ import annotations
 
+from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_dollar_swap import (  # noqa: E501
+    DERIVATIVES_MARKET_DOLLAR_SWAP,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
@@ -93,6 +96,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.primitive_ris
 
 
 __all__ = [
+    "DERIVATIVES_MARKET_DOLLAR_SWAP",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",

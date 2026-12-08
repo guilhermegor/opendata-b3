@@ -21,6 +21,9 @@ from __future__ import annotations
 from opendata_b3._internal.config.contracts.search_trading_session.daily_liquidity_limits import (
     DAILY_LIQUIDITY_LIMITS,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_option_reference_premium import (  # noqa: E501
+    DERIVATIVES_MARKET_OPTION_REFERENCE_PREMIUM,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
@@ -96,6 +99,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.primitive_ris
 
 
 __all__ = [
+    "DERIVATIVES_MARKET_OPTION_REFERENCE_PREMIUM",
     "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INDEX_REPORT",

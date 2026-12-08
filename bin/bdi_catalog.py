@@ -293,7 +293,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#214",
     ),
-    "Stock": ("Estoque", "Renda fixa", STATE_ISSUE, "#215"),
+    "Stock": ("Estoque", "Renda fixa", STATE_IMPLEMENTED, "stock"),
     "StocksOperationSummary": (
         "Ações - resumo das operações",
         "Resumo de ações",

@@ -52,6 +52,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   referenciados em moeda. **Histórico de cinco anos completos mais o ano corrente**, ao contrário
   dos demais datasets da seção. O _reader_ desfaz uma troca de nomes da API, publicando o ativo em
   `ASST` e o instrumento em `TCKR_SYMB` como manda o glossário.
+- **[Estoque de renda fixa](stock.md)** — `BdiStockReader`: o volume em estoque dos instrumentos de
+  renda fixa de balcão registrados na B3 (tabela `Stock`). Uma linha por tipo de instrumento, com
+  quantidades, volumes e número de instrumentos.
 - **[Cadastro de instrumentos (Balcão)](instrument_registration.md)** —
   `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
   `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e

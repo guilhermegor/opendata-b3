@@ -28,6 +28,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_INSTRUMENT_REGISTRATION,
     BDI_REPODEBENTURE,
     BDI_REPURCHASE_DEALINGS,
+    BDI_STOCK,
     BDI_STOCKS_SUMMARY,
 )
 from opendata_b3._internal.config.contracts.search_trading_session import (
@@ -69,6 +70,7 @@ __all__ = [
     "BDI_ECONOMIC_INDICATORS",
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",
+    "BDI_STOCK",
     "BDI_INSTRUMENT_REGISTRATION",
     "BDI_REPODEBENTURE",
     "BDI_REPURCHASE_DEALINGS",

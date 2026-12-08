@@ -1,0 +1,407 @@
+"""Pesquisa por Pregão surface scenarios (``CenariosTipoSuperficie{yymmdd}.zip``).
+
+B3's surface-type risk scenarios hold, per risk factor, the volatility surface under 10,000
+scenarios and 11 holding-period days. The ZIP is ~24 GB with one member per factor, so this
+reader never downloads it: it reads the ZIP's central directory and then only the members, and
+only the bytes, it is asked for, by HTTP range (see ``_internal.utils.remote_zip``).
+
+- :meth:`SurfaceScenariosReader.list_factors` -- the factors in the day's file, with sizes and
+  names (the names come from the day's ``FP`` primitive-risk-factors file).
+- :meth:`SurfaceScenariosReader.read_day0` -- holding-period day ``0`` of the chosen factors
+  (default: all). Day 0 is the day's market surface; the layout does not say so, but in six full
+  members it was identical across all scenarios. Costs ~25 KB per factor.
+- :meth:`SurfaceScenariosReader.iter_scenarios` -- the **full** scenarios (all days, or chosen
+  days) of the chosen factors, streamed in bounded chunks. A member reaches 117 MB compressed and
+  850 MB uncompressed, so ask for the factors you need.
+
+Download only; no disk cache.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+import hashlib
+from pathlib import Path
+import re
+import zipfile
+
+import pandas as pd
+
+from opendata_b3._internal.config.contracts import SURFACE_SCENARIOS
+from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils.dtypes import apply_dtypes
+from opendata_b3._internal.utils.http_downloader import download_file
+from opendata_b3._internal.utils.provenance import resolve_package_version, stamp_provenance
+from opendata_b3._internal.utils.raw_workspace import raw_workspace
+from opendata_b3._internal.utils.remote_zip import RemoteZipMember, iter_member, list_members
+from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
+from opendata_b3._internal.utils.tabular_reader import (
+    ContractError,
+    find_contract_problems,
+    read_table,
+)
+from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
+
+
+_URL_BASE = "https://download.bmfbovespa.com.br/FTP/IPNv2/RISCO/CenariosTipoSuperficie"
+_DISTRIBUTION_NAME = "opendata-b3"
+_RE_MEMBER = re.compile(r"_FPR_(\d+)\.txt$")
+_FP_TIMEOUT_S = 300
+_FP_RETRY_POLICY = RetryPolicy(int_max_attempts=3, float_base_wait_s=5.0)
+_ON_FP_ERROR = frozenset({"null", "raise"})
+_WORKERS = 4
+_DAY0 = "0"
+_BODY_TYPE = "02"
+_HEADER_TYPE = "01"
+_COLUMNS = (
+    "RCRD_TP",
+    "FPR_ID",
+    "SCNR_ID",
+    "SCNR_TP",
+    "HLDNG_PRD_DAYS",
+    "DELTA_STRK",
+    "CLNDR_DAYS",
+    "BUS_DAYS",
+    "PHI1",
+    "PHI2",
+)
+_DECIMAL_COLS = ("DELTA_STRK", "PHI1", "PHI2")
+_DTYPES = {
+    "RCRD_TP": "string",
+    "FPR_ID": "Int64",
+    "SCNR_ID": "Int64",
+    "SCNR_TP": "Int64",
+    "HLDNG_PRD_DAYS": "Int64",
+    "CLNDR_DAYS": "Int64",
+    "BUS_DAYS": "Int64",
+}
+_IDX_SCENARIO = 2
+_IDX_DAY = 4
+
+
+@type_checker
+def _fpr_id(str_member: str) -> int | None:
+    """Return the factor id in a member name, or ``None`` if it is not a factor member."""
+    cls_match = _RE_MEMBER.search(str_member)
+    return int(cls_match.group(1)) if cls_match else None
+
+
+@type_checker
+def _open_rows(chunks: Iterator[bytes]) -> tuple[str, Iterator[list[str]]]:
+    """Read the ``01`` header record and return ``(iso_date, body_rows)`` lazily.
+
+    Parameters
+    ----------
+    chunks : Iterator[bytes]
+        Decompressed member chunks.
+
+    Returns
+    -------
+    tuple of (str, Iterator of list of str)
+        The header date (ISO) and an iterator over the ``02`` records' fields.
+
+    Raises
+    ------
+    ValueError
+        If the first line is not a ``01`` header or a body record is malformed.
+    """
+
+    def _lines() -> Iterator[str]:
+        str_tail = ""
+        for bytes_chunk in chunks:
+            list_parts = (str_tail + bytes_chunk.decode("latin-1")).split("\n")
+            str_tail = list_parts.pop()
+            yield from list_parts
+        if str_tail:
+            yield str_tail
+
+    iter_lines = (s.removesuffix("\r") for s in _lines())
+    list_head = next(iter_lines, "").split(";")
+    if len(list_head) != 2 or list_head[0] != _HEADER_TYPE:  # noqa: PLR2004
+        raise ValueError("surface scenarios member: first line is not a 01 header")
+    str_iso = pd.to_datetime(list_head[1], format="%d/%m/%Y").date().isoformat()
+
+    def _rows() -> Iterator[list[str]]:
+        for str_line in iter_lines:
+            if not str_line.strip():
+                continue
+            list_fields = str_line.split(";")
+            if list_fields[0] != _BODY_TYPE or len(list_fields) != len(_COLUMNS):
+                raise ValueError(f"surface scenarios: malformed record {str_line[:60]!r}")
+            yield list_fields
+
+    return str_iso, _rows()
+
+
+@type_checker
+def _typed_frame(list_rows: list[list[str]], str_date: str) -> pd.DataFrame:
+    """Build the contract-validated, typed frame of body rows (decimal commas become exact)."""
+    df_raw = pd.DataFrame(list_rows, columns=list(_COLUMNS), dtype="string")
+    for str_col in _DECIMAL_COLS:
+        df_raw[str_col] = df_raw[str_col].str.replace(",", ".", regex=False)
+    df_raw.insert(0, "DT_REF", str_date)
+    list_problems = find_contract_problems(df_raw, SURFACE_SCENARIOS)
+    if list_problems:
+        raise ContractError(list_problems)
+    return apply_dtypes(
+        df_raw, dict_dtypes=_DTYPES, list_date_cols=["DT_REF"], list_decimal_cols=_DECIMAL_COLS
+    )
+
+
+@type_checker
+def _fp_status(cls_err: Exception) -> str:
+    """Map a name-lookup failure to its ``name_status`` code."""
+    if isinstance(cls_err, TimeoutError) or "timed out" in str(cls_err).lower():
+        return "FP_TIMEOUT"
+    return "FP_HTTP_ERROR" if isinstance(cls_err, OSError) else "FP_PARSE_ERROR"
+
+
+class SurfaceScenariosReader(IngestionReader):
+    """Reader for B3's surface-type risk scenarios, by HTTP byte range.
+
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to keep the downloaded ``FP`` zip used for factor names. Scenario
+        bytes are never written to disk.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Retry schedule for the range requests and the ``FP`` download.
+    on_fp_error : {"null", "raise"}, optional
+        What :meth:`list_factors` does when the ``FP`` name lookup fails: ``"null"`` (default)
+        leaves ``name`` null and records the reason in ``name_status``; ``"raise"`` re-raises.
+    """
+
+    def __init__(
+        self,
+        date_ref: date,
+        path_raw: Path | None = None,
+        cls_logger: LogEmitter | None = None,
+        cls_retry_policy: RetryPolicy | None = None,
+        on_fp_error: str = "null",
+    ) -> None:
+        """Initialize the reader.
+
+        Raises
+        ------
+        ValueError
+            If ``on_fp_error`` is not ``"null"`` or ``"raise"``.
+        """
+        if on_fp_error not in _ON_FP_ERROR:
+            raise ValueError(f"on_fp_error must be one of {sorted(_ON_FP_ERROR)}")
+        self.date_ref = date_ref
+        self.path_raw = path_raw
+        self.on_fp_error = on_fp_error
+        self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
+        self._cls_retry_policy = cls_retry_policy
+
+    def build_url(self) -> str:
+        """Return the ZIP URL for :attr:`date_ref` (``…/CenariosTipoSuperficie{yymmdd}.zip``)."""
+        return f"{_URL_BASE}{self.date_ref:%y%m%d}.zip"
+
+    def _members(self) -> dict[int, RemoteZipMember]:
+        """Return the factor members of the day's ZIP keyed by factor id."""
+        dict_members = {}
+        for cls_member in list_members(self.build_url(), self._cls_retry_policy):
+            int_fpr = _fpr_id(cls_member.str_name)
+            if int_fpr is not None:
+                dict_members[int_fpr] = cls_member
+        return dict_members
+
+    def _pick(self, fpr_ids: Sequence[int] | None) -> list[RemoteZipMember]:
+        """Return the members of ``fpr_ids`` (all when ``None``); unknown ids raise."""
+        dict_members = self._members()
+        if fpr_ids is None:
+            return list(dict_members.values())
+        list_missing = [i for i in fpr_ids if i not in dict_members]
+        if list_missing:
+            raise KeyError(f"factors not in {self.build_url()}: {list_missing}")
+        return [dict_members[i] for i in fpr_ids]
+
+    def _fp_names(self) -> dict[int, str]:
+        """Download the day's ``FP`` file (300 s timeout, retried) and map factor id to name."""
+        cls_fp = PrimitiveRiskFactorsReader(self.date_ref)
+        str_url = cls_fp.build_url()
+        with raw_workspace(self.path_raw) as path_dir:
+            path_zip = download_file(
+                str_url,
+                path_dir / "download",
+                int_timeout_s=_FP_TIMEOUT_S,
+                cls_retry_policy=self._cls_retry_policy or _FP_RETRY_POLICY,
+            )
+            df_fp = read_table(
+                cls_fp.locate_table(path_zip),
+                "",
+                cls_fp.dict_dtypes,
+                cls_fp.cls_contract,
+                list_date_cols=cls_fp.list_date_cols,
+                str_csv_sep=cls_fp.str_csv_sep,
+            )
+        return dict(zip(df_fp["FPR_ID"].tolist(), df_fp["FPR_NM"].tolist(), strict=True))
+
+    def list_factors(self) -> pd.DataFrame:
+        """List the factors in the day's file with sizes and names.
+
+        Returns
+        -------
+        pd.DataFrame
+            ``FPR_ID``, ``MEMBER``, ``COMPRESSED_BYTES``, ``UNCOMPRESSED_BYTES``, ``name`` (from
+            the day's ``FP`` file; null when unavailable) and ``name_status`` (``OK``,
+            ``FP_TIMEOUT``, ``FP_HTTP_ERROR``, ``FP_PARSE_ERROR`` or ``NOT_IN_FP``).
+
+        Raises
+        ------
+        Exception
+            The name-lookup error itself, when ``on_fp_error="raise"``.
+        """
+        dict_members = self._members()
+        try:
+            dict_names, str_failure = self._fp_names(), None
+        except (OSError, ValueError, ContractError, zipfile.BadZipFile, LookupError) as cls_err:
+            if self.on_fp_error == "raise":
+                raise
+            self._cls_logger.log_message(f"FP name lookup failed: {cls_err}", "warning")
+            dict_names, str_failure = {}, _fp_status(cls_err)
+
+        def _status(int_fpr: int) -> str:
+            if str_failure:
+                return str_failure
+            return "OK" if int_fpr in dict_names else "NOT_IN_FP"
+
+        return pd.DataFrame(
+            {
+                "FPR_ID": pd.array(list(dict_members), dtype="Int64"),
+                "MEMBER": pd.array([m.str_name for m in dict_members.values()], dtype="string"),
+                "COMPRESSED_BYTES": pd.array(
+                    [m.int_compressed_size for m in dict_members.values()], dtype="Int64"
+                ),
+                "UNCOMPRESSED_BYTES": pd.array(
+                    [m.int_uncompressed_size for m in dict_members.values()], dtype="Int64"
+                ),
+                "name": pd.array([dict_names.get(i) for i in dict_members], dtype="string"),
+                "name_status": pd.array([_status(i) for i in dict_members], dtype="string"),
+            }
+        )
+
+    def _day0_rows(self, cls_member: RemoteZipMember) -> tuple[str, list[list[str]]]:
+        """Read only the leading day-0 block of one member (stops at the first change)."""
+        iter_chunks = iter_member(
+            self.build_url(), cls_member, cls_retry_policy=self._cls_retry_policy
+        )
+        list_out: list[list[str]] = []
+        try:
+            str_date, iter_rows = _open_rows(iter_chunks)
+            str_first = None
+            for list_row in iter_rows:
+                if list_row[_IDX_DAY] != _DAY0:
+                    break
+                str_first = str_first or list_row[_IDX_SCENARIO]
+                if list_row[_IDX_SCENARIO] != str_first:
+                    break
+                list_out.append(list_row)
+        finally:
+            iter_chunks.close()
+        return str_date, list_out
+
+    def read_day0(self, fpr_ids: Sequence[int] | None = None) -> pd.DataFrame:
+        """Read holding-period day 0 (the day's surface) of the chosen factors.
+
+        One range request of ~25 KB per factor, on 4 threads; the member is not read past the
+        first scenario's day-0 block.
+
+        Parameters
+        ----------
+        fpr_ids : sequence of int, optional
+            Factors to read; ``None`` reads every factor in the file.
+
+        Returns
+        -------
+        pd.DataFrame
+            Typed rows (``DELTA_STRK``, ``PHI1``, ``PHI2`` exact ``Decimal``), provenance-stamped.
+
+        Raises
+        ------
+        KeyError
+            If an id is not in the day's file.
+        """
+        list_members_ = self._pick(fpr_ids)
+        with ThreadPoolExecutor(max_workers=_WORKERS) as cls_pool:
+            list_results = list(cls_pool.map(self._day0_rows, list_members_))
+        list_rows = [r for _, rows in list_results for r in rows]
+        str_hash = hashlib.sha256("\n".join(";".join(r) for r in list_rows).encode()).hexdigest()
+        str_date = list_results[0][0] if list_results else self.date_ref.isoformat()
+        return stamp_provenance(
+            _typed_frame(list_rows, str_date),
+            self.build_url(),
+            SURFACE_SCENARIOS,
+            str_hash,
+            resolve_package_version(_DISTRIBUTION_NAME),
+        )
+
+    def read(self) -> pd.DataFrame:
+        """Read day 0 of every factor in the file (see :meth:`read_day0`).
+
+        Returns
+        -------
+        pd.DataFrame
+            The day's surface for all factors.
+        """
+        return self.read_day0(None)
+
+    def iter_scenarios(
+        self,
+        fpr_ids: Sequence[int],
+        days: Sequence[int] | None = None,
+        rows_per_chunk: int = 250_000,
+    ) -> Iterator[pd.DataFrame]:
+        """Stream the **full** scenarios of the chosen factors, in bounded chunks.
+
+        Members are streamed block by block and never held whole (up to 850 MB inflated).
+        Rows come in file order (scenario, then day), so filtering by ``days`` saves memory, not
+        download. Chunks are typed and contract-checked but not provenance-stamped (the content
+        hash is unknown until the stream ends).
+
+        Parameters
+        ----------
+        fpr_ids : sequence of int
+            Factors to read; required, so no call downloads every member by accident.
+        days : sequence of int, optional
+            Holding-period days to keep (``0`` to ``10``); ``None`` keeps all.
+        rows_per_chunk : int, optional
+            Rows per yielded frame (default 250,000).
+
+        Yields
+        ------
+        pd.DataFrame
+            Typed rows, at most ``rows_per_chunk`` each.
+
+        Raises
+        ------
+        KeyError
+            If an id is not in the day's file.
+        """
+        set_days = None if days is None else {str(d) for d in days}
+        for cls_member in self._pick(fpr_ids):
+            iter_chunks = iter_member(
+                self.build_url(), cls_member, cls_retry_policy=self._cls_retry_policy
+            )
+            try:
+                str_date, iter_rows = _open_rows(iter_chunks)
+                list_buf: list[list[str]] = []
+                for list_row in iter_rows:
+                    if set_days is not None and list_row[_IDX_DAY] not in set_days:
+                        continue
+                    list_buf.append(list_row)
+                    if len(list_buf) >= rows_per_chunk:
+                        yield _typed_frame(list_buf, str_date)
+                        list_buf = []
+                if list_buf:
+                    yield _typed_frame(list_buf, str_date)
+            finally:
+                iter_chunks.close()

@@ -87,6 +87,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.price_report 
 from opendata_b3._internal.config.contracts.search_trading_session.primitive_risk_factors import (
     PRIMITIVE_RISK_FACTORS,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.surface_scenarios import (
+    SURFACE_SCENARIOS,
+)
 
 
 __all__ = [
@@ -113,4 +116,5 @@ __all__ = [
     "INSTRUMENTS_LAYOUT_META",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
+    "SURFACE_SCENARIOS",
 ]

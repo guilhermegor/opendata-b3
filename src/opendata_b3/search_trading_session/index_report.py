@@ -170,8 +170,20 @@ class IndexReportReader(_BaseInstrumentsFileReader):
                     0, "BLK_NM", pd.Series(str_block, index=df_block.index, dtype="string")
                 )
                 list_frames.append(df_block)
+            df_all = pd.concat(list_frames, ignore_index=True)
+            if df_all.empty:
+                raise ValueError(
+                    f"{path_xml.name} holds no IndxInf, IOPVInf or BDRInf record "
+                    "(the catalog declares each block [1..*])"
+                )
+            # concat pads a block's missing column with float NaN (or an all-float column when a
+            # whole block is absent); restore the one null marker apply_dtypes uses for Decimal.
+            for str_col in self.list_decimal_cols:
+                df_all[str_col] = (
+                    df_all[str_col].astype(object).map(lambda val: pd.NA if pd.isna(val) else val)
+                )
             return stamp_provenance(
-                pd.concat(list_frames, ignore_index=True),
+                df_all,
                 str_url,
                 self.cls_contract,
                 hash_artifact(path_download),

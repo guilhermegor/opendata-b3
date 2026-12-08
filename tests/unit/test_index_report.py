@@ -10,9 +10,13 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import io
 from pathlib import Path
+import re
 import shutil
+import zipfile
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import INDEX_REPORT
@@ -98,3 +102,54 @@ def test_negative_share_counts_are_kept_as_sent(_patch_download: None) -> None:
     df_idx = IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
 
     assert (df_idx[["RSNG_SHRS_NB", "FLNG_SHRS_NB", "STBL_SHRS_NB"]].dropna() < 0).any().any()
+
+
+def _fixture_without(monkeypatch: pytest.MonkeyPatch, tuple_blocks: tuple[str, ...]) -> None:
+    """Serve the sample archive with the given blocks stripped from its XML."""
+    with zipfile.ZipFile(_FIXTURE) as cls_outer:
+        bytes_inner = cls_outer.read("IR261204.zip")
+    with zipfile.ZipFile(io.BytesIO(bytes_inner)) as cls_inner:
+        str_name = cls_inner.namelist()[0]
+        str_xml = cls_inner.read(str_name).decode()
+    for str_block in tuple_blocks:
+        str_xml = re.sub(rf"[ \t]*<{str_block}>.*?</{str_block}>\n?", "", str_xml, flags=re.S)
+    buf_inner = io.BytesIO()
+    with zipfile.ZipFile(buf_inner, "w") as cls_inner:
+        cls_inner.writestr(str_name, str_xml)
+    buf_outer = io.BytesIO()
+    with zipfile.ZipFile(buf_outer, "w") as cls_outer:
+        cls_outer.writestr("IR261204.zip", buf_inner.getvalue())
+
+    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+        path_dest.write_bytes(buf_outer.getvalue())
+        return path_dest
+
+    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+
+
+@pytest.mark.parametrize(
+    "tuple_absent",
+    [(), ("BDRInf",), ("IndxInf",), ("IndxInf", "IOPVInf"), ("IOPVInf", "BDRInf")],
+)
+def test_decimal_columns_use_one_null_marker_and_other_types_survive(
+    monkeypatch: pytest.MonkeyPatch, tuple_absent: tuple[str, ...]
+) -> None:
+    """Whatever blocks the file holds, nulls in Decimal columns are ``pd.NA``, never NaN."""
+    _fixture_without(monkeypatch, tuple_absent)
+    df_out = IndexReportReader(_SESSION).read()
+
+    for str_col in IndexReportReader.list_decimal_cols:
+        assert df_out[str_col].dtype == object, str_col
+        for val in df_out[str_col]:
+            assert val is pd.NA or isinstance(val, Decimal), (str_col, val)
+    assert df_out["ASST_DESC"].dtype == "string"
+    assert df_out["BLK_NM"].dtype == "string"
+    assert all(isinstance(val, date) for val in df_out["TRAD_DT"])
+
+
+def test_a_file_with_no_block_at_all_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each block is ``[1..*]``: zero records overall is a bad file, not an empty session."""
+    _fixture_without(monkeypatch, ("IndxInf", "IOPVInf", "BDRInf"))
+
+    with pytest.raises(ValueError, match="no IndxInf, IOPVInf or BDRInf"):
+        IndexReportReader(_SESSION).read()

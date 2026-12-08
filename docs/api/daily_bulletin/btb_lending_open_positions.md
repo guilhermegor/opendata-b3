@@ -10,10 +10,15 @@ Leitura do retrato de fim de pregão do **empréstimo de ativos** (banco de tít
 
 ## Descrição
 
-`BdiBtbLendingOpenPositionsReader` baixa a tabela paginada do pregão, valida o **contrato** de
+`BdiBtbLendingOpenPositionsReader` baixa a tabela do pregão, valida o **contrato** de
 colunas, aplica os **tipos declarados** — nunca a inferência do pandas — e devolve um `DataFrame`
 com uma linha por instrumento ainda em aberto: a quantidade emprestada, o preço médio de empréstimo
 e o saldo financeiro da posição.
+
+A tabela é **paginada de verdade**: em 04/12/2026 eram 2 974 linhas em três páginas de 1 000, e o
+_reader_ lê até a primeira página vazia. Ele pede à B3 a ordem `TckrSymb,Market` (`?sort=`), que é
+única por linha: a ordem padrão da B3 usa só o ticker, e linhas empatadas trocam de lugar entre
+requisições, o que poderia repetir uma linha e perder outra na fronteira entre páginas.
 
 É um **contrato de coluna completa**: as 10 colunas da fonte são fixadas em ordem
 (`bool_full_column=True`), então tanto uma coluna **ausente** quanto uma coluna **acrescentada** pela

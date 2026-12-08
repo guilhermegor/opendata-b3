@@ -25,6 +25,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_STOCKS_SUMMARY,
 )
 from opendata_b3._internal.config.contracts.search_trading_session import (
+    INDEX_REPORT,
     INSTRUMENTS_FILE,
     INSTRUMENTS_FILE_ADR,
     INSTRUMENTS_FILE_BTC,
@@ -44,6 +45,7 @@ from opendata_b3._internal.config.contracts.search_trading_session import (
     INSTRUMENTS_FILE_OTC,
     INSTRUMENTS_FILE_STRTGY,
     INSTRUMENTS_LAYOUT_META,
+    PRIMITIVE_RISK_FACTORS,
 )
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
@@ -57,6 +59,7 @@ __all__ = [
     "BDI_BTB_LOAN_BALANCE",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_STOCKS_SUMMARY",
+    "INDEX_REPORT",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",
     "INSTRUMENTS_FILE_BTC",
@@ -76,6 +79,7 @@ __all__ = [
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
     "INSTRUMENTS_LAYOUT_META",
+    "PRIMITIVE_RISK_FACTORS",
     "ContractError",
     "FileContract",
     "find_file_problems",

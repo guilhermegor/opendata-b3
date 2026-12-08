@@ -793,6 +793,34 @@
   
   
     <li class="md-nav__item">
+      <a href="consolidated_trades/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Negócios consolidados do pregão
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="instrument_registration/" class="md-nav__link">
         
   
@@ -1887,6 +1915,12 @@ fazem isso; quem chama não precisa saber.</p>
   negociações compromissadas de renda fixa registradas na NoMe (tabela <code>RepurchaseDealings</code>). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e
   volume financeiro. <strong>Contrato de coluna completa</strong> (as 6 colunas da fonte, em ordem).</li>
+<li><strong><a href="consolidated_trades/">Negócios consolidados do pregão</a></strong> — <code>BdiConsolidatedTradesReader</code>: o
+  <code>TradeInformationConsolidatedFile</code>, uma linha por instrumento com preços, quantidade de negócios
+  e volume financeiro do dia. Vem de <code>arquivos.b3.com.br/api/download</code> (pedido do nome e da data,
+  depois <em>download</em> por <em>token</em>) e não da API de tabelas do BDI; o arquivo é um CSV com uma linha de
+  status antes do cabeçalho. O <em>download</em> vive numa base privada que o arquivo do <em>after-market</em>
+  reaproveitará.</li>
 <li><strong><a href="stocks_summary/">Resumo diário do mercado à vista de ações</a></strong> — <code>BdiStocksSummaryReader</code>: o
   resumo por pregão do mercado à vista (tabela <code>DailyAverageStocks</code>). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.</li>

@@ -1,4 +1,4 @@
-"""Unit tests for ``ConsolidatedTradesReader`` and its shared base.
+"""Unit tests for ``BdiConsolidatedTradesReader`` and its shared base.
 
 The two-step token flow is exercised **offline**: ``download_file`` is patched at its own module
 boundary and answers the request URL with the token JSON and the download URL with the CSV.
@@ -13,8 +13,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from opendata_b3.market_data import ConsolidatedTradesReader
-from opendata_b3.market_data._base_consolidated_trades_reader import (
+from opendata_b3.daily_bulletin import BdiConsolidatedTradesReader
+from opendata_b3.daily_bulletin._base_consolidated_trades_reader import (
     _BaseConsolidatedTradesReader,
 )
 
@@ -68,7 +68,7 @@ def dict_state(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
 
 def test_read_follows_token_flow(dict_state: dict[str, object]) -> None:
     """The reader requests the name and date, then downloads with the returned token."""
-    ConsolidatedTradesReader(date(2026, 12, 7)).read()
+    BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
 
     assert dict_state["urls"][0] == (
         "https://arquivos.b3.com.br/api/download/requestname"
@@ -81,7 +81,7 @@ def test_read_follows_token_flow(dict_state: dict[str, object]) -> None:
 
 def test_read_types_columns_and_keeps_decimals_exact(dict_state: dict[str, object]) -> None:
     """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
-    df_out = ConsolidatedTradesReader(date(2026, 12, 7)).read()
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
 
     assert df_out.loc[0, "RPT_DT"] == date(2026, 12, 7)
     assert df_out.loc[0, "MAX_PRIC"] == Decimal("404.05")
@@ -99,7 +99,7 @@ def test_read_final_status_is_surfaced_without_warning(
     dict_state: dict[str, object], caplog: pytest.LogCaptureFixture
 ) -> None:
     """A Final status is kept on the reader and does not warn."""
-    cls_reader = ConsolidatedTradesReader(date(2026, 12, 7))
+    cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
     with caplog.at_level("WARNING"):
         cls_reader.read()
 
@@ -112,7 +112,7 @@ def test_read_non_final_status_warns(
 ) -> None:
     """A non-Final status is surfaced as a warning, not hidden."""
     dict_state["bytes"] = _csv("Status do Arquivo: Preliminar\n")
-    cls_reader = ConsolidatedTradesReader(date(2026, 12, 7))
+    cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
     with caplog.at_level("WARNING"):
         cls_reader.read()
 
@@ -125,7 +125,7 @@ def test_read_missing_status_line_raises(dict_state: dict[str, object]) -> None:
     dict_state["bytes"] = _csv("")
 
     with pytest.raises(ValueError, match="Status do Arquivo"):
-        ConsolidatedTradesReader(date(2026, 12, 7)).read()
+        BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
 
 
 def test_read_status_line_only_raises(dict_state: dict[str, object]) -> None:
@@ -133,7 +133,7 @@ def test_read_status_line_only_raises(dict_state: dict[str, object]) -> None:
     dict_state["bytes"] = b"Status do Arquivo: Final\n"
 
     with pytest.raises(ValueError, match="no header"):
-        ConsolidatedTradesReader(date(2026, 12, 7)).read()
+        BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
 
 
 def test_read_ragged_row_raises(dict_state: dict[str, object]) -> None:
@@ -141,14 +141,14 @@ def test_read_ragged_row_raises(dict_state: dict[str, object]) -> None:
     dict_state["bytes"] = _csv(str_body="2026-12-07;BGIF27;X\n")
 
     with pytest.raises(ValueError, match="expected 15 fields"):
-        ConsolidatedTradesReader(date(2026, 12, 7)).read()
+        BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
 
 
 def test_read_keeps_raw_artifacts_when_path_raw_is_set(
     dict_state: dict[str, object], tmp_path: Path
 ) -> None:
     """path_raw retains the request JSON and the untouched CSV (bronze layer)."""
-    ConsolidatedTradesReader(date(2026, 12, 7), path_raw=tmp_path).read()
+    BdiConsolidatedTradesReader(date(2026, 12, 7), path_raw=tmp_path).read()
 
     assert (tmp_path / "request.json").exists()
     str_raw = (tmp_path / "TradeInformationConsolidatedFile_20261207.csv").read_text()

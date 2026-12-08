@@ -21,6 +21,7 @@ from __future__ import annotations
 from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_BTB_LENDING_OPEN_POSITIONS,
     BDI_BTB_LOAN_BALANCE,
+    BDI_CONSOLIDATED_TRADES,
     BDI_DI_OVER,
     BDI_ECONOMIC_INDICATORS,
     BDI_HISTORICAL_EXCHANGE,
@@ -30,7 +31,6 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_STOCK,
     BDI_STOCKS_SUMMARY,
 )
-from opendata_b3._internal.config.contracts.market_data import CONSOLIDATED_TRADES
 from opendata_b3._internal.config.contracts.search_trading_session import (
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
     INDEX_REPORT,
@@ -74,7 +74,7 @@ __all__ = [
     "BDI_REPODEBENTURE",
     "BDI_REPURCHASE_DEALINGS",
     "BDI_STOCKS_SUMMARY",
-    "CONSOLIDATED_TRADES",
+    "BDI_CONSOLIDATED_TRADES",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",

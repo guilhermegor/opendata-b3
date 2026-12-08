@@ -14,10 +14,10 @@ is orphaned.
 
 | Macro-section | Source (host + path) | Count |
 |---|---|---|
-| `daily_bulletin` | `arquivos.b3.com.br/bdi/…` — Boletim Diário do Pregão | **39** |
+| `daily_bulletin` | `arquivos.b3.com.br/bdi/…` — Boletim Diário do Pregão | **41** |
 | `search_trading_session` | `www.b3.com.br/pesquisapregao/download?filelist=…` | **42** |
 | `platforms` | `www.b3.com.br/{pt_br,en_us}/solucoes/plataformas/puma-trading-system/…` | **13** |
-| `market_data` | `sistemaswebb3-listados…/*Proxy/`, `arquivos.b3.com.br/api/`, `www.b3.com.br/pt_br/market-data-e-indices/`, `www2.bmf.com.br` | **8** |
+| `market_data` | `sistemaswebb3-listados…/*Proxy/`, `arquivos.b3.com.br/api/`, `www.b3.com.br/pt_br/market-data-e-indices/`, `www2.bmf.com.br` | **6** |
 | `clearing` | garantias / collateral accepted by the clearing house | **3** |
 | | **total** | **105** ✅ |
 
@@ -38,9 +38,9 @@ Detail per section:
   the "platforms" intuition against B3's own URL structure — the section is literally
   *soluções → plataformas*. Note both `pt_br` and `en_us` variants appear; the reader picks
   the locale, the section does not split on it.
-- **`market_data` (8)** — `b3_theor_portf_{ibov,ibra,ibrx50}` (`indexProxy`),
-  `b3_historical_sigma` (`securitiesVolatilityProxy`), `b3_consolidated_trades{,_after_mkt}`
-  (`arquivos.b3.com.br/api/download/requestname`), `b3_futures_closing_adj`
+- **`market_data` (6)** — `b3_theor_portf_{ibov,ibra,ibrx50}` (`indexProxy`),
+  `b3_historical_sigma` (`securitiesVolatilityProxy`), ~~`b3_consolidated_trades{,_after_mkt}`~~
+  (moved to `daily_bulletin`, see the 2026-12-08 note), `b3_futures_closing_adj`
   (`www2.bmf.com.br` legacy portal), and
   `b3_updates_search_by_trading_session_update_time_series`
   (`/pt_br/market-data-e-indices/servicos-de-dados/`). ⚠️ That last one is *named* after the
@@ -204,17 +204,16 @@ architecture, and a page consumers will not read is a page that rots.
 
 | Section | Source | Datasets |
 |---|---|---|
-| `daily_bulletin` | `arquivos.b3.com.br/bdi/…` | 39 |
+| `daily_bulletin` | `arquivos.b3.com.br/bdi/…` (+ `arquivos.b3.com.br/api/download` consolidated trades) | 41 |
 | `search_trading_session` | `www.b3.com.br/pesquisapregao/?filelist=` | 42 |
 | `platforms` | `/solucoes/plataformas/puma-trading-system/…` | 13 |
 | `indexes` | `sistemaswebb3-listados…/{indexProxy,securitiesVolatilityProxy}/` | 4 |
-| `market_data` | `arquivos…/api/`, `/pt_br/market-data-e-indices/`, `www2.bmf.com.br` | 4 |
+| `market_data` | `arquivos…/api/`, `/pt_br/market-data-e-indices/`, `www2.bmf.com.br` | 2 |
 | `clearing` | garantias (HTML-scraped → `scraping` extra) | 3 |
 | | **total** | **105** ✅ |
 
 - `indexes` (4): `b3_theor_portf_{ibov,ibra,ibrx50}`, `b3_historical_sigma`.
-- `market_data` (4): `b3_consolidated_trades`, `b3_consolidated_trades_after_mkt`,
-  `b3_futures_closing_adj` (legacy `www2.bmf.com.br` — expected to break independently),
+- `market_data` (2): `b3_futures_closing_adj` (legacy `www2.bmf.com.br` — expected to break independently),
   `b3_updates_search_by_trading_session_update_time_series`.
 
 ## Implementation order
@@ -304,3 +303,19 @@ convention, names marketdata-fm's medallion warehouse, and even names **rustfs**
 knowledge but **delivery**: the lesson was never backported into the template, so opendata-b3
 scaffolded without it and its reader used a bare `TemporaryDirectory`. Worth treating as evidence
 that a lesson without a template change and a harness check does not actually propagate.
+
+## Note — consolidated trades move to `daily_bulletin` (2026-12-08, owner decision)
+
+`b3_consolidated_trades` and `b3_consolidated_trades_after_mkt` (`TradeInformationConsolidatedFile`
+and `...AfterHoursFile`, from `arquivos.b3.com.br/api/download/requestname`) belong to
+`daily_bulletin`, not `market_data`: `daily_bulletin` count 39 → 41, `market_data` 8 → 6 (4 → 2
+after the `indexes` split), total unchanged at 105. Two reasons:
+
+1. B3 publishes both files on the Boletim Diário page
+   (`.../market-data/consultas/boletim-diario/dados-publicos-de-produtos-listados-e-de-balcao/`),
+   in the same glossary family as the BDI datasets.
+2. The layout's own precedent: trade-by-trade from `drp.b3.com.br` already stays in
+   `daily_bulletin`, because "the differing host is a reader detail".
+
+The readers are `BdiConsolidatedTradesReader` (#43) and, later, the after-hours one (#44), sharing
+the private `daily_bulletin/_base_consolidated_trades_reader.py`.

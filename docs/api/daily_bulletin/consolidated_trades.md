@@ -10,8 +10,11 @@ volume financeiro do dia.
 
 ## Descrição
 
-`ConsolidatedTradesReader` pede o arquivo da data `date_ref`, baixa o CSV e devolve **uma linha por
-instrumento**. O layout vem do **Glossário — Dados Públicos**, versão 3 (15/05/2023), e tem 15
+`BdiConsolidatedTradesReader` pede o arquivo da data `date_ref`, baixa o CSV e devolve **uma linha por
+instrumento**. O layout vem do **Glossário — Dados Públicos**, _Negócios Consolidados do Pregão (Listados)_,
+versão 3 (15/05/2023) —
+[`TradeInformationConsolidatedFileV3_PT.pdf`](https://www.b3.com.br/data/files/F8/42/7A/61/FEC4A8103234E0A8AC094EA8/TradeInformationConsolidatedFileV3_PT.pdf)
+— e tem 15
 colunas; o contrato é de **coluna completa**, ou seja, exige todas elas.
 
 O download tem dois passos: `api/download/requestname?fileName=…&date=AAAA-MM-DD&recaptchaToken=`
@@ -72,9 +75,9 @@ do glossário. Uma coluna nova que a B3 passe a enviar fluiria como texto, sem d
 
 ```python
 from datetime import date
-from opendata_b3.market_data import ConsolidatedTradesReader
+from opendata_b3.daily_bulletin import BdiConsolidatedTradesReader
 
-reader = ConsolidatedTradesReader(date(2026, 12, 7))
+reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
 df = reader.read()
 print(reader.str_file_status)  # "Final"
 print(df[["TCKR_SYMB", "SGMT_NM", "LAST_PRIC", "NTL_FIN_VOL"]].head())
@@ -87,7 +90,7 @@ print(df[["TCKR_SYMB", "SGMT_NM", "LAST_PRIC", "NTL_FIN_VOL"]].head())
 ```python
 from pathlib import Path
 
-df = ConsolidatedTradesReader(
+df = BdiConsolidatedTradesReader(
     date(2026, 12, 7), path_raw=Path("/data/bronze/b3")
 ).read()
 

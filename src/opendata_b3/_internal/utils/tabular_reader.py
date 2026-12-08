@@ -35,6 +35,12 @@ from opendata_b3._internal.utils.br_identifiers import is_valid_cnpj, unmask_cnp
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 
 
+# pandas' default missing list turns real text (``NA``, ``N/A``, ``null``, ``None``) into NaN
+# even with ``dtype="str"``. B3 codes and names can be any of these, so only an empty field is
+# missing.
+_ONLY_EMPTY_IS_NA: dict[str, Any] = {"keep_default_na": False, "na_values": [""]}
+
+
 # Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
 # DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
 # import (no redefinition); at runtime the try/except picks whichever layout shipped.
@@ -143,6 +149,9 @@ def read_table(
     The file is **read as raw text** (``dtype="str"``) and :func:`utils.dtypes.apply_dtypes`
     does all coercion — never pandas' inference, which would truncate a money decimal or drop a
     code's leading zeros irrecoverably before typing.
+
+    In CSV and Excel only an **empty field** becomes missing; literal text such as ``NA``,
+    ``N/A`` or ``null`` is kept as a value. JSON keeps pandas' own handling.
 
     The data contract is **mandatory**: the file is always validated first and
     :class:`ContractError` is raised on any violation, before types are applied. A read that
@@ -471,6 +480,7 @@ def _read_raw(
                 names=list(list_columns),
                 encoding=str_encoding,
                 quoting=int_csv_quoting,
+                **_ONLY_EMPTY_IS_NA,
             )
         return pd.read_csv(
             path_file,
@@ -478,6 +488,7 @@ def _read_raw(
             sep=str_csv_sep,
             encoding=str_encoding,
             quoting=int_csv_quoting,
+            **_ONLY_EMPTY_IS_NA,
         )
     if str_suffix == ".json":
         df_json = pd.read_json(path_file)
@@ -486,4 +497,10 @@ def _read_raw(
     # arrive with locale-dependent default sheet names such as Planilha1 or Sheet1, so read the
     # first sheet by position rather than guessing its name.
     sheet_excel: str | int = 0 if str_sheet == "" else str_sheet
-    return pd.read_excel(path_file, sheet_name=sheet_excel, dtype=str_dtype, header=int_header_row)
+    return pd.read_excel(
+        path_file,
+        sheet_name=sheet_excel,
+        dtype=str_dtype,
+        header=int_header_row,
+        **_ONLY_EMPTY_IS_NA,
+    )

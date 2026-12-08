@@ -67,6 +67,7 @@ não passe por pregão pequeno.
   [`InstrumentsFileFicReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fic/) (fundos de investimento).
 - [`DerivativesMarketSwapMarketRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_swap_market_rates/) — taxas teóricas dos vértices das curvas de swap (`TS{aammdd}.ex_`, largura fixa).
 - [`InstrumentsLayoutMetaReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_layout_meta/) — _snapshot_ tipado do layout autoritativo da B3, para o _datalake_ e para o job semanal de deriva de contrato.
+- [`PriceReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/price_report/) — resumo de negociação de cada instrumento no dia, com preços, volumes e ajustes (`PR{aammdd}.zip`).
 - [`PrimitiveRiskFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/primitive_risk_factors/) — fatores primitivos de risco (`FP{aammdd}.zip`).
 
 ### Fidelidade por construção

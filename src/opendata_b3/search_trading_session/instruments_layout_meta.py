@@ -115,10 +115,12 @@ class InstrumentsLayoutMetaReader(IngestionReader):
         ContractError
             When the sheet does not carry the expected layout header.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file, url_filename
+        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
 
         with raw_workspace(self.path_raw) as path_dir:
-            path_xlsx = download_file(_LAYOUT_XLSX_URL, path_dir / url_filename(_LAYOUT_XLSX_URL))
+            path_xlsx = downloader_for(self._cls_retry_policy)(
+                _LAYOUT_XLSX_URL, path_dir / url_filename(_LAYOUT_XLSX_URL)
+            )
             self._cls_logger.log_message(
                 f"downloaded instruments_layout_meta from {_LAYOUT_XLSX_URL}", "info"
             )

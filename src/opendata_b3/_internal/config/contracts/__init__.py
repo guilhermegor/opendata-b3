@@ -47,6 +47,7 @@ from opendata_b3._internal.config.contracts.search_trading_session import (
     INSTRUMENTS_FILE_OTC,
     INSTRUMENTS_FILE_STRTGY,
     INSTRUMENTS_LAYOUT_META,
+    PRICE_REPORT,
     PRIMITIVE_RISK_FACTORS,
 )
 from opendata_b3._internal.utils.tabular_reader import (
@@ -83,6 +84,7 @@ __all__ = [
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
     "INSTRUMENTS_LAYOUT_META",
+    "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
     "ContractError",
     "FileContract",

@@ -97,6 +97,8 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         (a field that widens by a fixed amount). A line whose length is a key is sliced with that
         layout; every other line uses :attr:`tuple_fields`. Column names must be the same set in
         every layout.
+    tuple_zero_as_null : tuple of str
+        Columns whose all-zero cell (a sentinel such as the date ``00000000``) becomes null.
     str_encoding : str
         Text encoding of the member (default ``"latin-1"``: the files carry accented Portuguese,
         e.g. ``IPCA SINTÉTICO``, and no UTF-8 BOM).
@@ -109,6 +111,7 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
     dict_implied_decimals: dict[str, int] = {}  # noqa: RUF012 — read-only class config
     dict_signs: dict[str, str] = {}  # noqa: RUF012 — read-only class config
     dict_fields_by_width: dict[int, tuple[tuple[str, int, int], ...]] = {}  # noqa: RUF012
+    tuple_zero_as_null: tuple[str, ...] = ()
     str_encoding: str = "latin-1"
     str_csv_sep: str = ";"
 
@@ -217,6 +220,9 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
             str_name: str_line[int_start - 1 : int_end].strip()
             for str_name, int_start, int_end in tuple_fields
         }
+        for str_name in self.tuple_zero_as_null:
+            if dict_cells[str_name] and not dict_cells[str_name].strip("0"):
+                dict_cells[str_name] = ""
         for str_name, int_places in self.dict_implied_decimals.items():
             str_digits = dict_cells[str_name]
             if not _RE_ASCII_DIGITS.fullmatch(str_digits):

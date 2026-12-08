@@ -16,7 +16,8 @@ valid 23/09/2008 to 24/05/2009) describes a different, ``;``-separated file and 
 - ``INFERIDO_CODIGO_FPR`` (9-16): a risk-factor code (``DDI2F27``, ``DOL3NVD7``). It is 10 wide
   instead of 8 on the 86-character records (stock options, 9-character code), which shifts every
   later field by 2: the layout is chosen per line width.
-- ``INFERIDO_DATA_VENCIMENTO``: never before the base date; matches the maturity letter and year
+- ``INFERIDO_DATA_VENCIMENTO``: never before the base date; ``00000000`` (null) on the 11
+  ``OZ1`` records of 2017-2020 (no maturity); matches the maturity letter and year
   in the instrument code (``20270104`` and ``DDIF27``).
 - ``INFERIDO_CODIGO_INSTRUMENTO`` (25-44): the instrument; option series end in ``C``/``P`` plus
   the strike digits (``DOLN26P005100``).
@@ -91,6 +92,7 @@ class DerivativesMarketConsiderationFactorsReader(_BasePregaoFixedWidthReader):
         "INFERIDO_TIPO": "string",
         "INFERIDO_CAMPO_48": "string",
     }
+    tuple_zero_as_null = ("INFERIDO_DATA_VENCIMENTO",)
     list_date_cols = ("INFERIDO_DATA_BASE", "INFERIDO_DATA_VENCIMENTO")
     list_decimal_cols = ("INFERIDO_PRECO_EXERCICIO", "INFERIDO_FATOR_PONDERACAO")
 

@@ -44,7 +44,7 @@ nenhuma está em um layout da B3. A B3 não publica o layout correto.
 |---|---|---|---|
 | `INFERIDO_DATA_BASE` | `date` | 1–8 | uma data por arquivo, o dia seguinte ao pregão (`GL260205` traz `20260206`) |
 | `INFERIDO_CODIGO_FPR` | `string` | 9–16 | código de fator de risco (`DDI2F27`, `DOL3NVD7`) |
-| `INFERIDO_DATA_VENCIMENTO` | `date` | 17–24 | nunca anterior à data base; bate com letra e ano do código do instrumento |
+| `INFERIDO_DATA_VENCIMENTO` | `date` | 17–24 | nunca anterior à data base (`00000000`, lido como nulo, em 11 registros `OZ1` de 2017–2020); bate com letra e ano do código do instrumento |
 | `INFERIDO_CODIGO_INSTRUMENTO` | `string` | 25–44 | série da opção termina em `C`/`P` + preço de exercício (`DOLN26P005100`) |
 | `INFERIDO_TIPO` | `string` | 45–47 | `CEN`/`CAN` nas séries `C`, `VEN`/`VAN` nas séries `P`, `N` nos demais |
 | `INFERIDO_CAMPO_48` | `string` | 48–49 | `01` ou `02`; sem hipótese de significado |

@@ -83,6 +83,19 @@ def test_read_types_columns_and_handles_both_record_widths(
     assert not any(str_col.startswith("UNDOC") for str_col in df_out.columns)
 
 
+def test_read_zero_maturity_date_is_null(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ``00000000`` maturity of the 2017-2020 ``OZ1`` records reads as null."""
+    _serve(
+        monkeypatch,
+        ["20200604OZ15000500000000OZ10005               N02000000000000000+0000000000010000000"],
+    )
+
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2020, 6, 3)).read()
+
+    assert df_out["INFERIDO_DATA_VENCIMENTO"].isna().all()
+    assert df_out["INFERIDO_CODIGO_FPR"].iloc[0] == "OZ150005"
+
+
 def test_read_warns_that_the_source_is_no_longer_updated(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

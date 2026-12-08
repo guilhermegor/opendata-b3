@@ -9,6 +9,7 @@ import re
 from urllib import error
 import zipfile
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils import remote_zip
@@ -179,3 +180,31 @@ def test_fp_download_uses_300s_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
         SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
     assert dict_seen["int_timeout_s"] == 300
     assert dict_seen["cls_retry_policy"].int_max_attempts == 3
+
+
+def test_iter_scenarios_stamps_every_chunk_with_url_member_and_time(ranges: list[str]) -> None:
+    """Every streamed chunk carries url, member and collection time, and no content hash."""
+    reader = SurfaceScenariosReader(date(2026, 12, 7))
+    list_frames = list(reader.iter_scenarios([10, 20], rows_per_chunk=3))
+    assert len(list_frames) == 6
+    df_all = pd.concat(list_frames, ignore_index=True)
+    assert set(df_all["url"]) == {reader.build_url()}
+    assert set(df_all["member"]) == {
+        "SCENARIO_SURFACE_P0000_FPR_10.txt",
+        "SCENARIO_SURFACE_P0000_FPR_20.txt",
+    }
+    assert (df_all["member"].str.extract(r"_FPR_(\d+)")[0].astype(int) == df_all["FPR_ID"]).all()
+    assert df_all["content_hash"].isna().all()
+    assert df_all["updated_at"].dt.tz is not None
+    assert len(set(df_all["updated_at"])) == 1
+    assert len(set(df_all["ingestion_run_id"])) == 1
+    assert {"source_key", "package_version"} <= set(df_all.columns)
+    assert list(df_all.columns[:11]) == list(mod.SURFACE_SCENARIOS.tuple_required)
+
+
+def test_iter_scenarios_runs_differ_between_calls(ranges: list[str]) -> None:
+    """Two calls are two ingestion runs."""
+    reader = SurfaceScenariosReader(date(2026, 12, 7))
+    str_a = next(reader.iter_scenarios([10]))["ingestion_run_id"].iloc[0]
+    str_b = next(reader.iter_scenarios([10]))["ingestion_run_id"].iloc[0]
+    assert str_a != str_b

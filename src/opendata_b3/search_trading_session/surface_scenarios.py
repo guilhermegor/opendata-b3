@@ -177,6 +177,46 @@ def _fp_status(cls_err: Exception) -> str:
     return "FP_HTTP_ERROR" if isinstance(cls_err, OSError) else "FP_PARSE_ERROR"
 
 
+@type_checker
+def _stamp_chunk(
+    df_chunk: pd.DataFrame, str_url: str, str_member: str, cls_run: pd.Series | None
+) -> tuple[pd.DataFrame, pd.Series]:
+    """Stamp a streamed chunk with URL, member and collection time (no content hash).
+
+    The hash of a member is unknown until its stream ends, so ``content_hash`` is null. The first
+    chunk's ``updated_at`` and ``ingestion_run_id`` are handed back and reused by the later ones,
+    so every chunk of one :meth:`SurfaceScenariosReader.iter_scenarios` call shares them.
+
+    Parameters
+    ----------
+    df_chunk : pd.DataFrame
+        A typed, contract-checked chunk.
+    str_url : str
+        The ZIP's URL.
+    str_member : str
+        The ZIP member the rows came from.
+    cls_run : pd.Series or None
+        ``updated_at`` and ``ingestion_run_id`` of the first chunk; ``None`` for the first.
+
+    Returns
+    -------
+    tuple of (pd.DataFrame, pd.Series)
+        The stamped chunk (with a ``member`` column) and the run values to reuse.
+    """
+    df_out = stamp_provenance(
+        df_chunk, str_url, SURFACE_SCENARIOS, "", resolve_package_version(_DISTRIBUTION_NAME)
+    )
+    if cls_run is None:
+        cls_run = df_out.iloc[0][["updated_at", "ingestion_run_id"]]
+    df_out["updated_at"] = pd.Series(
+        [cls_run["updated_at"]] * len(df_out), index=df_out.index, dtype="datetime64[ns, UTC]"
+    )
+    df_out["ingestion_run_id"] = pd.array([cls_run["ingestion_run_id"]] * len(df_out), "string")
+    df_out["content_hash"] = pd.array([pd.NA] * len(df_out), dtype="string")
+    df_out["member"] = pd.array([str_member] * len(df_out), dtype="string")
+    return df_out, cls_run
+
+
 class SurfaceScenariosReader(IngestionReader):
     """Reader for B3's surface-type risk scenarios, by HTTP byte range.
 
@@ -383,8 +423,10 @@ class SurfaceScenariosReader(IngestionReader):
 
         Members are streamed block by block and never held whole (up to 850 MB inflated).
         Rows come in file order (scenario, then day), so filtering by ``days`` saves memory, not
-        download. Chunks are typed and contract-checked but not provenance-stamped (the content
-        hash is unknown until the stream ends).
+        download. Chunks are typed, contract-checked and stamped with ``url``, ``member`` (the ZIP
+        member) and ``updated_at`` (collection time), plus the usual ``source_key``,
+        ``package_version`` and ``ingestion_run_id`` shared by the whole call; ``content_hash`` is
+        null, since a member's hash is unknown until its stream ends.
 
         Parameters
         ----------
@@ -406,6 +448,7 @@ class SurfaceScenariosReader(IngestionReader):
             If an id is not in the day's file.
         """
         set_days = None if days is None else {str(d) for d in days}
+        cls_run = None
         for cls_member in self._pick(fpr_ids):
             iter_chunks = iter_member(
                 self.build_url(), cls_member, cls_retry_policy=self._cls_retry_policy
@@ -418,9 +461,21 @@ class SurfaceScenariosReader(IngestionReader):
                         continue
                     list_buf.append(list_row)
                     if len(list_buf) >= rows_per_chunk:
-                        yield _typed_frame(list_buf, str_date)
+                        df_out, cls_run = _stamp_chunk(
+                            _typed_frame(list_buf, str_date),
+                            self.build_url(),
+                            cls_member.str_name,
+                            cls_run,
+                        )
+                        yield df_out
                         list_buf = []
                 if list_buf:
-                    yield _typed_frame(list_buf, str_date)
+                    df_out, cls_run = _stamp_chunk(
+                        _typed_frame(list_buf, str_date),
+                        self.build_url(),
+                        cls_member.str_name,
+                        cls_run,
+                    )
+                    yield df_out
             finally:
                 iter_chunks.close()

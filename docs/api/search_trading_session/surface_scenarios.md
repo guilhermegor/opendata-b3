@@ -52,6 +52,14 @@ sem nomes de coluna. Cada coluna abaixo traduz o seu rótulo; `DELTA_STRK_PRC`, 
 vértice (par dos "Dias Corridos"), por isso o nome da coluna segue o rótulo (`WTHDRWL`, saque) e
 não essa leitura.
 
+### Proveniência
+
+`read_day0` e `iter_scenarios` carimbam as linhas com `url` (o ZIP), `updated_at` (momento da
+coleta), `source_key`, `package_version` e `ingestion_run_id`. Em `read_day0`, `content_hash` é o
+_hash_ das linhas lidas. Em `iter_scenarios`, cada bloco traz ainda `member` (o membro do ZIP de
+onde vieram as linhas) e `content_hash` nulo, pois o _hash_ de um membro só existe ao fim do
+fluxo; `updated_at` e `ingestion_run_id` são os mesmos em todos os blocos de uma chamada.
+
 ### Nomes dos fatores
 
 `list_factors` traz `name` e `name_status`. A consulta ao `FP` tem _timeout_ de 300 s e 2 novas

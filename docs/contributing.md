@@ -156,16 +156,16 @@ prioridade explícita contra confusão de dependências (`priority = "explicit"`
 
 ## Marca do site de documentação
 
-A imagem de marca fica em `docs/assets/b3-logo.png`, conectada como logo/favicon do cabeçalho
-(`theme.logo` / `theme.favicon` no `mkdocs.yml`) e como imagem da landing no `docs/index.md` (e do
-cabeçalho do `README.md`). Para trocá-la:
+A imagem de capa fica em `docs/assets/hero.jpg` (cópia em `assets/hero.jpg`, de onde o `README.md`
+a lê por URL absoluta, pois o PyPI não resolve caminhos relativos) e aparece na landing
+`docs/index.md`. O logo e o favicon do cabeçalho (`theme.logo` / `theme.favicon` no `mkdocs.yml`)
+são o recorte quadrado `docs/assets/favicon.png`. Para trocar a imagem:
 
-1. Substitua `docs/assets/b3-logo.png` pelo seu próprio arquivo (mantenha o nome, ou atualize os
-   dois caminhos no `mkdocs.yml`, o `<img>` no `docs/index.md` e o do `README.md`). O `README.md`
-   renderiza a partir da cópia na raiz `assets/b3-logo.png` (o GitHub resolve relativo à raiz).
-2. Ajuste **tamanho, posição e borda** direto nos atributos do `<img>` — `width="200"` (escala),
-   `align="right"` (posição) e `style="border-radius: 15px;"` (borda arredondada) — no `docs/index.md`
-   e no `README.md`.
+1. Substitua `assets/hero.jpg` e `docs/assets/hero.jpg` pelo mesmo arquivo (JPEG, até 1600 px de
+   largura) e crie um novo recorte quadrado em `docs/assets/favicon.png`. Mantenha o crédito da
+   imagem no `README.md` e no `docs/index.md`.
+2. Ajuste **tamanho e borda** direto nos atributos do `<img>` — `width="600"` (escala) e
+   `style="border-radius: 15px;"` (borda arredondada) — no `docs/index.md` e no `README.md`.
 
 ## Proteção do repositório & segurança (uma vez, com script)
 

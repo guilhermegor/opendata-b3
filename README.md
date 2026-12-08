@@ -1,7 +1,7 @@
 <!-- readme-archetype: library -->
 # opendata-b3
 
-<p align="center"><img src="https://raw.githubusercontent.com/guilhermegor/opendata-b3/main/assets/b3-logo.png" width="200" alt="Logo da B3"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/guilhermegor/opendata-b3/main/assets/hero.jpg" width="600" alt="Painel de cotações em LED de uma bolsa de valores, com números verdes e vermelhos sobre fundo escuro"></p>
 
 [![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 ![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)
@@ -141,7 +141,7 @@ opendata-b3/
 │   ├── CODEOWNERS
 │   └── PULL_REQUEST_TEMPLATE.md
 ├── assets/
-│   └── b3-logo.png
+│   └── hero.jpg
 ├── bin/
 ├── docs/
 ├── src/opendata_b3/
@@ -222,4 +222,4 @@ Este projeto é licenciado sob a Licença MIT; veja [LICENSE](https://github.com
 
 ---
 
-<sub>Gerado a partir do template lib-minimal via [BlueprintX](https://github.com/guilhermegor/blueprintx). Biblioteca comunitária e não oficial, sem vínculo com a B3; o logo da B3 pertence à própria B3.</sub>
+<sub>Gerado a partir do template lib-minimal via [BlueprintX](https://github.com/guilhermegor/blueprintx). Biblioteca comunitária e não oficial, sem vínculo com a B3. Imagem de capa: [Pixabay no Pexels](https://www.pexels.com/pt-br/foto/conselho-da-bolsa-de-valores-210607/).</sub>

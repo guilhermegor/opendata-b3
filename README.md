@@ -85,6 +85,7 @@ não passe por pregão pequeno.
   [`InstrumentsFileOtcReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_otc/) (balcão),
   [`InstrumentsFileCshReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_csh/) (disponível) e
   [`InstrumentsFileFicReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fic/) (fundos de investimento).
+- [`DerivativesMarketEconomicAgriculturalIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_economic_agricultural_indicators/) — indicadores econômicos e agropecuários do pregão, com a escala decimal de cada registro (`ID{aammdd}.ex_`, largura fixa).
 - [`DerivativesMarketSwapMarketRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_swap_market_rates/) — taxas teóricas dos vértices das curvas de swap (`TS{aammdd}.ex_`, largura fixa).
 - [`FixedIncomeReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fixed_income/) — preço unitário e taxas dos ativos de renda fixa (`RF{aammdd}.ex_`; colunas inferidas).
 - [`InstrumentsLayoutMetaReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_layout_meta/) — _snapshot_ tipado do layout autoritativo da B3, para o _datalake_ e para o job semanal de deriva de contrato.

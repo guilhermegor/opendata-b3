@@ -66,6 +66,7 @@ from opendata_b3._internal.config.contracts.platforms import (
 )
 from opendata_b3._internal.config.contracts.search_trading_session import (
     DAILY_LIQUIDITY_LIMITS,
+    DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS,
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
     FIXED_INCOME,
     INDEX_REPORT,
@@ -131,6 +132,7 @@ __all__ = [
     "BDI_STOCKS_SUMMARY",
     "BDI_CONSOLIDATED_TRADES",
     "DAILY_LIQUIDITY_LIMITS",
+    "DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "FIXED_INCOME",
     "INDEX_REPORT",

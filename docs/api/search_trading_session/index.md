@@ -35,6 +35,8 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   [Renda fixa não negociável](instruments_file_fxd_incm_non_trdbl.md) ·
   [Balcão (OTC)](instruments_file_otc.md) · [Disponível (cash)](instruments_file_csh.md) ·
   [Fundos de investimento (FIC)](instruments_file_fic.md).
+- **[Derivativos — indicadores econômicos e agropecuários](derivatives_market_economic_agricultural_indicators.md)** —
+  `DerivativesMarketEconomicAgriculturalIndicatorsReader`: lê o `ID{aammdd}.ex_`, de largura fixa, com os indicadores do pregão e a escala decimal de cada registro.
 - **[Derivativos — taxas de mercado para swaps](derivatives_market_swap_market_rates.md)** —
   `DerivativesMarketSwapMarketRatesReader`: lê o `TS{aammdd}.ex_`, de largura fixa, com as taxas
   teóricas dos vértices das curvas de swap.

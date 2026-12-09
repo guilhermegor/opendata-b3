@@ -21,6 +21,9 @@ from __future__ import annotations
 from opendata_b3._internal.config.contracts.search_trading_session.daily_liquidity_limits import (
     DAILY_LIQUIDITY_LIMITS,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_economic_agricultural_indicators import (  # noqa: E501
+    DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
@@ -115,6 +118,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.surface_scena
 
 __all__ = [
     "DAILY_LIQUIDITY_LIMITS",
+    "DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "FIXED_INCOME",
     "INDEX_REPORT",

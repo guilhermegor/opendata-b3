@@ -1,12 +1,14 @@
 site_name: opendata-b3
 site_description: Biblioteca Python simples e eficiente para acessar os conjuntos de dados públicos da B3.
 repo_url: https://github.com/guilhermegor/opendata-b3
+copyright: 'Gerado a partir do template lib-minimal via <a href="https://github.com/guilhermegor/blueprintx">BlueprintX</a>.'
 nav:
   - Início: index.md
   - Uso: usage.md
   - Exemplos: examples.md
   - Referência da API:
       - Visão geral: api/index.md
+      - Referência: api/reference.md
       - Boletim Diário (BDI):
           - Visão geral: api/daily_bulletin/index.md
           - Posições em aberto de BTB: api/daily_bulletin/btb_lending_open_positions.md
@@ -86,10 +88,13 @@ nav:
           - "Horários — Juros em dólar": api/platforms/trading_hours_usdollar_denominated_interest_rates_futures.md
           - "Horários — Exercício e bloqueio, antes do vencimento": api/platforms/trading_hours_exercise_blocking_options_before_exercise_date.md
           - "Horários — Exercício e bloqueio, no vencimento": api/platforms/trading_hours_exercise_blocking_options_after_exercise_date.md
-  - FAQ: faq.md
-  - Contribuindo: contributing.md
-  - Lançando a 1.0.0: releasing-1-0-0.md
-  - Histórico de versões: changelog.md
+  - Projeto:
+      - FAQ: faq.md
+      - Arquitetura: architecture.md
+      - Contribuindo: contributing.md
+      - Lançando a 1.0.0: releasing-1-0-0.md
+      - Histórico de versões: changelog.md
+      - Incidentes: incidents.md
 
 theme:
   name: material
@@ -109,6 +114,8 @@ theme:
       toggle:
         icon: material/white-balance-sunny
         name: Mudar para o modo claro
+extra_css:
+  - stylesheets/brand.css
 # mike drives Material's version dropdown. The release workflow deploys each X.Y with the
 # `latest` alias to the gh-pages branch; this line makes the theme render the selector.
 extra:
@@ -151,3 +158,7 @@ exclude_docs: |
   checkpoints.md
   # git-ignored scaffolding-lessons record, never published
   blueprintx-lessons.md
+
+validation:
+  nav:
+    omitted_files: warn

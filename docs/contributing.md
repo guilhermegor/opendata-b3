@@ -108,9 +108,14 @@ Source: Deploy from a branch → `gh-pages` / `/`*.
 
 ## Pull requests
 
-1. Crie o branch a partir do branch padrão seguindo a política de prefixos (`feat/…`, `fix/…`, …).
-2. Preencha o template de PR por completo.
-3. Garanta que os checks da CI (testes, lint, build da documentação) passem — eles são o gate de
+1. Abra primeiro uma issue, usando o template de issue do repositório. Diga o que você quer mudar
+   e por quê, e liste os arquivos que serão tocados. Para trabalhos não triviais, espere a issue
+   ser aceita antes de escrever código.
+2. Crie o branch a partir do branch padrão como `<type>/<issue-number>-<slug>` (por exemplo,
+   `feat/42-user-authentication`), seguindo a política de prefixos (`feat/…`, `fix/…`, …).
+3. Coloque `Closes #<N>` no corpo do PR para que a issue feche quando o PR for mergeado.
+4. Preencha o template de PR por completo.
+5. Garanta que os checks da CI (testes, lint, build da documentação) passem — eles são o gate de
    merge.
 
 ## Fazendo releases
@@ -122,6 +127,12 @@ GitHub:
   _placeholder_ `0.0.0`. Não edite à mão. Dispare um release pela aba Actions
   (`Release to PyPI` / `Release to Test PyPI`, `workflow_dispatch` com a versão), ou dando push em
   uma tag `vX.Y.Z`.
+- A versão publicada vem da última tag do git no formato `vX.Y.Z`. Em uma tag exata o build é
+  limpo (`0.2.0`); builds fora de uma tag recebem uma versão de desenvolvimento PEP 440. Os
+  workflows de release passam `POETRY_DYNAMIC_VERSIONING_BYPASS` para construir uma versão
+  específica.
+- Uma `version` editada à mão falha no hook de pre-commit `dynamic-version-stub`
+  (`bin/check_dynamic_version_stub.py`): ela contradiz a tag e o índice de pacotes.
 - O workflow de release roda a **suíte completa de testes** como gate rígido, constrói com
   `python -m build` e publica via **OIDC trusted publishing** (`pypa/gh-action-pypi-publish`) — sem
   `PYPI_TOKEN` armazenado.
@@ -169,6 +180,8 @@ cabeçalho do `README.md`). Para trocá-la:
 2. Ajuste **tamanho, posição e borda** direto nos atributos do `<img>` — `width="200"` (escala),
    `align="right"` (posição) e `style="border-radius: 15px;"` (borda arredondada) — no `docs/index.md`
    e no `README.md`.
+3. Defina a cor do cabeçalho em `docs/stylesheets/brand.css` (`--md-primary-fg-color`, mais a
+   variante `slate` para o modo escuro) para combinar com o seu logo.
 
 ## Proteção do repositório & segurança (uma vez, com script)
 
@@ -288,6 +301,18 @@ fecha as issues do `Closes #N` e deleta o branch de head dos PRs mergeados. Seu 
 agendado é o conserto real** — eventos agendados são isentos da supressão de "sem novos runs de
 workflow" que também engole o caminho rápido `pull_request: [closed]` de um merge de bot. A latência
 é de até um dia; esse é o custo aceito de não precisar de um personal access token.
+
+### PRs fechados sem merge
+
+O `delete_branch_on_merge` nunca dispara para um PR **fechado sem merge**, então o branch ficaria
+acumulado no `origin`. O `delete-closed-pr-branch.yml` (que chama
+`bin/delete_closed_pr_branch.sh`) apaga o branch de head de um PR do mesmo repositório fechado sem
+merge, só quando todas as proteções valem: o PR não vem de um fork, o branch é de vida curta no
+formato `<type>/<N>-<slug>`, não é o branch padrão nem a base de outro PR aberto, não é protegido,
+e sua ponta ainda é a head do PR. Um branch pulado é nomeado, com o motivo, no resumo do job.
+Nada se perde: o resumo registra a ref e o sha, e a página do PR oferece **Restore branch**.
+O GitHub não roda workflows de `pull_request` enquanto o PR tem conflito de merge; nesse caso
+apague o branch à mão.
 
 ### O gate de work-ledger
 

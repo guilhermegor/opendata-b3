@@ -2,6 +2,10 @@
 
 Guidance for agents working in this repository.
 
+## Engineering principles
+
+Read `PRINCIPLES.md` for the single-responsibility and function-design rules this project follows.
+
 ## What this template is
 
 A **PyPI-ready Python library starter**. A clean, importable package with CI, pre-commit,

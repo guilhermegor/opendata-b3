@@ -2,8 +2,10 @@
 
 This file guides Claude Code (and any other agent) when reading or writing inside
 `.specs/` — the repo-root home for feature design specs, implementation plans, work
-trackers and PR bodies. `docs/` is solely for published documentation; working material
-lives here.
+trackers and PR bodies. `docs/` is for published documentation; working material lives
+here, with one exception: the branch work ledger stays in `docs/backlog/` (see
+`docs/AGENTS.md`), because `bin/check_backlog_ledger.py` accepts only that path. Moving it
+here means changing the gate and its guidance together, not editing this file alone.
 
 ## Layout
 
@@ -23,8 +25,9 @@ lives here.
 
 ## Rules
 
-`bin/check_specs_structure.sh --root .` enforces every rule below; it runs in the
-`specs-structure` pre-commit hook and in CI. Nothing here is advisory except where marked.
+These rules are guidance in this repository: the `bin/check_specs_structure.sh` checker
+and its `specs-structure` pre-commit hook have not been backported yet, so nothing
+enforces them until they are.
 
 - Nothing lives directly under `.specs/` besides `AGENTS.md`, `CLAUDE.md`, `features/`, `backlog/` and
   `_lessons/`. A stray top-level note fails by name.

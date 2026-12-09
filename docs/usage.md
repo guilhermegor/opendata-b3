@@ -101,5 +101,13 @@ Dois workflows do GitHub Actions cuidam dos releases:
 - **`release-pypi.yaml`** — publica no [PyPI](https://pypi.org) e cria um release no GitHub.
 
 Dispare qualquer um pela aba **Actions** (`workflow_dispatch`) com a versão a publicar. Ambos
-exigem que a nova versão seja maior que a última já publicada, constroem com o Poetry e recorrem ao
-`twine` caso o `poetry publish` não esteja disponível.
+exigem que a nova versão seja maior que a última já publicada, constroem com o Poetry e publicam
+por OIDC (trusted publishing), então nenhum segredo de token é necessário.
+
+Configure uma única vez, em cada índice (pypi.org e test.pypi.org), um _pending publisher_:
+
+- PyPI: workflow `release-pypi.yaml`, environment `release-pypi`.
+- Test PyPI: workflow `release-test-pypi.yaml`, environment `release-test-pypi`.
+
+Depois que a primeira execução de `release-pypi.yaml` criar o branch `gh-pages`, rode
+`bash bin/poe_exec.sh enable_pages` uma vez para publicar a documentação.

@@ -1,0 +1,133 @@
+"""B3 derivatives market — economic and agricultural indicators (``ID{yymmdd}.ex_``).
+
+One record per indicator and session date, fixed-width (109 characters), laid out as in B3's
+``Indica.xls`` document. The value's decimal count is a field of its own on every record, so
+``VALOR_INDICADOR_DATA`` is the signed digits divided by ``10 ** NUMERO_DECIMAIS_VALOR``, as an
+exact :class:`~decimal.Decimal`. The file holds the previous session too, so
+``DATA_GERACAO_ARQUIVO`` may carry two dates.
+"""
+
+from __future__ import annotations
+
+from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_economic_agricultural_indicators import (  # noqa: E501
+    DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS,
+)
+from opendata_b3.search_trading_session._base_pregao_fixed_width_reader import (
+    _BasePregaoFixedWidthReader,
+    _insert_decimal_point,
+)
+from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
+
+
+_RECORD_WIDTH = 109  # B3 layout: 73 field characters + a 36-character filler
+_FIELDS_WIDTH = 73
+_MAX_DECIMALS = 24  # the value field holds 24 digits; B3 documents 00-11
+
+
+class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidthReader):
+    """Reader for the economic and agricultural indicators file of a trading session.
+
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session to read; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip``; ``None`` uses a temporary
+        directory removed on exit.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download.
+    """
+
+    str_source_key = "derivatives_market_economic_agricultural_indicators"
+    cls_contract = DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS
+    # (column, start, end), 1-based inclusive. The document's 25-wide value field is split in
+    # sign (47) + 24 digits (48-71) so the base folds the sign; the filler (74-109) is skipped
+    # (the width check lives in _parse_line, which trims it before the base slices).
+    tuple_fields = (
+        ("IDENTIFICACAO_TRANSACAO", 1, 6),
+        ("COMPLEMENTO_TRANSACAO", 7, 9),
+        ("TIPO_REGISTRO", 10, 11),
+        ("DATA_GERACAO_ARQUIVO", 12, 19),
+        ("GRUPO_INDICADOR", 20, 21),
+        ("CODIGO_INDICADOR", 22, 46),
+        ("SINAL_VALOR_INDICADOR_DATA", 47, 47),
+        ("VALOR_INDICADOR_DATA", 48, 71),
+        ("NUMERO_DECIMAIS_VALOR", 72, 73),
+    )
+    dict_implied_decimals = {"VALOR_INDICADOR_DATA": 0}  # real scale is per row, see _parse_line
+    dict_signs = {"VALOR_INDICADOR_DATA": "SINAL_VALOR_INDICADOR_DATA"}
+    dict_dtypes = {
+        "IDENTIFICACAO_TRANSACAO": "string",
+        "COMPLEMENTO_TRANSACAO": "string",
+        "TIPO_REGISTRO": "string",
+        "GRUPO_INDICADOR": "string",
+        "CODIGO_INDICADOR": "string",
+        "NUMERO_DECIMAIS_VALOR": "Int64",
+    }
+    list_date_cols = ("DATA_GERACAO_ARQUIVO",)
+    list_decimal_cols = ("VALOR_INDICADOR_DATA",)
+
+    def _parse_line(self, str_line: str, int_row: int, list_out_cols: list[str]) -> list[str]:
+        """Slice one record, fold the sign, then apply the record's own decimal count.
+
+        Parameters
+        ----------
+        str_line : str
+            One record of the text member.
+        int_row : int
+            1-based line number, for error messages.
+        list_out_cols : list of str
+            The columns to emit, in order.
+
+        Returns
+        -------
+        list of str
+            The cell texts, in ``list_out_cols`` order.
+
+        Raises
+        ------
+        ValueError
+            If the line has the wrong width, the value/sign is malformed or the decimal count is
+            not numeric.
+        """
+        if len(str_line) != _RECORD_WIDTH:
+            raise ValueError(
+                f"line {int_row}: {len(str_line)} chars, layout needs {_RECORD_WIDTH}"
+            )
+        list_cells = super()._parse_line(str_line[:_FIELDS_WIDTH], int_row, list_out_cols)
+        dict_cells = dict(zip(list_out_cols, list_cells, strict=True))
+        str_places = dict_cells["NUMERO_DECIMAIS_VALOR"]
+        if not str_places.isascii() or not str_places.isdigit():
+            raise ValueError(f"line {int_row}: NUMERO_DECIMAIS_VALOR not numeric: {str_places!r}")
+        if int(str_places) > _MAX_DECIMALS:
+            raise ValueError(
+                f"line {int_row}: NUMERO_DECIMAIS_VALOR {str_places} exceeds the "
+                f"{_MAX_DECIMALS} value digits"
+            )
+        # the base, with 0 implied places, returns "-"? + bare digits (no "+", no "."), so the
+        # per-row scale is applied here in a single further pass
+        str_value = dict_cells["VALOR_INDICADOR_DATA"]
+        str_sign = "-" if str_value.startswith("-") else ""
+        dict_cells["VALOR_INDICADOR_DATA"] = str_sign + _insert_decimal_point(
+            str_value.lstrip("-"), int(str_places)
+        )
+        return [dict_cells[str_name] for str_name in list_out_cols]
+
+    def build_url(self) -> str:
+        """Return the download URL for :attr:`date_ref`.
+
+        Returns
+        -------
+        str
+            ``…/download?filelist=ID{yymmdd}.ex_``.
+
+        Raises
+        ------
+        ValueError
+            If no ``date_ref`` was given.
+        """
+        if self.date_ref is None:
+            raise ValueError("date_ref is required")
+        return f"{PREGAO_DOWNLOAD_BASE}?filelist=ID{self.date_ref:%y%m%d}.ex_"

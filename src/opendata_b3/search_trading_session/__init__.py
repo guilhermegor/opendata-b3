@@ -21,6 +21,9 @@ readers (issue #163, 0.2.0).
 """
 
 from opendata_b3.search_trading_session.daily_liquidity_limits import DailyLiquidityLimitsReader
+from opendata_b3.search_trading_session.derivatives_market_economic_agricultural_indicators import (  # noqa: E501
+    DerivativesMarketEconomicAgriculturalIndicatorsReader,
+)
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
@@ -85,6 +88,7 @@ from opendata_b3.search_trading_session.tradable_security_list import TradableSe
 
 __all__ = [
     "DailyLiquidityLimitsReader",
+    "DerivativesMarketEconomicAgriculturalIndicatorsReader",
     "DerivativesMarketSwapMarketRatesReader",
     "FxMarketNetSettledVolumeReader",
     "FxMarketTradedRatesReader",

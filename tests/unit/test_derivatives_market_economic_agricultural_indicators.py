@@ -55,6 +55,26 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
 
 
+def _parse(str_line: str) -> list[str]:
+    reader = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7))
+    return reader._parse_line(str_line, 1, list(reader.cls_contract.tuple_required))
+
+
+@pytest.mark.parametrize(
+    "str_line",
+    [
+        _LINES[0][:-1],  # wrong width
+        _LINES[0][:71] + "0x" + _FILLER,  # non-numeric decimals
+        _LINES[0][:71] + "99" + _FILLER,  # decimals beyond the 24 value digits
+        _LINES[0][:46] + "*" + _LINES[0][47:],  # bad sign
+    ],
+)
+def test_parse_line_rejects_malformed_record(str_line: str) -> None:
+    """Width, decimal-count and sign violations raise instead of corrupting the value."""
+    with pytest.raises(ValueError):
+        _parse(str_line)
+
+
 def test_build_url_uses_two_digit_year_date() -> None:
     """The URL names ``ID`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
     reader = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7))
@@ -73,6 +93,12 @@ def test_read_applies_per_record_decimals_and_sign(_patch_download: None) -> Non
         Decimal("170284"),
         Decimal("106.0468"),
         Decimal("-0.00000013401"),
+    ]
+    assert [format(val, "f") for val in df_out["VALOR_INDICADOR_DATA"]] == [
+        "278413.00",
+        "170284",
+        "106.0468",
+        "-0.00000013401",
     ]
     assert df_out["NUMERO_DECIMAIS_VALOR"].tolist() == [2, 0, 4, 11]
     assert df_out["DATA_GERACAO_ARQUIVO"].iloc[3] == date(2026, 12, 7)

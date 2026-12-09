@@ -21,6 +21,7 @@ from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLO
 
 _RECORD_WIDTH = 109  # B3 layout: 73 field characters + a 36-character filler
 _FIELDS_WIDTH = 73
+_MAX_DECIMALS = 24  # the value field holds 24 digits; B3 documents 00-11
 
 
 class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidthReader):
@@ -100,6 +101,13 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
         str_places = dict_cells["NUMERO_DECIMAIS_VALOR"]
         if not str_places.isascii() or not str_places.isdigit():
             raise ValueError(f"line {int_row}: NUMERO_DECIMAIS_VALOR not numeric: {str_places!r}")
+        if int(str_places) > _MAX_DECIMALS:
+            raise ValueError(
+                f"line {int_row}: NUMERO_DECIMAIS_VALOR {str_places} exceeds the "
+                f"{_MAX_DECIMALS} value digits"
+            )
+        # the base, with 0 implied places, returns "-"? + bare digits (no "+", no "."), so the
+        # per-row scale is applied here in a single further pass
         str_value = dict_cells["VALOR_INDICADOR_DATA"]
         str_sign = "-" if str_value.startswith("-") else ""
         dict_cells["VALOR_INDICADOR_DATA"] = str_sign + _insert_decimal_point(

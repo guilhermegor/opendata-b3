@@ -86,7 +86,7 @@ def test_ibra_pages_until_declared_total_is_reached(monkeypatch: pytest.MonkeyPa
     df_out = IbraTheoreticalPortfolioReader().read()
     assert list_requested == [1, 2]
     assert len(df_out) == 148
-    assert df_out["INDX_CD"].eq("IBRA").all()
+    assert df_out["INFERIDO_INDICE"].eq("IBRA").all()
 
 
 def test_reader_types_weights_as_decimal_and_counts_as_int(
@@ -96,14 +96,14 @@ def test_reader_types_weights_as_decimal_and_counts_as_int(
     _install(monkeypatch, 76)
     df_out = IbovTheoreticalPortfolioReader().read()
     row = df_out.iloc[0]
-    assert row["PART_PCT"] == Decimal("0.567")
-    assert row["RDCTR"] == Decimal("387524523.57429261")
-    assert row["THRTCL_QTY"] == 478975645
-    assert str(df_out["THRTCL_QTY"].dtype) == "Int64"
-    assert row["TTL_THRTCL_QTY"] == 107227765143
-    assert row["RPT_DT"] == date(2026, 12, 8)
-    assert row["SHR_TP"] == "ON NM"
-    assert df_out["PART_ACCUM_PCT"].isna().all()
+    assert row["PART"] == Decimal("0.567")
+    assert row["REDUTOR"] == Decimal("387524523.57429261")
+    assert row["QTDE_TEORICA"] == 478975645
+    assert str(df_out["QTDE_TEORICA"].dtype) == "Int64"
+    assert row["QUANTIDADE_TEORICA_TOTAL"] == 107227765143
+    assert row["INFERIDO_DATA"] == date(2026, 12, 8)
+    assert row["TIPO"] == "ON NM"
+    assert df_out["INFERIDO_PART_ACUM"].isna().all()
 
 
 def test_reader_raises_when_rows_differ_from_declared_total(

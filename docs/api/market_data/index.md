@@ -27,4 +27,4 @@ uma página vier vazia antes do fim). A semente `stpstone` pedia só a página 1
 para o IBrA (148 ativos em duas páginas), perdia 28 ativos, 21,224% do peso do índice.
 
 O endpoint só serve a carteira **do dia corrente** e não tem parâmetro de data; por isso os
-_readers_ não recebem `date_ref`. A data da carteira vem na coluna `RPT_DT`.
+_readers_ não recebem `date_ref`. A data da carteira vem na coluna `INFERIDO_DATA`.

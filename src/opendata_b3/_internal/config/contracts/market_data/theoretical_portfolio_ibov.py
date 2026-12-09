@@ -5,12 +5,15 @@ proxy itself returns (``results[]`` rows plus the ``header`` totals), captured l
 2026-12-08 for ``IBOV`` (76 assets), ``IBRA`` (148) and ``IBXL`` (50). The three indices share
 one shape, so the three theoretical-portfolio contracts list the same columns.
 
-Names follow the library convention (``TCKR_SYMB`` for the ticker, ``RPT_DT`` for the session
-date). ``header`` totals travel on every row (``TTL_THRTCL_QTY``, ``RDCTR``).
+Names are the source's own: the Portuguese labels of B3's index page, upper-snake, accents
+stripped (``Código`` -> ``CODIGO``, ``Qtde. Teórica`` -> ``QTDE_TEORICA``, ``Part. (%)`` ->
+``PART``). The ``header`` totals ``Quantidade Teórica Total`` and ``Redutor`` travel on every
+row. Fields the page has no label for are ``INFERIDO_``: the portfolio date (``header.date``),
+the index code sent in the request, and the always-null ``partAcum`` / ``segment``.
 
 This is a **subset** contract (``bool_full_column=False``): it requires the columns every row
-carries. ``SGMT`` and ``PART_ACCUM_PCT`` are always null in the live source today, so they are
-typed but not required.
+carries. ``INFERIDO_SEGMENTO`` and ``INFERIDO_PART_ACUM`` are always null in the live source
+today, so they are typed but not required.
 """
 
 from __future__ import annotations
@@ -22,15 +25,15 @@ THEORETICAL_PORTFOLIO_IBOV = FileContract(
     "Ibovespa Theoretical Portfolio",
     "theoretical_portfolio_ibov",
     (
-        "RPT_DT",
-        "INDX_CD",
-        "TCKR_SYMB",
-        "ASST_NM",
-        "SHR_TP",
-        "PART_PCT",
-        "THRTCL_QTY",
-        "TTL_THRTCL_QTY",
-        "RDCTR",
+        "INFERIDO_DATA",
+        "INFERIDO_INDICE",
+        "CODIGO",
+        "ACAO",
+        "TIPO",
+        "PART",
+        "QTDE_TEORICA",
+        "QUANTIDADE_TEORICA_TOTAL",
+        "REDUTOR",
     ),
     (),
 )

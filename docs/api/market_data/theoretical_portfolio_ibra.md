@@ -24,5 +24,5 @@ from opendata_b3.market_data import IbraTheoreticalPortfolioReader
 
 df = IbraTheoreticalPortfolioReader().read()
 assert len(df) == 148  # o total declarado pela B3 em 08/12/2026
-print(df["PART_PCT"].sum())  # Decimal("100.000")
+print(df["PART"].sum())  # Decimal("100.000")
 ```

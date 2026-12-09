@@ -15,17 +15,17 @@ ao vivo em 08/12/2026. Os pesos e o redutor são `Decimal` exato; quantidades s�
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
-| `RPT_DT` | `date` | Data da carteira (`header.date`, `dd/mm/aa`). |
-| `INDX_CD` | `str` | Código do índice enviado à B3. |
-| `TCKR_SYMB` | `str` | Código de negociação (`cod`). |
-| `ASST_NM` | `str` | Nome de pregão (`asset`). |
-| `SHR_TP` | `str` | Espécie e segmento (`type`); espaços de largura fixa colapsados. |
-| `PART_PCT` | `Decimal` | Participação em %, três casas, como publicada. |
-| `PART_ACCUM_PCT` | `Decimal` | Participação acumulada; sempre nula hoje. |
-| `THRTCL_QTY` | `Int64` | Quantidade teórica. |
-| `SGMT` | `str` | Segmento; sempre nulo hoje. |
-| `TTL_THRTCL_QTY` | `Int64` | Quantidade teórica total (`header`), repetida em cada linha. |
-| `RDCTR` | `Decimal` | Redutor (`header`), oito casas, repetido em cada linha. |
+| `INFERIDO_DATA` | `date` | Data da carteira (`header.date`, `dd/mm/aa`). |
+| `INFERIDO_INDICE` | `str` | Código do índice enviado à B3. |
+| `CODIGO` | `str` | Código de negociação (`cod`). |
+| `ACAO` | `str` | Nome de pregão (`asset`). |
+| `TIPO` | `str` | Espécie e segmento (`type`); espaços de largura fixa colapsados. |
+| `PART` | `Decimal` | Participação em %, três casas, como publicada. |
+| `INFERIDO_PART_ACUM` | `Decimal` | Participação acumulada; sempre nula hoje. |
+| `QTDE_TEORICA` | `Int64` | Quantidade teórica. |
+| `INFERIDO_SEGMENTO` | `str` | Segmento; sempre nulo hoje. |
+| `QUANTIDADE_TEORICA_TOTAL` | `Int64` | Quantidade teórica total (`header`), repetida em cada linha. |
+| `REDUTOR` | `Decimal` | Redutor (`header`), oito casas, repetido em cada linha. |
 
 O contrato é um **subconjunto**: exige as colunas que toda linha traz. Um campo desconhecido numa
 linha faz o _reader_ falhar com `ValueError`.
@@ -38,7 +38,7 @@ linha faz o _reader_ falhar com `ValueError`.
 from opendata_b3.market_data import IbovTheoreticalPortfolioReader
 
 df = IbovTheoreticalPortfolioReader().read()
-print(df[["RPT_DT", "TCKR_SYMB", "PART_PCT"]].head())
+print(df[["INFERIDO_DATA", "CODIGO", "PART"]].head())
 ```
 
 Para guardar o JSON bruto de cada página (camada _bronze_):

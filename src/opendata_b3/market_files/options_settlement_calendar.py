@@ -66,6 +66,15 @@ class OptionsSettlementCalendarReader(IngestionReader):
     """
 
     def __init__(self, path_raw: Path | None = None, cls_logger: LogEmitter | None = None) -> None:
+        """Initialize the reader.
+
+        Parameters
+        ----------
+        path_raw : pathlib.Path, optional
+            Directory in which to keep the downloaded page (bronze layer).
+        cls_logger : LogEmitter, optional
+            Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+        """
         self.path_raw = path_raw
         self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
 

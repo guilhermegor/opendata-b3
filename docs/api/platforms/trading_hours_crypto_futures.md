@@ -1,6 +1,6 @@
 # **Horários de negociação — Criptoativos**
 
-Leitura da tabela da página _Trading hours_ > _Derivatives_ > _Cryptoassets_ da B3.
+Leitura da tabela da página _Horário de negociação_ > _Derivativos_ > _Criptoativos_ da B3.
 
 > **Veja também:** [Visão geral da seção Plataformas](index.md) · [Uso](../../usage.md)
 
@@ -9,11 +9,12 @@ Leitura da tabela da página _Trading hours_ > _Derivatives_ > _Cryptoassets_ da
 ## Descrição
 
 `TradingHoursCryptoFuturesReader` devolve **uma linha por contrato** (futuros de Bitcoin, Ether e
-Solana, _rollovers_ e opções). Colunas: `contract`, `ticker`, `regular_opening` / `_closing`,
-`order_cancellation_opening` / `_closing`, `electronic_call_opening`,
-`post_call_cancellation_opening` / `_closing`, `extended_hours_opening` / `_closing` e `notes`.
+Solana, _rollovers_ e opções). Colunas: `CONTRATO`, `CODIGO`, `NEGOCIACAO_NORMAL_INICIO` / `_FIM`,
+`CANCELAMENTO_DE_OFERTAS_INICIO` / `_FIM`, `CALL_ELETRONICO_INICIO`,
+`CANCELAMENTO_DE_OFERTAS_INICIO_2` / `_FIM_2`, `NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO` / `_FIM` e
+`INFERIDO_NOTAS_DE_RODAPE`.
 
-Esta página **não tem** a janela de _after-hours_ (T+1); tem a de _extended hours_ (T+0), que a
+Esta página **não tem** a janela de _after-hours_ (D+1); tem a de _extended hours_ (D+0), que a
 leitura anterior (stpstone) descartava.
 
 ---
@@ -24,5 +25,5 @@ leitura anterior (stpstone) descartava.
 from opendata_b3.platforms import TradingHoursCryptoFuturesReader
 
 df = TradingHoursCryptoFuturesReader().read()
-print(df[["ticker", "regular_opening", "regular_closing", "extended_hours_closing"]])
+print(df[["CODIGO", "NEGOCIACAO_NORMAL_INICIO", "NEGOCIACAO_NORMAL_FIM"]])
 ```

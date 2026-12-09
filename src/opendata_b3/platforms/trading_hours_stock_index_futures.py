@@ -1,8 +1,8 @@
 """Trading hours of the stock-index derivatives, by contract.
 
-Reads the second table of B3's *Indices* page (Trading hours > Derivatives): the Ibovespa, Small
-Cap, S&P 500 and similar contracts with the regular hours, the order cancellation windows, the
-electronic call, the extended hours (T+0) and the after-hours (T+1).
+Reads the second table of B3's *Índices* page (Horário de negociação > Derivativos): the Ibovespa,
+Small Cap, S&P 500 and similar contracts with the regular hours, the order cancellation windows,
+the electronic call, the extended hours (T+0) and the after-hours (T+1).
 
 Usage::
 
@@ -27,13 +27,13 @@ class TradingHoursStockIndexFuturesReader(_BaseTradingHoursReader):
     str_source_key : str
         Provenance source key.
     str_url : str
-        The *Indices* page (en-US).
+        The *Índices* page (pt-BR).
     int_table : int
         The second table of the page.
     int_header_rows : int
         Two header rows.
     int_key_cols : int
-        The ``contract`` and ``ticker`` columns.
+        The ``CONTRATO`` and ``CODIGO`` columns.
     cls_contract : FileContract
         The columns a consumer may rely on.
     list_columns : tuple of tuple

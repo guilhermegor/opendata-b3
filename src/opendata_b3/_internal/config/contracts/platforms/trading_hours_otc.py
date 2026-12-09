@@ -2,8 +2,8 @@
 
 Page: *Horário de negociação* > *Balcão organizado*, under the PUMA trading system. The page's own
 table is the contract, a four-level header flattened by the reader; its one row is ``Todos os
-ativos``. Column names are en-US although the page is pt-BR. ``-`` cells become NA. A
-**full-column** contract; ``notes`` holds the footnote markers per cell.
+ativos``. Column names are the page's own pt-BR labels in UPPER_SNAKE. ``-`` cells become NA. A
+**full-column** contract; ``INFERIDO_NOTAS_DE_RODAPE`` holds the footnote markers per cell.
 """
 
 from __future__ import annotations
@@ -15,26 +15,26 @@ TRADING_HOURS_OTC = FileContract(
     "Trading hours — organised OTC",
     "trading_hours_otc",
     (
-        "market",
-        "order_cancellation_start",
-        "order_cancellation_end",
-        "pre_opening_start",
-        "pre_opening_end",
-        "trading_start",
-        "trading_end",
-        "exercise_before_expiry_holder_start",
-        "exercise_before_expiry_holder_end",
-        "exercise_at_expiry_position_closing_start",
-        "exercise_at_expiry_position_closing_end",
-        "exercise_at_expiry_holder_start",
-        "exercise_at_expiry_holder_end",
-        "closing_call_start",
-        "closing_call_end",
-        "closing_call_cancellation_start",
-        "closing_call_cancellation_end",
-        "after_market_trading_start",
-        "after_market_trading_end",
-        "notes",
+        "MERCADO",
+        "CANCELAMENTO_DE_OFERTAS_INICIO",
+        "CANCELAMENTO_DE_OFERTAS_FIM",
+        "PRE_ABERTURA_INICIO",
+        "PRE_ABERTURA_FIM",
+        "NEGOCIACAO_INICIO",
+        "NEGOCIACAO_FIM",
+        "EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_DE_POSICAO_TITULAR_INICIO",
+        "EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_DE_POSICAO_TITULAR_FIM",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_ENCERRAMENTO_DE_POSICAO_INICIO",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_ENCERRAMENTO_DE_POSICAO_FIM",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_DE_POSICAO_TITULAR_INICIO",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_DE_POSICAO_TITULAR_FIM",
+        "CALL_DE_FECHAMENTO_INICIO",
+        "CALL_DE_FECHAMENTO_FIM",
+        "CANCELAMENTO_DE_OFERTAS_INICIO_2",
+        "CANCELAMENTO_DE_OFERTAS_FIM_2",
+        "AFTER_MARKET_NEGOCIACAO_INICIO",
+        "AFTER_MARKET_NEGOCIACAO_FIM",
+        "INFERIDO_NOTAS_DE_RODAPE",
     ),
     (),
     bool_full_column=True,

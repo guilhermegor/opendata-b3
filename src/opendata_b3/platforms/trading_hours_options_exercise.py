@@ -25,9 +25,9 @@ _MANUAL = "Exercício Manual de posição titular"
 class TradingHoursOptionsExerciseReader(_BaseTradingHoursReader):
     """Reader for the option-exercise trading-hours table.
 
-    Shares its page with :class:`TradingHoursStocksReader`. ``at_expiry_positions_file_imbarq``
-    is a single column, as the page gives it no start/end split; the automatic exercise has
-    only a start.
+    Shares its page with :class:`TradingHoursStocksReader`. The positions-file column
+    (``..._ARQUIVO_DE_POSICOES_MAIS_IMBARQ``) is a single column, as the page gives it no
+    start/end split; the automatic exercise has only a start.
 
     Attributes
     ----------
@@ -40,7 +40,7 @@ class TradingHoursOptionsExerciseReader(_BaseTradingHoursReader):
     int_header_rows : int
         Four header rows.
     int_key_cols : int
-        The ``market`` column.
+        The ``MERCADO`` column.
     cls_contract : FileContract
         The columns a consumer may rely on.
     list_columns : tuple of tuple
@@ -54,31 +54,37 @@ class TradingHoursOptionsExerciseReader(_BaseTradingHoursReader):
     int_key_cols = 1
     cls_contract = TRADING_HOURS_OPTIONS_EXERCISE
     list_columns = (  # noqa: RUF012 - declarative class-level config
-        ("market", "Mercado"),
+        ("MERCADO", "Mercado"),
         (
-            "before_expiry_manual_exercise_start",
+            "EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_INICIO",
             f"{_EXERCISE} / Antes do vencimento / {_MANUAL} / Início",
         ),
         (
-            "before_expiry_manual_exercise_end",
+            "EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_FIM",
             f"{_EXERCISE} / Antes do vencimento / {_MANUAL} / Fim",
         ),
-        ("at_expiry_manual_exercise_start", f"{_EXERCISE} / No vencimento / {_MANUAL} / Início"),
-        ("at_expiry_manual_exercise_end", f"{_EXERCISE} / No vencimento / {_MANUAL} / Fim"),
         (
-            "at_expiry_positions_file_imbarq",
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_INICIO",
+            f"{_EXERCISE} / No vencimento / {_MANUAL} / Início",
+        ),
+        (
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_FIM",
+            f"{_EXERCISE} / No vencimento / {_MANUAL} / Fim",
+        ),
+        (
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_ARQUIVO_DE_POSICOES_MAIS_IMBARQ",
             f"{_EXERCISE} / No vencimento / Arquivo de Posições mais IMBARQ",
         ),
         (
-            "at_expiry_contrary_exercise_start",
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_CONTRARY_EXERCISE_INICIO",
             f"{_EXERCISE} / No vencimento / Contrary Exercise / Início",
         ),
         (
-            "at_expiry_contrary_exercise_end",
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_CONTRARY_EXERCISE_FIM",
             f"{_EXERCISE} / No vencimento / Contrary Exercise / Fim",
         ),
         (
-            "at_expiry_automatic_exercise_start",
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_AUTOMATICO_DE_POSICAO_TITULAR_INICIO",
             f"{_EXERCISE} / No vencimento / Exercício Automático de Posição Titular / Início",
         ),
     )

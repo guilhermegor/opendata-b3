@@ -1,10 +1,11 @@
 """Data contract — trading hours of the equity-option exercise.
 
 Page: *Horário de negociação* > *Mercado de ações (Bolsa)*, second table (*Exercício de Opções*).
-The page's own table is the contract, a four-level header flattened by the reader. Column names
-are en-US although the page is pt-BR. ``at_expiry_positions_file_imbarq`` is a one-hour window the
-page leaves without a start/end split. A **full-column** contract; ``notes`` holds the footnote
-markers per cell (the automatic exercise start carries one).
+The page's own table is the contract, a four-level header flattened by the reader. Column names are
+the page's own pt-BR labels in UPPER_SNAKE. The positions-file column
+(``..._ARQUIVO_DE_POSICOES_MAIS_IMBARQ``) is a one-hour window the page leaves without a start/end
+split. A **full-column** contract; ``INFERIDO_NOTAS_DE_RODAPE`` holds the footnote markers per cell
+(the automatic exercise start carries one).
 """
 
 from __future__ import annotations
@@ -16,16 +17,16 @@ TRADING_HOURS_OPTIONS_EXERCISE = FileContract(
     "Trading hours — options exercise",
     "trading_hours_options_exercise",
     (
-        "market",
-        "before_expiry_manual_exercise_start",
-        "before_expiry_manual_exercise_end",
-        "at_expiry_manual_exercise_start",
-        "at_expiry_manual_exercise_end",
-        "at_expiry_positions_file_imbarq",
-        "at_expiry_contrary_exercise_start",
-        "at_expiry_contrary_exercise_end",
-        "at_expiry_automatic_exercise_start",
-        "notes",
+        "MERCADO",
+        "EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_INICIO",
+        "EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_FIM",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_INICIO",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_FIM",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_ARQUIVO_DE_POSICOES_MAIS_IMBARQ",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_CONTRARY_EXERCISE_INICIO",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_CONTRARY_EXERCISE_FIM",
+        "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_AUTOMATICO_DE_POSICAO_TITULAR_INICIO",
+        "INFERIDO_NOTAS_DE_RODAPE",
     ),
     (),
     bool_full_column=True,

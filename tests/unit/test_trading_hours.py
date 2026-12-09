@@ -1,13 +1,16 @@
 """Unit tests for the twelve trading-hours readers (``platforms`` section).
 
-The fixtures under ``tests/fixtures/trading_hours/`` are the **tables** of the live B3 pages,
-saved 2026-12-08 with the page markup around them removed (spans, footnote ``<sup>`` markers and
-the page's own irregularities are kept).
+The fixtures under ``tests/fixtures/trading_hours/`` are the **tables** of the live B3 ``pt_br``
+pages, saved 2026-12-08 with the page markup around them removed (spans, footnote ``<sup>`` markers
+and the page's own irregularities, such as the ``--`` cell, are kept). The column names asserted
+here are the page's pt-BR labels in UPPER_SNAKE.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+import re
+import unicodedata
 
 import pandas as pd
 import pytest
@@ -112,6 +115,7 @@ def test_read_returns_the_declared_columns_and_every_row(
     assert [str_name for str_name, _ in cls_reader.list_columns] == list(
         cls_reader.cls_contract.tuple_required[:-1]
     )
+    assert cls_reader.cls_contract.tuple_required[-1] == "INFERIDO_NOTAS_DE_RODAPE"
     assert {"url", "updated_at"} <= set(df_out.columns)
 
 
@@ -120,13 +124,13 @@ def test_stocks_keeps_the_after_market_windows(monkeypatch: pytest.MonkeyPatch) 
     df_out = _read(monkeypatch, TradingHoursStocksReader, "stocks.html")
 
     df_spot = df_out.iloc[0]
-    assert df_spot["trading_start"] == "10:00"
-    assert df_spot["closing_call_end"] == "18:00"
-    assert df_spot["after_market_order_cancellation_start"] == "18:25"
-    assert df_spot["after_market_order_cancellation_end"] == "18:45"
-    assert df_spot["notes"] is pd.NA
-    df_options = df_out[df_out["market"] == "Mercado de opções"].iloc[0]
-    assert df_options["notes"] == "market:2"
+    assert df_spot["NEGOCIACAO_INICIO"] == "10:00"
+    assert df_spot["CALL_DE_FECHAMENTO_FIM"] == "18:00"
+    assert df_spot["AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_INICIO"] == "18:25"
+    assert df_spot["AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_FIM"] == "18:45"
+    assert df_spot["INFERIDO_NOTAS_DE_RODAPE"] is pd.NA
+    df_options = df_out[df_out["MERCADO"] == "Mercado de opções"].iloc[0]
+    assert df_options["INFERIDO_NOTAS_DE_RODAPE"] == "MERCADO:2"
 
 
 def test_dashes_become_na_and_footnote_markers_leave_the_value(
@@ -135,11 +139,14 @@ def test_dashes_become_na_and_footnote_markers_leave_the_value(
     """A dash is not a time; ``09:00(1)`` is the time ``09:00`` with note 1."""
     df_out = _read(monkeypatch, TradingHoursCommoditiesFuturesReader, "commodities.html")
 
-    df_icf = df_out[df_out["ticker"] == "FUT ICF"].iloc[0]
-    assert df_icf["regular_opening"] == "09:00"
-    assert df_icf["regular_closing"] == "16:00"
-    assert df_icf["after_hours_closing"] == "18:00"
-    assert df_icf["notes"] == "regular_opening:1;regular_closing:2;after_hours_opening:1"
+    df_icf = df_out[df_out["CODIGO"] == "FUT ICF"].iloc[0]
+    assert df_icf["NEGOCIACAO_NORMAL_INICIO"] == "09:00"
+    assert df_icf["NEGOCIACAO_NORMAL_FIM"] == "16:00"
+    assert df_icf["NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_FIM"] == "18:00"
+    assert df_icf["INFERIDO_NOTAS_DE_RODAPE"] == (
+        "NEGOCIACAO_NORMAL_INICIO:1;NEGOCIACAO_NORMAL_FIM:2;"
+        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO:1"
+    )
 
 
 @pytest.mark.parametrize(
@@ -163,16 +170,26 @@ def test_derivatives_keep_extended_and_after_hours(
     df_out = _read(monkeypatch, cls_reader, str_fixture)
 
     for str_col in (
-        "extended_hours_opening",
-        "extended_hours_closing",
-        "after_hours_opening",
-        "after_hours_closing",
+        "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO",
+        "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_FIM",
+        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO",
+        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_FIM",
     ):
         assert str_col in df_out.columns
     # The foreign-exchange page prints a dash in every one of these cells today; the columns must
     # still exist, and the two index tables do have times in them.
     if cls_reader is not TradingHoursExchangeRateFuturesReader:
-        assert df_out[["extended_hours_opening", "after_hours_opening"]].notna().any().any()
+        assert (
+            df_out[
+                [
+                    "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO",
+                    "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO",
+                ]
+            ]
+            .notna()
+            .any()
+            .any()
+        )
 
 
 def test_exercise_windows_stay_text(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -188,9 +205,9 @@ def test_exercise_windows_stay_text(monkeypatch: pytest.MonkeyPatch) -> None:
         "exercise-and-blocking-of-options.html",
     )
 
-    assert df_before["exercise"].iloc[0] == "9:00 - 15:15"
-    assert "Automatic" in set(df_after["exercise"])
-    assert df_after["blocking_holder"].isna().all()
+    assert df_before["EXERCICIO"].iloc[0] == "9:00 às 15:15"
+    assert "Automático" in set(df_after["EXERCICIO"])
+    assert df_after["COMPRA_PARA_BLOQUEIO_TITULARIDADE"].isna().all()
 
 
 def test_a_renamed_header_fails_instead_of_shifting_columns(
@@ -198,9 +215,9 @@ def test_a_renamed_header_fails_instead_of_shifting_columns(
 ) -> None:
     """If B3 renames a header, the read fails and names the column."""
     str_html = (_FIXTURES / "commodities.html").read_text(encoding="utf-8")
-    _serve(monkeypatch, str_html.replace("After-hours (T+1)", "Night session"))
+    _serve(monkeypatch, str_html.replace("Negociação After-hours (pregão D+1)", "Sessão noturna"))
 
-    with pytest.raises(ContractError, match="after_hours_opening"):
+    with pytest.raises(ContractError, match="NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO"):
         TradingHoursCommoditiesFuturesReader().read()
 
 
@@ -230,4 +247,45 @@ def test_html_parser_expands_spans_and_splits_markers() -> None:
 def test_contract_is_full_column_and_ends_in_notes() -> None:
     """Every trading-hours contract is pinned to the whole table plus ``notes``."""
     assert TRADING_HOURS_STOCKS.bool_full_column
-    assert TRADING_HOURS_STOCKS.tuple_required[-1] == "notes"
+    assert TRADING_HOURS_STOCKS.tuple_required[-1] == "INFERIDO_NOTAS_DE_RODAPE"
+
+
+def _upper_snake(str_label: str) -> str:
+    """Slug a B3 label the way the owner rule says: accents stripped, UPPER_SNAKE.
+
+    Parameters
+    ----------
+    str_label : str
+        A header path as the page prints it.
+
+    Returns
+    -------
+    str
+        The label as a column name.
+    """
+    str_ascii = unicodedata.normalize("NFKD", str_label).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Z0-9]+", "_", str_ascii.upper()).strip("_")
+
+
+@pytest.mark.parametrize(("cls_reader", "str_fixture", "int_rows"), _CASES)
+def test_column_names_are_the_pages_own_labels(
+    cls_reader: type, str_fixture: str, int_rows: int
+) -> None:
+    """Every name is the UPPER_SNAKE of its pt-BR header path; a repeated path takes ``_2``."""
+    dict_seen: dict[str, int] = {}
+    for str_name, str_path in cls_reader.list_columns:
+        str_expected = _upper_snake(str_path) if str_path is not None else "MERCADO"
+        dict_seen[str_expected] = dict_seen.get(str_expected, 0) + 1
+        if dict_seen[str_expected] > 1:
+            str_expected = f"{str_expected}_{dict_seen[str_expected]}"
+        assert str_name == str_expected
+
+
+def test_a_double_dash_cell_is_not_applicable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The interest-rate page prints ``--`` once; like ``-`` it means no such window."""
+    df_out = _read(
+        monkeypatch, TradingHoursRealDenominatedInterestRatesReader, "interest-rates.html"
+    )
+
+    df_di1 = df_out[df_out["CODIGO"] == "FUT DI1"].iloc[0]
+    assert df_di1["CANCELAMENTO_DE_OFERTAS_INICIO_2"] is pd.NA

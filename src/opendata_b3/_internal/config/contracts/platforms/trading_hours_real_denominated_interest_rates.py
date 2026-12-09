@@ -1,8 +1,8 @@
 """Data contract — trading hours of the real-denominated interest-rate derivatives.
 
-Page: *Interest rates*, first table (DI1 and the other rate contracts), under Trading hours >
-Derivatives. The page's own table is the contract. A **full-column** contract; ``notes`` holds the
-footnote markers per cell.
+Page: *Taxas de juros*, first table (DI1 and the other rate contracts), under Horário de negociação
+> Derivativos. The page's own table is the contract. A **full-column** contract;
+``INFERIDO_NOTAS_DE_RODAPE`` holds the footnote markers per cell.
 """
 
 from __future__ import annotations
@@ -14,20 +14,20 @@ TRADING_HOURS_REAL_DENOMINATED_INTEREST_RATES = FileContract(
     "Trading hours — real-denominated interest rates",
     "trading_hours_real_denominated_interest_rates",
     (
-        "contract",
-        "ticker",
-        "regular_opening",
-        "regular_closing",
-        "order_cancellation_opening",
-        "order_cancellation_closing",
-        "electronic_call_opening",
-        "post_call_cancellation_opening",
-        "post_call_cancellation_closing",
-        "extended_hours_opening",
-        "extended_hours_closing",
-        "after_hours_opening",
-        "after_hours_closing",
-        "notes",
+        "CONTRATO",
+        "CODIGO",
+        "NEGOCIACAO_NORMAL_INICIO",
+        "NEGOCIACAO_NORMAL_FIM",
+        "CANCELAMENTO_DE_OFERTAS_INICIO",
+        "CANCELAMENTO_DE_OFERTAS_FIM",
+        "CALL_ELETRONICO_INICIO",
+        "CANCELAMENTO_DE_OFERTAS_INICIO_2",
+        "CANCELAMENTO_DE_OFERTAS_FIM_2",
+        "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO",
+        "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_FIM",
+        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO",
+        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_FIM",
+        "INFERIDO_NOTAS_DE_RODAPE",
     ),
     (),
     bool_full_column=True,

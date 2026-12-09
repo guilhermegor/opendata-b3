@@ -13,13 +13,15 @@ _units_, BDRs e ETFs; opções sobre índices) com as janelas de exercício ante
 
 | Coluna | Janela |
 |--------|--------|
-| `market` | Mercado |
-| `before_expiry_manual_exercise_start` / `_end` | Exercício manual de posição titular, antes do vencimento |
-| `at_expiry_manual_exercise_start` / `_end` | Exercício manual de posição titular, no vencimento |
-| `at_expiry_positions_file_imbarq` | Arquivo de posições mais IMBARQ (uma hora; a página não divide em início e fim) |
-| `at_expiry_contrary_exercise_start` / `_end` | _Contrary Exercise_ |
-| `at_expiry_automatic_exercise_start` | Exercício automático de posição titular (só o início) |
-| `notes` | Marcadores de rodapé por célula (o exercício automático traz `19:15(1)`) |
+| `MERCADO` | Mercado |
+| `EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_INICIO` / `_FIM` | Exercício manual de posição titular, antes do vencimento |
+| `EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_MANUAL_DE_POSICAO_TITULAR_INICIO` / `_FIM` | Exercício manual de posição titular, no vencimento |
+| `EXERCICIO_DE_OPCOES_NO_VENCIMENTO_ARQUIVO_DE_POSICOES_MAIS_IMBARQ` | Arquivo de posições mais IMBARQ (uma hora; a página não divide em início e fim) |
+| `EXERCICIO_DE_OPCOES_NO_VENCIMENTO_CONTRARY_EXERCISE_INICIO` / `_FIM` | _Contrary Exercise_ |
+| `EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_AUTOMATICO_DE_POSICAO_TITULAR_INICIO` | Exercício automático de posição titular (só o início) |
+| `INFERIDO_NOTAS_DE_RODAPE` | Marcadores de rodapé por célula (o exercício automático traz `19:15(1)`); não existe na página |
+
+Os nomes são os rótulos da página em UPPER_SNAKE, sem acento, nunca traduzidos nem abreviados.
 
 Os valores são texto; `–` vira `NA`.
 
@@ -31,5 +33,5 @@ Os valores são texto; `–` vira `NA`.
 from opendata_b3.platforms import TradingHoursOptionsExerciseReader
 
 df = TradingHoursOptionsExerciseReader().read()
-print(df[["market", "at_expiry_automatic_exercise_start", "notes"]])
+print(df[["MERCADO", "INFERIDO_NOTAS_DE_RODAPE"]])
 ```

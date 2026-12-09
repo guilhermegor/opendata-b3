@@ -8,7 +8,7 @@ the table it reads and fails when the page changes.
 (``_base_trading_hours_reader``): the equities page (stocks and option exercise), the organised
 OTC page, and the derivatives pages (commodities, cryptoassets, foreign exchange, indices,
 interest rates, exercise and blocking of options). Times are text ``HH:MM``, with the page's
-footnote markers in a ``notes`` column.
+footnote markers in a ``INFERIDO_NOTAS_DE_RODAPE`` column.
 
 Every concrete reader is public from **this section path, and only from here**.
 """

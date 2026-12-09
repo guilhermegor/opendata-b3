@@ -29,16 +29,20 @@ tabela**, com uma linha por mercado ou contrato.
 
 - **A página é o contrato.** A B3 não publica glossário nem arquivo de _layout_ para estes
   horários. Cada _reader_ fixa o **cabeçalho da própria tabela** (um caminho por coluna, por
-  exemplo `Regular hours / Opening`) e falha com `ContractError` quando o cabeçalho muda, em vez
-  de deslocar colunas em silêncio. É isso que mantém as janelas de _after-hours_ (T+1) e de
-  _extended hours_ (T+0), que uma leitura parada na chamada eletrônica perdia sem aviso.
-- **Horários são texto.** Um horário puro vira `HH:MM`; `-` e o travessão (`–`) viram `NA`. Não há
-  `datetime.time`, porque as páginas também trazem `Automatic` e intervalos numa só célula
-  (`9:00 - 15:15`).
+  exemplo `Negociação normal / Início`) e falha com `ContractError` quando o cabeçalho muda, em vez
+  de deslocar colunas em silêncio. É isso que mantém as janelas de _after-hours_ (D+1) e de
+  _extended hours_ (D+0), que uma leitura parada na chamada eletrônica perdia sem aviso.
+- **Horários são texto.** Um horário puro vira `HH:MM`; `-`, `--` e o travessão (`–`) viram `NA`. Não há
+  `datetime.time`, porque as páginas também trazem `Automático` e intervalos numa só célula
+  (`9:00 às 15:15`).
 - **Notas.** O marcador de rodapé não faz parte do valor (`09:00(1)` é `09:00`). Os marcadores de
-  cada linha vão para a coluna `notes`, no formato `coluna:1,2` separado por `;`
-  (`regular_opening:1;regular_closing:2`). O texto do rodapé fica na página.
-- **Nomes de coluna em en-US**, mesmo nas páginas em português.
+  cada linha vão para a coluna `INFERIDO_NOTAS_DE_RODAPE`, no formato `COLUNA:1,2` separado por `;`
+  (`NEGOCIACAO_NORMAL_INICIO:1;NEGOCIACAO_NORMAL_FIM:2`). O texto do rodapé fica na página.
+- **Nomes de coluna são os rótulos da própria página**, em português, sem tradução: o caminho do
+  cabeçalho em UPPER_SNAKE, sem acento (`Negociação normal / Início` vira
+  `NEGOCIACAO_NORMAL_INICIO`). Um caminho impresso duas vezes leva o sufixo `_2` na segunda
+  ocorrência. Todos os _readers_ leem a página `pt_br`. `INFERIDO_NOTAS_DE_RODAPE` não existe na
+  página (vem dos marcadores de rodapé), por isso o prefixo `INFERIDO_`.
 - **Sem data de referência.** As páginas não imprimem data; `updated_at` (proveniência) é o
   momento da coleta.
 - **Leitura.** `Reader().read()` não recebe data. `path_raw` guarda a página HTML bruta

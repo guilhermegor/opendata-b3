@@ -1,6 +1,6 @@
 # **Horários de negociação — Commodities**
 
-Leitura da tabela da página _Trading hours_ > _Derivatives_ > _Commodities_ da B3.
+Leitura da tabela da página _Horário de negociação_ > _Derivativos_ > _Commodities_ da B3.
 
 > **Veja também:** [Visão geral da seção Plataformas](index.md) · [Uso](../../usage.md)
 
@@ -13,13 +13,13 @@ opções de café, boi gordo, etanol, milho, ouro e outros).
 
 | Coluna | Conteúdo |
 |--------|----------|
-| `contract` | Nome do contrato |
-| `ticker` | Código (`FUT ICF`, `OPF GLD`) |
-| `regular_opening` / `regular_closing` | Horário regular |
-| `after_hours_opening` / `after_hours_closing` | _After-hours_ (T+1) |
-| `notes` | Marcadores de rodapé por célula (`regular_opening:1`) |
+| `CONTRATO` | Nome do contrato |
+| `CODIGO` | Código (`FUT ICF`, `OPF GLD`) |
+| `NEGOCIACAO_NORMAL_INICIO` / `_FIM` | Negociação normal |
+| `NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO` / `_FIM` | _After-hours_ (pregão D+1) |
+| `INFERIDO_NOTAS_DE_RODAPE` | Marcadores de rodapé por célula (`NEGOCIACAO_NORMAL_INICIO:1`); não existe na página |
 
-!!! note "O _after-hours_ (T+1) faz parte do contrato"
+!!! note "O _after-hours_ (D+1) faz parte do contrato"
     A leitura anterior (stpstone) tinha quatro colunas e descartava o par de _after-hours_.
 
 ---
@@ -30,5 +30,5 @@ opções de café, boi gordo, etanol, milho, ouro e outros).
 from opendata_b3.platforms import TradingHoursCommoditiesFuturesReader
 
 df = TradingHoursCommoditiesFuturesReader().read()
-print(df[df["ticker"] == "FUT ICF"].iloc[0])
+print(df[df["CODIGO"] == "FUT ICF"].iloc[0])
 ```

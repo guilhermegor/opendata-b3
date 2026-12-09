@@ -1,8 +1,8 @@
 """Trading hours of the exercise and blocking of options, before the exercise date.
 
-Reads the first table of B3's *Exercise and blocking of options* page (Trading hours >
-Derivatives): one row per option contract with the exercise window and the window to buy for
-blocking with exercise risk, each a range in one cell (``9:00 - 15:15``).
+Reads the first table of B3's *Exercício e bloqueio de Opções* page (Horário de negociação >
+Derivativos): one row per option contract with the exercise window and the window to buy for
+blocking with exercise risk, each a range in one cell (``9:00 às 15:15``).
 
 Usage::
 
@@ -30,13 +30,13 @@ class TradingHoursExerciseBlockingOptionsBeforeExerciseDateReader(_BaseTradingHo
     str_source_key : str
         Provenance source key.
     str_url : str
-        The *Exercise and blocking of options* page (en-US).
+        The *Exercício e bloqueio de Opções* page (pt-BR).
     int_table : int
         The first table of the page.
     int_header_rows : int
         One header row.
     int_key_cols : int
-        The ``contract`` and ``ticker`` columns.
+        The ``CONTRATO`` and ``CODIGO`` columns.
     cls_contract : FileContract
         The columns a consumer may rely on.
     list_columns : tuple of tuple
@@ -45,16 +45,19 @@ class TradingHoursExerciseBlockingOptionsBeforeExerciseDateReader(_BaseTradingHo
 
     str_source_key = "trading_hours_exercise_blocking_options_before_exercise_date"
     str_url = (
-        "https://www.b3.com.br/en_us/solutions/platforms/puma-trading-system/"
-        "for-members-and-traders/trading-hours/derivatives/exercise-and-blocking-of-options/"
+        "https://www.b3.com.br/pt_br/solucoes/plataformas/puma-trading-system/"
+        "para-participantes-e-traders/horario-de-negociacao/derivativos/exercicio-e-bloqueio-de-opcoes/"
     )
     int_table = 0
     int_header_rows = 1
     int_key_cols = 2
     cls_contract = TRADING_HOURS_EXERCISE_BLOCKING_OPTIONS_BEFORE_EXERCISE_DATE
     list_columns = (  # noqa: RUF012 - declarative class-level config
-        ("contract", "Contract"),
-        ("ticker", "Ticker"),
-        ("exercise", "Exercise"),
-        ("blocking_purchase_with_exercise_risk", "Purchase for blocking with exercise risk"),
+        ("CONTRATO", "Contrato"),
+        ("CODIGO", "Código"),
+        ("EXERCICIO", "Exercício"),
+        (
+            "COMPRA_PARA_BLOQUEIO_COM_RISCO_DE_EXERCICIO",
+            "Compra para bloqueio com risco de exercício",
+        ),
     )

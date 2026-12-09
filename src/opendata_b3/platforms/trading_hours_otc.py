@@ -45,7 +45,7 @@ class TradingHoursOtcReader(_BaseTradingHoursReader):
     int_header_rows : int
         Four header rows.
     int_key_cols : int
-        The ``market`` column.
+        The ``MERCADO`` column.
     cls_contract : FileContract
         The columns a consumer may rely on.
     list_columns : tuple of tuple
@@ -59,23 +59,38 @@ class TradingHoursOtcReader(_BaseTradingHoursReader):
     int_key_cols = 1
     cls_contract = TRADING_HOURS_OTC
     list_columns = (  # noqa: RUF012 - declarative class-level config
-        ("market", None),
-        ("order_cancellation_start", "Cancelamento de ofertas / Início"),
-        ("order_cancellation_end", "Cancelamento de ofertas / Fim"),
-        ("pre_opening_start", "Pré-abertura / Início"),
-        ("pre_opening_end", "Pré-abertura / Fim"),
-        ("trading_start", "Negociação / Início"),
-        ("trading_end", "Negociação / Fim"),
-        ("exercise_before_expiry_holder_start", f"{_BEFORE} / Início"),
-        ("exercise_before_expiry_holder_end", f"{_BEFORE} / Fim"),
-        ("exercise_at_expiry_position_closing_start", f"{_AT_CLOSING} / Início"),
-        ("exercise_at_expiry_position_closing_end", f"{_AT_CLOSING} / Fim"),
-        ("exercise_at_expiry_holder_start", f"{_AT_HOLDER} / Início"),
-        ("exercise_at_expiry_holder_end", f"{_AT_HOLDER} / Fim"),
-        ("closing_call_start", "Call de fechamento / Início"),
-        ("closing_call_end", "Call de fechamento / Fim"),
-        ("closing_call_cancellation_start", "Cancelamento de Ofertas / Início"),
-        ("closing_call_cancellation_end", "Cancelamento de Ofertas / Fim"),
-        ("after_market_trading_start", "After-market / Negociação / Início"),
-        ("after_market_trading_end", "After-market / Negociação / Fim"),
+        ("MERCADO", None),
+        ("CANCELAMENTO_DE_OFERTAS_INICIO", "Cancelamento de ofertas / Início"),
+        ("CANCELAMENTO_DE_OFERTAS_FIM", "Cancelamento de ofertas / Fim"),
+        ("PRE_ABERTURA_INICIO", "Pré-abertura / Início"),
+        ("PRE_ABERTURA_FIM", "Pré-abertura / Fim"),
+        ("NEGOCIACAO_INICIO", "Negociação / Início"),
+        ("NEGOCIACAO_FIM", "Negociação / Fim"),
+        (
+            "EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_DE_POSICAO_TITULAR_INICIO",
+            f"{_BEFORE} / Início",
+        ),
+        (
+            "EXERCICIO_DE_OPCOES_ANTES_DO_VENCIMENTO_EXERCICIO_DE_POSICAO_TITULAR_FIM",
+            f"{_BEFORE} / Fim",
+        ),
+        (
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_ENCERRAMENTO_DE_POSICAO_INICIO",
+            f"{_AT_CLOSING} / Início",
+        ),
+        ("EXERCICIO_DE_OPCOES_NO_VENCIMENTO_ENCERRAMENTO_DE_POSICAO_FIM", f"{_AT_CLOSING} / Fim"),
+        (
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_DE_POSICAO_TITULAR_INICIO",
+            f"{_AT_HOLDER} / Início",
+        ),
+        (
+            "EXERCICIO_DE_OPCOES_NO_VENCIMENTO_EXERCICIO_DE_POSICAO_TITULAR_FIM",
+            f"{_AT_HOLDER} / Fim",
+        ),
+        ("CALL_DE_FECHAMENTO_INICIO", "Call de fechamento / Início"),
+        ("CALL_DE_FECHAMENTO_FIM", "Call de fechamento / Fim"),
+        ("CANCELAMENTO_DE_OFERTAS_INICIO_2", "Cancelamento de Ofertas / Início"),
+        ("CANCELAMENTO_DE_OFERTAS_FIM_2", "Cancelamento de Ofertas / Fim"),
+        ("AFTER_MARKET_NEGOCIACAO_INICIO", "After-market / Negociação / Início"),
+        ("AFTER_MARKET_NEGOCIACAO_FIM", "After-market / Negociação / Fim"),
     )

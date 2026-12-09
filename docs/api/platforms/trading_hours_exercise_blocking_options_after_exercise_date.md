@@ -1,7 +1,7 @@
 # **Horários de negociação — Exercício e bloqueio de opções, no vencimento e depois**
 
 Leitura da segunda tabela da página de exercício e bloqueio de opções dos derivativos da B3
-(_Trading hours_ > _Derivatives_).
+(_Horário de negociação_ > _Derivativos_).
 
 > **Veja também:** [Visão geral da seção Plataformas](index.md) · [Uso](../../usage.md)
 
@@ -10,11 +10,12 @@ Leitura da segunda tabela da página de exercício e bloqueio de opções dos de
 ## Descrição
 
 `TradingHoursExerciseBlockingOptionsAfterExerciseDateReader` devolve, por contrato de opção, a
-janela de exercício (`Automatic` ou um intervalo como `9:00 - 16:00`) e as de bloqueio sem risco de
-exercício e do titular. Colunas: `contract`, `ticker`, `exercise`,
-`blocking_without_exercise_risk`, `blocking_holder` e `notes`.
+janela de exercício (`Automático` ou um intervalo como `9:00 às 16:00`) e as de bloqueio sem risco de
+exercício e do titular. Colunas: `CONTRATO`, `CODIGO`, `EXERCICIO`,
+`COMPRA_PARA_BLOQUEIO_COM_RISCO_DE_EXERCICIO`, `COMPRA_PARA_BLOQUEIO_TITULARIDADE` e
+`INFERIDO_NOTAS_DE_RODAPE`.
 
-Os valores ficam como texto, porque a coluna mistura `Automatic`, intervalos e `-` (`NA`). Na
+Os valores ficam como texto, porque a coluna mistura `Automático`, intervalos e `-` (`NA`). Na
 coleta de 08/12/2026 as duas colunas de bloqueio estavam vazias em todas as linhas.
 
 ---
@@ -25,5 +26,5 @@ coleta de 08/12/2026 as duas colunas de bloqueio estavam vazias em todas as linh
 from opendata_b3.platforms import TradingHoursExerciseBlockingOptionsAfterExerciseDateReader
 
 df = TradingHoursExerciseBlockingOptionsAfterExerciseDateReader().read()
-print(df[["ticker", "exercise"]])
+print(df[["CODIGO", "EXERCICIO"]])
 ```

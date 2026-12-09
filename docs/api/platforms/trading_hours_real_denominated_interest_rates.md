@@ -1,6 +1,6 @@
 # **Horários de negociação — Taxas de juros em reais**
 
-Leitura da primeira tabela da página _Trading hours_ > _Derivatives_ > _Interest rates_ da B3.
+Leitura da primeira tabela da página _Horário de negociação_ > _Derivativos_ > _Taxas de juros_ da B3.
 
 > **Veja também:** [Visão geral da seção Plataformas](index.md) · [Uso](../../usage.md)
 
@@ -20,5 +20,5 @@ de [Taxas de câmbio](trading_hours_exchange_rate_futures.md).
 from opendata_b3.platforms import TradingHoursRealDenominatedInterestRatesReader
 
 df = TradingHoursRealDenominatedInterestRatesReader().read()
-print(df[df["ticker"] == "FUT DI1"].iloc[0])
+print(df[df["CODIGO"] == "FUT DI1"].iloc[0])
 ```

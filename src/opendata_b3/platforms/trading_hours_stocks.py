@@ -1,10 +1,10 @@
 """Trading hours of the equities market (Bolsa), by market.
 
-Reads the first table of B3's *Horário de negociação* > *Mercado de ações (Bolsa)* page: one
-row per market (spot and fractional, forward, block trades, options, BDRs, ETFs, ...), with the
-start and end of each window — order cancellation, pre-opening, trading, closing call and the three
-*After-Market* windows. Times are text ``HH:MM``; ``-`` becomes NA; ``notes`` carries the
-footnote markers.
+Reads the first table of B3's *Horário de negociação* > *Mercado de ações (Bolsa)* page: one row
+per market (spot and fractional, forward, block trades, options, BDRs, ETFs, ...), with the start
+and end of each window — order cancellation, pre-opening, trading, closing call and the three
+*After-Market* windows. Times are text ``HH:MM``; ``-`` becomes NA; ``INFERIDO_NOTAS_DE_RODAPE``
+carries the footnote markers.
 
 Usage::
 
@@ -28,8 +28,8 @@ _BASE = (
 class TradingHoursStocksReader(_BaseTradingHoursReader):
     """Reader for the equities trading-hours table.
 
-    The page has a three-level header and the column names are en-US translations of its pt-BR
-    labels, pinned in :attr:`list_columns` against the page's own text. The three *After-Market*
+    The page has a three-level header; the column names are its pt-BR labels in UPPER_SNAKE,
+    pinned in :attr:`list_columns` against the page's own text. The three *After-Market*
     windows (order cancellation, trading, closing cancellation) are all kept; a reader that
     stopped at the closing call used to lose them.
 
@@ -44,7 +44,7 @@ class TradingHoursStocksReader(_BaseTradingHoursReader):
     int_header_rows : int
         Three header rows.
     int_key_cols : int
-        The ``market`` column.
+        The ``MERCADO`` column.
     cls_contract : FileContract
         The columns a consumer may rely on.
     list_columns : tuple of tuple
@@ -58,25 +58,31 @@ class TradingHoursStocksReader(_BaseTradingHoursReader):
     int_key_cols = 1
     cls_contract = TRADING_HOURS_STOCKS
     list_columns = (  # noqa: RUF012 - declarative class-level config
-        ("market", "Mercado"),
-        ("order_cancellation_start", "Cancelamento de Ofertas / Início"),
-        ("order_cancellation_end", "Cancelamento de Ofertas / Fim"),
-        ("pre_opening_start", "Pré-Abertura / Início"),
-        ("pre_opening_end", "Pré-Abertura / Fim"),
-        ("trading_start", "Negociação / Início"),
-        ("trading_end", "Negociação / Fim"),
-        ("closing_call_start", "Call de Fechamento / Início"),
-        ("closing_call_end", "Call de Fechamento / Fim"),
+        ("MERCADO", "Mercado"),
+        ("CANCELAMENTO_DE_OFERTAS_INICIO", "Cancelamento de Ofertas / Início"),
+        ("CANCELAMENTO_DE_OFERTAS_FIM", "Cancelamento de Ofertas / Fim"),
+        ("PRE_ABERTURA_INICIO", "Pré-Abertura / Início"),
+        ("PRE_ABERTURA_FIM", "Pré-Abertura / Fim"),
+        ("NEGOCIACAO_INICIO", "Negociação / Início"),
+        ("NEGOCIACAO_FIM", "Negociação / Fim"),
+        ("CALL_DE_FECHAMENTO_INICIO", "Call de Fechamento / Início"),
+        ("CALL_DE_FECHAMENTO_FIM", "Call de Fechamento / Fim"),
         (
-            "after_market_order_cancellation_start",
+            "AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_INICIO",
             "After-Market / Cancelamento de Ofertas / Início",
         ),
-        ("after_market_order_cancellation_end", "After-Market / Cancelamento de Ofertas / Fim"),
-        ("after_market_trading_start", "After-Market / Negociação / Início"),
-        ("after_market_trading_end", "After-Market / Negociação / Fim"),
         (
-            "after_market_closing_cancellation_start",
+            "AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_FIM",
+            "After-Market / Cancelamento de Ofertas / Fim",
+        ),
+        ("AFTER_MARKET_NEGOCIACAO_INICIO", "After-Market / Negociação / Início"),
+        ("AFTER_MARKET_NEGOCIACAO_FIM", "After-Market / Negociação / Fim"),
+        (
+            "AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_INICIO_2",
             "After-Market / Cancelamento de Ofertas / Início",
         ),
-        ("after_market_closing_cancellation_end", "After-Market / Cancelamento de Ofertas / Fim"),
+        (
+            "AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_FIM_2",
+            "After-Market / Cancelamento de Ofertas / Fim",
+        ),
     )

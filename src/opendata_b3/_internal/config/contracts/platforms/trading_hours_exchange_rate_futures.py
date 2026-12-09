@@ -1,9 +1,9 @@
 """Data contract — trading hours of the foreign-exchange derivatives.
 
-Page: *Foreign exchange and Dollar Spot*, under Trading hours > Derivatives. The page's own table
-is the contract, read from its two-level header. It carries the extended-hours (T+0) and
-after-hours (T+1) windows the older reader dropped. A **full-column** contract; ``notes`` holds
-the footnote markers per cell.
+Page: *Câmbio e Dólar Pronto*, under Horário de negociação > Derivativos. The page's own table is
+the contract, read from its two-level header. It carries the extended-hours (T+0) and after-hours
+(T+1) windows the older reader dropped. A **full-column** contract; ``INFERIDO_NOTAS_DE_RODAPE``
+holds the footnote markers per cell.
 """
 
 from __future__ import annotations
@@ -15,20 +15,20 @@ TRADING_HOURS_EXCHANGE_RATE_FUTURES = FileContract(
     "Trading hours — exchange rate futures",
     "trading_hours_exchange_rate_futures",
     (
-        "contract",
-        "ticker",
-        "regular_opening",
-        "regular_closing",
-        "order_cancellation_opening",
-        "order_cancellation_closing",
-        "electronic_call_opening",
-        "post_call_cancellation_opening",
-        "post_call_cancellation_closing",
-        "extended_hours_opening",
-        "extended_hours_closing",
-        "after_hours_opening",
-        "after_hours_closing",
-        "notes",
+        "CONTRATO",
+        "CODIGO",
+        "NEGOCIACAO_NORMAL_INICIO",
+        "NEGOCIACAO_NORMAL_FIM",
+        "CANCELAMENTO_DE_OFERTAS_INICIO",
+        "CANCELAMENTO_DE_OFERTAS_FIM",
+        "CALL_ELETRONICO_INICIO",
+        "CANCELAMENTO_DE_OFERTAS_INICIO_2",
+        "CANCELAMENTO_DE_OFERTAS_FIM_2",
+        "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO",
+        "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_FIM",
+        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO",
+        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_FIM",
+        "INFERIDO_NOTAS_DE_RODAPE",
     ),
     (),
     bool_full_column=True,

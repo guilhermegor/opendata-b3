@@ -13,11 +13,16 @@ adds, drops or renames is never silently shifted onto a neighbour. This is also 
 *after-hours (T+1)* and *extended hours (T+0)* columns, which a reader that stopped at the
 electronic call used to lose without any error.
 
-Times are **text**, never ``datetime.time``: the pages also hold ``Automatic`` and ranges in one
-cell (``9:00 - 15:15``), so a time type would be wrong for part of the column. A pure time is
-zero-padded to ``HH:MM``; ``-`` and the en dash mean "not applicable" and become NA. Footnote
-markers (``09:00(1)``) are not part of the value: every marker is collected, per cell, into the
-single ``notes`` column as ``column:1,2`` entries joined by ``;``.
+Times are **text**, never ``datetime.time``: the pages also hold ``Automático`` and ranges in one
+cell (``9:00 às 15:15``), so a time type would be wrong for part of the column. A pure time is
+zero-padded to ``HH:MM``; ``-``, ``--`` and the en dash mean "not applicable" and become NA.
+Footnote markers (``09:00(1)``) are not part of the value: every marker is collected, per cell,
+into the single ``INFERIDO_NOTAS_DE_RODAPE`` column as ``COLUMN:1,2`` entries joined by ``;``.
+
+**Column names are B3's own pt-BR labels**, never translated: the header path (levels joined by
+``/``) in UPPER_SNAKE with accents stripped, e.g. ``Negociação normal / Início`` becomes
+``NEGOCIACAO_NORMAL_INICIO``. A path the page prints twice takes ``_2`` on its second occurrence.
+Every reader fetches the ``pt_br`` page, so the labels are in the source's language.
 
 The pages print no reference date; the provenance ``updated_at`` is when the page was fetched.
 """
@@ -58,11 +63,13 @@ _REQUIRED_ATTRS: tuple[str, ...] = (
     "cls_contract",
     "list_columns",
 )
-# "-" (hyphen) and "–" (en dash) both mean "no such window": the pages mix the two.
-_NOT_APPLICABLE = frozenset({"", "-", "\u2013", "\u2014"})
+# "-" (hyphen), "--" and "–" (en dash) all mean "no such window": the pages mix them (the interest
+# rate table has one "--").
+_NOT_APPLICABLE = frozenset({"", "-", "--", "\u2013", "\u2014"})
 _SINGLE_DIGIT_TIME = re.compile(r"^\d:\d{2}$")
 _HEADER_SEPARATOR = " / "
-NOTES_COLUMN = "notes"
+# Not a column of the page: derived from its footnote markers, hence the INFERIDO_ prefix.
+NOTES_COLUMN = "INFERIDO_NOTAS_DE_RODAPE"
 
 
 @type_checker
@@ -127,7 +134,7 @@ class _BaseTradingHoursReader(IngestionReader):
         How many leading columns identify the row (market, or contract and ticker); they stay
         text and are never normalised as times.
     cls_contract : FileContract
-        The published columns, ending in ``notes``.
+        The published columns, ending in ``INFERIDO_NOTAS_DE_RODAPE``.
     list_columns : sequence of tuple of (str, str or None)
         One ``(column name, expected header path)`` pair per table column, in order. A ``None``
         path skips the header check for a column whose label B3 words inconsistently.
@@ -181,7 +188,7 @@ class _BaseTradingHoursReader(IngestionReader):
         Returns
         -------
         pd.DataFrame
-            One row per market or contract, with the time columns as text and ``notes``.
+            One row per market or contract: time columns as text, then the notes column.
 
         Raises
         ------
@@ -274,7 +281,7 @@ class _BaseTradingHoursReader(IngestionReader):
         Returns
         -------
         pd.DataFrame
-            One row per data row, columns named after :attr:`list_columns` plus ``notes``.
+            One row per data row, columns named after :attr:`list_columns` plus the notes column.
         """
         list_grid = self._select_table(str_html).list_rows
         self._check_header(list_grid)

@@ -1,7 +1,7 @@
 """Trading hours of the cryptoasset derivatives, by contract.
 
-Reads the table of B3's *Cryptoassets* page (Trading hours > Derivatives): one row per contract
-(Bitcoin, Ether, Solana futures, rollovers and options) with the regular hours, the order
+Reads the table of B3's *Criptoativos* page (Horário de negociação > Derivativos): one row per
+contract (Bitcoin, Ether, Solana futures, rollovers and options) with the regular hours, the order
 cancellation windows, the electronic call and the extended hours (T+0).
 
 Usage::
@@ -29,13 +29,13 @@ class TradingHoursCryptoFuturesReader(_BaseTradingHoursReader):
     str_source_key : str
         Provenance source key.
     str_url : str
-        The *Cryptoassets* page (en-US).
+        The *Criptoativos* page (pt-BR).
     int_table : int
         The page's only table.
     int_header_rows : int
         Two header rows.
     int_key_cols : int
-        The ``contract`` and ``ticker`` columns.
+        The ``CONTRATO`` and ``CODIGO`` columns.
     cls_contract : FileContract
         The columns a consumer may rely on.
     list_columns : tuple of tuple
@@ -44,8 +44,8 @@ class TradingHoursCryptoFuturesReader(_BaseTradingHoursReader):
 
     str_source_key = "trading_hours_crypto_futures"
     str_url = (
-        "https://www.b3.com.br/en_us/solutions/platforms/puma-trading-system/"
-        "for-members-and-traders/trading-hours/derivatives/cryptoassets/"
+        "https://www.b3.com.br/pt_br/solucoes/plataformas/puma-trading-system/"
+        "para-participantes-e-traders/horario-de-negociacao/derivativos/criptoativos/"
     )
     int_table = 0
     int_header_rows = 2

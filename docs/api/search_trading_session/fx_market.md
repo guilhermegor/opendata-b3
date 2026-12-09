@@ -9,7 +9,7 @@ Leitura dos arquivos `CT{aammdd}` e `CV{aammdd}` da Pesquisa por Pregão.
 ## Descrição
 
 `FxMarketTradedRatesReader` (`CT`) e `FxMarketNetSettledVolumeReader` (`CV`) baixam o arquivo do
-pregão de `date_ref` (um ZIP com outro ZIP e um texto de largura fixa, sem cabeçalho) e devolvem
+pregão de `date_ref` (um ZIP que contém outro ZIP, e este um texto de largura fixa, sem cabeçalho) e devolvem
 um `DataFrame` tipado e com proveniência. As posições vêm dos layouts da B3 "Layout Mercado de
 Câmbio" (`Ctaammdd.xls` e `Cvaammdd.xls`). Nada baixado é executado.
 

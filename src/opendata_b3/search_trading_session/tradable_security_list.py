@@ -56,7 +56,14 @@ class TradableSecurityListReader(_BasePregaoReader):
         "TickSizeDenominator": "Int64",
         **dict.fromkeys(_TEXT_COLUMNS, "string"),
     }
-    list_date_cols = ("MaturityDate", "IssueDate", "SettlDate")
+    list_date_cols = (
+        "MaturityDate",
+        "IssueDate",
+        "SettlDate",
+        "DatedDate",
+        "StartDate",
+        "EndDate",
+    )
     list_decimal_cols = ("StrikePrice", "ContractMultiplier", "MinPriceIncrement", "PriceDivisor")
 
     def build_url(self) -> str:

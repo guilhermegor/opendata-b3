@@ -42,7 +42,7 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   `InstrumentsLayoutMetaReader`: baixa a planilha autoritativa de layout da B3 e devolve um _snapshot_
   tipado dos campos declarados (para o _datalake_ e para o job semanal de deriva de contrato).
 - **[Câmbio — taxas praticadas e volume líquido](fx_market.md)** — `FxMarketTradedRatesReader`
-  e `FxMarketNetSettledVolumeReader`: lêem o `CT{aammdd}` e o `CV{aammdd}`.
+  e `FxMarketNetSettledVolumeReader`: leem o `CT{aammdd}` e o `CV{aammdd}`.
 - **[Lista de instrumentos negociáveis](tradable_security_list.md)** —
   `TradableSecurityListReader`: lê o CSV do `SecurityList{aammdd}.zip`.
 - **[Preços do pregão (BVBG.086.01)](price_report.md)** — `PriceReportReader`: lê o `PR{aammdd}.zip`,

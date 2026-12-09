@@ -4,10 +4,9 @@ Documented by B3's "Security Definition Report v1.0.1" PDF (layout of the file) 
 specifications, which document ``OptPayoutType``. The real file matches the PDF's sample header
 plus that one extra column; by the owner's decision of 2026-12-08 the CSV's own 71-column header
 (FIX tags) is the contract. Captured against ``SecurityList_261207-050002.csv`` (103,960
-instruments). Columns that
-were empty on that date (``DatedDate``, ``StartDate``, ``EndDate``, ``NoTickRules``) stay in:
-the contract is the header, not the population. ``OptPayoutType`` is in the file and was dropped
-by the migration seed.
+instruments). Columns that were empty on that date (``DatedDate``, ``StartDate``, ``EndDate``,
+``NoTickRules``) stay in: the contract is the header, not the population. ``OptPayoutType`` is
+in the file and was dropped by the migration seed.
 """
 
 from __future__ import annotations

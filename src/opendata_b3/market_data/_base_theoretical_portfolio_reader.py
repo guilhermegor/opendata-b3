@@ -169,6 +169,17 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
+        """Initialize the reader.
+
+        Parameters
+        ----------
+        path_raw : pathlib.Path, optional
+            Directory in which to keep downloaded files; ``None`` uses a temporary workspace.
+        cls_logger : LogEmitter, optional
+            Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+        cls_retry_policy : RetryPolicy, optional
+            Retry schedule for transient download failures.
+        """
         self.path_raw = path_raw
         self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
         self._cls_retry_policy = cls_retry_policy

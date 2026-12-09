@@ -41,15 +41,11 @@ class BdiSaleOffReader(_BaseBdiReader):
         B3's table name under ``arquivos.b3.com.br/bdi/table``.
     cls_contract : FileContract
         The columns a consumer may rely on.
-    dict_field_renames : dict of {str: str}
-        ``TckrSymb`` holds an instrument **type** (``CDCA``, ``CRI``, ``LF``…), not a ticker,
-        so it is published as ``INSTRUMENT_TYPE`` (as the ``Stock`` reader does). ``RefDt``,
-        the glossary's *Data de Operação*, is published as ``OPERATION_DT`` because next to
-        ``DT_REF`` the two reference-date names would be indistinguishable.
     list_date_cols : tuple of str
-        Report date, reference date and operation date.
+        Report date, reference date and operation date (``REF_DT``).
     dict_dtypes : dict of {str: str}
-        The instrument type, operation type and settlement method are text. The glossary
+        ``TCKR_SYMB`` (an instrument **type**: ``CDCA``, ``CRI``, ``LF``…, as the source names
+        it), the operation type and settlement method are text. The glossary
         spells the methods ``Bruta_STR``, ``Bruta_Liquidante`` and ``Sem Modalidade``; the
         source sends ``BRUTA_LIQUIDANTE`` and ``SEM MODALIDADE``, returned as sent.
     list_decimal_cols : tuple of str
@@ -60,10 +56,9 @@ class BdiSaleOffReader(_BaseBdiReader):
     str_source_key = "bdi_sale_off"
     str_endpoint = "SaleOff"
     cls_contract = BDI_SALE_OFF
-    dict_field_renames = {"TckrSymb": "InstrumentType", "RefDt": "OperationDt"}  # noqa: RUF012
-    list_date_cols = ("RPT_DT", "DT_REF", "OPERATION_DT")
+    list_date_cols = ("RPT_DT", "DT_REF", "REF_DT")
     dict_dtypes = {  # noqa: RUF012 - declarative class-level config
-        "INSTRUMENT_TYPE": "str",
+        "TCKR_SYMB": "str",
         "OPERATION_TYPE": "str",
         "SETTLEMENT_METHOD": "str",
     }

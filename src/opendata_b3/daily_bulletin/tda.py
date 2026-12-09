@@ -44,13 +44,10 @@ class BdiTdaReader(_BaseBdiReader):
         B3's table name under ``arquivos.b3.com.br/bdi/table``.
     cls_contract : FileContract
         The columns a consumer may rely on.
-    dict_field_renames : dict of {str: str}
-        ``TckrSymb`` holds the TDA **type** (``TDA1``, ``TDAM``…), not a ticker, so it is
-        published as ``TDA_TYPE``.
     list_date_cols : tuple of str
         The publication date.
     dict_dtypes : dict of {str: str}
-        ``TDA_TYPE`` is text.
+        ``TCKR_SYMB`` (the TDA **type**: ``TDA1``, ``TDAM``…, as the source names it) is text.
     list_decimal_cols : tuple of str
         The nominal value, exact :class:`decimal.Decimal`.
     """
@@ -58,7 +55,6 @@ class BdiTdaReader(_BaseBdiReader):
     str_source_key = "bdi_tda"
     str_endpoint = "TDA"
     cls_contract = BDI_TDA
-    dict_field_renames = {"TckrSymb": "TdaType"}  # noqa: RUF012 - declarative config
     list_date_cols = ("RPT_DT",)
-    dict_dtypes = {"TDA_TYPE": "str"}  # noqa: RUF012 - declarative class-level config
+    dict_dtypes = {"TCKR_SYMB": "str"}  # noqa: RUF012 - declarative class-level config
     list_decimal_cols = ("NOMINAL_VALUE",)

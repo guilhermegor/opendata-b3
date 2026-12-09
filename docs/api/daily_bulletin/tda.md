@@ -22,7 +22,7 @@ neste endpoint.
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
 | `RPT_DT` | `date` | Dia de publicação. |
-| `TDA_TYPE` | `string` | Tipo de TDA. |
+| `TCKR_SYMB` | `string` | Tipo de TDA, no campo `TckrSymb` da fonte. |
 | `NOMINAL_VALUE` | `Decimal` | Valor nominal, com duas casas (`106.45`). |
 
 !!! warning "Divergências em relação ao glossário"
@@ -31,7 +31,7 @@ neste endpoint.
     O nome publicado é o da fonte. Além disso, `RPT_DT` traz o dia de publicação (`2026-12-07`), e o
     glossário declara o formato `MM/AAAA`.
 
-`TckrSymb`, que aqui guarda o tipo de TDA e não um _ticker_, é publicado como `TDA_TYPE`.
+`TckrSymb` guarda aqui o tipo de TDA, e não um _ticker_; o nome da fonte é mantido (`TCKR_SYMB`).
 
 ---
 

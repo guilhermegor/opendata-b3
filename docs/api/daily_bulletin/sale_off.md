@@ -25,18 +25,16 @@ acrescentada pela B3 vira `ContractError`. O layout é o glossário oficial _Liq
 |--------|------|-----------|
 | `RPT_DT` | `date` | Coluna oculta da fonte; repete `DT_REF`. |
 | `DT_REF` | `date` | Data de referência. |
-| `INSTRUMENT_TYPE` | `string` | Tipo de instrumento (`CDCA`, `CRI`, `LF`, …). |
-| `OPERATION_DT` | `date` | Data da operação. |
+| `TCKR_SYMB` | `string` | Tipo de instrumento (`CDCA`, `CRI`, `LF`, …), no campo `TckrSymb` da fonte. |
+| `REF_DT` | `date` | Data da operação (campo `RefDt` da fonte). |
 | `OPERATION_TYPE` | `string` | Tipo de operação (`COMPRA/VENDA DEFINITIVA/CESSAO`, …). |
 | `SETTLEMENT_METHOD` | `string` | Modalidade (`BRUTA_LIQUIDANTE`, `SEM MODALIDADE`). |
 | `QUANTITY` | `Decimal` | Quantidade liquidada. |
 | `VOLUME` | `Decimal` | Volume financeiro liquidado, em reais. |
 
-!!! warning "Nomes que o _reader_ troca"
-    A API publica o tipo de instrumento como `TckrSymb`, mas o valor é um **tipo** (`CDCA`), não um
-    _ticker_; o _reader_ o publica como `INSTRUMENT_TYPE`, como o [Estoque](stock.md). A data da
-    operação chega como `RefDt` e é publicada como `OPERATION_DT`, para não se confundir com
-    `DT_REF`.
+!!! note "Nomes da fonte"
+    `TckrSymb` guarda aqui um **tipo** de instrumento (`CDCA`), não um _ticker_, e `RefDt` é a data da
+    operação; os nomes da fonte são mantidos (`TCKR_SYMB`, `REF_DT`), sem tradução.
 
 !!! note "Diferenças em relação ao glossário"
     O glossário tem sete campos e a fonte envia oito (a data de referência aparece duas vezes, uma

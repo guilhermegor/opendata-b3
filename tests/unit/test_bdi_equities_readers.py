@@ -301,30 +301,30 @@ def test_single_page_readers_are_unsorted_and_paginated_ones_are_sorted() -> Non
     assert BdiTradeReader(_DATE).build_url(1).endswith("/1/1000?sort=TradeCode,IdSer")
 
 
-def test_sale_off_publishes_instrument_type_and_operation_date(
+def test_sale_off_keeps_the_source_column_names(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``TckrSymb`` is a type, not a ticker, and ``RefDt`` is the operation date."""
+    """``TckrSymb`` and ``RefDt`` keep the source's own names, as ``TCKR_SYMB`` and ``REF_DT``."""
     _install_download(monkeypatch, _SALE_OFF_COLS, _SALE_OFF_ROWS)
 
     df_out = BdiSaleOffReader(_DATE).read()
 
-    assert "TCKR_SYMB" not in df_out.columns
-    assert df_out["INSTRUMENT_TYPE"].tolist() == ["CDCA", "LF"]
-    assert df_out["OPERATION_DT"].iloc[0] == date(2026, 12, 7)
+    assert "INSTRUMENT_TYPE" not in df_out.columns
+    assert df_out["TCKR_SYMB"].tolist() == ["CDCA", "LF"]
+    assert df_out["REF_DT"].iloc[0] == date(2026, 12, 7)
     assert df_out["VOLUME"].iloc[0] == Decimal("236022.54")
     assert df_out["QUANTITY"].iloc[1] == Decimal("27384")
 
 
-def test_tda_publishes_the_type_and_an_exact_nominal_value(
+def test_tda_keeps_the_source_name_and_an_exact_nominal_value(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``TckrSymb`` becomes ``TDA_TYPE`` and ``106.45`` stays exact."""
+    """``TckrSymb`` stays ``TCKR_SYMB`` and ``106.45`` stays exact."""
     _install_download(monkeypatch, _TDA_COLS, _TDA_ROWS)
 
     df_out = BdiTdaReader(_DATE).read()
 
-    assert df_out["TDA_TYPE"].tolist() == ["TDA2", "TDAM"]
+    assert df_out["TCKR_SYMB"].tolist() == ["TDA2", "TDAM"]
     assert df_out["NOMINAL_VALUE"].tolist() == [Decimal("106.45"), Decimal("208.15")]
     assert df_out["RPT_DT"].iloc[0] == _DATE
 

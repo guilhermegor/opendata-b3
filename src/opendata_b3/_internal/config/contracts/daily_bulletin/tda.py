@@ -4,7 +4,7 @@ The *TDA - Valores nominais (Balcão)* table of the Boletim Diário do Mercado: 
 of each TDA type. B3 publishes it once a month, on the fifth business day.
 
 Column names are the API's PascalCase field names converted to ``UPPER_SNAKE_CASE`` by the BDI
-base, except ``TDA_TYPE`` (API ``TckrSymb``); see :class:`BdiTdaReader`.
+base; no rename is needed (``TckrSymb`` holds the TDA type, kept under the source's own name).
 
 The layout is B3's glossary *TDA - Valores nominais (Balcão)*
 (``Glossario_TDA_Valores_Nominais_balcao``, 15/12/2025), checked against **live** responses
@@ -23,7 +23,7 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 BDI_TDA = FileContract(
     "BDI TDA",
     "bdi_tda",
-    ("RPT_DT", "TDA_TYPE", "NOMINAL_VALUE"),
+    ("RPT_DT", "TCKR_SYMB", "NOMINAL_VALUE"),
     (),
     bool_full_column=True,
 )

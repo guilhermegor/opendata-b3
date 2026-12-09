@@ -111,9 +111,20 @@ jobs:
           case "$str_run" in
           *" completed failure 1" | *" completed cancelled 1" | *" completed timed_out 1") str_id="${str_run%% *}" ;;
           esac
+          # A gate whose polling window ended first exits 0 after publishing `gate:pending`: green
+          # run, unfinished verdict. Recover it from the recorded label, never from the conclusion.
           if [ -z "$str_id" ]; then
             case "$str_run" in
-            *" completed "*) echo "gate run for $HEAD_SHA did not fail; nothing to re-run" ;;
+            *" completed success 1")
+              int_pending="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+                --jq "[.[] | select(.state == \"open\" and .head.sha == \"$HEAD_SHA\") | .labels[].name | select(. == \"gate:pending\")] | length")"
+              if [ "${int_pending:-0}" -gt 0 ]; then str_id="${str_run%% *}"; fi
+              ;;
+            esac
+          fi
+          if [ -z "$str_id" ]; then
+            case "$str_run" in
+            *" completed "*) echo "gate run for $HEAD_SHA neither failed nor left a pending verdict; nothing to re-run" ;;
             "") echo "no gate run for $HEAD_SHA; nothing to re-run" ;;
             *) echo "::warning::gate run for $HEAD_SHA still $str_run after waiting; not re-run" ;;
             esac
@@ -131,6 +142,12 @@ jobs:
     name: Re-evaluate every open PR (policy backfill)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -144,14 +161,28 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_REPO: ${{ github.repository }}
           GATE_MAX_POLLS: "1"
         run: |
           # Re-decide every PR that was judged under the old policy. Bounded, sequential, and
           # tolerant: one PR's failure must not abort the backfill. One poll per PR: a PR whose
-          # checks are still pending is re-decided by its own next run, not waited on here.
+          # checks are still pending is handed to its own pull_request gate run (re-run below, full polling), not waited on here.
           for n in $(gh pr list --state open --limit 100 --json number --jq '.[].number'); do
             echo "::group::PR #$n"
             PR_NUMBER="$n" python bin/pr_gate.py ||
-              echo "::warning::PR #$n has no final verdict (checks pending or failing); its own next run decides"
+              echo "::warning::PR #$n has no final verdict (checks failing); its own next run decides"
+            # One poll exits 0 with `gate:pending` when checks are still running: re-run that PR's own
+            # pull_request gate (full polling, own 20 min budget) so a pending verdict always has a follow-up.
+            if gh pr view "$n" --json labels --jq '.labels[].name' | grep -qx 'gate:pending'; then
+              str_head="$(gh pr view "$n" --json headRefOid --jq .headRefOid)"
+              str_gate_run="$(gh run list --workflow pr-gate.yaml --event pull_request \
+                --commit "$str_head" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+              if [ -n "$str_gate_run" ]; then
+                gh run rerun "$str_gate_run" ||
+                  echo "::warning::PR #$n is gate:pending and its gate run could not be re-run"
+              else
+                echo "::warning::PR #$n is gate:pending and has no pull_request gate run to re-run"
+              fi
+            fi
             echo "::endgroup::"
           done

@@ -37,6 +37,7 @@ jobs:
       head_sha: ${{ steps.head.outputs.sha }}
       gate_outcome: ${{ steps.gate.outcome }}
       head_stable: ${{ steps.stable.outputs.stable }}
+      validated_conclusion: ${{ steps.post.outputs.conclusion }}
     if: >-
       !startsWith(github.event_name, 'pull_request_review') &&
       (github.event_name != 'issue_comment' || github.event.issue.pull_request != null)
@@ -96,6 +97,7 @@ jobs:
           exit 1
 
       - name: Post the required result as a check-run on the PR head
+        id: post
         if: "!cancelled() && steps.head.outputs.sha != ''"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -117,6 +119,7 @@ jobs:
             str_conclusion=failure
             str_title="Gate evaluated a different head than the one read at start"
           fi
+          echo "conclusion=$str_conclusion" >> "$GITHUB_OUTPUT"
           gh api "repos/${GITHUB_REPOSITORY}/check-runs" -X POST \
             -f name="Review threads answered" \
             -f head_sha="$EVALUATED_HEAD" \
@@ -169,10 +172,11 @@ jobs:
           GATE_OUTCOME: ${{ needs.review-gate-runner.outputs.gate_outcome }}
           HEAD_STABLE: ${{ needs.review-gate-runner.outputs.head_stable }}
           JOB_RESULT: ${{ needs.review-gate-runner.result }}
+          VALIDATED: ${{ needs.review-gate-runner.outputs.validated_conclusion }}
         run: |
           set -euo pipefail
           str_conclusion=failure
-          if [ "$GATE_OUTCOME" = success ] && [ "$HEAD_STABLE" = true ] && [ "$JOB_RESULT" = success ]; then str_conclusion=success; fi
+          if [ "$GATE_OUTCOME" = success ] && [ "$HEAD_STABLE" = true ] && [ "$JOB_RESULT" = success ] && [ "$VALIDATED" = success ]; then str_conclusion=success; fi
           gh api -X POST "repos/${GITHUB_REPOSITORY}/check-runs" \
             -f name="Review threads answered" -f head_sha="$STR_HEAD" \
             -f details_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \

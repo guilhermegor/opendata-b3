@@ -50,6 +50,7 @@ from opendata_b3._internal.config.contracts.market_data import (
     THEORETICAL_PORTFOLIO_IBRA,
     THEORETICAL_PORTFOLIO_IBXL,
 )
+from opendata_b3._internal.config.contracts.market_files import OPTIONS_SETTLEMENT_CALENDAR
 from opendata_b3._internal.config.contracts.platforms import (
     TRADING_HOURS_COMMODITIES_FUTURES,
     TRADING_HOURS_CRYPTO_FUTURES,
@@ -68,6 +69,7 @@ from opendata_b3._internal.config.contracts.search_trading_session import (
     DAILY_LIQUIDITY_LIMITS,
     DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS,
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
+    FIXED_INCOME,
     INDEX_REPORT,
     INSTRUMENT_GROUP_PARAMETERS,
     INSTRUMENTS_FILE,
@@ -105,6 +107,7 @@ from opendata_b3._internal.utils.tabular_reader import (
 
 
 __all__ = [
+    "OPTIONS_SETTLEMENT_CALENDAR",
     "BDI_ANALYTICAL_FRAMEWORK",
     "BDI_COE_INVENTORY",
     "BDI_COE_REGISTRATION",
@@ -133,6 +136,7 @@ __all__ = [
     "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
+    "FIXED_INCOME",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",

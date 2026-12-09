@@ -154,6 +154,27 @@ def _check_span(
     is a transient fault and raises :class:`OSError`, so the retry schedule runs; a missing or
     unusable ``Content-Range``, or one that starts elsewhere than requested, is a server that
     cannot be trusted and raises :class:`RemoteZipError` (never retried).
+
+    Parameters
+    ----------
+    str_range : str
+        The ``Range`` header value that was sent.
+    dict_headers : dict[str, str]
+        The answer's headers, keys lower-cased.
+    bytes_body : bytes
+        The answer's body.
+
+    Returns
+    -------
+    tuple of (int, int)
+        The first byte the answer covers and the total archive size.
+
+    Raises
+    ------
+    RemoteZipError
+        If ``Content-Range`` is missing, unusable, or starts elsewhere than requested.
+    OSError
+        If the body is shorter than the ``Content-Range`` announces.
     """
     cls_match = _RE_CONTENT_RANGE.fullmatch(dict_headers.get("content-range", ""))
     if cls_match is None:
@@ -173,10 +194,29 @@ def _fetch(
 ) -> tuple[dict[str, str], bytes]:
     """Run :func:`_get_range` + :func:`_check_span` under the retry schedule.
 
-    Returns ``(headers, body)`` of an answer whose body matches its ``Content-Range``.
+    Parameters
+    ----------
+    str_url : str
+        The archive URL.
+    str_range : str
+        The ``Range`` header value to send.
+    cls_retry_policy : RetryPolicy or None
+        Retry schedule; ``None`` uses the module default.
+
+    Returns
+    -------
+    tuple of (dict[str, str], bytes)
+        Headers and body of an answer whose body matches its ``Content-Range``.
     """
 
     def _once() -> tuple[dict[str, str], bytes]:
+        """Fetch and validate one range answer.
+
+        Returns
+        -------
+        tuple of (dict[str, str], bytes)
+            Headers and body of a validated answer.
+        """
         _, dict_headers, bytes_body = _get_range(str_url, str_range, _TIMEOUT_S)
         _check_span(str_range, dict_headers, bytes_body)
         return dict_headers, bytes_body
@@ -190,25 +230,86 @@ class _TailFile(io.RawIOBase):
     """Seekable read-only view of a whole archive of which only the last bytes are known."""
 
     def __init__(self, bytes_tail: bytes, int_size: int) -> None:
+        """Wrap the fetched tail of an archive of known total size.
+
+        Parameters
+        ----------
+        bytes_tail : bytes
+            The last bytes of the archive.
+        int_size : int
+            Total archive size in bytes.
+        """
         self._bytes_tail = bytes_tail
         self._int_size = int_size
         self._int_start = int_size - len(bytes_tail)
         self._int_pos = 0
 
     def readable(self) -> bool:
+        """Report that the view can be read.
+
+        Returns
+        -------
+        bool
+            Always ``True``.
+        """
         return True
 
     def seekable(self) -> bool:
+        """Report that the view supports seeking.
+
+        Returns
+        -------
+        bool
+            Always ``True``.
+        """
         return True
 
     def tell(self) -> int:
+        """Return the current position.
+
+        Returns
+        -------
+        int
+            Offset from the start of the whole archive.
+        """
         return self._int_pos
 
     def seek(self, int_off: int, int_whence: int = 0) -> int:
+        """Move the position.
+
+        Parameters
+        ----------
+        int_off : int
+            Offset relative to the reference chosen by ``int_whence``.
+        int_whence : int
+            ``0`` from the start, ``1`` from the current position, ``2`` from the end.
+
+        Returns
+        -------
+        int
+            The new position.
+        """
         self._int_pos = (int_off, self._int_pos + int_off, self._int_size + int_off)[int_whence]
         return self._int_pos
 
     def read(self, int_n: int = -1) -> bytes:
+        """Read up to ``int_n`` bytes from the current position.
+
+        Parameters
+        ----------
+        int_n : int
+            Maximum bytes to read; negative reads to the end of the archive.
+
+        Returns
+        -------
+        bytes
+            The bytes read.
+
+        Raises
+        ------
+        RemoteZipError
+            If the position lies before the fetched tail.
+        """
         if self._int_pos < self._int_start:
             raise RemoteZipError("central directory lies before the fetched tail")
         int_end = self._int_size if int_n < 0 else min(self._int_pos + int_n, self._int_size)
@@ -316,7 +417,23 @@ def iter_member(
     int_emitted = 0
 
     def _inflate(bytes_in: bytes) -> Generator[bytes, None, None]:
-        """Inflate in pieces of at most :data:`_MAX_CHUNK`; corrupt data is an error."""
+        """Inflate in pieces of at most :data:`_MAX_CHUNK`; corrupt data is an error.
+
+        Parameters
+        ----------
+        bytes_in : bytes
+            Raw deflate bytes to feed the decompressor.
+
+        Yields
+        ------
+        bytes
+            Decompressed pieces, each at most :data:`_MAX_CHUNK` long.
+
+        Raises
+        ------
+        RemoteZipError
+            If the deflate stream is corrupt.
+        """
         try:
             bytes_pending = bytes_in
             while bytes_pending:

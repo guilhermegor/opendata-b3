@@ -51,9 +51,9 @@ def test_risk_formulas_reads_accented_names(monkeypatch: pytest.MonkeyPatch) -> 
     df_out = reader.read()
 
     assert reader.build_url().endswith("filelist=FR261207.zip")
-    assert df_out["RISK_FRMLA_ID"].tolist() == [0, 7]
-    assert df_out["RISK_FRMLA_NM"].tolist() == ["Sem Risco", "Opção Índice"]
-    assert df_out["DT_REF"].unique().tolist() == [_DATE]
+    assert df_out["ID_DA_FORMULA_DE_RISCO"].tolist() == [0, 7]
+    assert df_out["NOME_DA_FORMULA_DE_RISCO"].tolist() == ["Sem Risco", "Opção Índice"]
+    assert df_out["DATA"].unique().tolist() == [_DATE]
 
 
 def test_mapping_otc_reads_nine_fields(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -67,9 +67,9 @@ def test_mapping_otc_reads_nine_fields(monkeypatch: pytest.MonkeyPatch) -> None:
     df_out = reader.read()
 
     assert reader.build_url().endswith("filelist=MO261207.zip")
-    assert df_out["UNDRLYG_INSTRM_ID"].tolist() == ["10010099"]
-    assert df_out["FPR_ID"].tolist() == [2923]
-    assert df_out["QLFR_DESC"].tolist() == ["Ativo-objeto"]
+    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO"].tolist() == ["10010099"]
+    assert df_out["ID_DO_FPR"].tolist() == [2923]
+    assert df_out["DESCRICAO_DO_QUALIFICADOR"].tolist() == ["Ativo-objeto"]
 
 
 def test_mapping_otc_rejects_wrong_width(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -92,8 +92,8 @@ def test_standardized_groups_reads_five_fields(monkeypatch: pytest.MonkeyPatch) 
     df_out = reader.read()
 
     assert reader.build_url().endswith("filelist=AI261207.zip")
-    assert df_out["INSTRM_GRP_ID"].tolist() == [5641]
-    assert df_out["INSTRM_ID"].tolist() == ["10000001"]
+    assert df_out["ID_DO_GRUPO_DE_INSTRUMENTOS"].tolist() == [5641]
+    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist() == ["10000001"]
 
 
 def test_group_parameters_types_dates_and_decimal(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -109,9 +109,9 @@ def test_group_parameters_types_dates_and_decimal(monkeypatch: pytest.MonkeyPatc
     df_out = reader.read()
 
     assert reader.build_url().endswith("filelist=PG261207.zip")
-    assert df_out["CLSSFCTN_NM"].tolist() == ["Financeiros", "TítulosPúblicos"]
-    assert df_out["MATRTY_INTRVL_START_DT"].tolist()[1] == date(2017, 6, 5)
-    assert df_out["MATRTY_INTRVL_END_DT"].tolist()[1] == date(2018, 8, 15)
-    assert df_out["MATRTY_INTRVL_START_DT"].isna().tolist() == [True, False]
-    assert df_out["LIQDTY_LIMIT"].tolist()[1] == Decimal("12.5000")
-    assert df_out["GENRC_MODEL_INDCTR"].tolist() == [0, 1]
+    assert df_out["NOME_DA_CLASSIFICACAO"].tolist() == ["Financeiros", "TítulosPúblicos"]
+    assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2017, 6, 5)
+    assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2018, 8, 15)
+    assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].isna().tolist() == [True, False]
+    assert df_out["LIMITE_DE_LIQUIDEZ"].tolist()[1] == Decimal("12.5000")
+    assert df_out["INDICADOR_MODELO_GENERICO"].tolist() == [0, 1]

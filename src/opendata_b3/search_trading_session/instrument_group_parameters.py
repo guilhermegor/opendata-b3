@@ -7,7 +7,7 @@ declared here.
 
 Layout document: ``ParametrosdeGruposdeInstrumentos-Atualizado.xlsx`` (undated).
 
-``LIQDTY_LIMIT`` (layout field 17.4) was empty in every record of the five
+``LIMITE_DE_LIQUIDEZ`` (layout field 17.4) was empty in every record of the five
 sessions sampled between 2025-11-28 and 2026-12-07, so it is typed as an exact ``Decimal`` that
 has never been seen filled.
 """
@@ -23,13 +23,16 @@ from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLO
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 
 
-_LIST_BOUND_COLS = ("MATRTY_INTRVL_START_DT", "MATRTY_INTRVL_END_DT")
+_LIST_BOUND_COLS = (
+    "DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS",
+    "DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS",
+)
 
 
 class InstrumentGroupParametersReader(_BasePregaoTextReader):
     """Reader for B3's instrument group parameters file.
 
-    Codes and terms are nullable ``Int64``; ``LIQDTY_LIMIT`` is an exact
+    Codes and terms are nullable ``Int64``; ``LIMITE_DE_LIQUIDEZ`` is an exact
     :class:`decimal.Decimal`; the maturity interval bounds are ``datetime.date`` (empty for
     nearly every row, so nullable).
 
@@ -50,31 +53,32 @@ class InstrumentGroupParametersReader(_BasePregaoTextReader):
     cls_contract = INSTRUMENT_GROUP_PARAMETERS
     str_member = "ParametrosGruposInstrumentos.txt"
     list_columns = (
-        "RCRD_TP",
-        "INSTRM_GRP_ID",
-        "MKT_CD",
-        "CLSSFCTN_NM",
-        "MIN_CLSNG_TERM",
-        "LIQDTY_LIMIT",
-        "SUBPRTFL_TERM",
-        "STLMT_TERM",
-        "STLMT_TERM_AT_MATRTY",
+        "TIPO",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS",
+        "MERCADO",
+        "NOME_DA_CLASSIFICACAO",
+        "PRAZO_MINIMO_PARA_ENCERRAMENTO",
+        "LIMITE_DE_LIQUIDEZ",
+        "PRAZO_PARA_SUBCARTEIRA",
+        "PRAZO_DE_LIQUIDACAO",
+        "PRAZO_DE_LIQUIDACAO_NO_VENCIMENTO",
         *_LIST_BOUND_COLS,
-        "GENRC_MODEL_INDCTR",
+        "INDICADOR_MODELO_GENERICO",
     )
     dict_dtypes = {
-        "RCRD_TP": "string",
-        "INSTRM_GRP_ID": "Int64",
-        "MKT_CD": "Int64",
-        "CLSSFCTN_NM": "string",
-        "MIN_CLSNG_TERM": "Int64",
-        "SUBPRTFL_TERM": "Int64",
-        "STLMT_TERM": "Int64",
-        "STLMT_TERM_AT_MATRTY": "Int64",
-        "GENRC_MODEL_INDCTR": "Int64",
+        "TIPO": "string",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS": "Int64",
+        "MERCADO": "Int64",
+        "NOME_DA_CLASSIFICACAO": "string",
+        "PRAZO_MINIMO_PARA_ENCERRAMENTO": "Int64",
+        "PRAZO_PARA_SUBCARTEIRA": "Int64",
+        "PRAZO_DE_LIQUIDACAO": "Int64",
+        "PRAZO_DE_LIQUIDACAO_NO_VENCIMENTO": "Int64",
+        "INDICADOR_MODELO_GENERICO": "Int64",
     }
-    list_date_cols = ("DT_REF", *_LIST_BOUND_COLS)
-    list_decimal_cols = ("LIQDTY_LIMIT",)
+    str_header_date_col = "DATA"
+    list_date_cols = ("DATA", *_LIST_BOUND_COLS)
+    list_decimal_cols = ("LIMITE_DE_LIQUIDEZ",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

@@ -19,23 +19,23 @@ entre 28/11/2025 e 07/12/2026.
 
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
-| `DT_REF` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
-| `RCRD_TP` | Tipo do registro (fixo `02`) | texto |
-| `INSTRM_GRP_ID` | ID do grupo de instrumentos | `Int64` |
-| `MKT_CD` | Mercado | `Int64` |
-| `CLSSFCTN_NM` | Classificação | texto |
-| `MIN_CLSNG_TERM` | Prazo mínimo de encerramento (holding period) | `Int64` |
-| `LIQDTY_LIMIT` | Liquidity limit (17.4) | `Decimal` |
-| `SUBPRTFL_TERM` | Prazo do subportfólio | `Int64` |
-| `STLMT_TERM` | Prazo de liquidação | `Int64` |
-| `STLMT_TERM_AT_MATRTY` | Prazo de liquidação no vencimento | `Int64` |
-| `MATRTY_INTRVL_START_DT` | Início do intervalo de vencimento | `datetime.date` |
-| `MATRTY_INTRVL_END_DT` | Fim do intervalo de vencimento | `datetime.date` |
-| `GENRC_MODEL_INDCTR` | Indicador de modelo genérico (0/1) | `Int64` |
+| `DATA` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
+| `TIPO` | Tipo do registro (fixo `02`) | texto |
+| `ID_DO_GRUPO_DE_INSTRUMENTOS` | ID do grupo de instrumentos | `Int64` |
+| `MERCADO` | Mercado | `Int64` |
+| `NOME_DA_CLASSIFICACAO` | Classificação | texto |
+| `PRAZO_MINIMO_PARA_ENCERRAMENTO` | Prazo mínimo de encerramento (holding period) | `Int64` |
+| `LIMITE_DE_LIQUIDEZ` | Liquidity limit (17.4) | `Decimal` |
+| `PRAZO_PARA_SUBCARTEIRA` | Prazo do subportfólio | `Int64` |
+| `PRAZO_DE_LIQUIDACAO` | Prazo de liquidação | `Int64` |
+| `PRAZO_DE_LIQUIDACAO_NO_VENCIMENTO` | Prazo de liquidação no vencimento | `Int64` |
+| `DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS` | Início do intervalo de vencimento | `datetime.date` |
+| `DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS` | Fim do intervalo de vencimento | `datetime.date` |
+| `INDICADOR_MODELO_GENERICO` | Indicador de modelo genérico (0/1) | `Int64` |
 
 ### Diferenças entre o documento e o arquivo real
 
-- `LIQDTY_LIMIT` veio vazio em 100% das linhas nas cinco sessões amostradas; fica `Decimal` nulo e nunca foi visto preenchido.
+- `LIMITE_DE_LIQUIDEZ` veio vazio em 100% das linhas nas cinco sessões amostradas; fica `Decimal` nulo e nunca foi visto preenchido.
 - As datas do intervalo chegam `dd/mm/aaaa` e são lidas dia-primeiro; só uma linha as traz preenchidas.
 
 ---

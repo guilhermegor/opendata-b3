@@ -6,8 +6,8 @@ confirmed against real ``MO`` files of five sessions between
 2025-11-28 and 2026-12-07. The file is headerless: a header record ``01;dd/mm/aaaa`` followed by
 ``02;…`` body records.
 
-Columns, in file order, after ``DT_REF`` (the header record's date, broadcast to every row):
-``RCRD_TP`` (fixed ``02``), the instrument group, the underlying's clearinghouse
+Columns, in file order, after ``DATA`` (the header record's date, broadcast to every row):
+``TIPO`` (fixed ``02``), the instrument group, the underlying's clearinghouse
 (``BVMF``), id and origin, then the risk formula, FPR, qualifier id and qualifier
 description.
 
@@ -23,16 +23,16 @@ MAPPING_OTC_INSTRUMENT_GROUPS = FileContract(
     "Pesquisa por Pregão Mapping OTC Instrument Groups",
     "mapping_otc_instrument_groups",
     (
-        "DT_REF",
-        "RCRD_TP",
-        "INSTRM_GRP_ID",
-        "UNDRLYG_CHMBR_ID",
-        "UNDRLYG_INSTRM_ID",
-        "UNDRLYG_INSTRM_ORIGIN",
-        "RISK_FRMLA_ID",
-        "FPR_ID",
-        "QLFR_ID",
-        "QLFR_DESC",
+        "DATA",
+        "TIPO",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS",
+        "IDENTIFICACAO_DA_CAMARA_DO_ATIVO_OBJETO",
+        "IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO",
+        "ORIGEM_DO_INSTRUMENTO_DO_ATIVO_OBJETO",
+        "ID_DA_FORMULA_DE_RISCO",
+        "ID_DO_FPR",
+        "ID_DO_QUALIFICADOR",
+        "DESCRICAO_DO_QUALIFICADOR",
     ),
     (),
     bool_full_column=True,

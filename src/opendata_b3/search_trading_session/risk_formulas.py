@@ -17,8 +17,8 @@ from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePre
 class RiskFormulasReader(_BasePregaoTextReader):
     """Reader for B3's risk formulas file.
 
-    ``RISK_FRMLA_ID`` is a nullable ``Int64``; the name is text (UTF-8, accented). No column is
-    a decimal quantity.
+    ``ID_DA_FORMULA_DE_RISCO`` is a nullable ``Int64``; the name is text (UTF-8, accented). No
+    column is a decimal quantity.
 
     Parameters
     ----------
@@ -36,9 +36,14 @@ class RiskFormulasReader(_BasePregaoTextReader):
     str_source_key = "risk_formulas"
     cls_contract = RISK_FORMULAS
     str_member = "FormulasRisco.txt"
-    list_columns = ("RCRD_TP", "RISK_FRMLA_ID", "RISK_FRMLA_NM")
-    dict_dtypes = {"RCRD_TP": "string", "RISK_FRMLA_ID": "Int64", "RISK_FRMLA_NM": "string"}
-    list_date_cols = ("DT_REF",)
+    list_columns = ("TIPO", "ID_DA_FORMULA_DE_RISCO", "NOME_DA_FORMULA_DE_RISCO")
+    dict_dtypes = {
+        "TIPO": "string",
+        "ID_DA_FORMULA_DE_RISCO": "Int64",
+        "NOME_DA_FORMULA_DE_RISCO": "string",
+    }
+    str_header_date_col = "DATA"
+    list_date_cols = ("DATA",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

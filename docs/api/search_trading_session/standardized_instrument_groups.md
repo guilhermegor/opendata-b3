@@ -19,12 +19,12 @@ entre 28/11/2025 e 07/12/2026.
 
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
-| `DT_REF` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
-| `RCRD_TP` | Tipo do registro (fixo `02`) | texto |
-| `INSTRM_GRP_ID` | ID do grupo de instrumentos | `Int64` |
-| `CHMBR_ID` | Câmara (`BVMF`) | texto |
-| `INSTRM_ID` | Identificação do instrumento | texto |
-| `INSTRM_ORIGIN` | Origem do instrumento (`8`) | texto |
+| `DATA` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
+| `TIPO` | Tipo do registro (fixo `02`) | texto |
+| `ID_DO_GRUPO_DE_INSTRUMENTOS` | ID do grupo de instrumentos | `Int64` |
+| `IDENTIFICACAO_DA_CAMARA` | Câmara (`BVMF`) | texto |
+| `IDENTIFICACAO_DO_INSTRUMENTO` | Identificação do instrumento | texto |
+| `ORIGEM_DO_INSTRUMENTO` | Origem do instrumento (`8`) | texto |
 
 ### Diferenças entre o documento e o arquivo real
 

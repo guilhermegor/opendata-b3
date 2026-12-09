@@ -6,8 +6,8 @@ confirmed against real ``PG`` files of five sessions between
 2025-11-28 and 2026-12-07. The file is headerless: a header record ``01;dd/mm/aaaa`` followed by
 ``02;…`` body records.
 
-Columns, in file order, after ``DT_REF`` (the header record's date, broadcast to every row):
-``RCRD_TP`` (fixed ``02``), the group, market, classification, the holding period, the
+Columns, in file order, after ``DATA`` (the header record's date, broadcast to every row):
+``TIPO`` (fixed ``02``), the group, market, classification, the holding period, the
 liquidity limit, the sub-portfolio, settlement and settlement-at-maturity terms, the
 maturity interval bounds and the generic-model indicator.
 
@@ -23,19 +23,19 @@ INSTRUMENT_GROUP_PARAMETERS = FileContract(
     "Pesquisa por Pregão Instrument Group Parameters",
     "instrument_group_parameters",
     (
-        "DT_REF",
-        "RCRD_TP",
-        "INSTRM_GRP_ID",
-        "MKT_CD",
-        "CLSSFCTN_NM",
-        "MIN_CLSNG_TERM",
-        "LIQDTY_LIMIT",
-        "SUBPRTFL_TERM",
-        "STLMT_TERM",
-        "STLMT_TERM_AT_MATRTY",
-        "MATRTY_INTRVL_START_DT",
-        "MATRTY_INTRVL_END_DT",
-        "GENRC_MODEL_INDCTR",
+        "DATA",
+        "TIPO",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS",
+        "MERCADO",
+        "NOME_DA_CLASSIFICACAO",
+        "PRAZO_MINIMO_PARA_ENCERRAMENTO",
+        "LIMITE_DE_LIQUIDEZ",
+        "PRAZO_PARA_SUBCARTEIRA",
+        "PRAZO_DE_LIQUIDACAO",
+        "PRAZO_DE_LIQUIDACAO_NO_VENCIMENTO",
+        "DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS",
+        "DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS",
+        "INDICADOR_MODELO_GENERICO",
     ),
     (),
     bool_full_column=True,

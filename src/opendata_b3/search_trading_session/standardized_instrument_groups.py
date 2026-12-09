@@ -20,8 +20,8 @@ from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePre
 class StandardizedInstrumentGroupsReader(_BasePregaoTextReader):
     """Reader for B3's standardized instrument groups file.
 
-    ``INSTRM_GRP_ID`` is a nullable ``Int64``; the instrument id is text because it may be an
-    ISIN or a 12-digit id. No column is a decimal quantity.
+    ``ID_DO_GRUPO_DE_INSTRUMENTOS`` is a nullable ``Int64``; the instrument id is text because it
+    may be an ISIN or a 12-digit id. No column is a decimal quantity.
 
     Parameters
     ----------
@@ -39,15 +39,22 @@ class StandardizedInstrumentGroupsReader(_BasePregaoTextReader):
     str_source_key = "standardized_instrument_groups"
     cls_contract = STANDARDIZED_INSTRUMENT_GROUPS
     str_member = "AgrupamentoInstrumentosPadronizados.txt"
-    list_columns = ("RCRD_TP", "INSTRM_GRP_ID", "CHMBR_ID", "INSTRM_ID", "INSTRM_ORIGIN")
+    list_columns = (
+        "TIPO",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS",
+        "IDENTIFICACAO_DA_CAMARA",
+        "IDENTIFICACAO_DO_INSTRUMENTO",
+        "ORIGEM_DO_INSTRUMENTO",
+    )
     dict_dtypes = {
-        "RCRD_TP": "string",
-        "INSTRM_GRP_ID": "Int64",
-        "CHMBR_ID": "string",
-        "INSTRM_ID": "string",
-        "INSTRM_ORIGIN": "string",
+        "TIPO": "string",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS": "Int64",
+        "IDENTIFICACAO_DA_CAMARA": "string",
+        "IDENTIFICACAO_DO_INSTRUMENTO": "string",
+        "ORIGEM_DO_INSTRUMENTO": "string",
     }
-    list_date_cols = ("DT_REF",)
+    str_header_date_col = "DATA"
+    list_date_cols = ("DATA",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

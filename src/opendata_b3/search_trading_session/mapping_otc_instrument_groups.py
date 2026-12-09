@@ -19,9 +19,9 @@ from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePre
 class MappingOtcInstrumentGroupsReader(_BasePregaoTextReader):
     """Reader for B3's OTC instrument groups mapping file.
 
-    Codes are exact: ``INSTRM_GRP_ID``, ``RISK_FRMLA_ID``, ``FPR_ID`` and ``QLFR_ID`` are
-    nullable ``Int64``; the underlying instrument id is text because it may be an ISIN. No column
-    is a decimal quantity.
+    Codes are exact: ``ID_DO_GRUPO_DE_INSTRUMENTOS``, ``ID_DA_FORMULA_DE_RISCO``,
+    ``ID_DO_FPR`` and ``ID_DO_QUALIFICADOR`` are nullable ``Int64``; the underlying id is
+    text because it may be an ISIN. No column is a decimal quantity.
 
     Parameters
     ----------
@@ -40,28 +40,29 @@ class MappingOtcInstrumentGroupsReader(_BasePregaoTextReader):
     cls_contract = MAPPING_OTC_INSTRUMENT_GROUPS
     str_member = "MapeamentoGruposInstrumentosOTC.txt"
     list_columns = (
-        "RCRD_TP",
-        "INSTRM_GRP_ID",
-        "UNDRLYG_CHMBR_ID",
-        "UNDRLYG_INSTRM_ID",
-        "UNDRLYG_INSTRM_ORIGIN",
-        "RISK_FRMLA_ID",
-        "FPR_ID",
-        "QLFR_ID",
-        "QLFR_DESC",
+        "TIPO",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS",
+        "IDENTIFICACAO_DA_CAMARA_DO_ATIVO_OBJETO",
+        "IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO",
+        "ORIGEM_DO_INSTRUMENTO_DO_ATIVO_OBJETO",
+        "ID_DA_FORMULA_DE_RISCO",
+        "ID_DO_FPR",
+        "ID_DO_QUALIFICADOR",
+        "DESCRICAO_DO_QUALIFICADOR",
     )
     dict_dtypes = {
-        "RCRD_TP": "string",
-        "INSTRM_GRP_ID": "Int64",
-        "UNDRLYG_CHMBR_ID": "string",
-        "UNDRLYG_INSTRM_ID": "string",
-        "UNDRLYG_INSTRM_ORIGIN": "string",
-        "RISK_FRMLA_ID": "Int64",
-        "FPR_ID": "Int64",
-        "QLFR_ID": "Int64",
-        "QLFR_DESC": "string",
+        "TIPO": "string",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS": "Int64",
+        "IDENTIFICACAO_DA_CAMARA_DO_ATIVO_OBJETO": "string",
+        "IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO": "string",
+        "ORIGEM_DO_INSTRUMENTO_DO_ATIVO_OBJETO": "string",
+        "ID_DA_FORMULA_DE_RISCO": "Int64",
+        "ID_DO_FPR": "Int64",
+        "ID_DO_QUALIFICADOR": "Int64",
+        "DESCRICAO_DO_QUALIFICADOR": "string",
     }
-    list_date_cols = ("DT_REF",)
+    str_header_date_col = "DATA"
+    list_date_cols = ("DATA",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

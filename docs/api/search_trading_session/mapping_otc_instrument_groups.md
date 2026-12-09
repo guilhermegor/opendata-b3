@@ -19,16 +19,16 @@ entre 28/11/2025 e 07/12/2026.
 
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
-| `DT_REF` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
-| `RCRD_TP` | Tipo do registro (fixo `02`) | texto |
-| `INSTRM_GRP_ID` | ID do grupo de instrumentos | `Int64` |
-| `UNDRLYG_CHMBR_ID` | Câmara do ativo-objeto (`BVMF`) | texto |
-| `UNDRLYG_INSTRM_ID` | Instrumento do ativo-objeto (pode ser ISIN) | texto |
-| `UNDRLYG_INSTRM_ORIGIN` | Origem do instrumento (`8`) | texto |
-| `RISK_FRMLA_ID` | ID da fórmula de risco | `Int64` |
-| `FPR_ID` | ID do FPR | `Int64` |
-| `QLFR_ID` | ID do qualificador | `Int64` |
-| `QLFR_DESC` | Descrição do qualificador | texto |
+| `DATA` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
+| `TIPO` | Tipo do registro (fixo `02`) | texto |
+| `ID_DO_GRUPO_DE_INSTRUMENTOS` | ID do grupo de instrumentos | `Int64` |
+| `IDENTIFICACAO_DA_CAMARA_DO_ATIVO_OBJETO` | Câmara do ativo-objeto (`BVMF`) | texto |
+| `IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO` | Instrumento do ativo-objeto (pode ser ISIN) | texto |
+| `ORIGEM_DO_INSTRUMENTO_DO_ATIVO_OBJETO` | Origem do instrumento (`8`) | texto |
+| `ID_DA_FORMULA_DE_RISCO` | ID da fórmula de risco | `Int64` |
+| `ID_DO_FPR` | ID do FPR | `Int64` |
+| `ID_DO_QUALIFICADOR` | ID do qualificador | `Int64` |
+| `DESCRICAO_DO_QUALIFICADOR` | Descrição do qualificador | texto |
 
 ### Diferenças entre o documento e o arquivo real
 

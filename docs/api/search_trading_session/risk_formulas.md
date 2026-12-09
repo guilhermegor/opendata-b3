@@ -19,10 +19,10 @@ entre 28/11/2025 e 07/12/2026.
 
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
-| `DT_REF` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
-| `RCRD_TP` | Tipo do registro (fixo `02`) | texto |
-| `RISK_FRMLA_ID` | ID da fórmula de risco | `Int64` |
-| `RISK_FRMLA_NM` | Nome da fórmula | texto |
+| `DATA` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
+| `TIPO` | Tipo do registro (fixo `02`) | texto |
+| `ID_DA_FORMULA_DE_RISCO` | ID da fórmula de risco | `Int64` |
+| `NOME_DA_FORMULA_DE_RISCO` | Nome da fórmula | texto |
 
 ### Diferenças entre o documento e o arquivo real
 

@@ -13,8 +13,8 @@ Branch: `feat/85-pregao-text-files`.
 
 ## Decisões
 
-- Nomes de campo reaproveitados do FP/MP (`INSTRM_GRP_ID`, `RISK_FRMLA_ID`, `FPR_ID`, `QLFR_*`).
-- PG: datas do intervalo reescritas para ISO em `_to_csv` (padrão do #79); `LIQDTY_LIMIT` como
+- Colunas = rótulo em português do layout da B3, em MAIÚSCULAS_COM_SUBLINHADO sem acentos (FR, MO, AI, PG)
+- PG: datas do intervalo reescritas para ISO em `_to_csv` (padrão do #79); `LIMITE_DE_LIQUIDEZ` como
   `Decimal`, sempre nulo nas amostras.
 - Sem divergência entre documento e arquivo em FR, MO e AI; PG só tem a coluna de liquidez sempre vazia.
 - O padrão `_to_csv` de datas se repete com o #79; extrair um helper quando #307 for mesclado.

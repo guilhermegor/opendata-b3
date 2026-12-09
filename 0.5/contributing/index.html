@@ -14,7 +14,7 @@
         <link rel="prev" href="../faq/">
       
       
-        <link rel="next" href="../changelog/">
+        <link rel="next" href="../releasing-1-0-0/">
       
       
         
@@ -3049,6 +3049,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../releasing-1-0-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lançando a 1.0.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../changelog/" class="md-nav__link">
         
   
@@ -3467,6 +3494,9 @@ GitHub:</p>
 <li>O workflow de release roda a <strong>suíte completa de testes</strong> como gate rígido, constrói com
   <code>python -m build</code> e publica via <strong>OIDC trusted publishing</strong> (<code>pypa/gh-action-pypi-publish</code>) — sem
   <code>PYPI_TOKEN</code> armazenado.</li>
+<li>Um salto de 0.x para 1.0.0 passa antes pelo gate de lançamento (issues abertas sem o label
+  <code>post-1.0</code> e módulos inalcançáveis bloqueiam a publicação). O caminho completo está em
+  <a href="../releasing-1-0-0/">Lançando a 1.0.0</a>.</li>
 <li>O changelog é regenerado a partir das tags no momento do release/build (<code>poe changelog</code>
   localmente); a CI nunca faz commit do <code>CHANGELOG.md</code> de volta no branch padrão protegido.</li>
 </ul>

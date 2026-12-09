@@ -24,6 +24,11 @@ nav:
           - DI over: api/daily_bulletin/di_over.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
+          - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
+          - TDA, valores nominais: api/daily_bulletin/tda.md
+          - Negócios de renda fixa no Puma: api/daily_bulletin/debentures_business.md
+          - Negócio a negócio de renda fixa: api/daily_bulletin/trade.md
+          - Posições em aberto: api/daily_bulletin/open_positions_equities.md
           - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md

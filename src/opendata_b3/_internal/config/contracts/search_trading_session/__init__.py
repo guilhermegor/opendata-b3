@@ -27,6 +27,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.derivatives_m
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.fixed_income import (
+    FIXED_INCOME,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.index_report import (
     INDEX_REPORT,
 )
@@ -117,6 +120,7 @@ __all__ = [
     "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
+    "FIXED_INCOME",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",

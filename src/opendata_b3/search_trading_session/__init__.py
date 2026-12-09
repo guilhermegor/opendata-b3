@@ -24,6 +24,7 @@ from opendata_b3.search_trading_session.daily_liquidity_limits import DailyLiqui
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
+from opendata_b3.search_trading_session.fixed_income import FixedIncomeReader
 from opendata_b3.search_trading_session.index_report import IndexReportReader
 from opendata_b3.search_trading_session.instruments_file import InstrumentsFileReader
 from opendata_b3.search_trading_session.instruments_file_adr import InstrumentsFileAdrReader
@@ -71,6 +72,7 @@ from opendata_b3.search_trading_session.surface_scenarios import SurfaceScenario
 __all__ = [
     "DailyLiquidityLimitsReader",
     "DerivativesMarketSwapMarketRatesReader",
+    "FixedIncomeReader",
     "IndexReportReader",
     "InstrumentsFileAdrReader",
     "InstrumentsFileBtcReader",

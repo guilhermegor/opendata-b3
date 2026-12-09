@@ -43,6 +43,7 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
 from opendata_b3._internal.config.contracts.search_trading_session import (
     DAILY_LIQUIDITY_LIMITS,
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
+    FIXED_INCOME,
     INDEX_REPORT,
     INSTRUMENTS_FILE,
     INSTRUMENTS_FILE_ADR,
@@ -98,6 +99,7 @@ __all__ = [
     "BDI_CONSOLIDATED_TRADES",
     "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
+    "FIXED_INCOME",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",

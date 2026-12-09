@@ -57,6 +57,11 @@ nav:
           - Cenários de superfície: api/search_trading_session/surface_scenarios.md
           - Limites diários de liquidez: api/search_trading_session/daily_liquidity_limits.md
           - Grupos de instrumentos padronizados: api/search_trading_session/mapping_standardized_instrument_groups.md
+      - Dados de mercado:
+          - Visão geral: api/market_data/index.md
+          - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md
+          - Carteira teórica do IBrA: api/market_data/theoretical_portfolio_ibra.md
+          - Carteira teórica do IBrX 50: api/market_data/theoretical_portfolio_ibxl.md
   - FAQ: faq.md
   - Contribuindo: contributing.md
   - Histórico de versões: changelog.md

@@ -47,6 +47,9 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   `FP{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
 - **[Cenários de superfície](surface_scenarios.md)** — `SurfaceScenariosReader`: lê, por _byte range_,
   só os fatores pedidos do `CenariosTipoSuperficie{aammdd}.zip` (24 GB).
+- **[Títulos públicos — preços referenciais](securities_market_government_securities_prices.md)** —
+  `SecuritiesMarketGovernmentSecuritiesPricesReader`: lê o `PU{aammdd}.ex_`, com o PU de mercado, em
+  cenário de estresse e para D+1 de cada título público.
 - **[Limites diários de liquidez](daily_liquidity_limits.md)** — `DailyLiquidityLimitsReader`: lê o
   `LD{aammdd}.zip`, um `.txt` sem cabeçalho cujas linhas terminam em `;`.
 - **[Grupos de instrumentos padronizados](mapping_standardized_instrument_groups.md)** —

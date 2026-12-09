@@ -1,7 +1,7 @@
-"""Unit tests for the option reference premium reader (``PE{yymmdd}.ex_``).
+"""Unit tests for the derivatives option reference premium reader (``RE{yymmdd}.ex_``).
 
-The rows are verbatim lines of a real ``PE261204`` (63,678 options): a call and a put, a stock
-option and an index option. The self-extracting wrapper is rebuilt around them in the test.
+The rows are verbatim lines of a real ``RE261204`` (7,918 records): a 2-decimal stock option, a
+3-decimal commodity option and an index option. The self-extracting wrapper is rebuilt in the test.
 """
 
 from __future__ import annotations
@@ -23,11 +23,9 @@ from opendata_b3.search_trading_session.derivatives_market_option_reference_prem
 
 
 _LINES = [
-    "20261204",
-    "A1MDA315;C;E;20270115;315.0;28.13;50.93663598411",
-    "A1MDL295;C;E;20261218;295.0;32.74;53.93389947712",
-    "YDUQX986;V;E;20261218;9.86;0.17;56.75002336502",
-    "YDUQX996;V;A;20261218;9.96;0.2;56.60743832588",
+    "0000010010120261204BBC3ZV90CE202612040000000056000000000000000000002",
+    "0030010010120261204DOL3F0GHVE203001020000000098500000000000020217593",
+    "0060010010120261204IDI3JWGTVE202704010000000950000000000000366917553",
 ]
 
 
@@ -43,10 +41,10 @@ def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
     """
     buf_inner = io.BytesIO()
     with zipfile.ZipFile(buf_inner, "w") as zip_inner:
-        zip_inner.writestr("PE261204.txt", "\r\n".join(list_lines).encode("latin-1"))
+        zip_inner.writestr("Premio.txt", "\r\n".join(list_lines).encode("latin-1"))
     buf_outer = io.BytesIO()
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
-        zip_outer.writestr("PE261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
+        zip_outer.writestr("RE261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
     def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
@@ -56,47 +54,44 @@ def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
 
 
 def test_build_url_uses_two_digit_year_date() -> None:
-    """The URL names ``PE`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
+    """The URL names ``RE`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
     str_url = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).build_url()
 
-    assert str_url.endswith("?filelist=PE261204.ex_")
+    assert str_url.endswith("?filelist=RE261204.ex_")
     assert module.PREGAO_DOWNLOAD_BASE in str_url
 
 
 def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Prices are exact Decimals, dates are dates, the header date lands on every row."""
+    """Prices use each record's own decimal places, as exact Decimals; dates are dates."""
     _serve(monkeypatch, _LINES)
 
     df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
 
-    assert len(df_out) == 4
-    assert df_out["DATA_REFERENCIA"].tolist() == [date(2026, 12, 4)] * 4
-    assert df_out["SERIE_OPCOES"].tolist()[0] == "A1MDA315"
-    assert df_out["INDICADOR_TIPO_OPCAO"].tolist() == ["C", "C", "V", "V"]
-    assert df_out["TIPO_OPCAO"].tolist() == ["E", "E", "E", "A"]
-    assert df_out["DATA_VENCIMENTO_CONTRATO"].iloc[0] == date(2027, 1, 15)
-    assert df_out["PRECO_EXERCICIO_OPCOES"].tolist()[2] == Decimal("9.86")
-    assert df_out["PRECO_REFERENCIA_OPCAO"].tolist() == [
-        Decimal("28.13"),
-        Decimal("32.74"),
-        Decimal("0.17"),
-        Decimal("0.2"),
+    assert len(df_out) == 3
+    assert df_out["CODIGO_MERCADORIA"].tolist() == ["BBC", "DOL", "IDI"]
+    assert df_out["IDENTIFICACAO_TRANSACAO"].tolist()[1] == "003001"
+    assert df_out["SERIE_OPCOES"].tolist()[0] == "ZV90"
+    assert df_out["INDICADOR_TIPO_OPCAO"].tolist() == ["C", "V", "V"]
+    assert df_out["TIPO_OPCAO"].tolist() == ["E", "E", "E"]
+    assert df_out["DATA_REFERENCIA"].tolist() == [date(2026, 12, 4)] * 3
+    assert df_out["DATA_VENCIMENTO_CONTRATO"].iloc[1] == date(2030, 1, 2)
+    assert df_out["NUMERO_CASAS_DECIMAIS"].tolist() == [2, 3, 3]
+    assert df_out["PRECO_EXERCICIO_OPCOES"].tolist() == [
+        Decimal("56000.00"),
+        Decimal("9850.000"),
+        Decimal("95000.000"),
     ]
-    assert df_out["INFERIDO_VOLATILIDADE"].iloc[0] == Decimal("50.93663598411")
+    assert df_out["PRECO_REFERENCIA_OPCAO"].tolist() == [
+        Decimal("0.00"),
+        Decimal("2021.759"),
+        Decimal("36691.755"),
+    ]
     assert not df_out.isna().any().any()
 
 
-def test_read_rejects_a_record_with_the_wrong_field_count(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A record that is not seven fields fails loudly instead of shifting columns."""
-    _serve(monkeypatch, ["20261204", "A1MDA315;C;E;20270115;315.0;28.13"])
+def test_read_rejects_a_line_of_the_wrong_width(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A record that is not 68 characters fails loudly instead of shifting columns."""
+    _serve(monkeypatch, [_LINES[0][:-1]])
 
-    with pytest.raises(ValueError, match="line 2: 6 fields"):
-        DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
-
-
-def test_read_rejects_a_first_line_that_is_not_a_date(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The first line must be the AAAAMMDD reference date."""
-    _serve(monkeypatch, ["A1MDA315;C;E;20270115;315.0;28.13;50.9"])
-
-    with pytest.raises(ValueError, match="does not match"):
+    with pytest.raises(ValueError, match="line 1: 67 chars"):
         DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()

@@ -1,0 +1,50 @@
+# **Ações — prêmio de referência de opções**
+
+Leitura do arquivo `PE{aammdd}.ex_` da Pesquisa por Pregão: o prêmio teórico de cada opção de ação
+ou BDR autorizada à negociação, uma linha por opção. O arquivo equivalente dos derivativos
+(`RE{aammdd}.ex_`) tem [outro _reader_](derivatives_market_option_reference_premium.md).
+
+> **Veja também:** [Visão geral da seção](index.md) · [Uso](../../usage.md).
+
+---
+
+## Descrição
+
+`EquitiesOptionReferencePremiumsReader` baixa o arquivo do pregão de `date_ref` e devolve
+um `DataFrame` tipado e com proveniência. Os nomes das colunas seguem os rótulos do documento da B3
+`Premio-de-Acoes.xlsx` ("Layout Mercado de Ações - Prêmio de Referência para Opções de Ações"), em
+português.
+
+O download é um ZIP com um `.ex_`, um executável autoextraível cujo final é outro ZIP com o texto.
+O _reader_ abre o `.ex_` como ZIP em memória e **nunca o executa**.
+
+| Coluna | Tipo | Campo do documento |
+|---|---|---|
+| `DATA_GERACAO_ARQUIVO` | `date` | Data de geração do arquivo (primeira linha, repetida em cada linha) |
+| `CODIGO_OPCAO` | `string` | Código da opção |
+| `TIPO_OPCAO` | `string` | Tipo de opção (`C` compra, `V` venda) |
+| `MODELO_OPCAO` | `string` | Modelo de opção (`A` americana, `E` europeia) |
+| `DATA_VENCIMENTO` | `date` | Data de vencimento |
+| `PRECO_EXERCICIO` | `Decimal` | Preço de exercício |
+| `PREMIO_REFERENCIA` | `Decimal` | Prêmio de referência |
+| `VOLATILIDADE_POR_PRECO_EXERCICIO` | `Decimal` | Volatilidade por preço de exercício |
+
+## Conferência com o arquivo real
+
+`PE261204` (63.678 opções, 04/12/2026) segue o documento: primeira linha com a data (`AAAAMMDD`),
+depois sete campos separados por `;`, com ponto como separador decimal. A volatilidade vai de 0,0 a
+182,4, com 11 casas decimais. O _stpstone_ a lê como volatilidade implícita; a B3 só a rotula como
+acima.
+
+---
+
+## Exemplos
+
+```python
+from datetime import date
+
+from opendata_b3.search_trading_session import EquitiesOptionReferencePremiumsReader
+
+df = EquitiesOptionReferencePremiumsReader(date_ref=date(2026, 12, 4)).read()
+print(df[["CODIGO_OPCAO", "PRECO_EXERCICIO", "PREMIO_REFERENCIA"]].head())
+```

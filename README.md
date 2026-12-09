@@ -72,7 +72,8 @@ não passe por pregão pequeno.
   [`InstrumentsFileOtcReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_otc/) (balcão),
   [`InstrumentsFileCshReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_csh/) (disponível) e
   [`InstrumentsFileFicReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fic/) (fundos de investimento).
-- [`DerivativesMarketOptionReferencePremiumReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_option_reference_premium/) — prêmio de referência das opções (`PE{aammdd}.ex_`).
+- [`EquitiesOptionReferencePremiumsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/equities_option_reference_premiums/) — prêmio de referência das opções de ações e BDRs (`PE{aammdd}.ex_`).
+- [`DerivativesMarketOptionReferencePremiumReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_option_reference_premium/) — prêmio de referência das opções de derivativos (`RE{aammdd}.ex_`, largura fixa).
 - [`DerivativesMarketSwapMarketRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_swap_market_rates/) — taxas teóricas dos vértices das curvas de swap (`TS{aammdd}.ex_`, largura fixa).
 - [`InstrumentsLayoutMetaReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_layout_meta/) — _snapshot_ tipado do layout autoritativo da B3, para o _datalake_ e para o job semanal de deriva de contrato.
 - [`PriceReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/price_report/) — resumo de negociação de cada instrumento no dia, com preços, volumes e ajustes (`PR{aammdd}.zip`).

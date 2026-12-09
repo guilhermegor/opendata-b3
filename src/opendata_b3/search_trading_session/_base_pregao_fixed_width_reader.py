@@ -86,9 +86,11 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
     tuple_fields : tuple of (str, int, int)
         ``(column, start, end)`` per field, **1-based and inclusive** — exactly the *Início* and
         *Fim* columns of B3's layout document. Output columns follow this order.
-    dict_implied_decimals : dict of {str: int}
+    dict_implied_decimals : dict of {str: int | str}
         Numeric columns whose decimal point is implied: ``{"RATE": 7}`` turns ``"0000716"`` into
-        ``"0.0000716"`` (seven places), so the exact text reaches ``Decimal``.
+        ``"0.0000716"`` (seven places), so the exact text reaches ``Decimal``. A ``str`` value
+        names a declared column that holds the number of places on each record (kept in the
+        output), for layouts with a per-record "decimal places" field.
     dict_signs : dict of {str: str}
         ``{value column: sign column}``. The sign field (``+`` or ``-``) is folded into the value
         and the sign column is **not** emitted.
@@ -101,7 +103,7 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
     cls_contract: FileContract = None  # type: ignore[assignment]  # placeholder
     dict_dtypes = {}  # noqa: RUF012
     tuple_fields: tuple[tuple[str, int, int], ...] = ()
-    dict_implied_decimals: dict[str, int] = {}  # noqa: RUF012 — read-only class config
+    dict_implied_decimals: dict[str, int | str] = {}  # noqa: RUF012 — read-only class config
     dict_signs: dict[str, str] = {}  # noqa: RUF012 — read-only class config
     str_encoding: str = "latin-1"
     str_csv_sep: str = ";"
@@ -127,7 +129,10 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
                 raise NotImplementedError(f"{cls.__name__} must set class attribute: {str_attr}")
         set_names = {str_name for str_name, _, _ in cls.tuple_fields}
         set_used = (
-            set(cls.dict_implied_decimals) | set(cls.dict_signs) | set(cls.dict_signs.values())
+            set(cls.dict_implied_decimals)
+            | set(cls.dict_signs)
+            | set(cls.dict_signs.values())
+            | {v for v in cls.dict_implied_decimals.values() if isinstance(v, str)}
         )
         if set(cls.dict_signs) - set(cls.dict_implied_decimals):
             raise ValueError(
@@ -210,7 +215,11 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
             str_name: str_line[int_start - 1 : int_end].strip()
             for str_name, int_start, int_end in self.tuple_fields
         }
-        for str_name, int_places in self.dict_implied_decimals.items():
+        for str_name, places in self.dict_implied_decimals.items():
+            str_places = dict_cells[places] if isinstance(places, str) else str(places)
+            if not _RE_ASCII_DIGITS.fullmatch(str_places):
+                raise ValueError(f"line {int_row}: bad decimal places {str_places!r}")
+            int_places = int(str_places)
             str_digits = dict_cells[str_name]
             if not _RE_ASCII_DIGITS.fullmatch(str_digits):
                 raise ValueError(f"line {int_row}: {str_name} is not numeric: {str_digits!r}")

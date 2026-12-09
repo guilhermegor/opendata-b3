@@ -27,6 +27,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.derivatives_m
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.equities_option_reference_premiums import (  # noqa: E501
+    EQUITIES_OPTION_REFERENCE_PREMIUMS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.index_report import (
     INDEX_REPORT,
 )
@@ -100,6 +103,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.primitive_ris
 
 __all__ = [
     "DERIVATIVES_MARKET_OPTION_REFERENCE_PREMIUM",
+    "EQUITIES_OPTION_REFERENCE_PREMIUMS",
     "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INDEX_REPORT",

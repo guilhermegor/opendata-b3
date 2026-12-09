@@ -4,7 +4,7 @@ Branch: `feat/54-option-reference-premium`.
 
 ## Checklist
 
-- [x] Contrato, _reader_ e página de docs de `derivatives_market_option_reference_premium`
+- [x] Contrato, _reader_ e página de docs de `equities_option_reference_premiums`
 - [x] Testes unitários com linhas reais de `PE261204`
 - [x] Conferência contra o arquivo real (63.678 opções, nenhuma coluna nula)
 

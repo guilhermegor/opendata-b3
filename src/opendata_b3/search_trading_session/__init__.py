@@ -27,6 +27,9 @@ from opendata_b3.search_trading_session.derivatives_market_option_reference_prem
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
+from opendata_b3.search_trading_session.equities_option_reference_premiums import (
+    EquitiesOptionReferencePremiumsReader,
+)
 from opendata_b3.search_trading_session.index_report import IndexReportReader
 from opendata_b3.search_trading_session.instruments_file import InstrumentsFileReader
 from opendata_b3.search_trading_session.instruments_file_adr import InstrumentsFileAdrReader
@@ -72,6 +75,7 @@ from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveR
 
 __all__ = [
     "DerivativesMarketOptionReferencePremiumReader",
+    "EquitiesOptionReferencePremiumsReader",
     "DailyLiquidityLimitsReader",
     "DerivativesMarketSwapMarketRatesReader",
     "IndexReportReader",

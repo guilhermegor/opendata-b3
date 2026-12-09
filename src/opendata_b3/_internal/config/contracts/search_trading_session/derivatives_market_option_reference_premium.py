@@ -1,12 +1,9 @@
-"""Data contract — B3 derivatives market, option reference premium (``PE{yymmdd}.ex_``).
+"""Data contract — B3 derivatives market, option reference premium (``RE{yymmdd}.ex_``).
 
-Names come from B3's layout document ``Premio.xls`` ("Layout Mercado de Derivativos - Prêmio de
-Referência para Opções", PS/PR/D105/0199), in its own Portuguese labels. The live file does **not**
-follow that document's 68-character fixed-width layout: a real ``PE261204`` (63,678 options) is a
-``;``-delimited text with the reference date alone on the first line and seven fields per option.
-Six of them are fields of the document (the series now holds the full option ticker); the seventh
-has no label anywhere in B3's material and is named ``INFERIDO_VOLATILIDADE``. The reference date,
-which the document gives as a per-record field, is carried from the first line.
+Pinned to B3's layout document ``Premio.xls`` ("PS/PR/D105/0199 - Prêmio de Referência das
+Opções"): a fixed-width text file of 68 characters per record, 13 fields, names in the document's
+own Portuguese labels. A real ``RE261204`` (7,918 records) matched it on width, order and
+domains, and no column is entirely null.
 """
 
 from __future__ import annotations
@@ -18,14 +15,19 @@ DERIVATIVES_MARKET_OPTION_REFERENCE_PREMIUM = FileContract(
     "Derivatives Market Option Reference Premium",
     "derivatives_market_option_reference_premium",
     (
+        "IDENTIFICACAO_TRANSACAO",
+        "COMPLEMENTO_TRANSACAO",
+        "TIPO_REGISTRO",
         "DATA_REFERENCIA",
+        "CODIGO_MERCADORIA",
+        "TIPO_MERCADO",
         "SERIE_OPCOES",
         "INDICADOR_TIPO_OPCAO",
         "TIPO_OPCAO",
         "DATA_VENCIMENTO_CONTRATO",
         "PRECO_EXERCICIO_OPCOES",
         "PRECO_REFERENCIA_OPCAO",
-        "INFERIDO_VOLATILIDADE",
+        "NUMERO_CASAS_DECIMAIS",
     ),
     (),
     bool_full_column=True,

@@ -40,6 +40,14 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
   **Paginado e grande** (230 páginas em 04/12/2026), com ordem `?sort=` obrigatória.
+- **[Quadro analítico das posições em aberto](analytical_framework.md)** — `BdiAnalyticalFrameworkReader`: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela `AnalyticalFramework2`). Uma página por pregão.
+- **[COE, estoque](coe_inventory.md)** — `BdiCoeInventoryReader`: o estoque de Certificados de Operações Estruturadas (COE) (tabela `COEInventory`). Uma página por pregão.
+- **[COE, registro](coe_registration.md)** — `BdiCoeRegistrationReader`: o registro diário de Certificados de Operações Estruturadas (COE) (tabela `COERegistration`). Uma página por pregão.
+- **[Derivativos de balcão, estoque com CCP](otc_inventory_ccp.md)** — `BdiOtcInventoryCcpReader`: o estoque de derivativos de balcão liquidados com CCP (tabela `OTCInventoryCCP`). Uma página por pregão.
+- **[Derivativos de balcão, estoque sem CCP](otc_inventory_wccp.md)** — `BdiOtcInventoryWccpReader`: o estoque de derivativos de balcão sem CCP (tabela `OTCInventoryWCCP`). Uma página por pregão.
+- **[Derivativos de balcão, registro com CCP](otc_registration_ccp.md)** — `BdiOtcRegistrationCcpReader`: o registro diário de derivativos de balcão com CCP (tabela `OTCRegistrationCCP`). Uma página por pregão.
+- **[Derivativos de balcão, registro sem CCP](otc_registration_wccp.md)** — `BdiOtcRegistrationWccpReader`: o registro diário de derivativos de balcão sem CCP (tabela `OTCRegistrationWCCP`). Uma página por pregão.
+- **[Registro de renda fixa](register.md)** — `BdiRegisterReader`: o registro de instrumentos de renda fixa de balcão (tabela `Register`). Uma página por pregão.
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
@@ -66,6 +74,12 @@ Duas irregularidades do formato que os _readers_ absorvem:
   negociações compromissadas de renda fixa registradas na NoMe (tabela `RepurchaseDealings`). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e
   volume financeiro. **Contrato de coluna completa** (as 6 colunas da fonte, em ordem).
+- **[Negócios consolidados do pregão](consolidated_trades.md)** — `BdiConsolidatedTradesReader`: o
+  `TradeInformationConsolidatedFile`, uma linha por instrumento com preços, quantidade de negócios
+  e volume financeiro do dia. Vem de `arquivos.b3.com.br/api/download` (pedido do nome e da data,
+  depois _download_ por _token_) e não da API de tabelas do BDI; o arquivo é um CSV com uma linha de
+  status antes do cabeçalho. O _download_ vive numa base privada que o arquivo do _after-market_
+  reaproveitará.
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.

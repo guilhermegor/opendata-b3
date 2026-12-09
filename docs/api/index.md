@@ -9,11 +9,11 @@ uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `E
 
 | Seção | Import público | Estado |
 |-------|----------------|--------|
-| [Boletim Diário do Pregão (BDI)](daily_bulletin/index.md) | `opendata_b3.daily_bulletin` | **2 _readers_** |
+| [Boletim Diário do Pregão (BDI)](daily_bulletin/index.md) | `opendata_b3.daily_bulletin` | **12 _readers_** |
 | [Pesquisa por Pregão](search_trading_session/index.md) | `opendata_b3.search_trading_session` | **1 _reader_** |
 | Plataformas (PUMA) | `opendata_b3.platforms` | _planejada_ |
 | Índices | `opendata_b3.indexes` | _planejada_ |
-| Dados de mercado | `opendata_b3.market_data` | _planejada_ |
+| [Dados de mercado](market_data/index.md) | `opendata_b3.market_data` | **3 _readers_** |
 | _Clearing_ (garantias) | `opendata_b3.clearing` | _planejada_ |
 
 Cada _reader_ é importável **apenas pela sua seção** — `from opendata_b3.daily_bulletin import …`.

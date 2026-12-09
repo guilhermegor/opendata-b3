@@ -80,10 +80,25 @@ _PUBLIC_SURFACE: frozenset[str] = frozenset({"__version__"})
 # here, never an accident. A section whose first reader has not landed yet
 # (`search_trading_session`) is listed with an empty set: the path is public, it exports nothing.
 _SECTION_SURFACE: dict[str, frozenset[str]] = {
+    "market_data": frozenset(
+        {
+            "IbovTheoreticalPortfolioReader",
+            "IbraTheoreticalPortfolioReader",
+            "Ibrx50TheoreticalPortfolioReader",
+        }
+    ),
     "daily_bulletin": frozenset(
         {
             "BdiBtbLendingOpenPositionsReader",
             "BdiBtbLoanBalanceReader",
+            "BdiAnalyticalFrameworkReader",
+            "BdiCoeInventoryReader",
+            "BdiCoeRegistrationReader",
+            "BdiOtcInventoryCcpReader",
+            "BdiOtcInventoryWccpReader",
+            "BdiOtcRegistrationCcpReader",
+            "BdiOtcRegistrationWccpReader",
+            "BdiRegisterReader",
             "BdiConsolidatedRecordsReader",
             "BdiEconomicIndicatorsReader",
             "BdiDiOverReader",
@@ -98,10 +113,12 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "BdiRepodebentureReader",
             "BdiRepurchaseDealingsReader",
             "BdiStocksSummaryReader",
+            "BdiConsolidatedTradesReader",
         }
     ),
     "search_trading_session": frozenset(
         {
+            "DailyLiquidityLimitsReader",
             "DerivativesMarketSwapMarketRatesReader",
             "IndexReportReader",
             "InstrumentsFileAdrReader",
@@ -123,8 +140,10 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "InstrumentsFileReader",
             "InstrumentsFileStrtgyReader",
             "InstrumentsLayoutMetaReader",
+            "MappingStandardizedInstrumentGroupsReader",
             "PriceReportReader",
             "PrimitiveRiskFactorsReader",
+            "SurfaceScenariosReader",
         }
     ),
 }

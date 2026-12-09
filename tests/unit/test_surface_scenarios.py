@@ -1,0 +1,212 @@
+"""Unit tests for ``SurfaceScenariosReader`` (range responses mocked, no network)."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import io
+import re
+from urllib import error
+import zipfile
+
+import pandas as pd
+import pytest
+
+from opendata_b3._internal.utils import remote_zip
+from opendata_b3.search_trading_session import SurfaceScenariosReader, surface_scenarios as mod
+
+
+def _member_text(int_fpr: int) -> bytes:
+    """Two scenarios x days 0 and 1; day 0 repeats across scenarios."""
+    list_lines = ["01;07/12/2026"]
+    for int_scn in (1, 2):
+        for int_day in (0, 1):
+            for str_delta in ("0,01", "0,50"):
+                phi = "0,3000" if int_day == 0 else f"0,{int_scn}{int_day}00"
+                list_lines.append(
+                    f"02;{int_fpr};{int_scn};2;{int_day};{str_delta};11;9;{phi};0,0000"
+                )
+    return ("\n".join(list_lines) + "\n").encode()
+
+
+@pytest.fixture
+def ranges(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Serve the zip by byte range; returns the Range headers requested."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for int_fpr in (10, 20):
+            zf.writestr(f"SCENARIO_SURFACE_P0000_FPR_{int_fpr}.txt", _member_text(int_fpr))
+    bytes_zip = buf.getvalue()
+    list_seen: list[str] = []
+
+    def fake(
+        str_url: str, str_range: str, int_timeout_s: int
+    ) -> tuple[int, dict[str, str], bytes]:
+        list_seen.append(str_range)
+        n = len(bytes_zip)
+        m = re.fullmatch(r"bytes=(-?)(\d+)(?:-(\d+))?", str_range)
+        if m.group(1):
+            start, end = max(n - int(m.group(2)), 0), n - 1
+        else:
+            start, end = int(m.group(2)), min(int(m.group(3)), n - 1)
+        return 206, {"content-range": f"bytes {start}-{end}/{n}"}, bytes_zip[start : end + 1]
+
+    monkeypatch.setattr(remote_zip, "_get_range", fake)
+    return list_seen
+
+
+def test_build_url_uses_yymmdd() -> None:
+    """Build url uses yymmdd."""
+    assert (
+        SurfaceScenariosReader(date(2026, 12, 7))
+        .build_url()
+        .endswith("/RISCO/CenariosTipoSuperficie261207.zip")
+    )
+
+
+def test_read_day0_returns_only_first_scenario_day0_as_decimal(ranges: list[str]) -> None:
+    """Read day0 returns only first scenario day0 as decimal."""
+    df_out = SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
+    assert len(df_out) == 2
+    assert set(df_out["DIA_DO_HOLDING_PERIOD"]) == {0}
+    assert df_out["VALOR_EM_PHI1"].iloc[0] == Decimal("0.3000")
+    assert df_out["DELTA_PRECO_DE_EXERCICIO"].iloc[1] == Decimal("0.50")
+    assert df_out["DATA"].iloc[0] == date(2026, 12, 7)
+    assert {"url", "content_hash"} <= set(df_out.columns)
+
+
+def test_read_defaults_to_every_factor(ranges: list[str]) -> None:
+    """Read defaults to every factor."""
+    df_out = SurfaceScenariosReader(date(2026, 12, 7)).read()
+    assert sorted(set(df_out["ID_DO_FPR"])) == [10, 20]
+
+
+def test_read_day0_unknown_factor_raises(ranges: list[str]) -> None:
+    """Read day0 unknown factor raises."""
+    with pytest.raises(KeyError):
+        SurfaceScenariosReader(date(2026, 12, 7)).read_day0([999])
+
+
+def test_iter_scenarios_streams_every_row_in_chunks(ranges: list[str]) -> None:
+    """Iter scenarios streams every row in chunks."""
+    list_frames = list(
+        SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([20], rows_per_chunk=3)
+    )
+    assert [len(f) for f in list_frames] == [3, 3, 2]
+    assert sum(len(f) for f in list_frames) == 8
+
+
+def test_iter_scenarios_filters_days(ranges: list[str]) -> None:
+    """Iter scenarios filters days."""
+    list_frames = list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([10], days=[1]))
+    df_out = list_frames[0]
+    assert set(df_out["DIA_DO_HOLDING_PERIOD"]) == {1}
+    assert set(df_out["ID_DO_CENARIO"]) == {1, 2}
+
+
+def test_list_factors_joins_names_and_status(
+    ranges: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """List factors joins names and status."""
+    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", lambda self: {10: "VLRAPT4"})
+    df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+    assert df_out["name"].iloc[0] == "VLRAPT4"
+    assert df_out["name"].isna().tolist() == [False, True]
+    assert df_out["name_status"].tolist() == ["OK", "NOT_IN_FP"]
+    assert df_out["COMPRESSED_BYTES"].gt(0).all()
+
+
+def _wrapped_timeout() -> OSError:
+    """Build what ``download_file`` raises on a connect timeout: OSError from a URLError."""
+    try:
+        raise OSError("Failed to download") from error.URLError(TimeoutError("timed out"))
+    except OSError as cls_err:
+        return cls_err
+
+
+@pytest.mark.parametrize(
+    ("cls_err", "str_status"),
+    [
+        (TimeoutError("x"), "FP_TIMEOUT"),
+        (_wrapped_timeout(), "FP_TIMEOUT"),
+        (OSError("Failed: <urlopen error timed out>"), "FP_HTTP_ERROR"),
+        (OSError("status 500"), "FP_HTTP_ERROR"),
+        (zipfile.BadZipFile("bad"), "FP_PARSE_ERROR"),
+    ],
+)
+def test_list_factors_fp_failure_keeps_name_null(
+    ranges: list[str], monkeypatch: pytest.MonkeyPatch, cls_err: Exception, str_status: str
+) -> None:
+    """List factors fp failure keeps name null."""
+
+    def boom(self: object) -> dict[int, str]:
+        raise cls_err
+
+    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
+    df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+    assert df_out["name"].isna().all()
+    assert set(df_out["name_status"]) == {str_status}
+
+
+def test_list_factors_on_fp_error_raise(
+    ranges: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """List factors on fp error raise."""
+
+    def boom(self: object) -> dict[int, str]:
+        raise TimeoutError("slow")
+
+    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
+    with pytest.raises(TimeoutError):
+        SurfaceScenariosReader(date(2026, 12, 7), on_fp_error="raise").list_factors()
+
+
+def test_invalid_on_fp_error_rejected() -> None:
+    """Invalid on fp error rejected."""
+    with pytest.raises(ValueError, match="on_fp_error"):
+        SurfaceScenariosReader(date(2026, 12, 7), on_fp_error="ignore")
+
+
+def test_fp_download_uses_300s_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fp download uses 300s timeout."""
+    dict_seen: dict[str, object] = {}
+
+    def fake_download(str_url: str, path_dest: object, **kw: object) -> None:
+        dict_seen.update(kw)
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(mod, "download_file", fake_download)
+    with pytest.raises(TimeoutError):
+        SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
+    assert dict_seen["int_timeout_s"] == 300
+    assert dict_seen["cls_retry_policy"].int_max_attempts == 3
+
+
+def test_iter_scenarios_stamps_every_chunk_with_url_member_and_time(ranges: list[str]) -> None:
+    """Every streamed chunk carries url, member and collection time, and no content hash."""
+    reader = SurfaceScenariosReader(date(2026, 12, 7))
+    list_frames = list(reader.iter_scenarios([10, 20], rows_per_chunk=3))
+    assert len(list_frames) == 6
+    df_all = pd.concat(list_frames, ignore_index=True)
+    assert set(df_all["url"]) == {reader.build_url()}
+    assert set(df_all["member"]) == {
+        "SCENARIO_SURFACE_P0000_FPR_10.txt",
+        "SCENARIO_SURFACE_P0000_FPR_20.txt",
+    }
+    assert (
+        df_all["member"].str.extract(r"_FPR_(\d+)")[0].astype(int) == df_all["ID_DO_FPR"]
+    ).all()
+    assert df_all["content_hash"].isna().all()
+    assert df_all["updated_at"].dt.tz is not None
+    assert len(set(df_all["updated_at"])) == 1
+    assert len(set(df_all["ingestion_run_id"])) == 1
+    assert {"source_key", "package_version"} <= set(df_all.columns)
+    assert list(df_all.columns[:11]) == list(mod.SURFACE_SCENARIOS.tuple_required)
+
+
+def test_iter_scenarios_runs_differ_between_calls(ranges: list[str]) -> None:
+    """Two calls are two ingestion runs."""
+    reader = SurfaceScenariosReader(date(2026, 12, 7))
+    str_a = next(reader.iter_scenarios([10]))["ingestion_run_id"].iloc[0]
+    str_b = next(reader.iter_scenarios([10]))["ingestion_run_id"].iloc[0]
+    assert str_a != str_b

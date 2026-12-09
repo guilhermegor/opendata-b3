@@ -13,14 +13,26 @@ place.
 
 from __future__ import annotations
 
+from opendata_b3._internal.config.contracts.daily_bulletin.analytical_framework import (
+    BDI_ANALYTICAL_FRAMEWORK,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.btb_lending_open_positions import (
     BDI_BTB_LENDING_OPEN_POSITIONS,
 )
 from opendata_b3._internal.config.contracts.daily_bulletin.btb_loan_balance import (
     BDI_BTB_LOAN_BALANCE,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.coe_inventory import (
+    BDI_COE_INVENTORY,
+)
+from opendata_b3._internal.config.contracts.daily_bulletin.coe_registration import (
+    BDI_COE_REGISTRATION,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_records import (
     BDI_CONSOLIDATED_RECORDS,
+)
+from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades import (
+    BDI_CONSOLIDATED_TRADES,
 )
 from opendata_b3._internal.config.contracts.daily_bulletin.debentures_business import (
     BDI_DEBENTURES_BUSINESS,
@@ -38,6 +50,21 @@ from opendata_b3._internal.config.contracts.daily_bulletin.instrument_registrati
 from opendata_b3._internal.config.contracts.daily_bulletin.open_positions_equities import (
     BDI_OPEN_POSITIONS_EQUITIES,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.otc_inventory_ccp import (
+    BDI_OTC_INVENTORY_CCP,
+)
+from opendata_b3._internal.config.contracts.daily_bulletin.otc_inventory_wccp import (
+    BDI_OTC_INVENTORY_WCCP,
+)
+from opendata_b3._internal.config.contracts.daily_bulletin.otc_registration_ccp import (
+    BDI_OTC_REGISTRATION_CCP,
+)
+from opendata_b3._internal.config.contracts.daily_bulletin.otc_registration_wccp import (
+    BDI_OTC_REGISTRATION_WCCP,
+)
+from opendata_b3._internal.config.contracts.daily_bulletin.register import (
+    BDI_REGISTER,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.repodebenture import (
     BDI_REPODEBENTURE,
 )
@@ -54,9 +81,18 @@ from opendata_b3._internal.config.contracts.daily_bulletin.trade import BDI_TRAD
 
 
 __all__ = [
+    "BDI_ANALYTICAL_FRAMEWORK",
+    "BDI_COE_INVENTORY",
+    "BDI_COE_REGISTRATION",
+    "BDI_OTC_INVENTORY_CCP",
+    "BDI_OTC_INVENTORY_WCCP",
+    "BDI_OTC_REGISTRATION_CCP",
+    "BDI_OTC_REGISTRATION_WCCP",
+    "BDI_REGISTER",
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
     "BDI_CONSOLIDATED_RECORDS",
+    "BDI_CONSOLIDATED_TRADES",
     "BDI_ECONOMIC_INDICATORS",
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",

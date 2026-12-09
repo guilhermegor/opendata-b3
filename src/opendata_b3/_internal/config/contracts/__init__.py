@@ -19,15 +19,24 @@ columns still flow through to the frame (and must be typed in the reader's ``dic
 from __future__ import annotations
 
 from opendata_b3._internal.config.contracts.daily_bulletin import (
+    BDI_ANALYTICAL_FRAMEWORK,
     BDI_BTB_LENDING_OPEN_POSITIONS,
     BDI_BTB_LOAN_BALANCE,
+    BDI_COE_INVENTORY,
+    BDI_COE_REGISTRATION,
     BDI_CONSOLIDATED_RECORDS,
+    BDI_CONSOLIDATED_TRADES,
     BDI_DEBENTURES_BUSINESS,
     BDI_DI_OVER,
     BDI_ECONOMIC_INDICATORS,
     BDI_HISTORICAL_EXCHANGE,
     BDI_INSTRUMENT_REGISTRATION,
     BDI_OPEN_POSITIONS_EQUITIES,
+    BDI_OTC_INVENTORY_CCP,
+    BDI_OTC_INVENTORY_WCCP,
+    BDI_OTC_REGISTRATION_CCP,
+    BDI_OTC_REGISTRATION_WCCP,
+    BDI_REGISTER,
     BDI_REPODEBENTURE,
     BDI_REPURCHASE_DEALINGS,
     BDI_SALE_OFF,
@@ -36,7 +45,13 @@ from opendata_b3._internal.config.contracts.daily_bulletin import (
     BDI_TDA,
     BDI_TRADE,
 )
+from opendata_b3._internal.config.contracts.market_data import (
+    THEORETICAL_PORTFOLIO_IBOV,
+    THEORETICAL_PORTFOLIO_IBRA,
+    THEORETICAL_PORTFOLIO_IBXL,
+)
 from opendata_b3._internal.config.contracts.search_trading_session import (
+    DAILY_LIQUIDITY_LIMITS,
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
     INDEX_REPORT,
     INSTRUMENTS_FILE,
@@ -58,8 +73,10 @@ from opendata_b3._internal.config.contracts.search_trading_session import (
     INSTRUMENTS_FILE_OTC,
     INSTRUMENTS_FILE_STRTGY,
     INSTRUMENTS_LAYOUT_META,
+    MAPPING_STANDARDIZED_INSTRUMENT_GROUPS,
     PRICE_REPORT,
     PRIMITIVE_RISK_FACTORS,
+    SURFACE_SCENARIOS,
 )
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
@@ -69,6 +86,14 @@ from opendata_b3._internal.utils.tabular_reader import (
 
 
 __all__ = [
+    "BDI_ANALYTICAL_FRAMEWORK",
+    "BDI_COE_INVENTORY",
+    "BDI_COE_REGISTRATION",
+    "BDI_OTC_INVENTORY_CCP",
+    "BDI_OTC_INVENTORY_WCCP",
+    "BDI_OTC_REGISTRATION_CCP",
+    "BDI_OTC_REGISTRATION_WCCP",
+    "BDI_REGISTER",
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
     "BDI_CONSOLIDATED_RECORDS",
@@ -85,6 +110,8 @@ __all__ = [
     "BDI_REPODEBENTURE",
     "BDI_REPURCHASE_DEALINGS",
     "BDI_STOCKS_SUMMARY",
+    "BDI_CONSOLIDATED_TRADES",
+    "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",
@@ -106,8 +133,13 @@ __all__ = [
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
     "INSTRUMENTS_LAYOUT_META",
+    "MAPPING_STANDARDIZED_INSTRUMENT_GROUPS",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
+    "SURFACE_SCENARIOS",
+    "THEORETICAL_PORTFOLIO_IBOV",
+    "THEORETICAL_PORTFOLIO_IBRA",
+    "THEORETICAL_PORTFOLIO_IBXL",
     "ContractError",
     "FileContract",
     "find_file_problems",

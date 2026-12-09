@@ -12,6 +12,14 @@ nav:
           - Posições em aberto de BTB: api/daily_bulletin/btb_lending_open_positions.md
           - Empréstimos registrados de BTB: api/daily_bulletin/btb_loan_balance.md
           - Negociação consolidada: api/daily_bulletin/consolidated_records.md
+          - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
+          - COE, estoque: api/daily_bulletin/coe_inventory.md
+          - COE, registro: api/daily_bulletin/coe_registration.md
+          - Derivativos de balcão, estoque com CCP: api/daily_bulletin/otc_inventory_ccp.md
+          - Derivativos de balcão, estoque sem CCP: api/daily_bulletin/otc_inventory_wccp.md
+          - Derivativos de balcão, registro com CCP: api/daily_bulletin/otc_registration_ccp.md
+          - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
+          - Registro de renda fixa: api/daily_bulletin/register.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
           - DI over: api/daily_bulletin/di_over.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
@@ -21,6 +29,7 @@ nav:
           - Negócios de renda fixa no Puma: api/daily_bulletin/debentures_business.md
           - Negócio a negócio de renda fixa: api/daily_bulletin/trade.md
           - Posições em aberto: api/daily_bulletin/open_positions_equities.md
+          - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
@@ -50,6 +59,14 @@ nav:
           - "Derivativos — Taxas de swap": api/search_trading_session/derivatives_market_swap_market_rates.md
           - "Preços do pregão": api/search_trading_session/price_report.md
           - Fatores primitivos de risco: api/search_trading_session/primitive_risk_factors.md
+          - Cenários de superfície: api/search_trading_session/surface_scenarios.md
+          - Limites diários de liquidez: api/search_trading_session/daily_liquidity_limits.md
+          - Grupos de instrumentos padronizados: api/search_trading_session/mapping_standardized_instrument_groups.md
+      - Dados de mercado:
+          - Visão geral: api/market_data/index.md
+          - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md
+          - Carteira teórica do IBrA: api/market_data/theoretical_portfolio_ibra.md
+          - Carteira teórica do IBrX 50: api/market_data/theoretical_portfolio_ibxl.md
   - FAQ: faq.md
   - Contribuindo: contributing.md
   - Histórico de versões: changelog.md

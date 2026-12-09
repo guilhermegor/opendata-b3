@@ -13,9 +13,9 @@ pregão de `date_ref` (um ZIP com outro ZIP e um texto de largura fixa, sem cabe
 um `DataFrame` tipado e com proveniência. As posições vêm dos layouts da B3 "Layout Mercado de
 Câmbio" (`Ctaammdd.xls` e `Cvaammdd.xls`). Nada baixado é executado.
 
-Taxas (`RATE_MAX`, `RATE_MIN`, `RATE_AVG`, `OPENING_RATE`) têm 4 casas implícitas;
-`SCENARIO_CODE`, `CONTRACTED_USD`, `CONTRACTED_BRL`, `NET_SETTLED_USD` e `NET_SETTLED_BRL`, 2.
-Todos são devolvidos como `Decimal` exato. `CONTRACTED_COUNT` é `Int64` e as datas são `date`.
+Taxas (`TAXA_PRATICADA_MAXIMA`, `TAXA_PRATICADA_MINIMA`, `TAXA_PRATICADA_MEDIA`, `TAXA_DE_ABERTURA`) têm 4 casas implícitas;
+`CODIGO_DO_CENARIO`, `VALOR_DAS_OPERACOES_CONTRATADAS_EM_US`, `VALOR_DAS_OPERACOES_CONTRATADAS_EM_R`, `VALOR_LIQUIDO_COMPENSADO_EM_US` e `VALOR_LIQUIDO_COMPENSADO_EM_R`, 2.
+Todos são devolvidos como `Decimal` exato. `NUMERO_DE_OPERACOES_CONTRATADAS` é `Int64` e as datas são `date`.
 
 ---
 

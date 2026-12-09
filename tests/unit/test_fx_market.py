@@ -83,18 +83,21 @@ def test_ct_read_types_rates_and_amounts_as_exact_decimals(
     df_out = FxMarketTradedRatesReader(date(2026, 12, 7)).read()
 
     assert len(df_out) == 2
-    assert df_out["TRANSACTION_ID"].tolist() == ["CCO10022", "CCO10022"]
-    assert df_out["RATE_MAX"].iloc[0] == Decimal("5.7059")
-    assert df_out["RATE_MIN"].iloc[0] == Decimal("5.6837")
-    assert df_out["RATE_AVG"].iloc[0] == Decimal("5.7011")
-    assert df_out["OPENING_RATE"].iloc[0] == Decimal("5.6893")
-    assert df_out["SCENARIO_CODE"].iloc[0] == Decimal("12.00")
-    assert df_out["CONTRACTED_COUNT"].tolist() == [8, 28]
-    assert df_out["CONTRACTED_USD"].iloc[0] == Decimal("63911136.83")
-    assert df_out["CONTRACTED_BRL"].iloc[0] == Decimal("364361290.43")
-    assert df_out["FILE_DATE"].iloc[0] == date(2026, 12, 7)
-    assert df_out["CONTRACTED_SETTLEMENT_DATE"].tolist() == [date(2026, 12, 7), date(2026, 12, 8)]
-    assert not df_out["RATE_MAX"].isna().any()
+    assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist() == ["CCO10022", "CCO10022"]
+    assert df_out["TAXA_PRATICADA_MAXIMA"].iloc[0] == Decimal("5.7059")
+    assert df_out["TAXA_PRATICADA_MINIMA"].iloc[0] == Decimal("5.6837")
+    assert df_out["TAXA_PRATICADA_MEDIA"].iloc[0] == Decimal("5.7011")
+    assert df_out["TAXA_DE_ABERTURA"].iloc[0] == Decimal("5.6893")
+    assert df_out["CODIGO_DO_CENARIO"].iloc[0] == Decimal("12.00")
+    assert df_out["NUMERO_DE_OPERACOES_CONTRATADAS"].tolist() == [8, 28]
+    assert df_out["VALOR_DAS_OPERACOES_CONTRATADAS_EM_US"].iloc[0] == Decimal("63911136.83")
+    assert df_out["VALOR_DAS_OPERACOES_CONTRATADAS_EM_R"].iloc[0] == Decimal("364361290.43")
+    assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 7)
+    assert df_out["DATA_DE_LIQUIDACAO_DAS_OPERACOES_CONTRATADAS"].tolist() == [
+        date(2026, 12, 7),
+        date(2026, 12, 8),
+    ]
+    assert not df_out["TAXA_PRATICADA_MAXIMA"].isna().any()
 
 
 def test_cv_read_types_net_settled_amounts_as_exact_decimals(
@@ -105,13 +108,13 @@ def test_cv_read_types_net_settled_amounts_as_exact_decimals(
 
     df_out = FxMarketNetSettledVolumeReader(date(2026, 12, 7)).read()
 
-    assert df_out["NET_SETTLED_USD"].tolist() == [
+    assert df_out["VALOR_LIQUIDO_COMPENSADO_EM_US"].tolist() == [
         Decimal("851457649.87"),
         Decimal("1753830000.00"),
     ]
-    assert df_out["NET_SETTLED_BRL"].tolist() == [
+    assert df_out["VALOR_LIQUIDO_COMPENSADO_EM_R"].tolist() == [
         Decimal("4807849784.65"),
         Decimal("9956480831.00"),
     ]
-    assert df_out["SETTLEMENT_DATE"].tolist() == [date(2026, 12, 7), date(2026, 12, 9)]
-    assert df_out["FILE_DATE"].iloc[0] == date(2026, 12, 7)
+    assert df_out["DATA_DE_LIQUIDACAO"].tolist() == [date(2026, 12, 7), date(2026, 12, 9)]
+    assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 7)

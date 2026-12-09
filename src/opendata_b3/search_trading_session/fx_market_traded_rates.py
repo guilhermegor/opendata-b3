@@ -1,9 +1,9 @@
 """B3 FX market — traded rates, opening parameters and contracted transactions (``CT{yymmdd}``).
 
 One record per settlement day, fixed-width (139 characters), laid out as in B3's ``Ctaammdd.xls``
-document. Rates carry 4 implied decimals, ``SCENARIO_CODE`` 2 and the contracted USD/BRL amounts
-2, all as exact :class:`~decimal.Decimal`. The download is a ZIP holding a ZIP holding the text
-member; nothing is executed.
+document. Rates carry 4 implied decimals, ``CODIGO_DO_CENARIO`` 2 and the contracted USD/BRL
+amounts 2, all as exact :class:`~decimal.Decimal`. The download is a ZIP holding a ZIP holding the
+text member; nothing is executed.
 """
 
 from __future__ import annotations
@@ -24,41 +24,44 @@ class FxMarketTradedRatesReader(_BasePregaoFixedWidthReader):
     cls_contract = FX_MARKET_TRADED_RATES
     # (column, start, end), 1-based inclusive, straight from the layout document.
     tuple_fields = (
-        ("TRANSACTION_ID", 1, 8),
-        ("FILE_DATE", 9, 16),
-        ("RATES_TRADE_DATE", 17, 24),
-        ("RATES_SETTLEMENT_DATE", 25, 32),
-        ("RATE_MAX", 33, 41),
-        ("RATE_MIN", 42, 50),
-        ("RATE_AVG", 51, 59),
-        ("OPENING_TRADE_DATE", 60, 67),
-        ("OPENING_SETTLEMENT_DATE", 68, 75),
-        ("OPENING_RATE", 76, 84),
-        ("SCENARIO_CODE", 85, 89),
-        ("CONTRACTED_TRADE_DATE", 90, 97),
-        ("CONTRACTED_SETTLEMENT_DATE", 98, 105),
-        ("CONTRACTED_COUNT", 106, 113),
-        ("CONTRACTED_USD", 114, 126),
-        ("CONTRACTED_BRL", 127, 139),
+        ("IDENTIFICACAO_DA_TRANSACAO", 1, 8),
+        ("DATA_DE_GERACAO_DO_ARQUIVO", 9, 16),
+        ("DATA_DE_CONTRATACAO_DAS_TAXAS_PRATICADAS", 17, 24),
+        ("DATA_DE_LIQUIDACAO_DAS_TAXAS_PRATICADAS", 25, 32),
+        ("TAXA_PRATICADA_MAXIMA", 33, 41),
+        ("TAXA_PRATICADA_MINIMA", 42, 50),
+        ("TAXA_PRATICADA_MEDIA", 51, 59),
+        ("DATA_DE_CONTRATACAO_DOS_PARAMETROS_DE_ABERTURA", 60, 67),
+        ("DATA_DE_LIQUIDACAO_DOS_PARAMETROS_DE_ABERTURA", 68, 75),
+        ("TAXA_DE_ABERTURA", 76, 84),
+        ("CODIGO_DO_CENARIO", 85, 89),
+        ("DATA_DE_CONTRATACAO_DAS_OPERACOES_CONTRATADAS", 90, 97),
+        ("DATA_DE_LIQUIDACAO_DAS_OPERACOES_CONTRATADAS", 98, 105),
+        ("NUMERO_DE_OPERACOES_CONTRATADAS", 106, 113),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_US", 114, 126),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_R", 127, 139),
     )
     dict_implied_decimals = {
-        "RATE_MAX": 4,
-        "RATE_MIN": 4,
-        "RATE_AVG": 4,
-        "OPENING_RATE": 4,
-        "SCENARIO_CODE": 2,
-        "CONTRACTED_USD": 2,
-        "CONTRACTED_BRL": 2,
+        "TAXA_PRATICADA_MAXIMA": 4,
+        "TAXA_PRATICADA_MINIMA": 4,
+        "TAXA_PRATICADA_MEDIA": 4,
+        "TAXA_DE_ABERTURA": 4,
+        "CODIGO_DO_CENARIO": 2,
+        "VALOR_DAS_OPERACOES_CONTRATADAS_EM_US": 2,
+        "VALOR_DAS_OPERACOES_CONTRATADAS_EM_R": 2,
     }
-    dict_dtypes = {"TRANSACTION_ID": "string", "CONTRACTED_COUNT": "Int64"}
+    dict_dtypes = {
+        "IDENTIFICACAO_DA_TRANSACAO": "string",
+        "NUMERO_DE_OPERACOES_CONTRATADAS": "Int64",
+    }
     list_date_cols = (
-        "FILE_DATE",
-        "RATES_TRADE_DATE",
-        "RATES_SETTLEMENT_DATE",
-        "OPENING_TRADE_DATE",
-        "OPENING_SETTLEMENT_DATE",
-        "CONTRACTED_TRADE_DATE",
-        "CONTRACTED_SETTLEMENT_DATE",
+        "DATA_DE_GERACAO_DO_ARQUIVO",
+        "DATA_DE_CONTRATACAO_DAS_TAXAS_PRATICADAS",
+        "DATA_DE_LIQUIDACAO_DAS_TAXAS_PRATICADAS",
+        "DATA_DE_CONTRATACAO_DOS_PARAMETROS_DE_ABERTURA",
+        "DATA_DE_LIQUIDACAO_DOS_PARAMETROS_DE_ABERTURA",
+        "DATA_DE_CONTRATACAO_DAS_OPERACOES_CONTRATADAS",
+        "DATA_DE_LIQUIDACAO_DAS_OPERACOES_CONTRATADAS",
     )
     list_decimal_cols = tuple(dict_implied_decimals)
 

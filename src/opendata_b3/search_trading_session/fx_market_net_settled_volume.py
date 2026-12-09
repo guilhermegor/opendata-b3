@@ -21,15 +21,18 @@ class FxMarketNetSettledVolumeReader(_BasePregaoFixedWidthReader):
     str_source_key = "fx_market_net_settled_volume"
     cls_contract = FX_MARKET_NET_SETTLED_VOLUME
     tuple_fields = (
-        ("TRANSACTION_ID", 1, 8),
-        ("FILE_DATE", 9, 16),
-        ("SETTLEMENT_DATE", 17, 24),
-        ("NET_SETTLED_USD", 25, 37),
-        ("NET_SETTLED_BRL", 38, 50),
+        ("IDENTIFICACAO_DA_TRANSACAO", 1, 8),
+        ("DATA_DE_GERACAO_DO_ARQUIVO", 9, 16),
+        ("DATA_DE_LIQUIDACAO", 17, 24),
+        ("VALOR_LIQUIDO_COMPENSADO_EM_US", 25, 37),
+        ("VALOR_LIQUIDO_COMPENSADO_EM_R", 38, 50),
     )
-    dict_implied_decimals = {"NET_SETTLED_USD": 2, "NET_SETTLED_BRL": 2}
-    dict_dtypes = {"TRANSACTION_ID": "string"}
-    list_date_cols = ("FILE_DATE", "SETTLEMENT_DATE")
+    dict_implied_decimals = {
+        "VALOR_LIQUIDO_COMPENSADO_EM_US": 2,
+        "VALOR_LIQUIDO_COMPENSADO_EM_R": 2,
+    }
+    dict_dtypes = {"IDENTIFICACAO_DA_TRANSACAO": "string"}
+    list_date_cols = ("DATA_DE_GERACAO_DO_ARQUIVO", "DATA_DE_LIQUIDACAO")
     list_decimal_cols = tuple(dict_implied_decimals)
 
     def build_url(self) -> str:

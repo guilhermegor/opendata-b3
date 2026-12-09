@@ -75,7 +75,7 @@ def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> No
     _patch_download(monkeypatch, _TEXT)
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
-    assert list(df_out.columns)[:7] == list(OTHER_DAILY_LIQUIDITY_LIMITS.tuple_required)
+    assert list(df_out.columns) == list(OTHER_DAILY_LIQUIDITY_LIMITS.output_columns)
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
     assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]
     assert df_out["IDENTIFICACAO_INSTRUMENTO"].tolist()[-1] == "100000071820"
@@ -123,12 +123,14 @@ def test_build_url_requires_date_ref() -> None:
         "BVMF;8;409606;DI1F27;0;0;EXTRA",
         "BVMF;8;409606;DI1F27;0",
         "BVMF;8;409606;DI1F27;",
+        "BVMF;8;409606;DI1F27;0;",
+        "BVMF;8;409606;DI1F27;15180;",
     ],
 )
 def test_malformed_record_fails_loudly(monkeypatch: pytest.MonkeyPatch, str_row: str) -> None:
     """A terminator, a value past the sixth field or a short record raises."""
     _patch_download(monkeypatch, f"07/12/2026\n{str_row}\n")
-    with pytest.raises(ValueError, match="layout has 6"):
+    with pytest.raises(ValueError, match="layout has 6|empty field"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
@@ -143,4 +145,18 @@ def test_empty_file_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     """A file with no lines at all raises instead of returning an empty frame."""
     _patch_download(monkeypatch, "\n")
     with pytest.raises(ValueError, match="empty file"):
+        OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_empty_limit_field_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Six parts with an empty limit raise instead of reading as a missing value."""
+    _patch_download(monkeypatch, "07/12/2026\nBVMF;8;1;X;0;\n")
+    with pytest.raises(ValueError, match="empty field"):
+        OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_date_line_without_records_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A file holding only the date line raises instead of returning an empty frame."""
+    _patch_download(monkeypatch, "07/12/2026\n")
+    with pytest.raises(ValueError, match="no records"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()

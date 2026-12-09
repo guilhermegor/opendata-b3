@@ -30,7 +30,7 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     docstring). ``LIMITE_LIQUIDEZ`` is an exact :class:`decimal.Decimal` (the layout declares
     ``13.4``), parsed from the source text, never via ``float``; the identifiers stay text so
     no leading zero or symbol is lost. A record with a ``;`` terminator, a value past the
-    sixth field or fewer than six fields raises ``ValueError``.
+    sixth field, fewer than six fields or an empty field raises ``ValueError``.
 
     Parameters
     ----------
@@ -89,7 +89,9 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
 
         Replaces the parent's check, which demands a ``;`` terminator this file does not have:
         here a trailing ``;`` makes a seventh, empty part and is rejected like any other value
-        past the last field.
+        past the last field. An empty field is rejected too: a five-field record that keeps the
+        layout's terminator (``…;15180;``) also splits into six parts, and would otherwise shift
+        the limit into ``INFERIDO_CAMPO_5``.
 
         Parameters
         ----------
@@ -104,8 +106,9 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
         Raises
         ------
         ValueError
-            If the file is empty, the first line is not a date, or a record does not have
-            exactly the six documented-plus-inferred fields.
+            If the file is empty or holds only the date line, the first line is not a date, a
+            record does not have exactly the six documented-plus-inferred fields, or a field is
+            empty.
         """
         sep = self.str_csv_sep
         # Only LF ends a record: str.splitlines() would also cut on \x85,   and \x1c.
@@ -113,6 +116,8 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
         list_lines = [s for s in list_lines if s.strip()]
         if not list_lines:
             raise ValueError(f"{self.str_member}: empty file")
+        if len(list_lines) < 2:
+            raise ValueError(f"{self.str_member}: no records after the date line")
         try:
             str_date = (
                 datetime.strptime(list_lines[0], self.str_header_date_format).date().isoformat()
@@ -130,5 +135,7 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
                     f"{self.str_member} line {int_line}: {len(list_fields)} fields, "
                     f"layout has {int_cols}"
                 )
+            if not all(s.strip() for s in list_fields):
+                raise ValueError(f"{self.str_member} line {int_line}: empty field")
             cls_writer.writerow([str_date, *list_fields])
         return buf_out.getvalue()

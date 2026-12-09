@@ -231,6 +231,10 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG_NAME }}
+          # Pin the tag to the commit that was built. Without it GitHub creates a missing tag on
+          # the default branch's HEAD at release time, so a push to main between dispatch and
+          # this step tags a commit that was never published (happened on v0.5.9).
+          target_commitish: ${{ github.sha }}
           # Name the artifacts to ship — never `dist/*`. The scaffold tracks a 0-byte
           # dist/.keep, and GitHub's API REJECTS a 0-byte release asset (size >= 1), which
           # aborts action-gh-release mid-way — leaving a DRAFT release, for which GitHub

@@ -27,6 +27,7 @@ from opendata_b3.search_trading_session.derivatives_market_economic_agricultural
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
+from opendata_b3.search_trading_session.fixed_income import FixedIncomeReader
 from opendata_b3.search_trading_session.index_report import IndexReportReader
 from opendata_b3.search_trading_session.instrument_group_parameters import (
     InstrumentGroupParametersReader,
@@ -85,6 +86,7 @@ __all__ = [
     "DailyLiquidityLimitsReader",
     "DerivativesMarketEconomicAgriculturalIndicatorsReader",
     "DerivativesMarketSwapMarketRatesReader",
+    "FixedIncomeReader",
     "IndexReportReader",
     "InstrumentsFileAdrReader",
     "InstrumentsFileBtcReader",

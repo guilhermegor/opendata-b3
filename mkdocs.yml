@@ -12,10 +12,24 @@ nav:
           - Posições em aberto de BTB: api/daily_bulletin/btb_lending_open_positions.md
           - Empréstimos registrados de BTB: api/daily_bulletin/btb_loan_balance.md
           - Negociação consolidada: api/daily_bulletin/consolidated_records.md
+          - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
+          - COE, estoque: api/daily_bulletin/coe_inventory.md
+          - COE, registro: api/daily_bulletin/coe_registration.md
+          - Derivativos de balcão, estoque com CCP: api/daily_bulletin/otc_inventory_ccp.md
+          - Derivativos de balcão, estoque sem CCP: api/daily_bulletin/otc_inventory_wccp.md
+          - Derivativos de balcão, registro com CCP: api/daily_bulletin/otc_registration_ccp.md
+          - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
+          - Registro de renda fixa: api/daily_bulletin/register.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
           - DI over: api/daily_bulletin/di_over.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
+          - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
+          - TDA, valores nominais: api/daily_bulletin/tda.md
+          - Negócios de renda fixa no Puma: api/daily_bulletin/debentures_business.md
+          - Negócio a negócio de renda fixa: api/daily_bulletin/trade.md
+          - Posições em aberto: api/daily_bulletin/open_positions_equities.md
+          - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
@@ -49,6 +63,28 @@ nav:
           - Grupos de instrumentos OTC: api/search_trading_session/mapping_otc_instrument_groups.md
           - Fórmulas de risco: api/search_trading_session/risk_formulas.md
           - Agrupamento de instrumentos padronizados: api/search_trading_session/standardized_instrument_groups.md
+          - Cenários de superfície: api/search_trading_session/surface_scenarios.md
+          - Limites diários de liquidez: api/search_trading_session/daily_liquidity_limits.md
+          - Grupos de instrumentos padronizados: api/search_trading_session/mapping_standardized_instrument_groups.md
+      - Dados de mercado:
+          - Visão geral: api/market_data/index.md
+          - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md
+          - Carteira teórica do IBrA: api/market_data/theoretical_portfolio_ibra.md
+          - Carteira teórica do IBrX 50: api/market_data/theoretical_portfolio_ibxl.md
+      - Plataformas (PUMA):
+          - Visão geral: api/platforms/index.md
+          - "Horários — Ações": api/platforms/trading_hours_stocks.md
+          - "Horários — Exercício de opções": api/platforms/trading_hours_options_exercise.md
+          - "Horários — Balcão organizado": api/platforms/trading_hours_otc.md
+          - "Horários — Commodities": api/platforms/trading_hours_commodities_futures.md
+          - "Horários — Criptoativos": api/platforms/trading_hours_crypto_futures.md
+          - "Horários — Taxas de câmbio": api/platforms/trading_hours_exchange_rate_futures.md
+          - "Horários — Índices de preços": api/platforms/trading_hours_pmi_future.md
+          - "Horários — Índices de ações": api/platforms/trading_hours_stock_index_futures.md
+          - "Horários — Juros em reais": api/platforms/trading_hours_real_denominated_interest_rates.md
+          - "Horários — Juros em dólar": api/platforms/trading_hours_usdollar_denominated_interest_rates_futures.md
+          - "Horários — Exercício e bloqueio, antes do vencimento": api/platforms/trading_hours_exercise_blocking_options_before_exercise_date.md
+          - "Horários — Exercício e bloqueio, no vencimento": api/platforms/trading_hours_exercise_blocking_options_after_exercise_date.md
   - FAQ: faq.md
   - Contribuindo: contributing.md
   - Histórico de versões: changelog.md

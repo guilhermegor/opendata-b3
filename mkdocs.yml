@@ -67,6 +67,20 @@ nav:
           - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md
           - Carteira teórica do IBrA: api/market_data/theoretical_portfolio_ibra.md
           - Carteira teórica do IBrX 50: api/market_data/theoretical_portfolio_ibxl.md
+      - Plataformas (PUMA):
+          - Visão geral: api/platforms/index.md
+          - "Horários — Ações": api/platforms/trading_hours_stocks.md
+          - "Horários — Exercício de opções": api/platforms/trading_hours_options_exercise.md
+          - "Horários — Balcão organizado": api/platforms/trading_hours_otc.md
+          - "Horários — Commodities": api/platforms/trading_hours_commodities_futures.md
+          - "Horários — Criptoativos": api/platforms/trading_hours_crypto_futures.md
+          - "Horários — Taxas de câmbio": api/platforms/trading_hours_exchange_rate_futures.md
+          - "Horários — Índices de preços": api/platforms/trading_hours_pmi_future.md
+          - "Horários — Índices de ações": api/platforms/trading_hours_stock_index_futures.md
+          - "Horários — Juros em reais": api/platforms/trading_hours_real_denominated_interest_rates.md
+          - "Horários — Juros em dólar": api/platforms/trading_hours_usdollar_denominated_interest_rates_futures.md
+          - "Horários — Exercício e bloqueio, antes do vencimento": api/platforms/trading_hours_exercise_blocking_options_before_exercise_date.md
+          - "Horários — Exercício e bloqueio, no vencimento": api/platforms/trading_hours_exercise_blocking_options_after_exercise_date.md
   - FAQ: faq.md
   - Contribuindo: contributing.md
   - Histórico de versões: changelog.md

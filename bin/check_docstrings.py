@@ -3,8 +3,13 @@
 Verifies, for every function in the ``src`` and ``tests`` packages, that the
 docstring's documented parameter types and return type match the annotations,
 and that the ``Raises`` section agrees with the exceptions actually raised. Type
-mismatches are hard errors (exit 1); missing docstrings, undocumented fixture
-params and raises drift are soft warnings.
+mismatches are hard errors (exit 1); undocumented fixture params and raises drift
+are soft warnings.
+
+In ``src`` and ``bin`` (private ``_name`` functions included) a missing docstring
+(dunders other than ``__init__`` excepted) and a missing ``Parameters``, ``Returns``
+or ``Yields`` section the signature requires are hard errors too. ``tests`` keeps
+the soft-warning behaviour.
 """
 
 import ast
@@ -476,6 +481,114 @@ def _check_raises(node: ast.AST, *, docstring: str, filepath: str) -> int:
     return warnings
 
 
+def _is_generator(node: ast.AST) -> bool:
+    """Return whether a function is a generator, ignoring nested function scopes.
+
+    Parameters
+    ----------
+    node : ast.AST
+        A function-definition node.
+
+    Returns
+    -------
+    bool
+        True when the function's own body contains ``yield`` or ``yield from``.
+    """
+    list_stack = list(node.body)
+    while list_stack:
+        cur = list_stack.pop()
+        if isinstance(cur, ast.Yield | ast.YieldFrom):
+            return True
+        if isinstance(cur, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda | ast.ClassDef):
+            continue
+        list_stack.extend(ast.iter_child_nodes(cur))
+    return False
+
+
+def _has_section(docstring: str, name: str) -> bool:
+    """Return whether the docstring has a section heading called ``name``.
+
+    Parameters
+    ----------
+    docstring : str
+        The function docstring.
+    name : str
+        Section heading to look for, compared case-insensitively.
+
+    Returns
+    -------
+    bool
+        True when a line consisting only of the heading exists.
+    """
+    return any(ln.strip().lower() == name.lower() for ln in docstring.split("\n"))
+
+
+def _missing_sections(node: ast.AST, *, docstring: str) -> list[str]:
+    """List the NumPy sections the signature requires but the docstring lacks.
+
+    Parameters
+    ----------
+    node : ast.AST
+        A function-definition node.
+    docstring : str
+        The function docstring.
+
+    Returns
+    -------
+    list of str
+        Missing section names among ``Parameters``, ``Returns`` and ``Yields``.
+    """
+    list_missing = []
+    args = node.args
+    list_names = [a.arg for a in [*args.posonlyargs, *args.args, *args.kwonlyargs]]
+    list_names += [a.arg for a in (args.vararg, args.kwarg) if a is not None]
+    if [n for n in list_names if n not in ("self", "cls")] and not _has_section(
+        docstring, "Parameters"
+    ):
+        list_missing.append("Parameters")
+    if _is_generator(node):
+        if not _has_section(docstring, "Yields"):
+            list_missing.append("Yields")
+        return list_missing
+    str_ret = ast.unparse(node.returns) if node.returns is not None else "None"
+    if str_ret.split(".")[-1] not in ("None", "NoReturn", "Never") and not _has_section(
+        docstring, "Returns"
+    ):
+        list_missing.append("Returns")
+    return list_missing
+
+
+def _check_strict(node: ast.AST, *, docstring: str | None, filepath: str) -> int:
+    """Count hard errors for a missing docstring or required section.
+
+    Parameters
+    ----------
+    node : ast.AST
+        A function-definition node.
+    docstring : str or None
+        The function docstring, ``None`` when absent.
+    filepath : str
+        Source file (for messages).
+
+    Returns
+    -------
+    int
+        Number of hard errors reported for this function.
+    """
+    is_dunder = node.name.startswith("__") and node.name.endswith("__")
+    if not docstring:
+        if is_dunder and node.name != "__init__":
+            return 0
+        print(f"❌ Missing docstring in {node.name}() at line {node.lineno} ({filepath})")
+        return 1
+    list_missing = _missing_sections(node, docstring=docstring)
+    for str_section in list_missing:
+        print(
+            f"❌ Missing {str_section} section in {node.name}() at line {node.lineno} ({filepath})"
+        )
+    return len(list_missing)
+
+
 def check_file(filepath: str) -> int:
     """Check type and raises consistency for all functions in a Python file.
 
@@ -487,19 +600,27 @@ def check_file(filepath: str) -> int:
     Returns
     -------
     int
-        Number of hard (type-mismatch) errors found. Soft style warnings
-        (missing docstrings, undocumented fixture params, exception-doc drift) are
-        printed but do not count toward the failing total.
+        Number of hard errors found: type mismatches everywhere, plus missing
+        docstrings and missing required sections outside ``tests``. Soft style
+        warnings (undocumented fixture params, exception-doc drift, and in ``tests``
+        missing docstrings) are printed but do not count toward the failing total.
     """
+    bool_strict = "tests" not in pathlib.Path(filepath).parts
     errors = 0
     warnings = 0
     with open(filepath, encoding="utf-8") as fh:
         tree = ast.parse(fh.read(), filename=filepath)
     for node in ast.walk(tree):
-        if not _is_checkable(node):
+        if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             continue
         docstring = ast.get_docstring(node)
+        if bool_strict:
+            errors += _check_strict(node, docstring=docstring, filepath=filepath)
+        if not _is_checkable(node):
+            continue
         if not docstring:
+            if bool_strict:
+                continue
             print(f"⚠️  Missing docstring in {node.name}() at line {node.lineno} ({filepath})")
             warnings += 1
             continue

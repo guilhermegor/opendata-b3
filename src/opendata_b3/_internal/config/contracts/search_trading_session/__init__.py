@@ -18,6 +18,9 @@ rather than shortening a name away from the dataset it migrates.
 
 from __future__ import annotations
 
+from opendata_b3._internal.config.contracts.search_trading_session.daily_liquidity_limits import (
+    DAILY_LIQUIDITY_LIMITS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
@@ -29,6 +32,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.fx_market_tra
 )
 from opendata_b3._internal.config.contracts.search_trading_session.index_report import (
     INDEX_REPORT,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.instrument_group_parameters import (  # noqa: E501
+    INSTRUMENT_GROUP_PARAMETERS,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file import (
     INSTRUMENTS_FILE,
@@ -87,11 +93,26 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_f
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_layout_meta import (
     INSTRUMENTS_LAYOUT_META,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.mapping_otc_instrument_groups import (  # noqa: E501
+    MAPPING_OTC_INSTRUMENT_GROUPS,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.mapping_standardized_instrument_groups import (  # noqa: E501
+    MAPPING_STANDARDIZED_INSTRUMENT_GROUPS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.price_report import (
     PRICE_REPORT,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.primitive_risk_factors import (
     PRIMITIVE_RISK_FACTORS,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.risk_formulas import (
+    RISK_FORMULAS,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.standardized_instrument_groups import (  # noqa: E501
+    STANDARDIZED_INSTRUMENT_GROUPS,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.surface_scenarios import (
+    SURFACE_SCENARIOS,
 )
 from opendata_b3._internal.config.contracts.search_trading_session.tradable_security_list import (
     TRADABLE_SECURITY_LIST,
@@ -99,6 +120,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.tradable_secu
 
 
 __all__ = [
+    "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "FX_MARKET_NET_SETTLED_VOLUME",
     "FX_MARKET_TRADED_RATES",
@@ -123,6 +145,12 @@ __all__ = [
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
     "INSTRUMENTS_LAYOUT_META",
+    "MAPPING_STANDARDIZED_INSTRUMENT_GROUPS",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
+    "INSTRUMENT_GROUP_PARAMETERS",
+    "MAPPING_OTC_INSTRUMENT_GROUPS",
+    "RISK_FORMULAS",
+    "STANDARDIZED_INSTRUMENT_GROUPS",
+    "SURFACE_SCENARIOS",
 ]

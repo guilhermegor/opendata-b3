@@ -6,7 +6,7 @@ Six macro-sections organise every dataset, each named after the B3 source it rea
 - ``search_trading_session`` — Pesquisa por Pregão file downloads.
 - ``platforms`` — PUMA trading-system schedules and calendars.
 - ``indexes`` — theoretical portfolios and volatility, from the listed-systems proxies.
-- ``market_data`` — consolidated trades, price/index reports and the legacy BMF portal.
+- ``market_data`` — price/index reports and the legacy BMF portal.
 - ``clearing`` — collateral (garantias) accepted by the clearing house.
 
 A reader is imported from **its own macro-section**, and only from there::

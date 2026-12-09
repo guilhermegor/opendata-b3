@@ -159,6 +159,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "MappingStandardizedInstrumentGroupsReader",
             "PriceReportReader",
             "PrimitiveRiskFactorsReader",
+            "SecuritiesMarketGovernmentSecuritiesPricesReader",
             "SurfaceScenariosReader",
         }
     ),

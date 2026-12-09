@@ -1,0 +1,100 @@
+"""Unit tests for the government securities prices reader (``PU{yymmdd}.ex_``).
+
+The rows are verbatim excerpts of a real ``PU261208`` (218 records): an LTN, an LFT, an NTN-B
+and an NTN-F. The self-extracting wrapper is rebuilt around them in the test.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import io
+from pathlib import Path
+import zipfile
+
+import pytest
+
+from opendata_b3.search_trading_session import securities_market_government_securities_prices as m
+from opendata_b3.search_trading_session.securities_market_government_securities_prices import (
+    SecuritiesMarketGovernmentSecuritiesPricesReader,
+)
+
+
+_HEADER = "01;20261208;PUWEB.TXT"
+_LINES = [
+    "02;100000;LTN;20240118;20270101;991.43290000;991.43290000;991.43290000",
+    "02;210100;LFT;20200703;20270301;20456.01440000;20456.01440000;20456.01440000",
+    "02;760197;NTN-B;20130626;20270215;140.48560000;140.48560000;140.48560000",
+    "02;950199;NTN-F;20260109;20370101;813.47590000;813.47590000;813.47590000",
+]
+
+
+def _serve(monkeypatch: pytest.MonkeyPatch, list_records: list[str]) -> None:
+    """Serve ``list_records`` wrapped as B3 serves it: ZIP > MZ-stubbed ZIP > text.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        The patcher for the download seam.
+    list_records : list of str
+        The text member's lines, header included.
+    """
+    buf_inner = io.BytesIO()
+    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
+        zip_inner.writestr("PUWEB.txt", "\r\n".join(list_records).encode("latin-1"))
+    buf_outer = io.BytesIO()
+    with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
+        zip_outer.writestr("PU261208.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
+
+    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+        path_dest.write_bytes(buf_outer.getvalue())
+        return path_dest
+
+    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+
+
+def test_build_url_uses_two_digit_year_date() -> None:
+    """The URL names ``PU`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
+    str_url = SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).build_url()
+
+    assert str_url.endswith("?filelist=PU261208.ex_")
+    assert m.PREGAO_DOWNLOAD_BASE in str_url
+
+
+def test_build_url_without_date_raises() -> None:
+    """A reader without ``date_ref`` cannot name a file."""
+    with pytest.raises(ValueError, match="date_ref"):
+        SecuritiesMarketGovernmentSecuritiesPricesReader().build_url()
+
+
+def test_read_types_every_column_and_keeps_scale(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prices are Decimals with 8 places; codes keep their text; dates are dates."""
+    _serve(monkeypatch, [_HEADER, *_LINES])
+
+    df_out = SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
+
+    assert len(df_out) == len(_LINES)
+    assert df_out["DESCRICAO_DO_TITULO"].tolist() == ["LTN", "LFT", "NTN-B", "NTN-F"]
+    assert df_out["CODIGO_DO_TITULO"].tolist()[0] == "100000"
+    assert df_out["TIPO_DE_REGISTRO"].unique().tolist() == ["02"]
+    assert df_out["DATA_DE_EMISSAO_DO_TITULO"].iloc[0] == date(2024, 1, 18)
+    assert df_out["DATA_DE_VENCIMENTO_DO_TITULO"].iloc[3] == date(2037, 1, 1)
+    assert df_out["VALOR_DE_MERCADO_EM_PU"].tolist()[1] == Decimal("20456.01440000")
+    assert df_out["VALOR_DE_MERCADO_EM_PU_PARA_D_MAIS_1"].tolist()[2] == Decimal("140.48560000")
+    assert not df_out[list(df_out.columns[:8])].isna().any().any()
+
+
+def test_read_without_the_header_record_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A file not opening with the ``01`` header is not the documented layout."""
+    _serve(monkeypatch, _LINES)
+
+    with pytest.raises(ValueError, match="header"):
+        SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
+
+
+def test_read_with_a_short_record_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A price record with fewer than the 8 documented fields fails loudly."""
+    _serve(monkeypatch, [_HEADER, "02;100000;LTN;20240118"])
+
+    with pytest.raises(ValueError, match="8 fields"):
+        SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()

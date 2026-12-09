@@ -83,6 +83,7 @@ nav:
           - "Horários — Exercício e bloqueio, no vencimento": api/platforms/trading_hours_exercise_blocking_options_after_exercise_date.md
   - FAQ: faq.md
   - Contribuindo: contributing.md
+  - Lançando a 1.0.0: releasing-1-0-0.md
   - Histórico de versões: changelog.md
 
 theme:

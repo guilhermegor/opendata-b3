@@ -125,6 +125,9 @@ GitHub:
 - O workflow de release roda a **suíte completa de testes** como gate rígido, constrói com
   `python -m build` e publica via **OIDC trusted publishing** (`pypa/gh-action-pypi-publish`) — sem
   `PYPI_TOKEN` armazenado.
+- Um salto de 0.x para 1.0.0 passa antes pelo gate de lançamento (issues abertas sem o label
+  `post-1.0` e módulos inalcançáveis bloqueiam a publicação). O caminho completo está em
+  [Lançando a 1.0.0](releasing-1-0-0.md).
 - O changelog é regenerado a partir das tags no momento do release/build (`poe changelog`
   localmente); a CI nunca faz commit do `CHANGELOG.md` de volta no branch padrão protegido.
 

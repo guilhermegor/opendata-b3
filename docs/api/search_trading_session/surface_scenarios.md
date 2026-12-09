@@ -79,9 +79,10 @@ from opendata_b3.search_trading_session import SurfaceScenariosReader
 
 reader = SurfaceScenariosReader(date(2026, 12, 7))
 fatores = reader.list_factors()
-ids = fatores.loc[fatores["name"].str.startswith("VLR", na=False), "ID_DO_FPR"].tolist()
+print(fatores[["ID_DO_FPR", "name", "COMPRESSED_BYTES"]].head(10))
 
-superficie = reader.read_day0(ids)                       # dia 0, só esses fatores
+ids = fatores["ID_DO_FPR"].head(3).tolist()
+cenarios_dia0 = reader.read_day0(ids)                    # dia 0, só esses fatores
 for bloco in reader.iter_scenarios(ids[:1], days=[5]):   # cenários completos do dia 5
     print(len(bloco))
 ```
@@ -92,11 +93,25 @@ Exemplo de armazenamento (nem `pyarrow` nem `duckdb` são dependências do pacot
 os fatores soma 41.211 linhas: cerca de 100 KB em Parquet com `zstd`, contra 1,3 MB em CSV.
 
 ```python
+from datetime import date
 import duckdb
+from opendata_b3.search_trading_session import SurfaceScenariosReader
 
-reader.read().to_parquet("superficie_2026-12-07.parquet", compression="zstd")
-duckdb.sql(
-    "SELECT ID_DO_FPR, DELTA_PRECO_DE_EXERCICIO, VALOR_EM_PHI1 FROM 'superficie_2026-12-07.parquet' "
-    "WHERE DIAS_DE_SAQUE_DO_VERTICE = 9 ORDER BY ID_DO_FPR, DELTA_PRECO_DE_EXERCICIO"
-).show()
+reader = SurfaceScenariosReader(date(2026, 12, 7))
+fatores = reader.list_factors()
+print(fatores[["ID_DO_FPR", "name", "COMPRESSED_BYTES"]].head(10))
+
+ids = fatores["ID_DO_FPR"].head(3).tolist()
+cenarios_dia0 = reader.read_day0(ids)
+cenarios_dia0.to_parquet("cenarios_dia0.parquet", index=False)
+
+print(duckdb.sql("""
+    SELECT ID_DO_FPR, DIAS_CORRIDOS_DO_VERTICE, DELTA_PRECO_DE_EXERCICIO, VALOR_EM_PHI1
+    FROM 'cenarios_dia0.parquet'
+    WHERE ID_DO_FPR = 10840
+    ORDER BY DIAS_CORRIDOS_DO_VERTICE, DELTA_PRECO_DE_EXERCICIO
+""").df())
 ```
+
+Para o fator 10840 e o vértice de 11 dias corridos, `VALOR_EM_PHI1` vai de 0,5697 (delta 0,01) a
+0,3485 (0,25), 0,3567 (0,50), 0,4154 (0,75) e 0,6055 (0,99).

@@ -12,7 +12,7 @@ Leitura do `SecurityList{aammdd}.zip` da Pesquisa por Pregão.
 traz um CSV e um JSON) e lê só o CSV, com as 71 colunas do próprio cabeçalho (tags FIX). O layout
 é o "Security Definition Report v1.0.1" da B3, mais as especificações UMDF, que documentam
 `OptPayoutType`. Preços e multiplicadores (`StrikePrice`, `ContractMultiplier`,
-`MinPriceIncrement`, `PriceDivisor`) são devolvidos como `Decimal`; as quantidades, como `Int64`.
+`MinPriceIncrement`, `PriceDivisor`) são devolvidos como `Decimal`; as quantidades e as contagens `No*`, como `Int64`; as demais colunas, como texto.
 
 ---
 

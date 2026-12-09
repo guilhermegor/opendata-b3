@@ -106,3 +106,5 @@ def test_read_types_decimals_dates_and_keeps_all_columns(_patch_download: None) 
     assert df_out["ApplID"].iloc[0] == "MBO003/MBP103/TOB203"
     assert df_out["MaxOrderQty"].iloc[0] == 50000
     assert df_out["OptPayoutType"].iloc[0] == "0"
+    assert df_out["NoLegs"].dtype == "Int64"
+    assert df_out["PutOrCall"].dtype == "string"

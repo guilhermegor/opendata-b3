@@ -6,8 +6,9 @@ Report v1.0.1" PDF plus the UMDF specifications (which add ``OptPayoutType``); t
 CSV's own 71-column FIX-tag header, captured 2026-12-08 against
 ``SecurityList_261207-050002.csv``. Columns keep the header's names.
 
-``IndexPct``, ``IndexTheoreticalQty``, ``ApplID`` and ``LegRatioQty`` carry several values joined
-by ``/`` in one cell, so they stay text. The whole CSV (about 48 MB) is read in memory.
+Every column not typed otherwise is ``string``; ``IndexPct``, ``IndexTheoreticalQty``, ``ApplID``
+and ``LegRatioQty`` carry several values joined by ``/`` in one cell. The whole CSV (about 48 MB)
+is read in memory.
 """
 
 from __future__ import annotations
@@ -24,20 +25,29 @@ from opendata_b3.search_trading_session._base_pregao_reader import (
 )
 
 
-_TEXT_COLUMNS: tuple[str, ...] = (
-    "Symbol",
-    "SecurityID",
-    "ApplID",
-    "CFICode",
-    "SecurityGroup",
-    "MaturityMonthYear",
-    "ContractSettlMonth",
-    "IndexPct",
-    "IndexTheoreticalQty",
-    "SecurityValidityTimestamp",
-    "ISINNumber",
-    "ClearingHouseID",
-    "LegRatioQty",
+_COUNT_COLUMNS: tuple[str, ...] = (
+    "NoApplIDs",
+    "NoInstrAttrib",
+    "NoUnderlyings",
+    "NoLegs",
+    "NoTickRules",
+    "NoLotTypeRules",
+)
+
+
+_DATE_COLUMNS: tuple[str, ...] = (
+    "MaturityDate",
+    "IssueDate",
+    "SettlDate",
+    "DatedDate",
+    "StartDate",
+    "EndDate",
+)
+_DECIMAL_COLUMNS: tuple[str, ...] = (
+    "StrikePrice",
+    "ContractMultiplier",
+    "MinPriceIncrement",
+    "PriceDivisor",
 )
 
 
@@ -48,23 +58,20 @@ class TradableSecurityListReader(_BasePregaoReader):
     cls_contract = TRADABLE_SECURITY_LIST
     str_csv_sep = ","
     dict_dtypes = {
+        **dict.fromkeys(
+            set(TRADABLE_SECURITY_LIST.tuple_required) - {*_DATE_COLUMNS, *_DECIMAL_COLUMNS},
+            "string",
+        ),
+        **dict.fromkeys(_COUNT_COLUMNS, "Int64"),
         "MinOrderQty": "Int64",
         "MaxOrderQty": "Int64",
         "MinLotSize": "Int64",
         "MinCrossQty": "Int64",
         "NoSharesIssued": "Int64",
         "TickSizeDenominator": "Int64",
-        **dict.fromkeys(_TEXT_COLUMNS, "string"),
     }
-    list_date_cols = (
-        "MaturityDate",
-        "IssueDate",
-        "SettlDate",
-        "DatedDate",
-        "StartDate",
-        "EndDate",
-    )
-    list_decimal_cols = ("StrikePrice", "ContractMultiplier", "MinPriceIncrement", "PriceDivisor")
+    list_date_cols = _DATE_COLUMNS
+    list_decimal_cols = _DECIMAL_COLUMNS
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

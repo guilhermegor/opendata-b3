@@ -681,6 +681,230 @@
   
   
     <li class="md-nav__item">
+      <a href="analytical_framework/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quadro analítico das posições em aberto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="coe_inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    COE, estoque
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="coe_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    COE, registro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="otc_inventory_ccp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Derivativos de balcão, estoque com CCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="otc_inventory_wccp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Derivativos de balcão, estoque sem CCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="otc_registration_ccp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Derivativos de balcão, registro com CCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="otc_registration_wccp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Derivativos de balcão, registro sem CCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="register/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Registro de renda fixa
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="economic_indicators/" class="md-nav__link">
         
   
@@ -1973,6 +2197,14 @@ fazem isso; quem chama não precisa saber.</p>
   <code>BdiConsolidatedRecordsReader</code>: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela <code>ConsolidatedRecords</code>).
   <strong>Paginado e grande</strong> (230 páginas em 04/12/2026), com ordem <code>?sort=</code> obrigatória.</li>
+<li><strong><a href="analytical_framework/">Quadro analítico das posições em aberto</a></strong> — <code>BdiAnalyticalFrameworkReader</code>: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela <code>AnalyticalFramework2</code>). Uma página por pregão.</li>
+<li><strong><a href="coe_inventory/">COE, estoque</a></strong> — <code>BdiCoeInventoryReader</code>: o estoque de Certificados de Operações Estruturadas (COE) (tabela <code>COEInventory</code>). Uma página por pregão.</li>
+<li><strong><a href="coe_registration/">COE, registro</a></strong> — <code>BdiCoeRegistrationReader</code>: o registro diário de Certificados de Operações Estruturadas (COE) (tabela <code>COERegistration</code>). Uma página por pregão.</li>
+<li><strong><a href="otc_inventory_ccp/">Derivativos de balcão, estoque com CCP</a></strong> — <code>BdiOtcInventoryCcpReader</code>: o estoque de derivativos de balcão liquidados com CCP (tabela <code>OTCInventoryCCP</code>). Uma página por pregão.</li>
+<li><strong><a href="otc_inventory_wccp/">Derivativos de balcão, estoque sem CCP</a></strong> — <code>BdiOtcInventoryWccpReader</code>: o estoque de derivativos de balcão sem CCP (tabela <code>OTCInventoryWCCP</code>). Uma página por pregão.</li>
+<li><strong><a href="otc_registration_ccp/">Derivativos de balcão, registro com CCP</a></strong> — <code>BdiOtcRegistrationCcpReader</code>: o registro diário de derivativos de balcão com CCP (tabela <code>OTCRegistrationCCP</code>). Uma página por pregão.</li>
+<li><strong><a href="otc_registration_wccp/">Derivativos de balcão, registro sem CCP</a></strong> — <code>BdiOtcRegistrationWccpReader</code>: o registro diário de derivativos de balcão sem CCP (tabela <code>OTCRegistrationWCCP</code>). Uma página por pregão.</li>
+<li><strong><a href="register/">Registro de renda fixa</a></strong> — <code>BdiRegisterReader</code>: o registro de instrumentos de renda fixa de balcão (tabela <code>Register</code>). Uma página por pregão.</li>
 <li><strong><a href="economic_indicators/">Indicadores econômicos</a></strong> — <code>BdiEconomicIndicatorsReader</code>: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   <code>EconomicIndicators</code>). Uma página por pregão, uma linha por ativo e indicador.</li>

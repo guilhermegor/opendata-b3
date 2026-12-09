@@ -67,6 +67,9 @@ nav:
           - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md
           - Carteira teórica do IBrA: api/market_data/theoretical_portfolio_ibra.md
           - Carteira teórica do IBrX 50: api/market_data/theoretical_portfolio_ibxl.md
+      - Arquivos de mercado:
+          - Visão geral: api/market_files/index.md
+          - Sigma histórico: api/market_files/historical_sigma.md
   - FAQ: faq.md
   - Contribuindo: contributing.md
   - Histórico de versões: changelog.md

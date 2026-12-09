@@ -50,6 +50,7 @@ from opendata_b3._internal.config.contracts.market_data import (
     THEORETICAL_PORTFOLIO_IBRA,
     THEORETICAL_PORTFOLIO_IBXL,
 )
+from opendata_b3._internal.config.contracts.market_files import HISTORICAL_SIGMA
 from opendata_b3._internal.config.contracts.search_trading_session import (
     DAILY_LIQUIDITY_LIMITS,
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
@@ -86,6 +87,7 @@ from opendata_b3._internal.utils.tabular_reader import (
 
 
 __all__ = [
+    "HISTORICAL_SIGMA",
     "BDI_ANALYTICAL_FRAMEWORK",
     "BDI_COE_INVENTORY",
     "BDI_COE_REGISTRATION",

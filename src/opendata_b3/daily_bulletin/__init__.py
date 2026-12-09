@@ -22,12 +22,14 @@ from opendata_b3.daily_bulletin.coe_inventory import BdiCoeInventoryReader
 from opendata_b3.daily_bulletin.coe_registration import BdiCoeRegistrationReader
 from opendata_b3.daily_bulletin.consolidated_records import BdiConsolidatedRecordsReader
 from opendata_b3.daily_bulletin.consolidated_trades import BdiConsolidatedTradesReader
+from opendata_b3.daily_bulletin.debentures_business import BdiDebenturesBusinessReader
 from opendata_b3.daily_bulletin.di_over import BdiDiOverReader
 from opendata_b3.daily_bulletin.economic_indicators import BdiEconomicIndicatorsReader
 from opendata_b3.daily_bulletin.historical_exchange import BdiHistoricalExchangeReader
 from opendata_b3.daily_bulletin.instrument_registration import (
     BdiInstrumentRegistrationReader,
 )
+from opendata_b3.daily_bulletin.open_positions_equities import BdiOpenPositionsEquitiesReader
 from opendata_b3.daily_bulletin.otc_inventory_ccp import BdiOtcInventoryCcpReader
 from opendata_b3.daily_bulletin.otc_inventory_wccp import BdiOtcInventoryWccpReader
 from opendata_b3.daily_bulletin.otc_registration_ccp import BdiOtcRegistrationCcpReader
@@ -35,8 +37,11 @@ from opendata_b3.daily_bulletin.otc_registration_wccp import BdiOtcRegistrationW
 from opendata_b3.daily_bulletin.register import BdiRegisterReader
 from opendata_b3.daily_bulletin.repodebenture import BdiRepodebentureReader
 from opendata_b3.daily_bulletin.repurchase_dealings import BdiRepurchaseDealingsReader
+from opendata_b3.daily_bulletin.sale_off import BdiSaleOffReader
 from opendata_b3.daily_bulletin.stock import BdiStockReader
 from opendata_b3.daily_bulletin.stocks_summary import BdiStocksSummaryReader
+from opendata_b3.daily_bulletin.tda import BdiTdaReader
+from opendata_b3.daily_bulletin.trade import BdiTradeReader
 
 
 __all__ = [
@@ -55,6 +60,11 @@ __all__ = [
     "BdiEconomicIndicatorsReader",
     "BdiDiOverReader",
     "BdiHistoricalExchangeReader",
+    "BdiDebenturesBusinessReader",
+    "BdiOpenPositionsEquitiesReader",
+    "BdiSaleOffReader",
+    "BdiTdaReader",
+    "BdiTradeReader",
     "BdiStockReader",
     "BdiInstrumentRegistrationReader",
     "BdiRepodebentureReader",

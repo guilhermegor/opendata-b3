@@ -22,6 +22,12 @@ is_pure_dependabot() {
 	[[ "$str_bad" == 0 ]]
 }
 
+has_block_label() {
+	local str_pr="$1" str_n
+	str_n=$(gh api "repos/$GH_REPO/issues/$str_pr" --jq '[.labels[].name | select(. == "do-not-merge")] | length') || return 1
+	[[ "$str_n" =~ ^[0-9]+$ ]] && ((str_n > 0))
+}
+
 pushed_by_dependabot() {
 	local str_head="$1" str_n
 	if [[ "${EVENT_NAME:-}" == pull_request_target ]]; then
@@ -89,6 +95,11 @@ decide() {
 		echo skip
 		return 0
 	}
+	# Human opt-out: the same label bin/pr_gate.py honours (BLOCK_LABEL).
+	if has_block_label "$str_pr"; then
+		echo blocked
+		return 0
+	fi
 	if [[ "$(classify_update "$str_json")" == minor ]]; then
 		echo arm
 	elif has_review_on_head "$str_pr" "$str_head"; then
@@ -103,6 +114,10 @@ main() {
 	str_decision=$(decide "$PR" "$HEAD_SHA" "${DEPS_JSON:-}") || return 1
 	case "$str_decision" in
 	arm) gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD_SHA" --repo "$GH_REPO" ;;
+	blocked)
+		disarm "$PR" || return 1
+		echo "::notice::do-not-merge label present: auto-merge not armed"
+		;;
 	wait-review)
 		disarm "$PR" || return 1
 		echo "::notice::major update: waiting for a review on $HEAD_SHA"

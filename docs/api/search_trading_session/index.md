@@ -47,6 +47,12 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   um XML ISO-20022 com o resumo de negociação de cada instrumento no dia.
 - **[Fatores primitivos de risco](primitive_risk_factors.md)** — `PrimitiveRiskFactorsReader`: lê o
   `FP{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
+- **[Parâmetros de grupos de instrumentos](instrument_group_parameters.md)** — `InstrumentGroupParametersReader`: lê o `PG{aammdd}.zip`, os parâmetros de cada grupo de instrumentos (mercado, prazos, intervalo de vencimento).
+- **[Grupos de instrumentos OTC](mapping_otc_instrument_groups.md)** — `MappingOtcInstrumentGroupsReader`: lê o `MO{aammdd}.zip`, o mapeamento de grupos de instrumentos de balcão para ativo-objeto, fórmula de risco e FPR.
+- **[Fórmulas de risco](risk_formulas.md)** — `RiskFormulasReader`: lê o `FR{aammdd}.zip`, a lista de fórmulas de risco.
+- **[Agrupamento de instrumentos padronizados](standardized_instrument_groups.md)** — `StandardizedInstrumentGroupsReader`: lê o `AI{aammdd}.zip`, a ligação de cada instrumento ao seu grupo.
+- **[Cenários de superfície](surface_scenarios.md)** — `SurfaceScenariosReader`: lê, por _byte range_,
+  só os fatores pedidos do `CenariosTipoSuperficie{aammdd}.zip` (24 GB).
 - **[Limites diários de liquidez](daily_liquidity_limits.md)** — `DailyLiquidityLimitsReader`: lê o
   `LD{aammdd}.zip`, um `.txt` sem cabeçalho cujas linhas terminam em `;`.
 - **[Grupos de instrumentos padronizados](mapping_standardized_instrument_groups.md)** —

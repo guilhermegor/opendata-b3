@@ -139,6 +139,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "DerivativesMarketSwapMarketRatesReader",
             "FxMarketNetSettledVolumeReader",
             "FxMarketTradedRatesReader",
+            "FixedIncomeReader",
             "IndexReportReader",
             "TradableSecurityListReader",
             "InstrumentsFileAdrReader",

@@ -27,6 +27,7 @@ from opendata_b3.search_trading_session.derivatives_market_economic_agricultural
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
+from opendata_b3.search_trading_session.fixed_income import FixedIncomeReader
 from opendata_b3.search_trading_session.fx_market_net_settled_volume import (
     FxMarketNetSettledVolumeReader,
 )
@@ -92,6 +93,7 @@ __all__ = [
     "DerivativesMarketSwapMarketRatesReader",
     "FxMarketNetSettledVolumeReader",
     "FxMarketTradedRatesReader",
+    "FixedIncomeReader",
     "IndexReportReader",
     "TradableSecurityListReader",
     "InstrumentsFileAdrReader",

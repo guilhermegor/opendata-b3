@@ -57,6 +57,7 @@ nav:
           - "Instrumentos — Balcão (OTC)": api/search_trading_session/instruments_file_otc.md
           - "Instrumentos — Disponível (cash)": api/search_trading_session/instruments_file_csh.md
           - "Instrumentos — Fundos de investimento (FIC)": api/search_trading_session/instruments_file_fic.md
+          - "Renda fixa — Preços e taxas": api/search_trading_session/fixed_income.md
           - Metadados de layout: api/search_trading_session/instruments_layout_meta.md
           - "Derivativos — Indicadores econômicos e agropecuários": api/search_trading_session/derivatives_market_economic_agricultural_indicators.md
           - "Derivativos — Taxas de swap": api/search_trading_session/derivatives_market_swap_market_rates.md

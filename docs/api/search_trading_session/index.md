@@ -40,6 +40,9 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
 - **[Derivativos — taxas de mercado para swaps](derivatives_market_swap_market_rates.md)** —
   `DerivativesMarketSwapMarketRatesReader`: lê o `TS{aammdd}.ex_`, de largura fixa, com as taxas
   teóricas dos vértices das curvas de swap.
+- **[Renda fixa — preços e taxas](fixed_income.md)** —
+  `FixedIncomeReader`: lê o `RF{aammdd}.ex_` com preço unitário e taxas por ativo de renda fixa
+  (colunas inferidas, sem layout publicado pela B3).
 - **[Metadados de layout (BVBG.028 UP2DATA)](instruments_layout_meta.md)** —
   `InstrumentsLayoutMetaReader`: baixa a planilha autoritativa de layout da B3 e devolve um _snapshot_
   tipado dos campos declarados (para o _datalake_ e para o job semanal de deriva de contrato).

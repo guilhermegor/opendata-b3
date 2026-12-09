@@ -27,6 +27,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.derivatives_m
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.fixed_income import (
+    FIXED_INCOME,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.fx_market_net_settled_volume import (  # noqa: E501
     FX_MARKET_NET_SETTLED_VOLUME,
 )
@@ -128,6 +131,7 @@ __all__ = [
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "FX_MARKET_NET_SETTLED_VOLUME",
     "FX_MARKET_TRADED_RATES",
+    "FIXED_INCOME",
     "INDEX_REPORT",
     "TRADABLE_SECURITY_LIST",
     "INSTRUMENTS_FILE",

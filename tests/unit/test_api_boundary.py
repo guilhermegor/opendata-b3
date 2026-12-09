@@ -87,6 +87,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "Ibrx50TheoreticalPortfolioReader",
         }
     ),
+    "market_files": frozenset({"HistoricalSigmaReader"}),
     "daily_bulletin": frozenset(
         {
             "BdiBtbLendingOpenPositionsReader",

@@ -14,6 +14,7 @@ uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `E
 | Plataformas (PUMA) | `opendata_b3.platforms` | _planejada_ |
 | Índices | `opendata_b3.indexes` | _planejada_ |
 | [Dados de mercado](market_data/index.md) | `opendata_b3.market_data` | **3 _readers_** |
+| [Arquivos de mercado](market_files/index.md) | `opendata_b3.market_files` | **1 _reader_** |
 | _Clearing_ (garantias) | `opendata_b3.clearing` | _planejada_ |
 
 Cada _reader_ é importável **apenas pela sua seção** — `from opendata_b3.daily_bulletin import …`.

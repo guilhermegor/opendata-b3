@@ -149,6 +149,25 @@ repos:
           - python
         pass_filenames: false
 
+      # Gates backported from BlueprintX (#345). Wired only where they exit 0 on main AND scan
+      # something in this lib layout; function-length, one-assert, all-exports, layer-imports,
+      # complexity and comment-budget stay unwired until their findings are fixed (#348).
+      # check_rmw_race (no ORM), check_env_docs_sync (no .env.example) and check_coverage_floor
+      # (watches src/capabilities/, a service-tier path) ship in bin/ but scan nothing here.
+      - id: gate-integrity
+        name: gate integrity (a PR must not weaken a check without saying why)
+        entry: bash bin/poetry_exec.sh run python bin/check_gate_integrity.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: assertion-weakening
+        name: assertion weakening (a PR must not loosen a test without saying why)
+        entry: bash bin/poetry_exec.sh run python bin/check_assertion_weakening.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # Structural gate for the canonical docs skeleton — every canonical page (English slug)
       # exists AND is registered in mkdocs.yml nav; MkDocs builds an unregistered page anyway,
       # so it silently vanishes from navigation. Keys on slugs, never localized nav titles.

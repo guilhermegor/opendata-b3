@@ -1,0 +1,13 @@
+# **Arquivos de mercado**
+
+A seção `opendata_b3.market_files` lê calendários e _snapshots_ publicados nas páginas
+institucionais da B3. Hoje ela traz o **calendário de vencimentos de opções**.
+
+> **Veja também:** [Visão geral da API](../index.md) · [Uso](../../usage.md) · [Exemplos](../../examples.md)
+
+---
+
+## Padrões implementados
+
+- **[Calendário de vencimentos de opções](options_settlement_calendar.md)** —
+  `OptionsSettlementCalendarReader`.

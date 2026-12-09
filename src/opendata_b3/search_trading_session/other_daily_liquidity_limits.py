@@ -1,0 +1,133 @@
+"""Pesquisa por Pregão other daily liquidity limits (``LA{yymmdd}.zip``).
+
+B3's additional daily liquidity limit per instrument and clearing house. The download is a ZIP
+holding a ZIP holding the headerless ``LLDAdicional.txt``. It shares the ZIP-in-ZIP and bare-date
+first line of the ``LD`` file, so the lifecycle lives in
+``_base_pregao_terminated_text_reader._BasePregaoTerminatedTextReader``; unlike ``LD`` its records
+carry six fields and **no** ``;`` terminator, so only the record check is replaced here.
+"""
+
+from __future__ import annotations
+
+import csv
+from datetime import datetime
+import io
+
+from opendata_b3._internal.config.contracts import OTHER_DAILY_LIQUIDITY_LIMITS
+from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
+from opendata_b3.search_trading_session._base_pregao_terminated_text_reader import (
+    _BasePregaoTerminatedTextReader,
+)
+
+
+class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
+    """Reader for B3's other (additional) daily liquidity limits file.
+
+    Columns follow B3's layout labels (``Layout Limites de Liquidez Diária``). That layout
+    documents five fields; the file carries six, so ``INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL`` is
+    **not in B3's layout** and its name is inferred from the data (evidence in the contract
+    docstring). ``LIMITE_LIQUIDEZ`` is ``0`` in every observed record. Both limits are exact
+    :class:`decimal.Decimal` (the layout declares ``13.4``), parsed from the source text, never
+    via ``float``; the identifiers stay text so no leading zero or symbol is lost. A record
+    with a ``;`` terminator, a value past the sixth field or fewer than six fields raises
+    ``ValueError``.
+
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Trading session to read; the URL is built for this date.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip``; ``None`` uses a temporary
+        directory removed on exit.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download.
+    """
+
+    str_source_key = "other_daily_liquidity_limits"
+    cls_contract = OTHER_DAILY_LIQUIDITY_LIMITS
+    str_member = "LLDAdicional.txt"
+    str_header_date_col = "DATA"
+    list_columns = (
+        "IDENTIFICACAO_CAMARA",
+        "ORIGEM_INSTRUMENTO",
+        "IDENTIFICACAO_INSTRUMENTO",
+        "SIMBOLO_INSTRUMENTO",
+        "LIMITE_LIQUIDEZ",
+        "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL",
+    )
+    dict_dtypes = {
+        "IDENTIFICACAO_CAMARA": "string",
+        "ORIGEM_INSTRUMENTO": "string",
+        "IDENTIFICACAO_INSTRUMENTO": "string",
+        "SIMBOLO_INSTRUMENTO": "string",
+    }
+    list_date_cols = ("DATA",)
+    list_decimal_cols = ("LIMITE_LIQUIDEZ", "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL")
+
+    def build_url(self) -> str:
+        """Return the download URL for :attr:`date_ref`.
+
+        Returns
+        -------
+        str
+            ``…/download?filelist=LA{yymmdd}.zip``.
+
+        Raises
+        ------
+        ValueError
+            If no ``date_ref`` was given.
+        """
+        if self.date_ref is None:
+            raise ValueError("date_ref is required")
+        return f"{PREGAO_DOWNLOAD_BASE}?filelist=LA{self.date_ref:%y%m%d}.zip"
+
+    def _to_csv(self, str_text: str) -> str:
+        """Render a headered CSV from the bare-date line and the six-field records.
+
+        Replaces the parent's check, which demands a ``;`` terminator this file does not have:
+        here a trailing ``;`` makes a seventh, empty part and is rejected like any other value
+        past the last field.
+
+        Parameters
+        ----------
+        str_text : str
+            The decoded ``.txt``.
+
+        Returns
+        -------
+        str
+            ``DATA;<columns…>`` then one line per record, the date in ISO form.
+
+        Raises
+        ------
+        ValueError
+            If the file is empty, the first line is not a date, or a record does not have
+            exactly the six documented-plus-inferred fields.
+        """
+        sep = self.str_csv_sep
+        # Only LF ends a record: str.splitlines() would also cut on \x85,   and \x1c.
+        list_lines = [s.removesuffix("\r") for s in str_text.split("\n")]
+        list_lines = [s for s in list_lines if s.strip()]
+        if not list_lines:
+            raise ValueError(f"{self.str_member}: empty file")
+        try:
+            str_date = (
+                datetime.strptime(list_lines[0], self.str_header_date_format).date().isoformat()
+            )
+        except ValueError as err:
+            raise ValueError(f"{self.str_member}: first line is not a date") from err
+        int_cols = len(self.list_columns)
+        buf_out = io.StringIO()
+        cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
+        cls_writer.writerow([self.str_header_date_col, *self.list_columns])
+        for int_line, str_line in enumerate(list_lines[1:], start=2):
+            list_fields = str_line.split(sep)
+            if len(list_fields) != int_cols:
+                raise ValueError(
+                    f"{self.str_member} line {int_line}: {len(list_fields)} fields, "
+                    f"layout has {int_cols}"
+                )
+            cls_writer.writerow([str_date, *list_fields])
+        return buf_out.getvalue()

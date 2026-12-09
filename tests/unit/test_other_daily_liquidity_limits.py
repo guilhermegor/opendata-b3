@@ -1,0 +1,145 @@
+"""Unit tests for the other daily liquidity limits reader.
+
+The fixture is an excerpt of the real ``LA261207`` file (six fields, no ``;`` terminator). The
+download is faked offline by building the same nested ZIP-in-ZIP B3 serves.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import io
+from pathlib import Path
+import zipfile
+
+import pytest
+
+from opendata_b3._internal.config.contracts import OTHER_DAILY_LIQUIDITY_LIMITS
+from opendata_b3.search_trading_session.other_daily_liquidity_limits import (
+    OtherDailyLiquidityLimitsReader,
+)
+
+
+_TEXT = (
+    "07/12/2026\n"
+    "BVMF;8;409606;DI1F27;0;0\n"
+    "BVMF;8;409614;DDIF27;0;15180\n"
+    "BVMF;8;320118;DDIF30;0;550\n"
+    "BVMF;8;100000071820;DDIF28;0;2290\n"
+)
+
+
+def _nested_zip(str_text: str) -> bytes:
+    """Build ``outer.zip`` holding ``LA261207.zip`` holding ``LLDAdicional.txt``.
+
+    Parameters
+    ----------
+    str_text : str
+        Content of the ``.txt`` member.
+
+    Returns
+    -------
+    bytes
+        The outer archive.
+    """
+    buf_inner = io.BytesIO()
+    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
+        zip_inner.writestr("LLDAdicional.txt", str_text)
+    buf_outer = io.BytesIO()
+    with zipfile.ZipFile(buf_outer, "w") as zip_outer:
+        zip_outer.writestr("LA261207.zip", buf_inner.getvalue())
+    return buf_outer.getvalue()
+
+
+def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
+    """Make ``download_file`` write the nested archive instead of hitting the network.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+    str_text : str
+        Content of the ``.txt`` the fake archive carries.
+    """
+
+    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+        path_dest.parent.mkdir(parents=True, exist_ok=True)
+        path_dest.write_bytes(_nested_zip(str_text))
+        return path_dest
+
+    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+
+
+def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Six fields, no terminator: the date is broadcast and both limits are exact decimals."""
+    _patch_download(monkeypatch, _TEXT)
+    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+    assert list(df_out.columns)[:7] == list(OTHER_DAILY_LIQUIDITY_LIMITS.tuple_required)
+    assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
+    assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]
+    assert df_out["IDENTIFICACAO_INSTRUMENTO"].tolist()[-1] == "100000071820"
+    assert df_out["LIMITE_LIQUIDEZ"].tolist() == [Decimal("0")] * 4
+    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
+        Decimal("0"),
+        Decimal("15180"),
+        Decimal("550"),
+        Decimal("2290"),
+    ]
+    assert all(isinstance(v, Decimal) for v in df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"])
+
+
+def test_limits_keep_the_fractional_part_exactly(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The layout's ``13.4`` format reads exactly, not through a float."""
+    _patch_download(
+        monkeypatch,
+        "07/12/2026\nBVMF;8;1;A;100.5000;9999999999999.9999\nBVMF;8;2;B;0;7\n",
+    )
+    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    assert df_out["LIMITE_LIQUIDEZ"].tolist() == [Decimal("100.5000"), Decimal("0")]
+    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
+        Decimal("9999999999999.9999"),
+        Decimal("7"),
+    ]
+
+
+def test_build_url_uses_the_la_file_code() -> None:
+    """The URL carries ``LA`` plus the session date as ``yymmdd``."""
+    str_url = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).build_url()
+    assert str_url.endswith("?filelist=LA261207.zip")
+
+
+def test_build_url_requires_date_ref() -> None:
+    """The endpoint is addressed by date, so ``date_ref`` is mandatory."""
+    with pytest.raises(ValueError, match="date_ref is required"):
+        OtherDailyLiquidityLimitsReader().build_url()
+
+
+@pytest.mark.parametrize(
+    "str_row",
+    [
+        "BVMF;8;409606;DI1F27;0;0;",
+        "BVMF;8;409606;DI1F27;0;0;EXTRA",
+        "BVMF;8;409606;DI1F27;0",
+        "BVMF;8;409606;DI1F27;",
+    ],
+)
+def test_malformed_record_fails_loudly(monkeypatch: pytest.MonkeyPatch, str_row: str) -> None:
+    """A terminator, a value past the sixth field or a short record raises."""
+    _patch_download(monkeypatch, f"07/12/2026\n{str_row}\n")
+    with pytest.raises(ValueError, match="layout has 6"):
+        OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_first_line_must_be_a_date(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A first line that is not ``dd/mm/aaaa`` is rejected."""
+    _patch_download(monkeypatch, "01;07/12/2026\nBVMF;8;1;X;0;0\n")
+    with pytest.raises(ValueError, match="first line is not a date"):
+        OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_empty_file_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A file with no lines at all raises instead of returning an empty frame."""
+    _patch_download(monkeypatch, "\n")
+    with pytest.raises(ValueError, match="empty file"):
+        OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()

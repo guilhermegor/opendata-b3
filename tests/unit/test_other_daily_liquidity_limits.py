@@ -71,7 +71,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
 
 
 def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Six fields, no terminator: the date is broadcast and both limits are exact decimals."""
+    """Six fields, no terminator: the date is broadcast and the limit is an exact decimal."""
     _patch_download(monkeypatch, _TEXT)
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
@@ -79,28 +79,29 @@ def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> No
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
     assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]
     assert df_out["IDENTIFICACAO_INSTRUMENTO"].tolist()[-1] == "100000071820"
-    assert df_out["LIMITE_LIQUIDEZ"].tolist() == [Decimal("0")] * 4
-    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
+    assert df_out["INFERIDO_CAMPO_5"].tolist() == ["0"] * 4
+    assert df_out["LIMITE_LIQUIDEZ"].tolist() == [
         Decimal("0"),
         Decimal("15180"),
         Decimal("550"),
         Decimal("2290"),
     ]
-    assert all(isinstance(v, Decimal) for v in df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"])
+    assert all(isinstance(v, Decimal) for v in df_out["LIMITE_LIQUIDEZ"])
 
 
 def test_limits_keep_the_fractional_part_exactly(monkeypatch: pytest.MonkeyPatch) -> None:
     """The layout's ``13.4`` format reads exactly, not through a float."""
     _patch_download(
         monkeypatch,
-        "07/12/2026\nBVMF;8;1;A;100.5000;9999999999999.9999\nBVMF;8;2;B;0;7\n",
+        "07/12/2026\nBVMF;8;1;A;0;100.5000\nBVMF;8;2;B;0;9999999999999.9999\nBVMF;8;3;C;0;7\n",
     )
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
-    assert df_out["LIMITE_LIQUIDEZ"].tolist() == [Decimal("100.5000"), Decimal("0")]
-    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
+    assert df_out["LIMITE_LIQUIDEZ"].tolist() == [
+        Decimal("100.5000"),
         Decimal("9999999999999.9999"),
         Decimal("7"),
     ]
+    assert str(df_out["LIMITE_LIQUIDEZ"].iloc[0]) == "100.5000"
 
 
 def test_build_url_uses_the_la_file_code() -> None:

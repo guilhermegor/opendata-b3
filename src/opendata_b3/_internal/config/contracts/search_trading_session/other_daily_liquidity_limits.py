@@ -9,22 +9,22 @@ The file is headerless: a first line holding only the session date (``dd/mm/aaaa
 ``Data``), then one record per instrument. Column names follow B3's layout labels (accents
 dropped, connectives removed): ``IDENTIFICACAO_CAMARA``, ``ORIGEM_INSTRUMENTO``,
 ``IDENTIFICACAO_INSTRUMENTO``, ``SIMBOLO_INSTRUMENTO`` and ``LIMITE_LIQUIDEZ`` (numeric ``13.4``,
-an exact ``Decimal``), then one more field the layout does not have.
+an exact ``Decimal``).
 
 Divergence from the layout, measured on five real sessions (``LA251128``, ``LA260302``,
 ``LA260729``, ``LA260821``, ``LA261207``; 7,045 to 9,147 records each):
 
 * The layout documents five fields; every record carries **six** and none ends in a ``;``
   terminator (the layout's examples do).
-* The fifth field, matched to ``Limite de Liquidez`` by position, is ``0`` in every record of
-  every session. The sixth is non-zero in 40 to 48 records per session (the DDI futures, for
-  example ``DDIF27``) and an integer everywhere.
-* ``INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL`` is that sixth field. It is not in any B3 document and
-  its name is inferred from the data: on ``2026-12-07`` every instrument of the ``LA`` file is
-  also in the ``LD`` file, and for ``DDIF28``, ``DDIF29``, ``DDIF30``, ``DDIF31`` and ``DDIF35``
-  the sixth field equals that instrument's ``LD`` ``Limite de Liquidez``, while ``DDIF27`` differs
-  (``15180`` against ``280``), so it reads as an additional per-instrument limit. Confidence is
-  moderate; it is typed ``Decimal`` like the limit it resembles.
+* The layout puts ``Limite de Liquidez`` fifth. In this file the fifth field is ``0`` in every
+  record of every session, and the **sixth** carries the limit: it is non-zero in 40 to 48
+  records per session (the DDI futures, for example ``DDIF27``), an integer everywhere. On
+  ``2026-12-07`` every instrument of the ``LA`` file is also in the ``LD`` file, and for 41 of
+  the 42 instruments with a non-zero sixth field it equals that instrument's ``LD``
+  ``Limite de Liquidez`` (``DDIF27`` is the exception: ``15180`` against ``280``). So the sixth
+  field is read as ``LIMITE_LIQUIDEZ``, matched by value, not by position.
+* ``INFERIDO_CAMPO_5`` is the fifth field. It is not in any B3 document and nothing in the data
+  says what it measures (always ``0``), so it takes the positional name and is kept as text.
 
 This is a **full-column** contract: the file carries exactly these fields.
 """
@@ -43,8 +43,8 @@ OTHER_DAILY_LIQUIDITY_LIMITS = FileContract(
         "ORIGEM_INSTRUMENTO",
         "IDENTIFICACAO_INSTRUMENTO",
         "SIMBOLO_INSTRUMENTO",
+        "INFERIDO_CAMPO_5",
         "LIMITE_LIQUIDEZ",
-        "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL",
     ),
     (),
     bool_full_column=True,

@@ -61,6 +61,7 @@ nav:
           - Fatores primitivos de risco: api/search_trading_session/primitive_risk_factors.md
           - Cenários de superfície: api/search_trading_session/surface_scenarios.md
           - Limites diários de liquidez: api/search_trading_session/daily_liquidity_limits.md
+          - Outros limites diários de liquidez: api/search_trading_session/other_daily_liquidity_limits.md
           - Grupos de instrumentos padronizados: api/search_trading_session/mapping_standardized_instrument_groups.md
       - Dados de mercado:
           - Visão geral: api/market_data/index.md

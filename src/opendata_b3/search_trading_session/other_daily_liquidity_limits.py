@@ -24,13 +24,13 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     """Reader for B3's other (additional) daily liquidity limits file.
 
     Columns follow B3's layout labels (``Layout Limites de Liquidez Diária``). That layout
-    documents five fields; the file carries six, so ``INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL`` is
-    **not in B3's layout** and its name is inferred from the data (evidence in the contract
-    docstring). ``LIMITE_LIQUIDEZ`` is ``0`` in every observed record. Both limits are exact
-    :class:`decimal.Decimal` (the layout declares ``13.4``), parsed from the source text, never
-    via ``float``; the identifiers stay text so no leading zero or symbol is lost. A record
-    with a ``;`` terminator, a value past the sixth field or fewer than six fields raises
-    ``ValueError``.
+    documents five fields; the file carries six, with the limit **sixth**, not fifth. The fifth,
+    ``INFERIDO_CAMPO_5`` (always ``0``), is **not in B3's layout**: it is kept as text under a
+    positional name because nothing in the data says what it measures (evidence in the contract
+    docstring). ``LIMITE_LIQUIDEZ`` is an exact :class:`decimal.Decimal` (the layout declares
+    ``13.4``), parsed from the source text, never via ``float``; the identifiers stay text so
+    no leading zero or symbol is lost. A record with a ``;`` terminator, a value past the
+    sixth field or fewer than six fields raises ``ValueError``.
 
     Parameters
     ----------
@@ -54,17 +54,18 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
         "ORIGEM_INSTRUMENTO",
         "IDENTIFICACAO_INSTRUMENTO",
         "SIMBOLO_INSTRUMENTO",
+        "INFERIDO_CAMPO_5",
         "LIMITE_LIQUIDEZ",
-        "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL",
     )
     dict_dtypes = {
         "IDENTIFICACAO_CAMARA": "string",
         "ORIGEM_INSTRUMENTO": "string",
         "IDENTIFICACAO_INSTRUMENTO": "string",
         "SIMBOLO_INSTRUMENTO": "string",
+        "INFERIDO_CAMPO_5": "string",
     }
     list_date_cols = ("DATA",)
-    list_decimal_cols = ("LIMITE_LIQUIDEZ", "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL")
+    list_decimal_cols = ("LIMITE_LIQUIDEZ",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

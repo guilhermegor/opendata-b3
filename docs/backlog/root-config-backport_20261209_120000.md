@@ -5,9 +5,9 @@ Branch: `chore/347-backport-root-config`.
 ## Checklist
 
 - [x] Arquivos ausentes adicionados: `.cz.toml`, `.docs-coupling.yaml`, `.layer-policy.yaml`, `.review-bots.yaml`, `PRINCIPLES.md`, `.greptile/`, `.specs/`
-- [x] `[tool.commitizen]` saiu do `pyproject.toml` para `.cz.toml` (mesmas chaves; o `cz` lê um só)
+- [x] `[tool.commitizen]` saiu do `pyproject.toml` para `.cz.toml` (mesmas chaves; o `cz` lê um só). Uma diferença de valor: `tag_format` era `"v"` no `pyproject.toml` (o `envsubst` do gabarito comeu o `$version`) e agora é `"v$version"`, o formato real das tags
 - [x] `.layer-policy.yaml` descreve as camadas reais (leitores públicos, `_internal/utils`, `_internal/config`)
-- [x] Conflitos resolvidos mantendo as regras locais: `.pre-commit-config.yaml` (`docs-gap`, `exclude: ^\.specs/`), `ruff.toml` (`W`, `RET`, `A`, `BLE`, `N`), `poe_tasks.lint.toml` (5 tarefas), `CLAUDE.md` e `AGENTS.md` (`PRINCIPLES.md`)
+- [x] Conflitos resolvidos mantendo as regras locais: `.pre-commit-config.yaml` (`docs-gap`, `exclude: ^\.specs/`), `ruff.toml` (`W`, `RET`, `A`, `BLE`, `N`), `poe_tasks.lint.toml` (5 tarefas) e `AGENTS.md`; `CLAUDE.md` ficou só com `@AGENTS.md` (sem o import de `PRINCIPLES.md`)
 - [x] Mantidos como estão, por divergência deliberada: `.gitignore`, `mypy.ini`, `.coderabbit.yaml`, `CONTRIBUTING.md`, `poe_tasks.repo.toml`
 - [x] `pre-commit run --all-files` e `pytest tests/unit` passam (1384 testes)
 

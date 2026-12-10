@@ -30,11 +30,11 @@ help = "Check the README layout: plain headings, slug sections, Authors links"
 
 [tool.poe.tasks.check_subprocess_encoding]
 cmd = "python bin/check_subprocess_encoding.py"
-help = "Fail a text-mode subprocess call that does not name its encoding (#1203)"
+help = "Fail a text-mode subprocess call that does not name its encoding (blueprintx#1203)"
 
 [tool.poe.tasks.check_fixture_scope]
 cmd = "python bin/check_fixture_scope.py"
-help = "Proxy: flag a non-function-scope test fixture with no written reason (#442)"
+help = "Proxy: flag a non-function-scope test fixture with no written reason (blueprintx#442)"
 
 [tool.poe.tasks.check_secrets]
 cmd = "bash bin/check_secrets.sh"

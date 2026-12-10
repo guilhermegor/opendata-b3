@@ -34,6 +34,10 @@ from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_records 
 from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades import (
     BDI_CONSOLIDATED_TRADES,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades_derivatives import (
+    BDI_CONSOLIDATED_TRADES_DERIVATIVES,
+    BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.debentures_business import (
     BDI_DEBENTURES_BUSINESS,
 )
@@ -92,6 +96,8 @@ __all__ = [
     "BDI_BTB_LENDING_OPEN_POSITIONS",
     "BDI_BTB_LOAN_BALANCE",
     "BDI_CONSOLIDATED_RECORDS",
+    "BDI_CONSOLIDATED_TRADES_DERIVATIVES",
+    "BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER",
     "BDI_CONSOLIDATED_TRADES",
     "BDI_ECONOMIC_INDICATORS",
     "BDI_DI_OVER",

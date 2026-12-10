@@ -66,8 +66,6 @@ confere a contagem de registros que o próprio arquivo declara, para que um down
 não passe por pregão pequeno.
 
 - [`IndexReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/index_report/) — índices, IOPV de ETFs e preço de referência de BDRs do `IR{aammdd}.zip`, numa só tabela.
-- [`FxMarketTradedRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fx_market/) e `FxMarketNetSettledVolumeReader` — câmbio: taxas praticadas, parâmetros de abertura e operações contratadas (`CT{aammdd}`) e volume líquido compensado (`CV{aammdd}`), com as colunas nomeadas como nos layouts da B3.
-- [`TradableSecurityListReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/tradable_security_list/) — lista de instrumentos negociáveis (`SecurityList{aammdd}.zip`), com as 71 colunas do cabeçalho do CSV.
 - [`InstrumentsFileReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file/) — todos os tipos sob o layout de 52 colunas publicado pela B3.
 - **Por tipo**, cada um com a lista *completa* de campos do seu bloco:
   [`InstrumentsFileEqtyReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_eqty/) (ações),
@@ -87,6 +85,8 @@ não passe por pregão pequeno.
   [`InstrumentsFileOtcReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_otc/) (balcão),
   [`InstrumentsFileCshReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_csh/) (disponível) e
   [`InstrumentsFileFicReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fic/) (fundos de investimento).
+- [`FxMarketTradedRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fx_market/) e `FxMarketNetSettledVolumeReader` — câmbio: taxas praticadas, parâmetros de abertura e operações contratadas (`CT{aammdd}`) e volume líquido compensado (`CV{aammdd}`), com as colunas nomeadas como nos layouts da B3.
+- [`TradableSecurityListReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/tradable_security_list/) — lista de instrumentos negociáveis (`SecurityList{aammdd}.zip`), com as 71 colunas do cabeçalho do CSV.
 - [`DerivativesMarketEconomicAgriculturalIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_economic_agricultural_indicators/) — indicadores econômicos e agropecuários do pregão, com a escala decimal de cada registro (`ID{aammdd}.ex_`, largura fixa).
 - [`DerivativesMarketSwapMarketRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_swap_market_rates/) — taxas teóricas dos vértices das curvas de swap (`TS{aammdd}.ex_`, largura fixa).
 - [`FixedIncomeReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fixed_income/) — preço unitário e taxas dos ativos de renda fixa (`RF{aammdd}.ex_`; colunas inferidas).

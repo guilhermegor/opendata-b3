@@ -102,6 +102,9 @@ def test_read_types_decimals_dates_and_keeps_all_columns(_patch_download: None) 
     assert set(_COLUMNS) <= set(df_out.columns)
     assert df_out["MinPriceIncrement"].tolist() == [Decimal("0.005"), Decimal("0.01")]
     assert df_out["StrikePrice"].iloc[1] == Decimal("5500.25")
+    # Decimal equality ignores the exponent, so pin the scales explicitly.
+    assert [d.as_tuple().exponent for d in df_out["MinPriceIncrement"]] == [-3, -2]
+    assert df_out["StrikePrice"].iloc[1].as_tuple().exponent == -2
     assert df_out["MaturityDate"].tolist() == [date(2029, 1, 2), date(9999, 12, 31)]
     assert df_out["ApplID"].iloc[0] == "MBO003/MBP103/TOB203"
     assert df_out["MaxOrderQty"].iloc[0] == 50000

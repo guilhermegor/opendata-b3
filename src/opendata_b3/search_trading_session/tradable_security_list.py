@@ -59,7 +59,11 @@ class TradableSecurityListReader(_BasePregaoReader):
     str_csv_sep = ","
     dict_dtypes = {
         **dict.fromkeys(
-            set(TRADABLE_SECURITY_LIST.tuple_required) - {*_DATE_COLUMNS, *_DECIMAL_COLUMNS},
+            (
+                str_col
+                for str_col in TRADABLE_SECURITY_LIST.tuple_required
+                if str_col not in {*_DATE_COLUMNS, *_DECIMAL_COLUMNS}
+            ),
             "string",
         ),
         **dict.fromkeys(_COUNT_COLUMNS, "Int64"),

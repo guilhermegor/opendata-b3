@@ -83,6 +83,11 @@ select = [
     "PD",  # pandas-vet - checks for common pandas issues
     "D",   # pydocstring - this enables all docstring checks
     "TID", # flake8-tidy-imports - enables the banned-api gate below
+    "W",   # pycodestyle warnings
+    "RET", # flake8-return - consistent return statements
+    "A",   # flake8-builtins - no shadowing of builtins
+    "BLE", # flake8-blind-except - no bare `except Exception`
+    "N",   # pep8-naming
 ]
 ignore = [
     # E701 (multiple statements on one line) is deliberately NOT ignored. It is

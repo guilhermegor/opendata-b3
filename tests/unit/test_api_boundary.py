@@ -172,6 +172,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "SurfaceScenariosReader",
         }
     ),
+    "warranties": frozenset({"WarrantiesBrSovereignBondsReader"}),
 }
 
 # Optional-extra modules that must never be imported at package-import time. The `Reader` port

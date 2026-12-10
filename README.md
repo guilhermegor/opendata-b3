@@ -53,6 +53,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiDiOverReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/di_over/) — a taxa DI over (depósito interfinanceiro de um dia) de cada pregão (`DIover`).
 - [`BdiHistoricalExchangeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/historical_exchange/) — as taxas de câmbio oficiais do Banco Central sob a Resolução BCB nº 120 (`HistoricalExchange`), com cinco anos de histórico.
 - [`BdiInstrumentRegistrationReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/instrument_registration/) — o cadastro dos instrumentos de renda fixa de balcão (`InstrumentRegistration`).
+- [`BdiInstrumentsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/instruments_equities/) — o cadastro dos instrumentos de ações e afins (`InstrumentsEquities`).
 - [`BdiConsolidatedTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_trades/) — os negócios consolidados do pregão por instrumento (`TradeInformationConsolidatedFile`), via `arquivos.b3.com.br/api/download`: preços, quantidade de negócios e volume financeiro.
 - [`BdiRepurchaseDealingsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repurchase_dealings/) — as negociações compromissadas de renda fixa (`RepurchaseDealings`).
 

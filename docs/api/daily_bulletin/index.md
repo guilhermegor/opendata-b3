@@ -78,6 +78,11 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
   `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e
   cada página repete a lista de _tickers_ da sessão inteira.
+- **[Cadastro de instrumentos (ações)](instruments_equities.md)** —
+  `BdiInstrumentsEquitiesReader`: o cadastro dos instrumentos de ações e afins (tabela
+  `InstrumentsEquities`), uma linha por instrumento e pregão. **Paginado de verdade e pesado**:
+  cerca de 72 mil linhas por pregão, em 72 páginas. **Contrato de coluna completa** (as 31 colunas
+  da fonte, em ordem).
 - **[Negociações compromissadas de debêntures](repodebenture.md)** — `BdiRepodebentureReader`: as
   operações compromissadas com debêntures registradas na B3 (tabela `Repodebenture`), uma linha por
   instrumento e data de compromisso. **Paginado de verdade**: lê até a primeira página vazia.

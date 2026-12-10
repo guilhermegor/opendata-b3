@@ -33,6 +33,7 @@ nav:
           - Posições em aberto: api/daily_bulletin/open_positions_equities.md
           - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
+          - Cadastro de instrumentos (ações): api/daily_bulletin/instruments_equities.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md

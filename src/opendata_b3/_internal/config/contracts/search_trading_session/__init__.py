@@ -30,6 +30,12 @@ from opendata_b3._internal.config.contracts.search_trading_session.derivatives_m
 from opendata_b3._internal.config.contracts.search_trading_session.fixed_income import (
     FIXED_INCOME,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.fx_market_net_settled_volume import (  # noqa: E501
+    FX_MARKET_NET_SETTLED_VOLUME,
+)
+from opendata_b3._internal.config.contracts.search_trading_session.fx_market_traded_rates import (
+    FX_MARKET_TRADED_RATES,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.index_report import (
     INDEX_REPORT,
 )
@@ -117,6 +123,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.standardized_
 from opendata_b3._internal.config.contracts.search_trading_session.surface_scenarios import (
     SURFACE_SCENARIOS,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.tradable_security_list import (
+    TRADABLE_SECURITY_LIST,
+)
 
 
 __all__ = [
@@ -124,6 +133,8 @@ __all__ = [
     "DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
     "FIXED_INCOME",
+    "FX_MARKET_NET_SETTLED_VOLUME",
+    "FX_MARKET_TRADED_RATES",
     "INDEX_REPORT",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",
@@ -144,13 +155,14 @@ __all__ = [
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
     "INSTRUMENTS_LAYOUT_META",
+    "INSTRUMENT_GROUP_PARAMETERS",
+    "MAPPING_OTC_INSTRUMENT_GROUPS",
     "MAPPING_STANDARDIZED_INSTRUMENT_GROUPS",
     "OTHER_DAILY_LIQUIDITY_LIMITS",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
-    "INSTRUMENT_GROUP_PARAMETERS",
-    "MAPPING_OTC_INSTRUMENT_GROUPS",
     "RISK_FORMULAS",
     "STANDARDIZED_INSTRUMENT_GROUPS",
     "SURFACE_SCENARIOS",
+    "TRADABLE_SECURITY_LIST",
 ]

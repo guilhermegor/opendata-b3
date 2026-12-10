@@ -28,6 +28,10 @@ from opendata_b3.search_trading_session.derivatives_market_swap_market_rates imp
     DerivativesMarketSwapMarketRatesReader,
 )
 from opendata_b3.search_trading_session.fixed_income import FixedIncomeReader
+from opendata_b3.search_trading_session.fx_market_net_settled_volume import (
+    FxMarketNetSettledVolumeReader,
+)
+from opendata_b3.search_trading_session.fx_market_traded_rates import FxMarketTradedRatesReader
 from opendata_b3.search_trading_session.index_report import IndexReportReader
 from opendata_b3.search_trading_session.instrument_group_parameters import (
     InstrumentGroupParametersReader,
@@ -83,6 +87,7 @@ from opendata_b3.search_trading_session.standardized_instrument_groups import (
     StandardizedInstrumentGroupsReader,
 )
 from opendata_b3.search_trading_session.surface_scenarios import SurfaceScenariosReader
+from opendata_b3.search_trading_session.tradable_security_list import TradableSecurityListReader
 
 
 __all__ = [
@@ -90,7 +95,10 @@ __all__ = [
     "DerivativesMarketEconomicAgriculturalIndicatorsReader",
     "DerivativesMarketSwapMarketRatesReader",
     "FixedIncomeReader",
+    "FxMarketNetSettledVolumeReader",
+    "FxMarketTradedRatesReader",
     "IndexReportReader",
+    "InstrumentGroupParametersReader",
     "InstrumentsFileAdrReader",
     "InstrumentsFileBtcReader",
     "InstrumentsFileCshReader",
@@ -110,13 +118,13 @@ __all__ = [
     "InstrumentsFileReader",
     "InstrumentsFileStrtgyReader",
     "InstrumentsLayoutMetaReader",
+    "MappingOtcInstrumentGroupsReader",
     "MappingStandardizedInstrumentGroupsReader",
     "OtherDailyLiquidityLimitsReader",
     "PriceReportReader",
     "PrimitiveRiskFactorsReader",
-    "InstrumentGroupParametersReader",
-    "MappingOtcInstrumentGroupsReader",
     "RiskFormulasReader",
     "StandardizedInstrumentGroupsReader",
     "SurfaceScenariosReader",
+    "TradableSecurityListReader",
 ]

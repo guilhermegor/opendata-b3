@@ -102,6 +102,15 @@ def test_ct_read_types_rates_and_amounts_as_exact_decimals(
         date(2026, 12, 9),
     ]
     assert not df_out["TAXA_PRATICADA_MAXIMA"].isna().any()
+    # Decimal equality ignores the exponent, so pin the scales explicitly.
+    for str_col, int_exp in {
+        "TAXA_PRATICADA_MAXIMA": -4,
+        "TAXA_DE_ABERTURA": -4,
+        "CODIGO_DO_CENARIO": -2,
+        "VALOR_DAS_OPERACOES_CONTRATADAS_EM_US": -2,
+        "VALOR_DAS_OPERACOES_CONTRATADAS_EM_R": -2,
+    }.items():
+        assert df_out[str_col].iloc[0].as_tuple().exponent == int_exp
 
 
 def test_cv_read_types_net_settled_amounts_as_exact_decimals(
@@ -122,6 +131,8 @@ def test_cv_read_types_net_settled_amounts_as_exact_decimals(
         Decimal("5436243842.27"),
         Decimal("9956480831.00"),
     ]
+    for str_col in ("VALOR_LIQUIDO_COMPENSADO_EM_US", "VALOR_LIQUIDO_COMPENSADO_EM_R"):
+        assert df_out[str_col].iloc[0].as_tuple().exponent == -2
     assert df_out["DATA_DE_LIQUIDACAO"].tolist() == [
         date(2026, 12, 7),
         date(2026, 12, 8),

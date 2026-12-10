@@ -50,7 +50,10 @@ from opendata_b3._internal.config.contracts.market_data import (
     THEORETICAL_PORTFOLIO_IBRA,
     THEORETICAL_PORTFOLIO_IBXL,
 )
-from opendata_b3._internal.config.contracts.market_files import OPTIONS_SETTLEMENT_CALENDAR
+from opendata_b3._internal.config.contracts.market_files import (
+    OPTIONS_SETTLEMENT_CALENDAR,
+    UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES,
+)
 from opendata_b3._internal.config.contracts.platforms import (
     TRADING_HOURS_COMMODITIES_FUTURES,
     TRADING_HOURS_CRYPTO_FUTURES,
@@ -108,6 +111,7 @@ from opendata_b3._internal.utils.tabular_reader import (
 
 __all__ = [
     "OPTIONS_SETTLEMENT_CALENDAR",
+    "UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES",
     "BDI_ANALYTICAL_FRAMEWORK",
     "BDI_COE_INVENTORY",
     "BDI_COE_REGISTRATION",

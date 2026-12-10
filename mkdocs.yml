@@ -78,6 +78,7 @@ nav:
       - Arquivos de mercado:
           - Visão geral: api/market_files/index.md
           - Calendário de vencimentos de opções: api/market_files/options_settlement_calendar.md
+          - Séries de atualização da Pesquisa por pregão: api/market_files/updates_search_by_trading_session_update_time_series.md
       - Plataformas (PUMA):
           - Visão geral: api/platforms/index.md
           - "Horários — Ações": api/platforms/trading_hours_stocks.md

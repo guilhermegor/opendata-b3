@@ -23,16 +23,18 @@ from opendata_b3.search_trading_session._base_pregao_terminated_text_reader impo
 class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     """Reader for B3's other (additional) daily liquidity limits file.
 
-    The first four columns follow B3's layout labels (``Layout Limites de Liquidez Diária``,
-    which describes the ``LD`` file). That layout documents five fields; the file carries six and
-    the last two are **not in B3's layout**: ``INFERIDO_CAMPO_5`` (always ``0``, kept as text)
-    and ``INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL``, an exact :class:`decimal.Decimal` (the ``LD``
-    limit is declared ``13.4``) parsed from the source text, never via ``float``. The sixth field
-    is *not* the ``LD`` ``Limite de Liquidez``: it is ``0`` for nearly every instrument, where
-    ``LD`` holds a limit (evidence in the contract docstring). The identifiers stay text so no
-    leading zero or symbol is lost, and every field is stripped of surrounding whitespace. A
-    record with a ``;`` terminator, a value past the sixth field, fewer than six fields or an
-    empty field raises ``ValueError``.
+    The first five output columns (``DATA`` and the four identifiers) follow B3's layout labels
+    (``Layout Limites de Liquidez Diária``, which describes the ``LD`` file). That layout
+    documents five fields; the file carries six and the last two are **not in B3's layout**:
+    ``INFERIDO_CAMPO_5`` (always ``0``, kept as text) and ``INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL``,
+    an exact :class:`decimal.Decimal` parsed from the source text, never via ``float`` (the
+    ``13.4`` precision is assumed, borrowed from ``LD``; every observed value is an integer).
+    The sixth field is *not* the ``LD`` ``Limite de Liquidez``: it is ``0`` for nearly every
+    instrument, where ``LD`` holds a limit (evidence in the contract docstring). The identifiers
+    stay text so no leading zero or symbol is lost, and every field is stripped of surrounding
+    whitespace. A record with a ``;`` terminator, a value past the sixth field, fewer than six
+    fields or an empty field raises ``ValueError``; the message carries the physical line
+    number, blank lines included.
 
     Parameters
     ----------
@@ -113,24 +115,29 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
             empty.
         """
         sep = self.str_csv_sep
-        # Only LF ends a record: str.splitlines() would also cut on \x1c, \x85,   and  .
-        list_lines = [s.removesuffix("\r") for s in str_text.split("\n")]
-        list_lines = [s for s in list_lines if s.strip()]
+        # Only LF ends a record: str.splitlines() would also cut on the C0/C1 separators and
+        # the Unicode line and paragraph separators (U+2028, U+2029).
+        # Lines are numbered before the blank ones are skipped, so errors name the file line.
+        list_lines = [
+            (int_line, s.removesuffix("\r"))
+            for int_line, s in enumerate(str_text.split("\n"), start=1)
+        ]
+        list_lines = [(int_line, s) for int_line, s in list_lines if s.strip()]
         if not list_lines:
             raise ValueError(f"{self.str_member}: empty file")
         if len(list_lines) < 2:
             raise ValueError(f"{self.str_member}: no records after the date line")
+        # The base decodes plain UTF-8, so a BOM (U+FEFF) would stay on the first line.
+        str_date_line = list_lines[0][1].removeprefix("\N{ZERO WIDTH NO-BREAK SPACE}").strip()
         try:
-            str_date = (
-                datetime.strptime(list_lines[0], self.str_header_date_format).date().isoformat()
-            )
+            str_date = datetime.strptime(str_date_line, self.str_header_date_format).date()
         except ValueError as err:
             raise ValueError(f"{self.str_member}: first line is not a date") from err
         int_cols = len(self.list_columns)
         buf_out = io.StringIO()
         cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
         cls_writer.writerow([self.str_header_date_col, *self.list_columns])
-        for int_line, str_line in enumerate(list_lines[1:], start=2):
+        for int_line, str_line in list_lines[1:]:
             list_fields = [s.strip() for s in str_line.split(sep)]
             if len(list_fields) != int_cols:
                 raise ValueError(
@@ -139,5 +146,5 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
                 )
             if not all(list_fields):
                 raise ValueError(f"{self.str_member} line {int_line}: empty field")
-            cls_writer.writerow([str_date, *list_fields])
+            cls_writer.writerow([str_date.isoformat(), *list_fields])
         return buf_out.getvalue()

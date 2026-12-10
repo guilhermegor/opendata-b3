@@ -146,6 +146,42 @@ def test_malformed_record_fails_loudly(
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
+def test_error_line_number_counts_blank_lines(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Blank lines are skipped but still counted, so the message names the file line."""
+    _patch_download(monkeypatch, "07/12/2026\n\nBVMF;8;1;A;0;1\n\n\nBVMF;8;2;B;0\n")
+    with pytest.raises(ValueError, match="line 6: 5 fields, expected 6"):
+        OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_blank_lines_between_records_are_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A blank line between valid records is ignored, as in the sibling ``LD`` reader."""
+    _patch_download(monkeypatch, "07/12/2026\nBVMF;8;1;A;0;1\n\nBVMF;8;2;B;0;2\n")
+    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["A", "B"]
+
+
+def test_crlf_line_endings_are_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
+    """CRLF line endings, including the date line, read like LF."""
+    _patch_download(monkeypatch, "07/12/2026\r\nBVMF;8;1;A;0;1\r\nBVMF;8;2;B;0;2\r\n")
+    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
+    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("1"), Decimal("2")]
+
+
+@pytest.mark.parametrize(
+    "str_date_line",
+    ["  07/12/2026 ", "\N{ZERO WIDTH NO-BREAK SPACE}07/12/2026"],
+    ids=["padded", "bom"],
+)
+def test_date_line_padding_and_bom_are_tolerated(
+    monkeypatch: pytest.MonkeyPatch, str_date_line: str
+) -> None:
+    """Whitespace or a BOM around the date line does not make it an invalid date."""
+    _patch_download(monkeypatch, f"{str_date_line}\nBVMF;8;1;A;0;1\n")
+    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
+
+
 def test_first_line_must_be_a_date(monkeypatch: pytest.MonkeyPatch) -> None:
     """A first line that is not ``dd/mm/aaaa`` is rejected."""
     _patch_download(monkeypatch, "01;07/12/2026\nBVMF;8;1;X;0;0\n")

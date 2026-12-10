@@ -23,6 +23,7 @@ nav:
           - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
           - Registro de renda fixa: api/daily_bulletin/register.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
+          - Opções flexíveis: api/daily_bulletin/flexible_options.md
           - DI over: api/daily_bulletin/di_over.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md

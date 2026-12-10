@@ -80,13 +80,13 @@ def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> No
     assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]
     assert df_out["IDENTIFICACAO_INSTRUMENTO"].tolist()[-1] == "100000071820"
     assert df_out["INFERIDO_CAMPO_5"].tolist() == ["0"] * 4
-    assert df_out["LIMITE_LIQUIDEZ"].tolist() == [
+    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
         Decimal("0"),
         Decimal("15180"),
         Decimal("550"),
         Decimal("2290"),
     ]
-    assert all(isinstance(v, Decimal) for v in df_out["LIMITE_LIQUIDEZ"])
+    assert all(isinstance(v, Decimal) for v in df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"])
 
 
 def test_limits_keep_the_fractional_part_exactly(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -96,12 +96,21 @@ def test_limits_keep_the_fractional_part_exactly(monkeypatch: pytest.MonkeyPatch
         "07/12/2026\nBVMF;8;1;A;0;100.5000\nBVMF;8;2;B;0;9999999999999.9999\nBVMF;8;3;C;0;7\n",
     )
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
-    assert df_out["LIMITE_LIQUIDEZ"].tolist() == [
+    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
         Decimal("100.5000"),
         Decimal("9999999999999.9999"),
         Decimal("7"),
     ]
-    assert str(df_out["LIMITE_LIQUIDEZ"].iloc[0]) == "100.5000"
+    assert str(df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].iloc[0]) == "100.5000"
+
+
+def test_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whitespace around a field is dropped from the output, not kept in the strings."""
+    _patch_download(monkeypatch, "07/12/2026\nBVMF; 8;409614; DDIF27 ;0; 15180 \n")
+    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    assert df_out["ORIGEM_INSTRUMENTO"].tolist() == ["8"]
+    assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["DDIF27"]
+    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("15180")]
 
 
 def test_build_url_uses_the_la_file_code() -> None:
@@ -117,20 +126,23 @@ def test_build_url_requires_date_ref() -> None:
 
 
 @pytest.mark.parametrize(
-    "str_row",
+    ("str_row", "str_match"),
     [
-        "BVMF;8;409606;DI1F27;0;0;",
-        "BVMF;8;409606;DI1F27;0;0;EXTRA",
-        "BVMF;8;409606;DI1F27;0",
-        "BVMF;8;409606;DI1F27;",
-        "BVMF;8;409606;DI1F27;0;",
-        "BVMF;8;409606;DI1F27;15180;",
+        ("BVMF;8;409606;DI1F27;0;0;", "line 2: 7 fields, expected 6"),
+        ("BVMF;8;409606;DI1F27;0;0;EXTRA", "line 2: 7 fields, expected 6"),
+        ("BVMF;8;409606;DI1F27;0", "line 2: 5 fields, expected 6"),
+        ("BVMF;8;409606;DI1F27;", "line 2: 5 fields, expected 6"),
+        ("BVMF;8;409606;DI1F27;0;", "line 2: empty field"),
+        ("BVMF;8;409606;DI1F27;15180;", "line 2: empty field"),
+        ("BVMF;8;409606;DI1F27;0; ", "line 2: empty field"),
     ],
 )
-def test_malformed_record_fails_loudly(monkeypatch: pytest.MonkeyPatch, str_row: str) -> None:
-    """A terminator, a value past the sixth field or a short record raises."""
+def test_malformed_record_fails_loudly(
+    monkeypatch: pytest.MonkeyPatch, str_row: str, str_match: str
+) -> None:
+    """A terminator, a value past the sixth field or a short record raises its own message."""
     _patch_download(monkeypatch, f"07/12/2026\n{str_row}\n")
-    with pytest.raises(ValueError, match="layout has 6|empty field"):
+    with pytest.raises(ValueError, match=str_match):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 

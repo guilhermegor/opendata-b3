@@ -13,10 +13,11 @@ Branch: `feat/82-other-daily-liquidity-limits`.
 
 - Colunas seguem os rótulos do layout da B3 (decisão do dono, 2026-12-08): `DATA`,
   `IDENTIFICACAO_CAMARA`, `ORIGEM_INSTRUMENTO`, `IDENTIFICACAO_INSTRUMENTO`,
-  `SIMBOLO_INSTRUMENTO`, `LIMITE_LIQUIDEZ`.
+  `SIMBOLO_INSTRUMENTO`; as duas últimas são `INFERIDO_`.
 - O `LA` não tem layout próprio; usa a planilha do `LD`, que documenta cinco campos. O arquivo
-  traz seis e nenhum `;` terminador. O limite está no **sexto** campo (igual ao `LD` em 41 dos
-  42 instrumentos com valor), o quinto é sempre `0`: `INFERIDO_CAMPO_5`, texto.
+  traz seis e nenhum `;` terminador. O quinto é sempre `0`: `INFERIDO_CAMPO_5`, texto. O sexto
+  **não** é o limite do `LD` (em 2026-12-03 a 2026-12-09, `LA` tem `0` onde o `LD` traz limite
+  em quase todos os ~8,5 mil instrumentos): `INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL`, `Decimal`.
 - A base `_BasePregaoTerminatedTextReader` exige o `;`; o reader sobrescreve só `_to_csv`.
 
 ## Aberto

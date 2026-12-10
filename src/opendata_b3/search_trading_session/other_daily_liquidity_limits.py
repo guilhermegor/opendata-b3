@@ -23,14 +23,16 @@ from opendata_b3.search_trading_session._base_pregao_terminated_text_reader impo
 class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     """Reader for B3's other (additional) daily liquidity limits file.
 
-    Columns follow B3's layout labels (``Layout Limites de Liquidez Diária``). That layout
-    documents five fields; the file carries six, with the limit **sixth**, not fifth. The fifth,
-    ``INFERIDO_CAMPO_5`` (always ``0``), is **not in B3's layout**: it is kept as text under a
-    positional name because nothing in the data says what it measures (evidence in the contract
-    docstring). ``LIMITE_LIQUIDEZ`` is an exact :class:`decimal.Decimal` (the layout declares
-    ``13.4``), parsed from the source text, never via ``float``; the identifiers stay text so
-    no leading zero or symbol is lost. A record with a ``;`` terminator, a value past the
-    sixth field, fewer than six fields or an empty field raises ``ValueError``.
+    The first four columns follow B3's layout labels (``Layout Limites de Liquidez Diária``,
+    which describes the ``LD`` file). That layout documents five fields; the file carries six and
+    the last two are **not in B3's layout**: ``INFERIDO_CAMPO_5`` (always ``0``, kept as text)
+    and ``INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL``, an exact :class:`decimal.Decimal` (the ``LD``
+    limit is declared ``13.4``) parsed from the source text, never via ``float``. The sixth field
+    is *not* the ``LD`` ``Limite de Liquidez``: it is ``0`` for nearly every instrument, where
+    ``LD`` holds a limit (evidence in the contract docstring). The identifiers stay text so no
+    leading zero or symbol is lost, and every field is stripped of surrounding whitespace. A
+    record with a ``;`` terminator, a value past the sixth field, fewer than six fields or an
+    empty field raises ``ValueError``.
 
     Parameters
     ----------
@@ -55,7 +57,7 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
         "IDENTIFICACAO_INSTRUMENTO",
         "SIMBOLO_INSTRUMENTO",
         "INFERIDO_CAMPO_5",
-        "LIMITE_LIQUIDEZ",
+        "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL",
     )
     dict_dtypes = {
         "IDENTIFICACAO_CAMARA": "string",
@@ -65,7 +67,7 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
         "INFERIDO_CAMPO_5": "string",
     }
     list_date_cols = ("DATA",)
-    list_decimal_cols = ("LIMITE_LIQUIDEZ",)
+    list_decimal_cols = ("INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.
@@ -111,7 +113,7 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
             empty.
         """
         sep = self.str_csv_sep
-        # Only LF ends a record: str.splitlines() would also cut on \x85,   and \x1c.
+        # Only LF ends a record: str.splitlines() would also cut on \x1c, \x85,   and  .
         list_lines = [s.removesuffix("\r") for s in str_text.split("\n")]
         list_lines = [s for s in list_lines if s.strip()]
         if not list_lines:
@@ -129,13 +131,13 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
         cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
         cls_writer.writerow([self.str_header_date_col, *self.list_columns])
         for int_line, str_line in enumerate(list_lines[1:], start=2):
-            list_fields = str_line.split(sep)
+            list_fields = [s.strip() for s in str_line.split(sep)]
             if len(list_fields) != int_cols:
                 raise ValueError(
-                    f"{self.str_member} line {int_line}: {len(list_fields)} fields, "
-                    f"layout has {int_cols}"
+                    f"{self.str_member} line {int_line}: {len(list_fields)} fields, expected "
+                    f"{int_cols} (B3's layout documents 5; the file adds two INFERIDO_ fields)"
                 )
-            if not all(s.strip() for s in list_fields):
+            if not all(list_fields):
                 raise ValueError(f"{self.str_member} line {int_line}: empty field")
             cls_writer.writerow([str_date, *list_fields])
         return buf_out.getvalue()

@@ -80,27 +80,71 @@ _PUBLIC_SURFACE: frozenset[str] = frozenset({"__version__"})
 # here, never an accident. A section whose first reader has not landed yet
 # (`search_trading_session`) is listed with an empty set: the path is public, it exports nothing.
 _SECTION_SURFACE: dict[str, frozenset[str]] = {
+    "market_data": frozenset(
+        {
+            "IbovTheoreticalPortfolioReader",
+            "IbraTheoreticalPortfolioReader",
+            "Ibrx50TheoreticalPortfolioReader",
+        }
+    ),
+    "market_files": frozenset({"OptionsSettlementCalendarReader"}),
     "daily_bulletin": frozenset(
         {
             "BdiBtbLendingOpenPositionsReader",
             "BdiBtbLoanBalanceReader",
+            "BdiAnalyticalFrameworkReader",
+            "BdiCoeInventoryReader",
+            "BdiCoeRegistrationReader",
+            "BdiOtcInventoryCcpReader",
+            "BdiOtcInventoryWccpReader",
+            "BdiOtcRegistrationCcpReader",
+            "BdiOtcRegistrationWccpReader",
+            "BdiRegisterReader",
             "BdiConsolidatedRecordsReader",
             "BdiConsolidatedTradesDerivativesAfterReader",
             "BdiConsolidatedTradesDerivativesReader",
             "BdiEconomicIndicatorsReader",
             "BdiDiOverReader",
             "BdiHistoricalExchangeReader",
+            "BdiDebenturesBusinessReader",
+            "BdiOpenPositionsEquitiesReader",
+            "BdiSaleOffReader",
+            "BdiTdaReader",
+            "BdiTradeReader",
             "BdiStockReader",
             "BdiInstrumentRegistrationReader",
             "BdiRepodebentureReader",
             "BdiRepurchaseDealingsReader",
             "BdiStocksSummaryReader",
+            "BdiConsolidatedTradesReader",
+        }
+    ),
+    "platforms": frozenset(
+        {
+            "TradingHoursCommoditiesFuturesReader",
+            "TradingHoursCryptoFuturesReader",
+            "TradingHoursExchangeRateFuturesReader",
+            "TradingHoursExerciseBlockingOptionsAfterExerciseDateReader",
+            "TradingHoursExerciseBlockingOptionsBeforeExerciseDateReader",
+            "TradingHoursOptionsExerciseReader",
+            "TradingHoursOtcReader",
+            "TradingHoursPmiFutureReader",
+            "TradingHoursRealDenominatedInterestRatesReader",
+            "TradingHoursStockIndexFuturesReader",
+            "TradingHoursStocksReader",
+            "TradingHoursUsdollarDenominatedInterestRatesFuturesReader",
         }
     ),
     "search_trading_session": frozenset(
         {
+            "DailyLiquidityLimitsReader",
+            "DerivativesMarketEconomicAgriculturalIndicatorsReader",
             "DerivativesMarketSwapMarketRatesReader",
+            "FxMarketNetSettledVolumeReader",
+            "FxMarketTradedRatesReader",
+            "FixedIncomeReader",
             "IndexReportReader",
+            "TradableSecurityListReader",
             "InstrumentsFileAdrReader",
             "InstrumentsFileBtcReader",
             "InstrumentsFileCshReader",
@@ -120,8 +164,14 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "InstrumentsFileReader",
             "InstrumentsFileStrtgyReader",
             "InstrumentsLayoutMetaReader",
+            "MappingStandardizedInstrumentGroupsReader",
             "PriceReportReader",
             "PrimitiveRiskFactorsReader",
+            "InstrumentGroupParametersReader",
+            "MappingOtcInstrumentGroupsReader",
+            "RiskFormulasReader",
+            "StandardizedInstrumentGroupsReader",
+            "SurfaceScenariosReader",
         }
     ),
 }

@@ -1,22 +1,38 @@
 site_name: opendata-b3
 site_description: Biblioteca Python simples e eficiente para acessar os conjuntos de dados públicos da B3.
 repo_url: https://github.com/guilhermegor/opendata-b3
+copyright: 'Gerado a partir do template lib-minimal via <a href="https://github.com/guilhermegor/blueprintx">BlueprintX</a>.'
 nav:
   - Início: index.md
   - Uso: usage.md
   - Exemplos: examples.md
   - Referência da API:
       - Visão geral: api/index.md
+      - Referência: api/reference.md
       - Boletim Diário (BDI):
           - Visão geral: api/daily_bulletin/index.md
           - Posições em aberto de BTB: api/daily_bulletin/btb_lending_open_positions.md
           - Empréstimos registrados de BTB: api/daily_bulletin/btb_loan_balance.md
           - Negociação consolidada: api/daily_bulletin/consolidated_records.md
           - Negócios consolidados de derivativos: api/daily_bulletin/consolidated_trades_derivatives.md
+          - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
+          - COE, estoque: api/daily_bulletin/coe_inventory.md
+          - COE, registro: api/daily_bulletin/coe_registration.md
+          - Derivativos de balcão, estoque com CCP: api/daily_bulletin/otc_inventory_ccp.md
+          - Derivativos de balcão, estoque sem CCP: api/daily_bulletin/otc_inventory_wccp.md
+          - Derivativos de balcão, registro com CCP: api/daily_bulletin/otc_registration_ccp.md
+          - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
+          - Registro de renda fixa: api/daily_bulletin/register.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
           - DI over: api/daily_bulletin/di_over.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
+          - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
+          - TDA, valores nominais: api/daily_bulletin/tda.md
+          - Negócios de renda fixa no Puma: api/daily_bulletin/debentures_business.md
+          - Negócio a negócio de renda fixa: api/daily_bulletin/trade.md
+          - Posições em aberto: api/daily_bulletin/open_positions_equities.md
+          - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
@@ -42,13 +58,50 @@ nav:
           - "Instrumentos — Balcão (OTC)": api/search_trading_session/instruments_file_otc.md
           - "Instrumentos — Disponível (cash)": api/search_trading_session/instruments_file_csh.md
           - "Instrumentos — Fundos de investimento (FIC)": api/search_trading_session/instruments_file_fic.md
+          - "Renda fixa — Preços e taxas": api/search_trading_session/fixed_income.md
           - Metadados de layout: api/search_trading_session/instruments_layout_meta.md
+          - "Derivativos — Indicadores econômicos e agropecuários": api/search_trading_session/derivatives_market_economic_agricultural_indicators.md
           - "Derivativos — Taxas de swap": api/search_trading_session/derivatives_market_swap_market_rates.md
+          - "Câmbio": api/search_trading_session/fx_market.md
+          - "Lista de instrumentos negociáveis": api/search_trading_session/tradable_security_list.md
           - "Preços do pregão": api/search_trading_session/price_report.md
           - Fatores primitivos de risco: api/search_trading_session/primitive_risk_factors.md
-  - FAQ: faq.md
-  - Contribuindo: contributing.md
-  - Histórico de versões: changelog.md
+          - Parâmetros de grupos de instrumentos: api/search_trading_session/instrument_group_parameters.md
+          - Grupos de instrumentos OTC: api/search_trading_session/mapping_otc_instrument_groups.md
+          - Fórmulas de risco: api/search_trading_session/risk_formulas.md
+          - Agrupamento de instrumentos padronizados: api/search_trading_session/standardized_instrument_groups.md
+          - Cenários de superfície: api/search_trading_session/surface_scenarios.md
+          - Limites diários de liquidez: api/search_trading_session/daily_liquidity_limits.md
+          - Grupos de instrumentos padronizados: api/search_trading_session/mapping_standardized_instrument_groups.md
+      - Dados de mercado:
+          - Visão geral: api/market_data/index.md
+          - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md
+          - Carteira teórica do IBrA: api/market_data/theoretical_portfolio_ibra.md
+          - Carteira teórica do IBrX 50: api/market_data/theoretical_portfolio_ibxl.md
+      - Arquivos de mercado:
+          - Visão geral: api/market_files/index.md
+          - Calendário de vencimentos de opções: api/market_files/options_settlement_calendar.md
+      - Plataformas (PUMA):
+          - Visão geral: api/platforms/index.md
+          - "Horários — Ações": api/platforms/trading_hours_stocks.md
+          - "Horários — Exercício de opções": api/platforms/trading_hours_options_exercise.md
+          - "Horários — Balcão organizado": api/platforms/trading_hours_otc.md
+          - "Horários — Commodities": api/platforms/trading_hours_commodities_futures.md
+          - "Horários — Criptoativos": api/platforms/trading_hours_crypto_futures.md
+          - "Horários — Taxas de câmbio": api/platforms/trading_hours_exchange_rate_futures.md
+          - "Horários — Índices de preços": api/platforms/trading_hours_pmi_future.md
+          - "Horários — Índices de ações": api/platforms/trading_hours_stock_index_futures.md
+          - "Horários — Juros em reais": api/platforms/trading_hours_real_denominated_interest_rates.md
+          - "Horários — Juros em dólar": api/platforms/trading_hours_usdollar_denominated_interest_rates_futures.md
+          - "Horários — Exercício e bloqueio, antes do vencimento": api/platforms/trading_hours_exercise_blocking_options_before_exercise_date.md
+          - "Horários — Exercício e bloqueio, no vencimento": api/platforms/trading_hours_exercise_blocking_options_after_exercise_date.md
+  - Projeto:
+      - FAQ: faq.md
+      - Arquitetura: architecture.md
+      - Contribuindo: contributing.md
+      - Lançando a 1.0.0: releasing-1-0-0.md
+      - Histórico de versões: changelog.md
+      - Incidentes: incidents.md
 
 theme:
   name: material
@@ -68,6 +121,8 @@ theme:
       toggle:
         icon: material/white-balance-sunny
         name: Mudar para o modo claro
+extra_css:
+  - stylesheets/brand.css
 # mike drives Material's version dropdown. The release workflow deploys each X.Y with the
 # `latest` alias to the gh-pages branch; this line makes the theme render the selector.
 extra:
@@ -110,3 +165,7 @@ exclude_docs: |
   checkpoints.md
   # git-ignored scaffolding-lessons record, never published
   blueprintx-lessons.md
+
+validation:
+  nav:
+    omitted_files: warn

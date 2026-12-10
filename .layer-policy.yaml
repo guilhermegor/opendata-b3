@@ -1,0 +1,27 @@
+first_party_extra: []
+
+src_prefix_depth: 2
+src_prefix_marker: _internal
+
+layers:
+  __root__:
+    allow:
+      pandas: "public readers return DataFrames and build them from the parsed records"
+
+  utils:
+    allow:
+      pandas: "the seam layer owns the pandas surface (dtypes, tabular_reader, html_table)"
+      numpy: >-
+        Optional widening for the runtime type-checker: utils/typing/policy.py accepts
+        numpy integers where int is annotated, probed with a guarded import.
+      defusedxml: "hardened XML parsing at the ingestion trust boundary"
+      beartype: "runtime type-checking engine behind utils.typing"
+      purepii_br: "CNPJ/CPF helpers, re-exported by utils.br_identifiers"
+    deny_layers:
+      config: >-
+        The seam layer must not depend on the composition root that configures it; the
+        public readers import utils, never the reverse.
+
+  config:
+    annotation_only:
+      pandas: "Annotation only: contracts name the frame type, utils.tabular_reader builds it."

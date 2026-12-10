@@ -1,0 +1,228 @@
+"""Unit tests for the tradable security list reader (``SecurityList{yymmdd}.zip``).
+
+The rows are excerpts of the real ``SecurityList_261207-050002.csv`` (71-column FIX-tag header).
+B3 serves a ZIP holding a ZIP with a CSV and a JSON; the wrapper is rebuilt here, JSON included,
+to prove it is ignored.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import io
+from pathlib import Path
+import zipfile
+
+import pytest
+
+from opendata_b3._internal.config.contracts.search_trading_session import TRADABLE_SECURITY_LIST
+from opendata_b3.search_trading_session import TradableSecurityListReader
+
+
+_COLUMNS = TRADABLE_SECURITY_LIST.tuple_required
+
+_ROW_FUT = {
+    "Symbol": "DI1F29",
+    "SecurityID": "146687",
+    "ApplID": "MBO003/MBP103/TOB203",
+    "MaturityDate": "2029-01-02",
+    "IssueDate": "2014-06-03",
+    "ContractMultiplier": "1",
+    "SettlDate": "2029-01-02",
+    "MinPriceIncrement": "0.005",
+    "MinOrderQty": "1",
+    "MaxOrderQty": "50000",
+    "SecurityValidityTimestamp": "2028-12-28 21:10:59.000",
+    "OptPayoutType": "0",
+    "ISINNumber": "BRBMEFD1I4K2",
+    "ClearingHouseID": "14668",
+}
+_ROW_SPOT = {
+    "Symbol": "CFSD",
+    "SecurityID": "300011",
+    "MaturityDate": "9999-12-31",
+    "IssueDate": "1997-03-06",
+    "StrikePrice": "5500.25",
+    "ContractMultiplier": "100",
+    "SettlDate": "9999-12-31",
+    "MinPriceIncrement": "0.01",
+    "SecurityValidityTimestamp": "2100-12-31 20:00:00.000",
+}
+
+
+def _csv(list_rows: list[dict[str, str]]) -> str:
+    """Render ``list_rows`` as the quoted 71-column CSV B3 ships (blank for absent fields)."""
+    list_lines = [",".join(f'"{c}"' for c in _COLUMNS)]
+    list_lines += [",".join(f'"{d.get(c, "")}"' for c in _COLUMNS) for d in list_rows]
+    return "\n".join(list_lines) + "\n"
+
+
+@pytest.fixture
+def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve two rows wrapped as B3 serves them: ZIP > ZIP > CSV + JSON.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        The patcher for the download seam.
+    """
+    buf_inner = io.BytesIO()
+    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
+        zip_inner.writestr("SecurityList_261207-050002.csv", _csv([_ROW_FUT, _ROW_SPOT]))
+        zip_inner.writestr("SecurityList_261207-050002.json", "[]")
+    buf_outer = io.BytesIO()
+    with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
+        zip_outer.writestr("SecurityList261207.zip", buf_inner.getvalue())
+
+    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+        path_dest.write_bytes(buf_outer.getvalue())
+        return path_dest
+
+    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+
+
+def test_contract_is_the_71_column_header() -> None:
+    """The contract carries every header column, ``OptPayoutType`` included."""
+    assert len(_COLUMNS) == 71
+    assert "OptPayoutType" in _COLUMNS
+
+
+def test_build_url_uses_two_digit_year_date() -> None:
+    """The URL names ``SecurityList`` + yymmdd + ``.zip``."""
+    str_url = TradableSecurityListReader(date(2026, 12, 7)).build_url()
+
+    assert str_url.endswith("?filelist=SecurityList261207.zip")
+
+
+def test_read_types_decimals_dates_and_keeps_all_columns(_patch_download: None) -> None:
+    """Prices are Decimal, sentinels survive as dates, ids keep text, all 71 columns arrive."""
+    df_out = TradableSecurityListReader(date(2026, 12, 7)).read()
+
+    assert len(df_out) == 2
+    assert set(_COLUMNS) <= set(df_out.columns)
+    assert df_out["MinPriceIncrement"].tolist() == [Decimal("0.005"), Decimal("0.01")]
+    assert df_out["StrikePrice"].iloc[1] == Decimal("5500.25")
+    # Decimal equality ignores the exponent, so pin the scales explicitly.
+    assert [d.as_tuple().exponent for d in df_out["MinPriceIncrement"]] == [-3, -2]
+    assert df_out["StrikePrice"].iloc[1].as_tuple().exponent == -2
+    assert df_out["MaturityDate"].tolist() == [date(2029, 1, 2), date(9999, 12, 31)]
+    assert df_out["ApplID"].iloc[0] == "MBO003/MBP103/TOB203"
+    assert df_out["MaxOrderQty"].iloc[0] == 50000
+    assert df_out["OptPayoutType"].iloc[0] == "0"
+    assert df_out["NoLegs"].dtype == "Int64"
+    assert df_out["PutOrCall"].dtype == "string"
+
+
+# Verbatim header and rows of the real SecurityList_261207-050002.csv (pure ASCII, no BOM, LF).
+_REAL_HEADER = (
+    '"Symbol","SecurityID","SecurityIDSource","SecurityExchange","NoApplIDs","ApplID","PutOrC'
+    'all","Product","CFICode","SecurityGroup","SecurityType","SecuritySubType","MaturityMonth'
+    'Year","MaturityDate","IssueDate","CountryOfIssue","StrikePrice","StrikeCurrency","Exerci'
+    'seStyle","ContractMultiplier","SecurityDesc","ContractSettlMonth","DatedDate","SettlType'
+    '","SettlDate","PriceDivisor","MinPriceIncrement","TickSizeDenominator","MinOrderQty","Ma'
+    'xOrderQty","MultiLegModel","MultiLegPriceMethod","IndexPct","NoInstrAttrib","InstrAttrib'
+    'Type","InstrAttribValue","StartDate","EndDate","NoUnderlyings","UnderlyingSymbol","Under'
+    'lyingSecurityID","UnderlyingSecurityIDSource","UnderlyingSecurityExchange","IndexTheoret'
+    'icalQty","Currency","SettlCurrency","SecurityStrategyType","Asset","NoSharesIssued","Sec'
+    'urityValidityTimestamp","MarketSegmentID","GovernanceIndicator","CorporateActionEventID"'
+    ',"SecurityMatchType","NoLegs","LegSymbol","LegSecurityID","LegSecurityIDSource","LegSecu'
+    'rityType","LegSecurityExchange","LegRatioQty","LegSide","NoTickRules","NoLotTypeRules","'
+    'LotType","MinLotSize","ImpliedMarketIndicator","MinCrossQty","OptPayoutType","ISINNumber'
+    '","ClearingHouseID"'
+)
+_REAL_EQUITY = (
+    '"PETR4","200003061028","8","BVMF","3","MBO053/MBP153/TOB253","","5","EPNNPR","2X","PS","'
+    '1004","999912","9999-12-31","2026-08-24","BR","","","","1","PETROBRAS   PN      N2","999'
+    '912","","D2","9999-12-31","","0.01","2","100","108930028","","","","2","34/24","1/1","",'
+    '"","0","","","","","","BRL","BRL","","PETR","5446501379","9999-12-31 23:59:59.000","82",'
+    '"N2","230","","0","","","","","","","","","1","2","100","0","10000","","BRPETRACNPR6",""'
+)
+_REAL_FUTURE = (
+    '"WDOF27","100000219983","8","BVMF","3","MBO011/MBP111/TOB211","","2","FFCCSX","W3","FUT"'
+    ',"130","202701","2027-01-04","2024-06-10","BR","","","","10","DOLAR MINI","202701","","D'
+    '1","2027-01-04","","0.5","3","1","50000","","","","1","24","1","","","1","DOLF27","20000'
+    '1360032","8","BVMF","","BRL","BRL","","WDO","","2026-12-30 22:15:00.000","78","","","","'
+    '0","","","","","","","","","1","1","1","0","500","","BRBMEFWDO4W8",""'
+)
+_REAL_MULTILEG = (
+    '"UD:ICF3W810015","810015","8","BVMF","3","MBO005/MBP105/TOB205","","16","MCMUXX","UA","M'
+    'LEG","1108","202708","2027-08-13","2026-09-29","BR","","","","","CAFE ARABICA","","","",'
+    '"","","0.01","2","1","500","1","3","","1","24","1","","","0","","","","","","USD","","3W'
+    '","","","2027-08-13 23:00:00.000","68","","","","3","ICFU27C033000/ICFU27C036000/ICFU27P'
+    '028000","400000127374/100000292971/100000292969","8/8/8","FOPT/FOPT/FOPT","BVMF/BVMF/BVM'
+    'F","1/-1/-1","1/2/2","","1","1","1","0","","1","",""'
+)
+
+
+def _serve_members(monkeypatch: pytest.MonkeyPatch, dict_members: dict[str, str]) -> None:
+    """Serve ``dict_members`` as the members of the inner archive (ZIP > ZIP > members).
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        The patcher for the download seam.
+    dict_members : dict[str, str]
+        Member name to text content.
+    """
+    buf_inner = io.BytesIO()
+    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
+        for str_name, str_text in dict_members.items():
+            zip_inner.writestr(str_name, str_text)
+    buf_outer = io.BytesIO()
+    with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
+        zip_outer.writestr("SecurityList261207.zip", buf_inner.getvalue())
+
+    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+        path_dest.write_bytes(buf_outer.getvalue())
+        return path_dest
+
+    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+
+
+def test_contract_equals_the_verbatim_real_header() -> None:
+    """The contract names are exactly the real file's header line, in order."""
+    list_header = [str_col.strip('"') for str_col in _REAL_HEADER.split(",")]
+
+    assert tuple(list_header) == TRADABLE_SECURITY_LIST.tuple_required
+
+
+def test_real_rows_read_with_lot_rules_legs_and_large_counts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Real equity, future and multi-leg rows parse: lots, NoLegs, a 10-digit share count."""
+    str_csv = "\n".join([_REAL_HEADER, _REAL_EQUITY, _REAL_FUTURE, _REAL_MULTILEG]) + "\n"
+    _serve_members(monkeypatch, {"SecurityList_261207-050002.csv": str_csv})
+
+    df_out = TradableSecurityListReader(date(2026, 12, 7)).read()
+
+    assert df_out["Symbol"].tolist() == ["PETR4", "WDOF27", "UD:ICF3W810015"]
+    assert df_out["NoLotTypeRules"].tolist() == [1, 1, 1]
+    assert df_out["MinLotSize"].tolist() == [100, 1, 1]
+    assert df_out["NoSharesIssued"].iloc[0] == 5446501379
+    assert df_out["NoLegs"].iloc[2] == 3
+    assert df_out["LegSymbol"].iloc[2] == "ICFU27C033000/ICFU27C036000/ICFU27P028000"
+    assert df_out["MaturityDate"].iloc[0] == date(9999, 12, 31)
+    assert df_out["ISINNumber"].iloc[0] == "BRPETRACNPR6"
+
+
+@pytest.mark.parametrize(
+    "dict_members",
+    [
+        {"SecurityList_261207-050002.json": "[]"},
+        {"a.csv": "x\n", "b.csv": "x\n"},
+    ],
+)
+def test_read_rejects_zero_or_several_csv_members(
+    monkeypatch: pytest.MonkeyPatch, dict_members: dict[str, str]
+) -> None:
+    """An archive without exactly one CSV raises instead of guessing."""
+    _serve_members(monkeypatch, dict_members)
+
+    with pytest.raises(ValueError, match="expected one CSV"):
+        TradableSecurityListReader(date(2026, 12, 7)).read()
+
+
+def test_build_url_requires_date_ref() -> None:
+    """Without ``date_ref`` there is no URL."""
+    with pytest.raises(ValueError, match="date_ref"):
+        TradableSecurityListReader().build_url()

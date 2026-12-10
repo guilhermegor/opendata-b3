@@ -35,16 +35,36 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   [Renda fixa não negociável](instruments_file_fxd_incm_non_trdbl.md) ·
   [Balcão (OTC)](instruments_file_otc.md) · [Disponível (cash)](instruments_file_csh.md) ·
   [Fundos de investimento (FIC)](instruments_file_fic.md).
+- **[Derivativos — indicadores econômicos e agropecuários](derivatives_market_economic_agricultural_indicators.md)** —
+  `DerivativesMarketEconomicAgriculturalIndicatorsReader`: lê o `ID{aammdd}.ex_`, de largura fixa, com os indicadores do pregão e a escala decimal de cada registro.
 - **[Derivativos — taxas de mercado para swaps](derivatives_market_swap_market_rates.md)** —
   `DerivativesMarketSwapMarketRatesReader`: lê o `TS{aammdd}.ex_`, de largura fixa, com as taxas
   teóricas dos vértices das curvas de swap.
+- **[Renda fixa — preços e taxas](fixed_income.md)** —
+  `FixedIncomeReader`: lê o `RF{aammdd}.ex_` com preço unitário e taxas por ativo de renda fixa
+  (colunas inferidas, sem layout publicado pela B3).
 - **[Metadados de layout (BVBG.028 UP2DATA)](instruments_layout_meta.md)** —
   `InstrumentsLayoutMetaReader`: baixa a planilha autoritativa de layout da B3 e devolve um _snapshot_
   tipado dos campos declarados (para o _datalake_ e para o job semanal de deriva de contrato).
+- **[Câmbio — taxas praticadas e volume líquido](fx_market.md)** — `FxMarketTradedRatesReader`
+  e `FxMarketNetSettledVolumeReader`: leem o `CT{aammdd}` e o `CV{aammdd}`.
+- **[Lista de instrumentos negociáveis](tradable_security_list.md)** —
+  `TradableSecurityListReader`: lê o CSV do `SecurityList{aammdd}.zip`.
 - **[Preços do pregão (BVBG.086.01)](price_report.md)** — `PriceReportReader`: lê o `PR{aammdd}.zip`,
   um XML ISO-20022 com o resumo de negociação de cada instrumento no dia.
 - **[Fatores primitivos de risco](primitive_risk_factors.md)** — `PrimitiveRiskFactorsReader`: lê o
   `FP{aammdd}.zip`, um `.txt` sem cabeçalho de colunas.
+- **[Parâmetros de grupos de instrumentos](instrument_group_parameters.md)** — `InstrumentGroupParametersReader`: lê o `PG{aammdd}.zip`, os parâmetros de cada grupo de instrumentos (mercado, prazos, intervalo de vencimento).
+- **[Grupos de instrumentos OTC](mapping_otc_instrument_groups.md)** — `MappingOtcInstrumentGroupsReader`: lê o `MO{aammdd}.zip`, o mapeamento de grupos de instrumentos de balcão para ativo-objeto, fórmula de risco e FPR.
+- **[Fórmulas de risco](risk_formulas.md)** — `RiskFormulasReader`: lê o `FR{aammdd}.zip`, a lista de fórmulas de risco.
+- **[Agrupamento de instrumentos padronizados](standardized_instrument_groups.md)** — `StandardizedInstrumentGroupsReader`: lê o `AI{aammdd}.zip`, a ligação de cada instrumento ao seu grupo.
+- **[Cenários de superfície](surface_scenarios.md)** — `SurfaceScenariosReader`: lê, por _byte range_,
+  só os fatores pedidos do `CenariosTipoSuperficie{aammdd}.zip` (24 GB).
+- **[Limites diários de liquidez](daily_liquidity_limits.md)** — `DailyLiquidityLimitsReader`: lê o
+  `LD{aammdd}.zip`, um `.txt` sem cabeçalho cujas linhas terminam em `;`.
+- **[Grupos de instrumentos padronizados](mapping_standardized_instrument_groups.md)** —
+  `MappingStandardizedInstrumentGroupsReader`: lê o `MP{aammdd}.zip`, o mapeamento de grupos de
+  instrumentos para fórmulas de risco e FPR (com duas colunas `INFERIDO_*` fora do layout da B3).
 
 Cada padrão ganha a sua própria página, com **Descrição** e **Exemplos**. Ao migrar um novo dataset
 desta seção, acrescente uma página nesta pasta e registre-a no `nav:` do `mkdocs.yml` no mesmo

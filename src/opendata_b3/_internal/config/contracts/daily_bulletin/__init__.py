@@ -22,6 +22,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.btb_lending_open_posi
 from opendata_b3._internal.config.contracts.daily_bulletin.btb_loan_balance import (
     BDI_BTB_LOAN_BALANCE,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.cnl_valid_lots_settle import (
+    BDI_CNL_VALID_LOTS_SETTLE,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.coe_inventory import (
     BDI_COE_INVENTORY,
 )
@@ -94,6 +97,7 @@ __all__ = [
     "BDI_CONSOLIDATED_RECORDS",
     "BDI_CONSOLIDATED_TRADES",
     "BDI_ECONOMIC_INDICATORS",
+    "BDI_CNL_VALID_LOTS_SETTLE",
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_DEBENTURES_BUSINESS",

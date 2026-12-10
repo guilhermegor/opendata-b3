@@ -18,6 +18,7 @@ from opendata_b3.daily_bulletin.btb_lending_open_positions import (
     BdiBtbLendingOpenPositionsReader,
 )
 from opendata_b3.daily_bulletin.btb_loan_balance import BdiBtbLoanBalanceReader
+from opendata_b3.daily_bulletin.cnl_valid_lots_settle import BdiCnlValidLotsSettleReader
 from opendata_b3.daily_bulletin.coe_inventory import BdiCoeInventoryReader
 from opendata_b3.daily_bulletin.coe_registration import BdiCoeRegistrationReader
 from opendata_b3.daily_bulletin.consolidated_records import BdiConsolidatedRecordsReader
@@ -58,6 +59,7 @@ __all__ = [
     "BdiConsolidatedRecordsReader",
     "BdiConsolidatedTradesReader",
     "BdiEconomicIndicatorsReader",
+    "BdiCnlValidLotsSettleReader",
     "BdiDiOverReader",
     "BdiHistoricalExchangeReader",
     "BdiDebenturesBusinessReader",

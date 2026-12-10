@@ -25,9 +25,12 @@ _CT_LINES = [
     "261207202612070000000800063911136830036436129043",
     "CCO1002220261207202612072026120800005705000005636200005684220261207202612080000568930120020"
     "261207202612080000002800759284496020431590930910",
+    "CCO1002220261207202612072026120900005717700005639000005675920261207202612090000568930120020"
+    "261207202612090000007302321159128351317455837343",
 ]
 _CV_LINES = [
     "CCO10022202612072026120700851457649870480784978465",
+    "CCO10022202612072026120800955559693360543624384227",
     "CCO10022202612072026120901753830000000995648083100",
 ]
 
@@ -82,20 +85,21 @@ def test_ct_read_types_rates_and_amounts_as_exact_decimals(
 
     df_out = FxMarketTradedRatesReader(date(2026, 12, 7)).read()
 
-    assert len(df_out) == 2
-    assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist() == ["CCO10022", "CCO10022"]
+    assert len(df_out) == 3
+    assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist() == ["CCO10022"] * 3
     assert df_out["TAXA_PRATICADA_MAXIMA"].iloc[0] == Decimal("5.7059")
     assert df_out["TAXA_PRATICADA_MINIMA"].iloc[0] == Decimal("5.6837")
     assert df_out["TAXA_PRATICADA_MEDIA"].iloc[0] == Decimal("5.7011")
     assert df_out["TAXA_DE_ABERTURA"].iloc[0] == Decimal("5.6893")
     assert df_out["CODIGO_DO_CENARIO"].iloc[0] == Decimal("12.00")
-    assert df_out["NUMERO_DE_OPERACOES_CONTRATADAS"].tolist() == [8, 28]
+    assert df_out["NUMERO_DE_OPERACOES_CONTRATADAS"].tolist() == [8, 28, 73]
     assert df_out["VALOR_DAS_OPERACOES_CONTRATADAS_EM_US"].iloc[0] == Decimal("63911136.83")
     assert df_out["VALOR_DAS_OPERACOES_CONTRATADAS_EM_R"].iloc[0] == Decimal("364361290.43")
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 7)
     assert df_out["DATA_DE_LIQUIDACAO_DAS_OPERACOES_CONTRATADAS"].tolist() == [
         date(2026, 12, 7),
         date(2026, 12, 8),
+        date(2026, 12, 9),
     ]
     assert not df_out["TAXA_PRATICADA_MAXIMA"].isna().any()
 
@@ -110,11 +114,35 @@ def test_cv_read_types_net_settled_amounts_as_exact_decimals(
 
     assert df_out["VALOR_LIQUIDO_COMPENSADO_EM_US"].tolist() == [
         Decimal("851457649.87"),
+        Decimal("955559693.36"),
         Decimal("1753830000.00"),
     ]
     assert df_out["VALOR_LIQUIDO_COMPENSADO_EM_R"].tolist() == [
         Decimal("4807849784.65"),
+        Decimal("5436243842.27"),
         Decimal("9956480831.00"),
     ]
-    assert df_out["DATA_DE_LIQUIDACAO"].tolist() == [date(2026, 12, 7), date(2026, 12, 9)]
+    assert df_out["DATA_DE_LIQUIDACAO"].tolist() == [
+        date(2026, 12, 7),
+        date(2026, 12, 8),
+        date(2026, 12, 9),
+    ]
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 7)
+
+
+@pytest.mark.parametrize(
+    ("cls_reader", "int_width"),
+    [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
+)
+def test_fixed_width_fields_match_contract_and_are_contiguous(
+    cls_reader: type, int_width: int
+) -> None:
+    """Field names equal the contract's required columns; slices tile the record exactly."""
+    list_fields = cls_reader.tuple_fields
+
+    assert tuple(f[0] for f in list_fields) == cls_reader.cls_contract.tuple_required
+    assert list_fields[0][1] == 1
+    assert all(
+        nxt[1] == cur[2] + 1 for cur, nxt in zip(list_fields, list_fields[1:], strict=False)
+    )
+    assert list_fields[-1][2] == int_width

@@ -101,6 +101,13 @@ não passe por pregão pequeno.
 - [`DailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/daily_liquidity_limits/) — limites diários de liquidez por instrumento e câmara (`LD{aammdd}.zip`).
 - [`MappingStandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_standardized_instrument_groups/) — mapeamento dos grupos de instrumentos padronizados para fórmulas de risco e FPR (`MP{aammdd}.zip`).
 
+### Readers de Garantias
+A lista de ativos que a câmara de _clearing_ da B3 aceita em garantia vem de HTML estático e de um ZIP
+com uma planilha, lidos com HTTP simples, sem navegador _headless_. É o retrato do momento: a fonte
+não traz data de referência.
+
+- [`WarrantiesBrSovereignBondsReader`](https://guilhermegor.github.io/opendata-b3/api/warranties/warranties_br_sovereign_bonds/) — os títulos públicos federais aceitos em garantia (`Títulos Públicos Federais`), com o layout inferido do conteúdo real.
+
 ### Fidelidade por construção
 - **Tipagem explícita** — toda coluna tipada na carga, nunca a inferência do pandas.
 - **Decimais exatos** — dinheiro e qualquer valor cuja parte fracionária importa é `decimal.Decimal`, nunca um `float` binário.

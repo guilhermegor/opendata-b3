@@ -80,6 +80,9 @@ nav:
       - Arquivos de mercado:
           - Visão geral: api/market_files/index.md
           - Calendário de vencimentos de opções: api/market_files/options_settlement_calendar.md
+      - Garantias:
+          - Visão geral: api/warranties/index.md
+          - Títulos públicos federais: api/warranties/warranties_br_sovereign_bonds.md
       - Plataformas (PUMA):
           - Visão geral: api/platforms/index.md
           - "Horários — Ações": api/platforms/trading_hours_stocks.md

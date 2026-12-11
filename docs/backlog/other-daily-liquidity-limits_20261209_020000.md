@@ -18,9 +18,11 @@ Branch: `feat/82-other-daily-liquidity-limits`.
   traz seis e nenhum `;` terminador. O quinto é sempre `0`: `INFERIDO_CAMPO_5`, texto. O sexto
   **não** é o limite do `LD` (em 2026-12-03 a 2026-12-09, `LA` tem `0` onde o `LD` traz limite
   em quase todos os ~8,5 mil instrumentos): `INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL`, `Decimal`.
-- A base `_BasePregaoTerminatedTextReader` exige o `;`; o reader sobrescreve só `_to_csv`.
+- A base `_BasePregaoTerminatedTextReader` exige o `;` por padrão; o reader sobrescreve só o
+  gancho `_split_record` (#359). O `_to_csv` (linhas físicas, data com BOM/espaços) é da base.
 
 ## Aberto
 
-- Mover a checagem de terminador para um parâmetro da base `_BasePregaoTerminatedTextReader`
-  removeria a duplicação do trecho de leitura em `_to_csv` (fora da superfície deste PR).
+- Conferir a data da primeira linha contra `date_ref` na base (comentário da #359): não há
+  divergência observada (LA e LD de 2026-12-03 a 2026-12-09 batem com o nome do arquivo; dia
+  sem pregão volta um zip vazio), então ficou fora da #359 e segue em aberto.

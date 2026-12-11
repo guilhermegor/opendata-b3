@@ -95,7 +95,9 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         Raises
         ------
         ContractError
-            If the page has no file table, or a table's header differs from the contract.
+            If the page does not have exactly two tables ending in ``Data / Atualização``, an
+            ``Atualização`` is not ``dd/mm/yy HH:MM``, or the
+            frame violates the contract.
         """
         from opendata_b3._internal.utils.http_downloader import download_file
 
@@ -128,8 +130,8 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         Raises
         ------
         ContractError
-            If the page does not have exactly two tables ending in ``Data / Atualização``, a
-            row is not four cells wide, an ``Atualização`` is not ``dd/mm/yy HH:MM``, or
+            If the page does not have exactly two tables ending in ``Data / Atualização``, an
+            ``Atualização`` is not ``dd/mm/yy HH:MM``, or
             the frame violates the contract.
         """
         list_records: list[list[str]] = []
@@ -143,8 +145,6 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
             int_tables += 1
             for row in table.list_rows[1:]:
                 list_cells = [cell.str_text for cell in row]
-                if len(list_cells) != 4:
-                    raise ContractError([f"row is not 4 cells wide: {list_cells}"])
                 list_records.append([list_header[0], list_cells[1], list_cells[3]])
         if int_tables != _N_TABLES:
             raise ContractError(

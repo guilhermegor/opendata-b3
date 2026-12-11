@@ -13,7 +13,7 @@ os arquivos disponíveis para download e quando cada um foi atualizado pela últ
 tabelas da página (`Arquivos - Clearing B3` e `Cenários de risco`). A página é estática: não
 precisa de navegador. A B3 não publica documento de layout: o cabeçalho das tabelas é o contrato, e
 a leitura falha com `ContractError` se ele mudar, se a página deixar de ter exatamente duas
-tabelas com esse cabeçalho ou se alguma linha não tiver quatro células. Linhas com aviso de descontinuação da própria B3
+tabelas com esse cabeçalho ou se alguma linha tiver células a mais ou a menos (o que também quebra o cabeçalho ou a data). Linhas com aviso de descontinuação da própria B3
 no nome são mantidas como publicadas. A página não tem data de referência; o `updated_at` da
 proveniência é o momento da coleta.
 

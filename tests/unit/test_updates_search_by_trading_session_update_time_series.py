@@ -38,6 +38,7 @@ def test_reads_both_tables_with_datetimes() -> None:
     df_out = Reader._to_frame(str_html)
     assert list(df_out.columns) == ["INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO"]
     assert df_out["INFERIDO_GRUPO"].tolist() == ["Arquivos - Clearing B3", "Cenários de risco"]
+    assert df_out["ARQUIVOS_CLEARING_B3"].tolist() == [_ROW_A[0], _ROW_B[0]]
     assert df_out["DATA_ATUALIZACAO"].iloc[0] == datetime.datetime(2026, 12, 9, 18, 27)
     assert df_out["DATA_ATUALIZACAO"].iloc[1] == datetime.datetime(2022, 4, 1, 2, 20)
 
@@ -62,6 +63,27 @@ def test_extra_table_raises() -> None:
         Reader._to_frame(str_html)
 
 
+def test_unrelated_table_is_ignored() -> None:
+    """A table without the header tail on the page does not disturb the two real ones."""
+    str_other = "<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>"
+    str_html = str_other + _table("G1", [_ROW_A]) + _table("G2", [_ROW_B])
+    assert len(Reader._to_frame(str_html)) == 2
+
+
+def test_wider_row_raises() -> None:
+    """The parser pads a table to its widest row, so a stray cell breaks the header match."""
+    str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B]).replace(
+        "<td>x</td>", "<td>x</td><td>y</td>"
+    )
+    with pytest.raises(ContractError, match="found 1"):
+        Reader._to_frame(str_html)
+
+
+def test_table_without_body_rows_is_allowed() -> None:
+    """A matching table with no rows contributes none, the other is still read."""
+    assert len(Reader._to_frame(_table("G1", []) + _table("G2", [_ROW_B]))) == 1
+
+
 def test_bad_stamp_raises() -> None:
     """An ``Atualização`` that is not dd/mm/yy HH:MM is rejected."""
     with pytest.raises(ContractError, match="dd/mm/yy HH:MM"):
@@ -81,3 +103,4 @@ def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     df_out = Reader().read()
     assert len(df_out) == 2
     assert {"ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO", "updated_at"} <= set(df_out.columns)
+    assert df_out["updated_at"].notna().all()

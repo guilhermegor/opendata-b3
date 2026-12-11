@@ -77,6 +77,9 @@ from opendata_b3.search_trading_session.mapping_otc_instrument_groups import (
 from opendata_b3.search_trading_session.mapping_standardized_instrument_groups import (
     MappingStandardizedInstrumentGroupsReader,
 )
+from opendata_b3.search_trading_session.other_daily_liquidity_limits import (
+    OtherDailyLiquidityLimitsReader,
+)
 from opendata_b3.search_trading_session.price_report import PriceReportReader
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
 from opendata_b3.search_trading_session.risk_formulas import RiskFormulasReader
@@ -117,6 +120,7 @@ __all__ = [
     "InstrumentsLayoutMetaReader",
     "MappingOtcInstrumentGroupsReader",
     "MappingStandardizedInstrumentGroupsReader",
+    "OtherDailyLiquidityLimitsReader",
     "PriceReportReader",
     "PrimitiveRiskFactorsReader",
     "RiskFormulasReader",

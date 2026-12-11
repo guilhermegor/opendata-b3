@@ -12,12 +12,19 @@ from __future__ import annotations
 import csv
 from datetime import datetime
 import io
+import re
 
 from opendata_b3._internal.config.contracts import OTHER_DAILY_LIQUIDITY_LIMITS
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 from opendata_b3.search_trading_session._base_pregao_terminated_text_reader import (
     _BasePregaoTerminatedTextReader,
 )
+
+
+# A plain non-negative decimal: no sign, exponent, NaN or Infinity, all of which Decimal accepts
+# (and the typing step would turn NaN into a missing value). The 13.4 precision is not enforced:
+# it is assumed from LD, so a longer value should load, not fail.
+_RE_LIMIT = re.compile(r"[0-9]+(?:\.[0-9]+)?")
 
 
 class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
@@ -33,8 +40,9 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     instrument, where ``LD`` holds a limit (evidence in the contract docstring). The identifiers
     stay text so no leading zero or symbol is lost, and every field is stripped of surrounding
     whitespace. A record with a ``;`` terminator, a value past the sixth field, fewer than six
-    fields or an empty field raises ``ValueError``; the message carries the physical line
-    number, blank lines included.
+    fields, an empty field or a limit that is not a plain non-negative decimal (a sign, an
+    exponent, ``NaN`` or ``Infinity``) raises ``ValueError``; the message carries the physical
+    line number, blank lines included.
 
     Parameters
     ----------
@@ -111,8 +119,9 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
         ------
         ValueError
             If the file is empty or holds only the date line, the first line is not a date, a
-            record does not have exactly the six documented-plus-inferred fields, or a field is
-            empty.
+            record does not have exactly the six documented-plus-inferred fields, a field is
+            empty, or the limit is not a plain non-negative decimal (a sign, an exponent, ``NaN``
+            or ``Infinity`` is rejected).
         """
         sep = self.str_csv_sep
         # Only LF ends a record: str.splitlines() would also cut on the C0/C1 separators and
@@ -147,5 +156,10 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
                 )
             if not all(list_fields):
                 raise ValueError(f"{self.str_member} line {int_line}: empty field")
+            if not _RE_LIMIT.fullmatch(list_fields[-1]):
+                raise ValueError(
+                    f"{self.str_member} line {int_line}: limit {list_fields[-1]!r} is not a "
+                    "non-negative decimal"
+                )
             cls_writer.writerow([str_date.isoformat(), *list_fields])
         return buf_out.getvalue()

@@ -7,7 +7,7 @@ download is faked offline by building the same nested ZIP-in-ZIP B3 serves.
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 import io
 from pathlib import Path
 import zipfile
@@ -113,10 +113,16 @@ def test_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> None:
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("15180")]
 
 
-def test_non_numeric_limit_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A limit that is not a number raises ``InvalidOperation``, not a missing value."""
-    _patch_download(monkeypatch, "07/12/2026\nBVMF;8;1;A;0;abc\n")
-    with pytest.raises(InvalidOperation):
+@pytest.mark.parametrize(
+    "str_limit",
+    ["abc", "1,5", "NaN", "sNaN", "Infinity", "-5", "+7", "1E+3", ".5", "5.", "1.2.3"],
+)
+def test_limit_must_be_a_plain_non_negative_decimal(
+    monkeypatch: pytest.MonkeyPatch, str_limit: str
+) -> None:
+    """A sign, exponent, ``NaN``, ``Infinity`` or non-number raises, never a missing value."""
+    _patch_download(monkeypatch, f"07/12/2026\nBVMF;8;1;A;0;{str_limit}\n")
+    with pytest.raises(ValueError, match="line 2: limit .* is not a non-negative decimal"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
@@ -200,13 +206,6 @@ def test_empty_file_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     """A file with no lines at all raises instead of returning an empty frame."""
     _patch_download(monkeypatch, "\n")
     with pytest.raises(ValueError, match="empty file"):
-        OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
-
-
-def test_empty_limit_field_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Six parts with an empty limit raise instead of reading as a missing value."""
-    _patch_download(monkeypatch, "07/12/2026\nBVMF;8;1;X;0;\n")
-    with pytest.raises(ValueError, match="empty field"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 

@@ -17,8 +17,9 @@ linha traz apenas a data da sessão (`dd/mm/aaaa`); as demais são registros, um
 
 Diferente do `LD`, cada registro tem **seis campos e não termina em `;`**:
 `BVMF;8;409614;DDIF27;0;15180`. O _reader_ **falha com `ValueError`** se uma linha tiver `;` no fim,
-valor depois do sexto campo, menos de seis campos ou algum campo vazio; um limite que não seja
-número falha com `decimal.InvalidOperation`.
+valor depois do sexto campo, menos de seis campos, algum campo vazio ou um limite que não seja um
+decimal simples não negativo (sinal, expoente, `NaN` e `Infinity` são recusados). A precisão `13.4`
+não é imposta: ela é presumida.
 
 O layout de referência é a planilha **Layout Limites de Liquidez Diária**
 ([`Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx`](https://www.b3.com.br/data/files/9D/31/33/D7/416D47108F1C3B47AC094EA8/Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx)),

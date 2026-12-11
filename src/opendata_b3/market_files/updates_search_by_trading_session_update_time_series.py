@@ -95,8 +95,8 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         Raises
         ------
         ContractError
-            If the page does not have exactly two tables ending in ``Data / Atualização``, an
-            ``Atualização`` is not ``dd/mm/yy HH:MM``, or the
+            If the page does not have exactly two tables ending in ``Data / Atualização``, no
+            file row is listed, an ``Atualização`` is not ``dd/mm/yy HH:MM``, or the
             frame violates the contract.
         """
         from opendata_b3._internal.utils.http_downloader import download_file
@@ -153,6 +153,8 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
                     f"found {int_tables}"
                 ]
             )
+        if not list_records:
+            raise ContractError(["both tables are present but list no file rows"])
         df_raw = pd.DataFrame(list_records, columns=list(_COLUMNS), dtype=object)
         ser_ts = pd.to_datetime(
             df_raw["DATA_ATUALIZACAO"], format="%d/%m/%y %H:%M", errors="coerce"

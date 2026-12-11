@@ -84,6 +84,12 @@ def test_table_without_body_rows_is_allowed() -> None:
     assert len(Reader._to_frame(_table("G1", []) + _table("G2", [_ROW_B]))) == 1
 
 
+def test_both_tables_empty_raises() -> None:
+    """Two header-only tables are an empty page, not an empty dataset."""
+    with pytest.raises(ContractError, match="no file rows"):
+        Reader._to_frame(_table("G1", []) + _table("G2", []))
+
+
 def test_bad_stamp_raises() -> None:
     """An ``Atualização`` that is not dd/mm/yy HH:MM is rejected."""
     with pytest.raises(ContractError, match="dd/mm/yy HH:MM"):

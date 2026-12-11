@@ -71,7 +71,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_IMPLEMENTED,
         "btb_loan_balance",
     ),
-    "BTBTrade": ("Negócios", "Empréstimos de ativos", STATE_ISSUE, "#6"),
+    "BTBTrade": (
+        "Negócios",
+        "Empréstimos de ativos",
+        STATE_IMPLEMENTED,
+        "btb_loan_trades",
+    ),
     "CNLDistrionCoffeLocation": (
         "Distribuição dos locais de formação de lotes café Conilon",
         "Indicadores e informativos",

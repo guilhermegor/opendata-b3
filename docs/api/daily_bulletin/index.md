@@ -36,6 +36,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Renovações de empréstimo de ativos](btb_renewals.md)** —
+  `BdiBtbRenewalsReader`: as renovações de contratos de empréstimo (tabela `Renewals`), com
+  participantes doador e tomador. **Paginado de verdade**; layout inferido do payload ao vivo.
 - **[Negociação consolidada de renda fixa](consolidated_records.md)** —
   `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).

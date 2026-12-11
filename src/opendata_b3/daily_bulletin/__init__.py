@@ -27,6 +27,9 @@ from opendata_b3.daily_bulletin.consolidated_trades_derivatives import (
     BdiConsolidatedTradesDerivativesReader,
 )
 from opendata_b3.daily_bulletin.debentures_business import BdiDebenturesBusinessReader
+from opendata_b3.daily_bulletin.derivatives_crop_statistics_coffee_conilon import (
+    BdiDerivativesCropStatisticsCoffeeConilonReader,
+)
 from opendata_b3.daily_bulletin.di_over import BdiDiOverReader
 from opendata_b3.daily_bulletin.economic_indicators import BdiEconomicIndicatorsReader
 from opendata_b3.daily_bulletin.historical_exchange import BdiHistoricalExchangeReader
@@ -59,6 +62,7 @@ __all__ = [
     "BdiRegisterReader",
     "BdiBtbLendingOpenPositionsReader",
     "BdiBtbLoanBalanceReader",
+    "BdiDerivativesCropStatisticsCoffeeConilonReader",
     "BdiConsolidatedRecordsReader",
     "BdiConsolidatedTradesDerivativesAfterReader",
     "BdiConsolidatedTradesDerivativesReader",

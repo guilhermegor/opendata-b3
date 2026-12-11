@@ -1,0 +1,28 @@
+# **Garantias**
+
+A seção `opendata_b3.warranties` lê as listas de ativos que a câmara de _clearing_ da B3 aceita em
+garantia, publicadas na página _Garantias aceitas_ (Compensação e liquidação > _Clearing_ >
+Administração de riscos > Garantias). Hoje ela traz os **títulos públicos federais**.
+
+> **Veja também:** [Visão geral da API](../index.md) · [Uso](../../usage.md) · [Exemplos](../../examples.md)
+
+---
+
+## Como a seção lê a fonte
+
+A página é HTML estático e a lista está num arquivo ZIP que ela linka, com uma planilha de duas
+abas: os títulos públicos federais e os títulos internacionais. Tudo isso se lê com HTTP simples,
+**sem navegador _headless_** e sem o extra opcional `scraping`. O _reader_ acha o link pelo texto
+(_Títulos Nacionais e Títulos soberanos Internacionais para depósito em garantia_), não por XPath.
+
+A B3 não publica documento de layout dessa planilha. O contrato é o **layout inferido do
+conteúdo real**, e a leitura falha com `ContractError` se o cabeçalho mudar.
+
+As listas são o retrato **do momento**: nem a página nem a planilha trazem data de referência, então
+os _readers_ desta seção não recebem `date_ref` e não há histórico. O `updated_at` da proveniência
+é o instante da coleta, e o `content_hash` identifica o ZIP lido.
+
+## Padrões implementados
+
+- **[Títulos públicos federais](warranties_br_sovereign_bonds.md)** —
+  `WarrantiesBrSovereignBondsReader`.

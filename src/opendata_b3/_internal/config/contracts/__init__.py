@@ -102,6 +102,7 @@ from opendata_b3._internal.config.contracts.search_trading_session import (
     STANDARDIZED_INSTRUMENT_GROUPS,
     SURFACE_SCENARIOS,
 )
+from opendata_b3._internal.config.contracts.warranties import WARRANTIES_BR_SOVEREIGN_BONDS
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
     FileContract,
@@ -186,6 +187,7 @@ __all__ = [
     "TRADING_HOURS_STOCKS",
     "TRADING_HOURS_STOCK_INDEX_FUTURES",
     "TRADING_HOURS_USDOLLAR_DENOMINATED_INTEREST_RATES_FUTURES",
+    "WARRANTIES_BR_SOVEREIGN_BONDS",
     "ContractError",
     "FileContract",
     "find_file_problems",

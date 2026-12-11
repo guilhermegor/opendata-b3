@@ -1,0 +1,242 @@
+"""Unit tests for the sovereign bonds collateral reader (offline: every download is a fake).
+
+The page and workbook shapes are copied from the live source (2026-12-10): a static page whose link
+*Títulos Nacionais e Títulos soberanos Internacionais para depósito em garantia* points, by a
+``../`` path, at a ZIP holding one workbook; its sheet ``Títulos Públicos Federais`` mixes real
+Excel dates with ``dd/mm/yyyy`` text, tab-prefixed ``ID`` cells and space-padded ``Sub Tipo``
+cells.
+"""
+
+from __future__ import annotations
+
+import datetime
+from pathlib import Path
+import zipfile
+
+import openpyxl
+import pandas as pd
+import pytest
+
+from opendata_b3._internal.utils.tabular_reader import ContractError
+from opendata_b3.warranties import WarrantiesBrSovereignBondsReader
+from opendata_b3.warranties.warranties_br_sovereign_bonds import (
+    WARRANTIES_PAGE_URL,
+    find_workbook_zip_url,
+    normalize_sheet,
+)
+
+
+_ZIP_HREF = "../../../../../../../data/files/85/F3/C%C3%B3digos%20de%20T%C3%ADtulos.zip"
+_ZIP_URL = "https://www.b3.com.br/data/files/85/F3/C%C3%B3digos%20de%20T%C3%ADtulos.zip"
+_HEADER = ["ID", "Ativo", "ISIN", "Sub Tipo", "Identificador da Garantia", "Vencimento"]
+_ROWS = [
+    [
+        400000078219,
+        "Tesouro Prefixado 2027",
+        "BRSTNCLTN8C3",
+        "LTN",
+        100000,
+        datetime.datetime(2027, 1, 1),
+    ],
+    [
+        "\t\n200002155430",
+        "Tesouro IPCA+ 2027 ",
+        "BRSTNCNTB7V7",
+        "NTN-B     ",
+        "760197",
+        "15/05/2027",
+    ],
+    [
+        10010325,
+        "Tesouro IPCA+ 2028",
+        "BRSTNCNTB4F7",
+        "NTN-B",
+        760197,
+        datetime.datetime(2028, 2, 15),
+    ],
+    [10010325, "Tesouro IPCA+2028", "BRSTNCNTB4F7", "NTN-B     ", "760197", "15/02/2028"],
+]
+
+
+def _page(
+    str_href: str = _ZIP_HREF, str_text: str = "Títulos Nacionais e Títulos soberanos"
+) -> str:
+    return (
+        '<p><a href="other.docx">Modelo de Carta</a></p>'
+        f'<p class="primary-text"><span> </span><a href="{str_href}">{str_text}</a></p>'
+    )
+
+
+def _workbook(path_xlsx: Path, str_sheet: str = "Títulos Públicos Federais") -> None:
+    cls_wb = openpyxl.Workbook()
+    cls_ws = cls_wb.active
+    cls_ws.title = str_sheet
+    cls_ws.append(_HEADER)
+    for list_row in _ROWS:
+        cls_ws.append(list_row)
+    cls_wb.create_sheet("Títulos Internacionais").append(["Identificador do Instrumento"])
+    cls_wb.save(path_xlsx)
+
+
+def _fake_downloads(
+    monkeypatch: pytest.MonkeyPatch, str_sheet: str = "Títulos Públicos Federais", n_xlsx: int = 1
+) -> list[str]:
+    list_urls: list[str] = []
+
+    def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+        list_urls.append(str_url)
+        if str_url == WARRANTIES_PAGE_URL:
+            path_dest.write_text(_page(), encoding="utf-8")
+            return path_dest
+        path_book = path_dest.parent / "book.xlsx"
+        _workbook(path_book, str_sheet)
+        with zipfile.ZipFile(path_dest, "w") as cls_zip:
+            for idx in range(n_xlsx):
+                cls_zip.write(path_book, f"book{idx}.xlsx")
+        return path_dest
+
+    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    return list_urls
+
+
+def _sheet(**kwargs: list[object]) -> pd.DataFrame:
+    dict_cols: dict[str, list[object]] = {
+        "ID": ["1"],
+        "Ativo": ["Tesouro Selic 2027"],
+        "ISIN": ["BRSTNCLF1RG5"],
+        "Sub Tipo": ["LFT"],
+        "Identificador da Garantia": ["210100"],
+        "Vencimento": ["2027-03-01 00:00:00"],
+    }
+    dict_cols.update(kwargs)
+    return pd.DataFrame(dict_cols, dtype="string")
+
+
+def test_zip_link_is_resolved_against_the_page_url() -> None:
+    """The link is found by its text and its ``../`` path becomes the absolute ``/data`` URL."""
+    assert find_workbook_zip_url(_page(), WARRANTIES_PAGE_URL) == _ZIP_URL
+
+
+def test_zip_link_matches_text_split_across_tags() -> None:
+    """Markup inside the anchor does not hide its text."""
+    str_html = _page(str_text="<strong>Títulos</strong> Nacionais e Internacionais")
+    assert find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL) == _ZIP_URL
+
+
+def test_zip_link_missing_raises() -> None:
+    """A page without the link fails loudly instead of fetching something else."""
+    with pytest.raises(ContractError, match="expected one"):
+        find_workbook_zip_url(_page(str_text="Emissores aceitos"), WARRANTIES_PAGE_URL)
+
+
+def test_zip_link_ambiguous_raises() -> None:
+    """Two different matching targets are refused, never guessed between."""
+    str_html = _page() + _page(str_href="../x/Outro.zip")
+    with pytest.raises(ContractError, match="expected one"):
+        find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL)
+
+
+def test_normalize_cleans_whitespace_and_parses_both_date_forms() -> None:
+    """Tab-prefixed IDs, padded subtypes and Excel-or-text dates all come out clean."""
+    df_raw = _sheet(
+        ID=["\t\n200002155430", "10"],
+        Ativo=["A", "B "],
+        ISIN=["X", "Y"],
+        **{
+            "Sub Tipo": ["NTN-B     ", "LTN"],
+            "Identificador da Garantia": ["760197", "100000"],
+            "Vencimento": ["15/05/2027", "2028-02-15 00:00:00"],
+        },
+    )
+    df_out = normalize_sheet(df_raw)
+    assert list(df_out.columns) == [
+        "ID",
+        "ATIVO",
+        "ISIN",
+        "SUB_TIPO",
+        "IDENTIFICADOR_DA_GARANTIA",
+        "VENCIMENTO",
+    ]
+    assert df_out["ID"].tolist() == ["200002155430", "10"]
+    assert df_out["SUB_TIPO"].tolist() == ["NTN-B", "LTN"]
+    assert df_out["ATIVO"].tolist() == ["A", "B"]
+    assert df_out["VENCIMENTO"].tolist() == [
+        datetime.date(2027, 5, 15),
+        datetime.date(2028, 2, 15),
+    ]
+
+
+def test_normalize_keeps_repeated_entries() -> None:
+    """Rows repeating an ``ID`` or an ``ISIN`` are B3's own entries and are never dropped."""
+    df_out = normalize_sheet(
+        _sheet(
+            ID=["1", "1"],
+            Ativo=["a", "b"],
+            ISIN=["X", "X"],
+            **{
+                "Sub Tipo": ["LTN", "LTN"],
+                "Identificador da Garantia": ["1", "1"],
+                "Vencimento": ["2027-01-01 00:00:00"] * 2,
+            },
+        )
+    )
+    assert len(df_out) == 2
+
+
+def test_normalize_rejects_a_column_outside_the_contract() -> None:
+    """A column B3 adds is drift, reported instead of silently dropped."""
+    with pytest.raises(ContractError, match="outside the contract"):
+        normalize_sheet(_sheet().assign(Novo=["x"]))
+
+
+def test_normalize_ignores_an_empty_unnamed_column() -> None:
+    """A formatted-but-empty trailing column is not data."""
+    df_raw = _sheet().assign(**{"Unnamed: 6": pd.array([pd.NA], dtype="string")})
+    assert len(normalize_sheet(df_raw)) == 1
+
+
+def test_normalize_rejects_a_blank_expiry() -> None:
+    """A bond without a maturity is a broken row, not a date to invent."""
+    with pytest.raises(ContractError, match="blank"):
+        normalize_sheet(_sheet(Vencimento=[pd.NA]))
+
+
+def test_normalize_rejects_an_unparseable_expiry() -> None:
+    """Free text in ``Vencimento`` is rejected with the offending value."""
+    with pytest.raises(ContractError, match="'amanhã'"):
+        normalize_sheet(_sheet(Vencimento=["amanhã"]))
+
+
+def test_normalize_rejects_an_impossible_day_first_date() -> None:
+    """``31/02/2027`` has the right shape and is still not a date."""
+    with pytest.raises(ContractError, match="31/02/2027"):
+        normalize_sheet(_sheet(Vencimento=["31/02/2027"]))
+
+
+def test_read_downloads_page_then_zip_and_stamps_provenance(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``read`` follows the page link, reads the sheet and keeps the raw files on request."""
+    list_urls = _fake_downloads(monkeypatch)
+    df_out = WarrantiesBrSovereignBondsReader(path_raw=tmp_path).read()
+    assert list_urls == [WARRANTIES_PAGE_URL, _ZIP_URL]
+    assert len(df_out) == len(_ROWS)
+    assert df_out["ID"].tolist()[1] == "200002155430"
+    assert df_out["VENCIMENTO"].tolist()[1] == datetime.date(2027, 5, 15)
+    assert (df_out["url"] == _ZIP_URL).all()
+    assert df_out["source_key"].iloc[0] == "warranties_br_sovereign_bonds"
+    assert (tmp_path / "page.html").exists()
+
+
+def test_read_wrong_sheet_name_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A workbook without the sovereign bonds sheet is refused, not read from another sheet."""
+    _fake_downloads(monkeypatch, str_sheet="Planilha1")
+    with pytest.raises(ContractError, match="none with a known name"):
+        WarrantiesBrSovereignBondsReader().read()
+
+
+def test_read_zip_with_two_workbooks_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """More than one workbook in the ZIP is ambiguous."""
+    _fake_downloads(monkeypatch, n_xlsx=2)
+    with pytest.raises(ContractError, match="expected one .xlsx"):
+        WarrantiesBrSovereignBondsReader().read()

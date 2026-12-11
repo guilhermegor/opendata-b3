@@ -142,7 +142,8 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
             if len(list_fields) != int_cols:
                 raise ValueError(
                     f"{self.str_member} line {int_line}: {len(list_fields)} fields, expected "
-                    f"{int_cols} (B3's layout documents 5; the file adds two INFERIDO_ fields)"
+                    f"{int_cols} (B3's layout documents 5; the file keeps 4 of them "
+                    "plus two INFERIDO_ fields)"
                 )
             if not all(list_fields):
                 raise ValueError(f"{self.str_member} line {int_line}: empty field")

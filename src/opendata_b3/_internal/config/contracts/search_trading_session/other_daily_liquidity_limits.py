@@ -21,8 +21,9 @@ the fifth and sixth fields:
 * The layout documents five fields; every record carries **six** and none ends in a ``;``
   terminator (the layout's examples do).
 * The layout puts ``Limite de Liquidez`` fifth. In this file the fifth field is ``0`` in every
-  record of every session, and the **sixth** is non-zero in 40 to 48 records per session (the
-  DDI futures, for example ``DDIF27``), an integer everywhere.
+  record of every session of those five files, and the **sixth** is non-zero in 40 to 48
+  records per session (the DDI futures, for example ``DDIF27``), an integer everywhere. In the
+  five sessions ``2026-12-03`` to ``-09`` measured below it is non-zero in 42 on every one.
 * The sixth field is **not** the ``LD`` ``Limite de Liquidez``. Measured on the paired ``LA`` and
   ``LD`` files of ``2026-12-03``, ``-04``, ``-07``, ``-08`` and ``-09`` (identical figures except
   where a range is given); every instrument of ``LA`` is also in ``LD``:

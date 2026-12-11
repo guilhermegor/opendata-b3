@@ -7,7 +7,7 @@ download is faked offline by building the same nested ZIP-in-ZIP B3 serves.
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import io
 from pathlib import Path
 import zipfile
@@ -90,7 +90,7 @@ def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_limits_keep_the_fractional_part_exactly(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The layout's ``13.4`` format reads exactly, not through a float."""
+    """A ``13.4``-shaped value (``LD``'s precision, assumed here) reads exactly, not as float."""
     _patch_download(
         monkeypatch,
         "07/12/2026\nBVMF;8;1;A;0;100.5000\nBVMF;8;2;B;0;9999999999999.9999\nBVMF;8;3;C;0;7\n",
@@ -111,6 +111,13 @@ def test_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> None:
     assert df_out["ORIGEM_INSTRUMENTO"].tolist() == ["8"]
     assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["DDIF27"]
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("15180")]
+
+
+def test_non_numeric_limit_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A limit that is not a number raises ``InvalidOperation``, not a missing value."""
+    _patch_download(monkeypatch, "07/12/2026\nBVMF;8;1;A;0;abc\n")
+    with pytest.raises(InvalidOperation):
+        OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
 def test_build_url_uses_the_la_file_code() -> None:

@@ -17,7 +17,8 @@ linha traz apenas a data da sessão (`dd/mm/aaaa`); as demais são registros, um
 
 Diferente do `LD`, cada registro tem **seis campos e não termina em `;`**:
 `BVMF;8;409614;DDIF27;0;15180`. O _reader_ **falha com `ValueError`** se uma linha tiver `;` no fim,
-valor depois do sexto campo ou menos de seis campos.
+valor depois do sexto campo, menos de seis campos ou algum campo vazio; um limite que não seja
+número falha com `decimal.InvalidOperation`.
 
 O layout de referência é a planilha **Layout Limites de Liquidez Diária**
 ([`Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx`](https://www.b3.com.br/data/files/9D/31/33/D7/416D47108F1C3B47AC094EA8/Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx)),
@@ -45,8 +46,9 @@ Número de campos, quinto e sexto campo conferidos contra cinco arquivos reais (
 - O layout documenta **cinco** campos; o arquivo traz **seis**, sem `;` terminador (os exemplos da
   planilha têm).
 - No layout, `Limite de Liquidez` é o quinto campo. No arquivo, o quinto é `0` em todos os
-  registros de todas as sessões e o **sexto** é diferente de zero em 40 a 48 registros por sessão
-  (os futuros de DDI, como `DDIF27`) e sempre inteiro.
+  registros de todas as sessões desses cinco arquivos e o **sexto** é diferente de zero em 40 a 48
+  registros por sessão (os futuros de DDI, como `DDIF27`) e sempre inteiro. Nas cinco sessões de
+  `03/12` a `09/12/2026`, medidas à parte abaixo, são 42 em todas.
 - O sexto campo **não** é o `Limite de Liquidez` do `LD`. Medido nos arquivos `LA` e `LD` das sessões de
     `03/12/2026`, `04/12`, `07/12`, `08/12` e `09/12` (todo instrumento do `LA` também está no `LD`):
     - O `LA` tem `0` no sexto campo em 8.531 a 8.768 instrumentos por sessão (8.531 em `03/12`, 8.768

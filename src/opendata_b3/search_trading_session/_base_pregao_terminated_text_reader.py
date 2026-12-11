@@ -1,4 +1,4 @@
-"""Shared lifecycle for the Pesquisa por Pregão ``.txt`` files whose lines end in a ``;``.
+"""Shared lifecycle for the Pesquisa por Pregão ``.txt`` files with a bare-date first line.
 
 Some trading-session files (``LD`` daily liquidity limits) arrive as a ZIP holding another ZIP,
 which holds one ``;``-delimited ``.txt`` with **no column header**. Its first line is a bare date
@@ -8,9 +8,11 @@ fields.
 
 :class:`_BasePregaoTerminatedTextReader` strips that terminator, checks the field count, and writes
 a ``.csv`` whose first line is the declared column names and whose rows carry the first line's date
-as a leading column; the inherited ``_BasePregaoReader.read`` then reads it unchanged. It is a
-sibling of ``_BasePregaoTextReader`` (``01``/``02`` record types, no terminator) rather than a
-change to it, so the readers already built on that base are untouched.
+as a leading column; the inherited ``_BasePregaoReader.read`` then reads it unchanged. A sibling
+file with the same shape but another record rule (``LA`` has no terminator) overrides
+:meth:`_BasePregaoTerminatedTextReader._split_record` only. The class is a sibling of
+``_BasePregaoTextReader`` (``01``/``02`` record types, no terminator) rather than a change to it,
+so the readers already built on that base are untouched.
 
 The ``.txt`` is decoded as strict UTF-8: a stray Latin-1 byte should fail loudly, not be misread.
 """
@@ -38,18 +40,21 @@ _REQUIRED_TERMINATED_ATTRS: tuple[str, ...] = (
 
 
 class _BasePregaoTerminatedTextReader(_BasePregaoReader):
-    """Base for a trading-session ``.txt`` with a bare-date first line and ``;``-terminated rows.
+    """Base for a trading-session ``.txt`` with a bare-date first line and delimited records.
 
     Attributes
     ----------
     str_member : str
         Exact file name of the ``.txt`` inside the (nested) archive.
     list_columns : sequence of str
-        Names of the record's fields, in file order, **excluding** the trailing terminator.
+        Names of the record's fields, in file order, **excluding** any trailing terminator.
     str_header_date_col : str
         Name of the column that carries the first line's date on every row.
     str_header_date_format : str
         :func:`datetime.datetime.strptime` format of the first line (B3 sends ``dd/mm/aaaa``).
+    bool_records_required : bool
+        Whether a file holding only the date line is an error; by default it reads as an empty
+        frame.
     """
 
     # The parent's creation-time guard also runs for this intermediate base, so the attributes it
@@ -63,6 +68,7 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
 
     str_header_date_col: str = "FILE_DATE"
     str_header_date_format: str = "%d/%m/%Y"
+    bool_records_required: bool = False
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         """Fail loudly at subclass creation if a file-specific attribute is missing.
@@ -108,7 +114,7 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
         return path_csv
 
     def _to_csv(self, str_text: str) -> str:
-        """Drop the terminator from each record and render a headered CSV.
+        """Render a headered CSV from the bare-date line and the records after it.
 
         Parameters
         ----------
@@ -123,42 +129,76 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
         Raises
         ------
         ValueError
-            If the first line is not a date, a record does not end in the ``;`` terminator, a
-            record has a value after the last documented field, or a record has fewer fields
-            than :attr:`list_columns`.
+            If the file is empty, holds only the date line while :attr:`bool_records_required`
+            is set, the first line is not a date, or :meth:`_split_record` rejects a record.
         """
         sep = self.str_csv_sep
-        # Only LF ends a record: str.splitlines() would also cut on \x85,   and \x1c.
-        list_lines = [s.removesuffix("\r") for s in str_text.split("\n")]
-        list_lines = [s for s in list_lines if s.strip()]
+        # Only LF ends a record: str.splitlines() would also cut on the C0/C1 separators and
+        # the Unicode line and paragraph separators (U+2028, U+2029).
+        # Lines are numbered before the blank ones are skipped, so errors name the file line.
+        list_lines = [
+            (int_line, s.removesuffix("\r"))
+            for int_line, s in enumerate(str_text.split("\n"), start=1)
+        ]
+        list_lines = [(int_line, s) for int_line, s in list_lines if s.strip()]
         if not list_lines:
             raise ValueError(f"{self.str_member}: empty file")
+        if self.bool_records_required and len(list_lines) < 2:
+            raise ValueError(f"{self.str_member}: no records after the date line")
+        # The file is decoded as plain UTF-8, so a BOM (U+FEFF) would stay on the first line.
+        str_date_line = list_lines[0][1].removeprefix("\N{ZERO WIDTH NO-BREAK SPACE}").strip()
         try:
-            str_date = (
-                datetime.strptime(list_lines[0], self.str_header_date_format).date().isoformat()
-            )
+            str_date = datetime.strptime(str_date_line, self.str_header_date_format).date()
         except ValueError as err:
             raise ValueError(f"{self.str_member}: first line is not a date") from err
-        int_cols = len(self.list_columns)
         buf_out = io.StringIO()
         cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
         cls_writer.writerow([self.str_header_date_col, *self.list_columns])
-        for int_line, str_line in enumerate(list_lines[1:], start=2):
-            list_fields = str_line.split(sep)
-            if len(list_fields) > int_cols + 1 or (
-                len(list_fields) == int_cols + 1 and list_fields[-1] != ""
-            ):
-                raise ValueError(
-                    f"{self.str_member} line {int_line}: value after the last documented "
-                    f"field ({len(list_fields)} parts, layout has {int_cols} fields)"
-                )
-            if list_fields[-1] != "":
-                raise ValueError(f"{self.str_member} line {int_line}: no {sep!r} terminator")
-            list_fields.pop()
-            if len(list_fields) < int_cols:
-                raise ValueError(
-                    f"{self.str_member} line {int_line}: {len(list_fields)} fields, "
-                    f"layout has {int_cols}"
-                )
-            cls_writer.writerow([str_date, *list_fields])
+        for int_line, str_line in list_lines[1:]:
+            cls_writer.writerow([str_date.isoformat(), *self._split_record(str_line, int_line)])
         return buf_out.getvalue()
+
+    def _split_record(self, str_line: str, int_line: int) -> list[str]:
+        """Return the fields of one record, checking its terminator and field count.
+
+        The terminator rule lives here so a file that differs only in it overrides this one
+        hook and inherits the rest of :meth:`_to_csv`. This default demands the ``;``
+        terminator and drops it.
+
+        Parameters
+        ----------
+        str_line : str
+            One non-blank record line, without its line ending.
+        int_line : int
+            Its physical (1-based) line number in the file, blank lines included.
+
+        Returns
+        -------
+        list of str
+            Exactly ``len(list_columns)`` fields, in file order.
+
+        Raises
+        ------
+        ValueError
+            If the record does not end in the ``;`` terminator, has a value after the last
+            documented field, or has fewer fields than :attr:`list_columns`.
+        """
+        sep = self.str_csv_sep
+        int_cols = len(self.list_columns)
+        list_fields = str_line.split(sep)
+        if len(list_fields) > int_cols + 1 or (
+            len(list_fields) == int_cols + 1 and list_fields[-1] != ""
+        ):
+            raise ValueError(
+                f"{self.str_member} line {int_line}: value after the last documented "
+                f"field ({len(list_fields)} parts, layout has {int_cols} fields)"
+            )
+        if list_fields[-1] != "":
+            raise ValueError(f"{self.str_member} line {int_line}: no {sep!r} terminator")
+        list_fields.pop()
+        if len(list_fields) < int_cols:
+            raise ValueError(
+                f"{self.str_member} line {int_line}: {len(list_fields)} fields, "
+                f"layout has {int_cols}"
+            )
+        return list_fields

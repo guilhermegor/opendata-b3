@@ -81,8 +81,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "CNLHarvestCoffeApprov": (
         "Estatísticas de safras dos lotes de cafés certificados - aprovados - café Conilon",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#11",
+        STATE_IMPLEMENTED,
+        "derivatives_crop_statistics_coffee_conilon",
     ),
     "CNLValidLotsSettle": (
         "Lotes válidos para a liquidação de contratos - café Conilon",

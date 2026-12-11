@@ -41,6 +41,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades_d
 from opendata_b3._internal.config.contracts.daily_bulletin.debentures_business import (
     BDI_DEBENTURES_BUSINESS,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_crop_statistics_coffee_conilon import (  # noqa: E501
+    BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.di_over import BDI_DI_OVER
 from opendata_b3._internal.config.contracts.daily_bulletin.economic_indicators import (
     BDI_ECONOMIC_INDICATORS,
@@ -100,6 +103,7 @@ __all__ = [
     "BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER",
     "BDI_CONSOLIDATED_TRADES",
     "BDI_ECONOMIC_INDICATORS",
+    "BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON",
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_DEBENTURES_BUSINESS",

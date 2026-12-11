@@ -17,6 +17,7 @@ import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import BDI_CNL_VALID_LOTS_SETTLE
+from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.daily_bulletin import BdiCnlValidLotsSettleReader
 
 
@@ -118,8 +119,10 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
 def test_fractional_percentages_stay_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     """A fractional percentage equals its source text, never a binary float.
 
-    The values are the real rows of the sibling Arabica table (``ValidLotsSettle``,
-    2026-12-09), which shares this layout; the Conilon table has only served whole numbers so far.
+    The Conilon table has only served whole numbers so far, so the counts and percentages are
+    borrowed from two real rows of the Arabica sibling (``ValidLotsSettle``, 2026-12-09). That
+    table has a different, nine-column layout; its ``NonStandard`` value (``0`` on both rows) is
+    dropped here to fit this header. The rows test decimal parsing, not the Arabica layout.
     """
     _install_download(
         monkeypatch,
@@ -139,9 +142,9 @@ def test_the_unnamed_null_tail_is_trimmed_not_published(_patch_download: None) -
     """The ninth position is dropped: it is always null, and no column names it."""
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
 
-    assert "TCKR_SYMB" in df_out.columns
-    assert not [str_col for str_col in df_out.columns if str_col.startswith("Unnamed")]
-    assert BDI_CNL_VALID_LOTS_SETTLE.tuple_required[-1] == "PERCE_DESAGIO"
+    assert list(df_out.columns) == list(BDI_CNL_VALID_LOTS_SETTLE.tuple_required) + list(
+        BDI_CNL_VALID_LOTS_SETTLE.PROVENANCE_COLUMNS
+    )
 
 
 def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -186,10 +189,29 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:8]) == list(BDI_CNL_VALID_LOTS_SETTLE.tuple_required)
 
 
-def test_the_contract_is_full_column(_patch_download: None) -> None:
-    """A column B3 adds is reported as drift."""
+def test_the_contract_is_full_column() -> None:
+    """The contract pins the whole header, so the drift job flags a column B3 adds."""
     assert BDI_CNL_VALID_LOTS_SETTLE.bool_full_column is True
     assert len(BDI_CNL_VALID_LOTS_SETTLE.tuple_required) == len(_COLUMNS)
+
+
+def test_a_missing_column_is_a_contract_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A header without ``PerceDesagio`` fails the read instead of yielding a short frame."""
+    monkeypatch.setattr(f"{__name__}._COLUMNS", _COLUMNS[:-1])
+    _install_download(monkeypatch, [["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100]])
+
+    with pytest.raises(ContractError, match="PERCE_DESAGIO"):
+        BdiCnlValidLotsSettleReader(_DATE).read()
+
+
+def test_an_added_column_flows_through_the_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A column B3 adds is kept at read time; flagging it is the drift job's work."""
+    monkeypatch.setattr(f"{__name__}._COLUMNS", [*_COLUMNS, "NonStandard"])
+    _install_download(monkeypatch, [["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 5]])
+
+    df_out = BdiCnlValidLotsSettleReader(_DATE).read()
+
+    assert list(df_out.columns[:9]) == [*BDI_CNL_VALID_LOTS_SETTLE.tuple_required, "NON_STANDARD"]
 
 
 def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:

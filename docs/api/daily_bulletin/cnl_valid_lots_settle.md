@@ -23,13 +23,15 @@ devolve um `DataFrame` com **uma linha por vencimento e faixa de deságio**.
 
 O _reader_ é **paginado até a página vazia** e não usa `?sort=`. Medido em 20 pregões entre
 11/11/2026 e 09/12/2026: **uma linha por pregão**, vencimento `X26` até 19/11 e `F27` a partir de
-23/11; a página 2 vem vazia. Nas datas lidas antes de 11/11/2026 (10/10 a 10/11) a tabela vem vazia, e o serviço só guarda os
-últimos 21 dias (`limitDate` `D-21`). Um pregão sem dados (feriado 20/11/2026, fim de semana
+23/11; a página 2 vem vazia. O serviço só guarda uma **janela móvel de cerca de 20 pregões**
+(`limitDate` `D-21`; em 11/12/2026 a data mais antiga com dados era 13/11/2026), e uma data fora
+dela vem vazia, então não dá para recuperar histórico mais antigo por aqui. Um pregão sem dados (feriado 20/11/2026, fim de semana
 05/12/2026) devolve um `DataFrame` vazio, com as colunas do contrato.
 
 É um **contrato de coluna completa**: as 8 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`.
+(`bool_full_column=True`). Uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 passa adiante na leitura (convertida para `UPPER_SNAKE_CASE`, como texto)
+e é apontada como _drift_ pela verificação de contratos.
 
 | Coluna | Tipo | Rótulo da fonte | Observação |
 |--------|------|-----------------|-----------|
@@ -46,9 +48,12 @@ O _reader_ é **paginado até a página vazia** e não usa `?sort=`. Medido em 2
 
 Os nomes seguem os identificadores da fonte e **não foram renomeados**, mas três discordam do
 próprio rótulo: o campo `Base` tem o rótulo _Ágio+_, o campo `DesAgio` tem o rótulo _Base_, e o
-campo `Perce` tem o rótulo _Total (%)_. Para o significado, vale o rótulo. Os valores confirmam: na
-tabela irmã de café Arábica, que tem o mesmo desenho, `TOTAL` é exatamente `AGIO + BASE + DES_AGIO`
-em toda linha, e `PERCE` é a fatia da linha no total do dia. A tabela não traz data: o pregão é o
+campo `Perce` tem o rótulo _Total (%)_. Para o significado, vale o rótulo, que é a palavra da
+própria fonte. Os dados ainda não permitem conferir _Ágio+_ contra _Base_, porque `AGIO` e `BASE`
+valeram `0` em todos os pregões lidos; o que eles mostram é `TOTAL = AGIO + BASE + DES_AGIO` e
+`PERCE` como a fatia da linha no total do dia. A tabela irmã de café Arábica (`ValidLotsSettle`)
+tem **outro desenho** (nove colunas, com `NonStandard`, e rótulos iguais aos nomes de campo), então
+não serve de prova para esta. A tabela não traz data: o pregão é o
 que você pediu, e a coluna `url` da proveniência guarda a data da requisição.
 
 ### O que vale em todos os pregões lidos
@@ -77,7 +82,7 @@ print(df[["TCKR", "TCKR_SYMB", "DES_AGIO", "TOTAL", "PERCE"]])
 ```
 
 `date_ref` é **obrigatório** — o endpoint do BDI é endereçado por data, então não existe um padrão
-"mais recente". Só há dados dentro da janela do serviço (os últimos 21 dias); para um feriado ou
+"mais recente". Só há dados dentro da janela do serviço (cerca de 20 pregões); para um feriado ou
 fim de semana o resultado é um `DataFrame` vazio.
 
 ### Manter o artefato bruto (camada _bronze_)

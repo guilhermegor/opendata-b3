@@ -33,10 +33,12 @@ class BdiCnlValidLotsSettleReader(_BaseBdiReader):
     No B3 layout document exists for this table, so the eight columns are **inferred from the
     live payload**, which names them. Three of the API's field names disagree with their own
     labels and are kept as the source sends them: ``Base`` is labelled *Ágio+* and ``DesAgio`` is
-    labelled *Base* (``Agio`` is *Ágio++*), and ``Perce`` is labelled *Total (%)*. Positionally
-    the values are consistent with the labels (in the Arabica sibling table, ``ValidLotsSettle``,
-    ``TOTAL`` is exactly ``AGIO + BASE + DES_AGIO`` on every row and ``PERCE`` is the row's share
-    of the day's total), so read the labels, not the field names, for the meaning. Every row
+    labelled *Base* (``Agio`` is *Ágio++*), and ``Perce`` is labelled *Total (%)*. The labels
+    are the source's own word and the only evidence for the meaning: ``AGIO`` and ``BASE`` have
+    been ``0`` on every session read, so the data cannot yet tell *Ágio+* from *Base*. It does
+    show ``TOTAL = AGIO + BASE + DES_AGIO`` and ``PERCE`` as the row's share of the day. The
+    Arabica sibling, ``ValidLotsSettle``, has a **different** layout (nine columns, an extra
+    ``NonStandard``, labels that match their field names), so it is no evidence here. Every row
     also carries one trailing position no column names, always ``null``, which the base trims.
 
     Attributes

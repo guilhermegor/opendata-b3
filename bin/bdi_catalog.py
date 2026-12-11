@@ -165,8 +165,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "HarvestCoffeApprov": (
         "Estatísticas de safras dos lotes de cafés certificados - aprovados - café Arábica 4/5",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#10",
+        STATE_IMPLEMENTED,
+        "derivatives_crop_statistics_coffee_45",
     ),
     "HistoricalExchange": (
         "Histórico de taxas de câmbio (Resolução BCB nº 120)",

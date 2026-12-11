@@ -158,7 +158,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         "economic_indicators",
     ),
     "EletronicTerm": ("Termo eletrônico", "Derivativos de balcão", STATE_ISSUE, "#198"),
-    "FlexibleOptions": ("Opções flexíveis", "Derivativos de balcão", STATE_ISSUE, "#199"),
+    "FlexibleOptions": (
+        "Opções flexíveis",
+        "Derivativos de balcão",
+        STATE_IMPLEMENTED,
+        "flexible_options",
+    ),
     "Forward": ("Ações mais negociadas - a termo", "Maiores oscilações", STATE_ISSUE, "#12"),
     "ForwardMarket": ("Mercado a termo", "Resumo de ações", STATE_ISSUE, "#36"),
     "FugibleCustody": ("Custódia fungível", "Clearing e depositária", STATE_ISSUE, "#33"),

@@ -111,10 +111,14 @@ um tipo de instrumento, porém, há colunas que só valem para ele — é do cad
 leitura. Abaixo, as colunas **preenchidas** em N de 9 500 linhas em 09/12/2026 (as demais linhas
 são nulas): `OPTN_TP`, `EXRC_PRIC`, `OPTN_STYLE`, `PRM_UPFRNT_IND` e
 `OPNG_POS_LMT_DT` em 7 700 (só opções); `SCTY_CTGY_NM` em 1 261; `BASE_CD`, `CONVS_CRIT_NM` em 184
-e `MTRTY_DT_TRGT_PT` em 189 (contratos em taxa); `DLVRY_NTCE_START_DT` e `DLVRY_NTCE_END_DT` em 15
-(entrega física); `DLVRY_TP_NM` e `VAL_TP_NM` em 627; `RLVR_BASE_PRIC_NM` em 148;
-`SD_TP_CD1`/`UNDRLYG_TCKR_SYMB1` em 1 173 e `SD_TP_CD2`/`UNDRLYG_TCKR_SYMB2` em 1 096 (estratégias);
-`OPNG_FUTR_POS_DAY` em apenas 2 (_forward points_). Os campos só de contratos em taxa e de entrega
+(contratos em taxa, `REQRD_CONVS_IND` `true`); `MTRTY_DT_TRGT_PT` em 189 (os 184 mais 5 termos `SCS`
+com `REQRD_CONVS_IND` `false`); `REQRD_CONVS_IND` em 193 (184 `true`, 9 `false`);
+`DLVRY_NTCE_START_DT` e `DLVRY_NTCE_END_DT` em 15 (entrega física); `DLVRY_TP_NM` e `VAL_TP_NM` em
+627; `RLVR_BASE_PRIC_NM` em 148; `SD_TP_CD1`/`UNDRLYG_TCKR_SYMB1` em 1 173 e
+`SD_TP_CD2`/`UNDRLYG_TCKR_SYMB2` em 1 096 (estratégias); `CTRCT_MLTPLR` em 8 329 e `ASST_QTN_QTY` em
+8 327 (nulos nas estratégias); `WDRWL_DAYS`, `WRKG_DAYS` e `CLNR_DAYS` em 8 301 (nulos nas 1 173
+estratégias e em 26 opções sobre disponível); `OPNG_FUTR_POS_DAY` em apenas 2 (_forward points_).
+As demais colunas vêm preenchidas em todas as linhas. Os campos só de contratos em taxa e de entrega
 física podem vir inteiramente nulos num pregão em que nenhum desses contratos esteja listado.
 
 Todo valor com parte fracionária é `Decimal` exato, na escala da fonte; inteiros que a fonte envia no

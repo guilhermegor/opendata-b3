@@ -31,6 +31,7 @@ As tabelas do BDI são servidas por uma **API de POST** (`arquivos.b3.com.br/bdi
 no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já fazem isso.
 
 - [`BdiStocksSummaryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_summary/) — o resumo por pregão do mercado à vista de ações (`DailyAverageStocks`).
+- [`BdiDerivativesSummaryVolumeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_volume/) — os contratos de derivativos negociados no pregão e as médias diárias do mês, trimestre, semestre e ano, com e sem minis (`DailyAverageDerivatives2`).
 - [`BdiBtbLendingOpenPositionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_lending_open_positions/) — o retrato das posições em aberto de empréstimo de ativos (BTB) (`BTBLendingOpenPosition`).
 - [`BdiBtbLoanBalanceReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_balance/) — o resumo diário dos empréstimos de ativos registrados (`BTBLoanBalance`).
 - [`BdiConsolidatedRecordsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_records/) — as negociações de renda fixa de balcão consolidadas por pregão (`ConsolidatedRecords`).

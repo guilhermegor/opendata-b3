@@ -37,6 +37,7 @@ nav:
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md
+          - Resumo de derivativos: api/daily_bulletin/derivatives_summary_volume.md
       - Pesquisa por Pregão:
           - Visão geral: api/search_trading_session/index.md
           - "Índices, IOPV e BDR": api/search_trading_session/index_report.md

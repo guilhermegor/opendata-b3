@@ -9,7 +9,9 @@ The page lists every downloadable file in two tables (``Arquivos - Clearing B3``
 risco``) with the columns ``Data`` (a date picker, no value) and ``Atualização`` (when B3 last
 refreshed the file, ``dd/mm/yy HH:MM``). One row is returned per file. The old stpstone reader
 walked fixed XPaths up to 99 rows per table; here the tables are parsed whole, and the reader
-fails with :class:`ContractError` when the header changes.
+fails with :class:`ContractError` when the header changes or
+the page no longer has exactly two such tables. ``DATA_ATUALIZACAO`` is naive B3 local time
+(America/Sao_Paulo).
 
 Columns: ``INFERIDO_GRUPO`` (header of the table the file sits in; inferred),
 ``ARQUIVOS_CLEARING_B3`` (the file's name as published, Portuguese and English joined by a space,
@@ -53,6 +55,7 @@ SEARCH_BY_TRADING_SESSION_URL: str = (
 _DISTRIBUTION_NAME: str = "opendata-b3"
 _SOURCE_KEY: str = "updates_search_by_trading_session_update_time_series"
 _HEADER_TAIL: tuple[str, ...] = ("Data", "Atualização")
+_N_TABLES: int = 2
 _COLUMNS: tuple[str, ...] = ("INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO")
 
 
@@ -125,24 +128,30 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         Raises
         ------
         ContractError
-            If no table ends in the ``Data / Atualização`` header, a row is not four cells wide
-            or an ``Atualização`` is not ``dd/mm/yy HH:MM``, or the frame violates the contract.
+            If the page does not have exactly two tables ending in ``Data / Atualização``, a
+            row is not four cells wide, an ``Atualização`` is not ``dd/mm/yy HH:MM``, or
+            the frame violates the contract.
         """
         list_records: list[list[str]] = []
+        int_tables = 0
         for table in parse_html_tables(str_html):
             if not table.list_rows:
                 continue
             list_header = tuple(c.str_text for c in table.list_rows[0])
             if len(list_header) != 4 or list_header[2:] != _HEADER_TAIL:
                 continue
+            int_tables += 1
             for row in table.list_rows[1:]:
                 list_cells = [cell.str_text for cell in row]
                 if len(list_cells) != 4:
                     raise ContractError([f"row is not 4 cells wide: {list_cells}"])
                 list_records.append([list_header[0], list_cells[1], list_cells[3]])
-        if not list_records:
+        if int_tables != _N_TABLES:
             raise ContractError(
-                [f"no table with the header tail {list(_HEADER_TAIL)} on the page"]
+                [
+                    f"expected {_N_TABLES} tables with the header tail {list(_HEADER_TAIL)}, "
+                    f"found {int_tables}"
+                ]
             )
         df_raw = pd.DataFrame(list_records, columns=list(_COLUMNS), dtype=object)
         ser_ts = pd.to_datetime(

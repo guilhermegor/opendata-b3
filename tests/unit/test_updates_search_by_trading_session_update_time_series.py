@@ -44,26 +44,40 @@ def test_reads_both_tables_with_datetimes() -> None:
 
 def test_header_drift_raises() -> None:
     """A renamed header fails loudly instead of reading the wrong cells."""
-    with pytest.raises(ContractError, match="no table"):
+    with pytest.raises(ContractError, match="expected 2 tables"):
         Reader._to_frame(_table("G", [_ROW_A], "Data|Última"))
+
+
+def test_one_drifted_table_raises() -> None:
+    """A single reshaped table fails the read instead of silently vanishing."""
+    str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B], "Data|Última")
+    with pytest.raises(ContractError, match="found 1"):
+        Reader._to_frame(str_html)
+
+
+def test_extra_table_raises() -> None:
+    """A third matching table is not absorbed as file rows."""
+    str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B]) + _table("G3", [_ROW_A])
+    with pytest.raises(ContractError, match="found 3"):
+        Reader._to_frame(str_html)
 
 
 def test_bad_stamp_raises() -> None:
     """An ``Atualização`` that is not dd/mm/yy HH:MM is rejected."""
     with pytest.raises(ContractError, match="dd/mm/yy HH:MM"):
-        Reader._to_frame(_table("G", [("Arquivo", "2026-12-09")]))
+        Reader._to_frame(_table("G", [("Arquivo", "2026-12-09")]) + _table("H", [_ROW_A]))
 
 
 def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     """``read`` downloads the page and appends the provenance columns."""
 
     def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
-        path_dest.write_text(_table("G", [_ROW_A]), encoding="utf-8")
+        path_dest.write_text(_table("G", [_ROW_A]) + _table("H", [_ROW_B]), encoding="utf-8")
         return path_dest
 
     monkeypatch.setattr(
         "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
     )
     df_out = Reader().read()
-    assert len(df_out) == 1
+    assert len(df_out) == 2
     assert {"ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO", "updated_at"} <= set(df_out.columns)

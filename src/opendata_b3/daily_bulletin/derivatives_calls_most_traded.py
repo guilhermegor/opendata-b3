@@ -43,6 +43,8 @@ class BdiDerivativesCallsMostTradedReader(_BaseBdiReader):
         B3's table name under ``arquivos.b3.com.br/bdi/table`` (B3's own spelling).
     cls_contract : FileContract
         The columns a consumer may rely on.
+    int_max_pages : int
+        One page: the endpoint echoes page 1 for any page number.
     list_date_cols : tuple of str
         ``DUE_DATE``, the option expiry; the source sends it as a timestamp, ``T20:59:59``.
     dict_dtypes : dict of {str: str}
@@ -55,6 +57,7 @@ class BdiDerivativesCallsMostTradedReader(_BaseBdiReader):
     str_source_key = "bdi_derivatives_calls_most_traded"
     str_endpoint = "OptionsPurshase"
     cls_contract = BDI_DERIVATIVES_CALLS_MOST_TRADED
+    int_max_pages = 1
     list_date_cols = ("DUE_DATE",)
     dict_dtypes = {  # noqa: RUF012 - declarative class-level config, matching the base's contract
         "TCKR_SYMB": "str",

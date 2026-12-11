@@ -133,3 +133,18 @@ def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     )
     assert "BdiDerivativesCallsMostTradedReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiDerivativesCallsMostTradedReader")
+
+
+def test_decimals_come_from_source_text_not_a_float_round_trip(
+    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
+    )
+    df_out = BdiDerivativesCallsMostTradedReader(_DATE).read()
+
+    assert str(df_out["EXER_PRIC"].iloc[0]) == "64.50"
+    assert str(df_out["VLM_TRADED_DAY"].iloc[0]) == "1.10"
+    assert df_out["PART"].iloc[0] == Decimal("0.123456789012345678")

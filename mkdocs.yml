@@ -14,6 +14,7 @@ nav:
           - Posições em aberto de BTB: api/daily_bulletin/btb_lending_open_positions.md
           - Empréstimos registrados de BTB: api/daily_bulletin/btb_loan_balance.md
           - Negociação consolidada: api/daily_bulletin/consolidated_records.md
+          - Opções de compra mais negociadas: api/daily_bulletin/derivatives_calls_most_traded.md
           - Negócios consolidados de derivativos: api/daily_bulletin/consolidated_trades_derivatives.md
           - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
           - COE, estoque: api/daily_bulletin/coe_inventory.md

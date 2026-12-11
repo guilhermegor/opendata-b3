@@ -264,8 +264,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "OptionsPurshase": (
         "Ações mais negociadas - opções de compra",
         "Maiores oscilações",
-        STATE_ISSUE,
-        "#9",
+        STATE_IMPLEMENTED,
+        "derivatives_calls_most_traded",
     ),
     "OptionsSelling": (
         "Ações mais negociadas - opções de venda",

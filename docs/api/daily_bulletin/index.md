@@ -54,6 +54,11 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
+- **[Lotes válidos para liquidação, café Arábica](derivatives_valid_lots_settlement_arabica_coffee_contracts.md)** —
+  `BdiDerivativesValidLotsSettlementArabicaCoffeeContractsReader`: os lotes de café Arábica aptos
+  a liquidar um contrato futuro (tabela `ValidLotsSettle`). Uma linha por vencimento e faixa de
+  deságio, de seis a oito por pregão. Layout inferido do payload ao vivo: a B3 não publica
+  documento para esta tabela.
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.

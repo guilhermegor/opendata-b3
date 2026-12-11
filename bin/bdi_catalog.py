@@ -333,7 +333,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "ValidLotsSettle": (
         "Lotes válidos para a liquidação de contratos - café Arábica",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#19",
+        STATE_IMPLEMENTED,
+        "derivatives_valid_lots_settlement_arabica_coffee_contracts",
     ),
 }

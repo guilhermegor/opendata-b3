@@ -47,6 +47,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
 - [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).
 - [`BdiDebenturesBusinessReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/debentures_business/) — os negócios de renda fixa realizados no Puma (`DebenturesBusiness`).
+- [`BdiDerivativesSummaryTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_trades/) — o resumo das operações com derivativos no pregão, por linha de contrato (`DerivativesOperation2`).
 - [`BdiTradeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/trade/) — o negócio a negócio de renda fixa de balcão (`Trade`).
 - [`BdiOpenPositionsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/open_positions_equities/) — as posições em aberto de futuros e opções (`OpenPositionsEquities`).
 - [`BdiEconomicIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/economic_indicators/) — os indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (`EconomicIndicators`).

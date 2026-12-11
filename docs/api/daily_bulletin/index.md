@@ -72,6 +72,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   (tabela `TDA`). Publicada **uma vez por mês**, no quinto dia útil.
 - **[Negócios de renda fixa no Puma](debentures_business.md)** — `BdiDebenturesBusinessReader`:
   preços, ofertas, quantidade e volume por instrumento (tabela `DebenturesBusiness`).
+- **[Resumo das operações de derivativos](derivatives_summary_trades.md)** —
+  `BdiDerivativesSummaryTradesReader`: o resumo do pregão de derivativos por linha de contrato, com
+  subtotais e totais (tabela `DerivativesOperation2`). Uma página, dez colunas; layout inferido do
+  _payload_ ao vivo.
 - **[Negócio a negócio de renda fixa](trade.md)** — `BdiTradeReader`: cada negócio de balcão
   registrado (tabela `Trade`). **Paginado e pesado**: cerca de 32 mil linhas por pregão.
 - **[Posições em aberto](open_positions_equities.md)** — `BdiOpenPositionsEquitiesReader`: as

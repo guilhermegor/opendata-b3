@@ -86,6 +86,10 @@ A resposta declara `limitDate` `D-21`, a janela de dias que o serviço atende. U
 (feriado como 20/11/2026, fim de semana como 05/12/2026) devolve um `DataFrame` vazio, com as
 colunas do contrato.
 
+A janela anda com o calendário: um pregão mais antigo que `D-21` também não é erro de código
+(ver [a janela de disponibilidade](index.md)). Os exemplos abaixo usam 09/12/2026 e deixam de
+devolver linhas quando essa data sair da janela; troque pela data de um pregão recente.
+
 ### Onde o glossário e a fonte diferem
 
 Entre os 39 campos servidos e o glossário não há diferença de campos, ordem ou significado (os
@@ -111,7 +115,7 @@ e `MTRTY_DT_TRGT_PT` em 189 (contratos em taxa); `DLVRY_NTCE_START_DT` e `DLVRY_
 (entrega física); `DLVRY_TP_NM` e `VAL_TP_NM` em 627; `RLVR_BASE_PRIC_NM` em 148;
 `SD_TP_CD1`/`UNDRLYG_TCKR_SYMB1` em 1 173 e `SD_TP_CD2`/`UNDRLYG_TCKR_SYMB2` em 1 096 (estratégias);
 `OPNG_FUTR_POS_DAY` em apenas 2 (_forward points_). Os campos só de contratos em taxa e de entrega
-física podem faltar por inteiro num pregão em que nenhum desses contratos esteja listado.
+física podem vir inteiramente nulos num pregão em que nenhum desses contratos esteja listado.
 
 Todo valor com parte fracionária é `Decimal` exato, na escala da fonte; inteiros que a fonte envia no
 lugar de decimais também são mantidos exatos.

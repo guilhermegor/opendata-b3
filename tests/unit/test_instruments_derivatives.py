@@ -3,7 +3,7 @@
 The fixture rows are excerpts of the **live** ``InstrumentsDerivatives`` response of session
 2026-12-09 (queried the same day), irregularities kept: whole numbers where decimals are usual
 (``ExrcPric`` ``330`` beside ``5.4``), a contract multiplier of ``0.00025``, the ``True``/``true``
-spelling of the premium flag, the lowercase ``true``/``false`` of the conversion flag, and a
+spelling of the premium flag, the lowercase ``true`` of the conversion flag, and a
 category (``SctyCtgyNm``) that is the text ``61``.
 """
 

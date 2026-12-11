@@ -16,8 +16,9 @@ Branch: `feat/201-instruments-derivatives`.
 Glossário "Cadastro de Instrumentos (Listados)" (`Glossario InstrumentsConsolidatedFile 2024.pdf`,
 02/02/2024), o link que a própria resposta da API traz em `texts[].textPt`. A issue pediu confirmar o
 documento com o dono antes de escrever; o dono aprovou a issue para rodar (2026-12-09), e o PDF é o
-mesmo já listado em `contracts/AGENTS.md` como o glossário do arquivo consolidado. Confirmar na
-revisão.
+mesmo já listado em `contracts/AGENTS.md` como o glossário do arquivo consolidado. Confirmado pelo
+dono em 2026-12-10: o glossário `Glossario InstrumentsConsolidatedFile 2024.pdf` é a fonte do
+layout de #353/#354.
 
 ## Medido ao vivo (10/12/2026)
 

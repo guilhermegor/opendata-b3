@@ -17,15 +17,19 @@ mercado, vencimento, janela de negociação, ISIN, código CFI, multiplicador do
 opções, o preço e o estilo de exercício.
 
 É um **contrato de coluna completa**: as 39 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`. O layout é o glossário oficial _Cadastro de Instrumentos (Listados)_
+(`bool_full_column=True`), então uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não interrompe a leitura (segue no `DataFrame`) e é apontada pelo job de
+_drift_ de contratos. O layout é o glossário oficial _Cadastro de Instrumentos (Listados)_
 (`Glossario InstrumentsConsolidatedFile 2024.pdf`, versão de 02/02/2024), conferido contra
 respostas **ao vivo** de 18/11 a 09/12/2026. O glossário descreve os 52 campos do arquivo inteiro de
 instrumentos listados; a tabela serve **39** deles, na mesma ordem do glossário, e todos os 39 estão
 definidos nele, de modo que nenhuma coluna precisou de nome `INFERIDO_`. Os 13 campos que a tabela
 não serve (`PureGoldWght`, `DstrbtnId`, `PricFctr`, `DaysToSttlm`, `SrsTpNm`, `PrtcnFlg`,
 `AutomtcExrcInd`, `SpcfctnCd`, `CrpnNm`, `CorpActnStartDt`, `CtdyTrtmntTpNm`, `MktCptlstn` e
-`CorpGovnLvlNm`) pertencem ao lado de ações desse arquivo.
+`CorpGovnLvlNm`) estão **ausentes do payload ao vivo** de `InstrumentsDerivatives` (cabeçalho de 39
+campos, medido em 09/12/2026); o glossário os lista para o arquivo consolidado inteiro, e `SrsTpNm`,
+`PrtcnFlg` e `AutomtcExrcInd` descrevem opções sobre ações. Se a B3 passar a enviá-los, o leitor
+os mantém (colunas extras seguem no `DataFrame`) e o job de _drift_ aponta a mudança.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
@@ -84,13 +88,14 @@ colunas do contrato.
 
 ### Onde o glossário e a fonte diferem
 
-Nenhuma diferença de campos, ordem ou significado entre os 39 campos servidos e o glossário.
-Diferem só a grafia e o tipo de alguns valores, e o _reader_ publica o que a fonte envia:
+Entre os 39 campos servidos e o glossário não há diferença de campos, ordem ou significado (os
+campos que o payload não traz estão listados acima). Diferem só a grafia e o tipo de alguns valores, e o _reader_ publica o que a fonte envia:
 
 - **Inteiros no lugar de decimais**: multiplicador, quantidade, pontos e preço de exercício chegam
   como inteiro (`330`) ou decimal (`0.00025`, `5.4`) na mesma coluna. Ficam `Decimal` exatos.
 - **Indicadores** `REQRD_CONVS_IND` e `PRM_UPFRNT_IND` chegam como texto (`true`, `false`, `True`);
-  `PRM_UPFRNT_IND` mistura `True` e `true` no mesmo pregão. Compare sem diferenciar caixa.
+  `PRM_UPFRNT_IND` mistura `True` e `true` no mesmo pregão. É uma **irregularidade conhecida da
+fonte**, mantida de propósito (não é bug do leitor): compare sem diferenciar caixa.
 - **Categoria** pode ser o texto `61`: não é número, e fica `string`.
 - O glossário descreve segmento e mercado com códigos e nomes em português; a fonte envia o nome em
   inglês (`FINANCIAL`, `FUTURE`).
@@ -99,7 +104,8 @@ Diferem só a grafia e o tipo de alguns valores, e o _reader_ publica o que a fo
 
 Nenhuma coluna é inteiramente nula em 09/12/2026 (9 500 linhas) nem em 18/11/2026 (9 445). Dentro de
 um tipo de instrumento, porém, há colunas que só valem para ele — é do cadastro, não uma falha de
-leitura. Em 09/12/2026 (de 9 500 linhas): `OPTN_TP`, `EXRC_PRIC`, `OPTN_STYLE`, `PRM_UPFRNT_IND` e
+leitura. Abaixo, as colunas **preenchidas** em N de 9 500 linhas em 09/12/2026 (as demais linhas
+são nulas): `OPTN_TP`, `EXRC_PRIC`, `OPTN_STYLE`, `PRM_UPFRNT_IND` e
 `OPNG_POS_LMT_DT` em 7 700 (só opções); `SCTY_CTGY_NM` em 1 261; `BASE_CD`, `CONVS_CRIT_NM` em 184
 e `MTRTY_DT_TRGT_PT` em 189 (contratos em taxa); `DLVRY_NTCE_START_DT` e `DLVRY_NTCE_END_DT` em 15
 (entrega física); `DLVRY_TP_NM` e `VAL_TP_NM` em 627; `RLVR_BASE_PRIC_NM` em 148;

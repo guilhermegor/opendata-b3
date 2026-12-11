@@ -18,6 +18,7 @@ import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import BDI_INSTRUMENTS_DERIVATIVES
+from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.daily_bulletin import BdiInstrumentsDerivativesReader
 
 
@@ -277,6 +278,7 @@ _PAGE_TWO_JSON = json.dumps(_PAGE_TWO)
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
     dict_pages: dict[int, str],
+    list_columns: list[str] | None = None,
 ) -> list[str]:
     """Serve ``dict_pages`` by page number and an empty page after them.
 
@@ -289,6 +291,8 @@ def _install_download(
         Fixture used to replace the download seam at its own module boundary.
     dict_pages : dict of {int: str}
         JSON text of each page's rows, keyed by the 1-indexed page number.
+    list_columns : list of str, optional
+        Header to serve instead of the 39 source names, to simulate drift.
 
     Returns
     -------
@@ -296,7 +300,7 @@ def _install_download(
         The URLs requested, in order, filled as the reader runs.
     """
     list_urls: list[str] = []
-    str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
+    str_columns = json.dumps([{"name": str_name} for str_name in list_columns or _COLUMNS])
 
     def _fake_download(
         str_url: str,
@@ -370,7 +374,14 @@ def test_read_returns_the_contract_columns_typed(_patch_download: list[str]) -> 
     assert list(df_out.columns[:39]) == list(BDI_INSTRUMENTS_DERIVATIVES.tuple_required)
     assert df_out["RPT_DT"].iloc[0] == date(2026, 12, 9)
     assert df_out["XPRTN_DT"].iloc[0] == date(2027, 1, 15)
-    for str_col in ("BASE_CD", "ALLCN_RND_LOT", "WDRWL_DAYS", "OPNG_FUTR_POS_DAY"):
+    for str_col in (
+        "BASE_CD",
+        "ALLCN_RND_LOT",
+        "WDRWL_DAYS",
+        "WRKG_DAYS",
+        "CLNR_DAYS",
+        "OPNG_FUTR_POS_DAY",
+    ):
         assert str(df_out[str_col].dtype) == "Int64", str_col
     for str_col in ("CTRCT_MLTPLR", "ASST_QTN_QTY", "EXRC_PRIC", "MTRTY_DT_TRGT_PT"):
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
@@ -439,6 +450,28 @@ def test_every_source_column_is_explicitly_typed(_patch_download: list[str]) -> 
     )
 
     assert set_source_cols == set_declared
+
+
+def test_an_added_source_column_flows_through_without_raising(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 40th column B3 adds is not a read error: ``full_column`` is for the drift job only."""
+    list_rows = [[*list_row, "x"] for list_row in _PAGE_ONE]
+    _install_download(monkeypatch, {1: json.dumps(list_rows)}, [*_COLUMNS, "NewField"])
+
+    df_out = BdiInstrumentsDerivativesReader(_DATE).read()
+
+    assert "NEW_FIELD" in df_out.columns
+    assert BDI_INSTRUMENTS_DERIVATIVES.bool_full_column
+
+
+def test_a_missing_source_column_raises_contract_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A 38-column header (one column dropped) raises ``ContractError``."""
+    list_rows = [list_row[:-1] for list_row in _PAGE_ONE]
+    _install_download(monkeypatch, {1: json.dumps(list_rows)}, _COLUMNS[:-1])
+
+    with pytest.raises(ContractError):
+        BdiInstrumentsDerivativesReader(_DATE).read()
 
 
 def test_a_session_without_data_is_an_empty_contract_frame(

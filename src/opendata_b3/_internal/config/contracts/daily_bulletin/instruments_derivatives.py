@@ -13,14 +13,17 @@ glossary's own order, and every one of the 39 is defined there, so no column nee
 ``INFERIDO_`` name. The 13 fields the table does not serve (``PureGoldWght``, ``DstrbtnId``,
 ``PricFctr``, ``DaysToSttlm``, ``SrsTpNm``, ``PrtcnFlg``, ``AutomtcExrcInd``, ``SpcfctnCd``,
 ``CrpnNm``, ``CorpActnStartDt``, ``CtdyTrtmntTpNm``, ``MktCptlstn`` and ``CorpGovnLvlNm``)
-belong to the equities side of that file.
+are absent from the live ``InstrumentsDerivatives`` payload (39-field header, measured on
+2026-12-09); the glossary lists them for the whole file, and ``SrsTpNm``, ``PrtcnFlg`` and
+``AutomtcExrcInd`` describe options on equities.
 
 Column names are the API's PascalCase field names converted to ``UPPER_SNAKE_CASE`` by the BDI
 base (``RptDt`` becomes ``RPT_DT``, ``CFICd`` becomes ``CFICD``), so each column traces straight
 back to the payload.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in
-order, with ``bool_full_column=True``, so a column B3 adds is reported as drift.
+order, with ``bool_full_column=True``: a missing column raises ``ContractError`` on read, while a
+column B3 adds still flows through to the frame and is reported by the contract-drift job.
 """
 
 from __future__ import annotations

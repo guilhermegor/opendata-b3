@@ -455,7 +455,7 @@ def test_every_source_column_is_explicitly_typed(_patch_download: list[str]) -> 
 def test_an_added_source_column_flows_through_without_raising(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A 40th column B3 adds is not a read error: ``full_column`` is for the drift job only."""
+    """A 40th column B3 adds is not a read error: ``bool_full_column`` never gates the read."""
     list_rows = [[*list_row, "x"] for list_row in _PAGE_ONE]
     _install_download(monkeypatch, {1: json.dumps(list_rows)}, [*_COLUMNS, "NewField"])
 

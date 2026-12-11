@@ -23,7 +23,8 @@ back to the payload.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in
 order, with ``bool_full_column=True``: a missing column raises ``ContractError`` on read, while a
-column B3 adds still flows through to the frame and is reported by the contract-drift job.
+column B3 adds still flows through to the frame. No job reports an added column yet: the
+weekly contract-drift job compares only the BVBG.028 instruments layout, not the BDI tables.
 """
 
 from __future__ import annotations

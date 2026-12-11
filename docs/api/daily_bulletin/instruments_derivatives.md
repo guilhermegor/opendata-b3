@@ -18,8 +18,9 @@ opções, o preço e o estilo de exercício.
 
 É um **contrato de coluna completa**: as 39 colunas da fonte são fixadas em ordem
 (`bool_full_column=True`), então uma coluna **ausente** vira `ContractError` na leitura; uma coluna
-**acrescentada** pela B3 não interrompe a leitura (segue no `DataFrame`) e é apontada pelo job de
-_drift_ de contratos. O layout é o glossário oficial _Cadastro de Instrumentos (Listados)_
+**acrescentada** pela B3 não interrompe a leitura (segue no `DataFrame`). Hoje nenhum job aponta
+essa coluna nova: o job semanal de _drift_ de contratos compara só o layout BVBG.028 do arquivo de
+instrumentos, não as tabelas do BDI. O layout é o glossário oficial _Cadastro de Instrumentos (Listados)_
 (`Glossario InstrumentsConsolidatedFile 2024.pdf`, versão de 02/02/2024), conferido contra
 respostas **ao vivo** de 18/11 a 09/12/2026. O glossário descreve os 52 campos do arquivo inteiro de
 instrumentos listados; a tabela serve **39** deles, na mesma ordem do glossário, e todos os 39 estão
@@ -29,7 +30,7 @@ não serve (`PureGoldWght`, `DstrbtnId`, `PricFctr`, `DaysToSttlm`, `SrsTpNm`, `
 `CorpGovnLvlNm`) estão **ausentes do payload ao vivo** de `InstrumentsDerivatives` (cabeçalho de 39
 campos, medido em 09/12/2026); o glossário os lista para o arquivo consolidado inteiro, e `SrsTpNm`,
 `PrtcnFlg` e `AutomtcExrcInd` descrevem opções sobre ações. Se a B3 passar a enviá-los, o leitor
-os mantém (colunas extras seguem no `DataFrame`) e o job de _drift_ aponta a mudança.
+os mantém (colunas extras seguem no `DataFrame`).
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
@@ -114,10 +115,12 @@ são nulas): `OPTN_TP`, `EXRC_PRIC`, `OPTN_STYLE`, `PRM_UPFRNT_IND` e
 (contratos em taxa, `REQRD_CONVS_IND` `true`); `MTRTY_DT_TRGT_PT` em 189 (os 184 mais 5 termos `SCS`
 com `REQRD_CONVS_IND` `false`); `REQRD_CONVS_IND` em 193 (184 `true`, 9 `false`);
 `DLVRY_NTCE_START_DT` e `DLVRY_NTCE_END_DT` em 15 (entrega física); `DLVRY_TP_NM` e `VAL_TP_NM` em
-627; `RLVR_BASE_PRIC_NM` em 148; `SD_TP_CD1`/`UNDRLYG_TCKR_SYMB1` em 1 173 e
-`SD_TP_CD2`/`UNDRLYG_TCKR_SYMB2` em 1 096 (estratégias); `CTRCT_MLTPLR` em 8 329 e `ASST_QTN_QTY` em
-8 327 (nulos nas estratégias); `WDRWL_DAYS`, `WRKG_DAYS` e `CLNR_DAYS` em 8 301 (nulos nas 1 173
-estratégias e em 26 opções sobre disponível); `OPNG_FUTR_POS_DAY` em apenas 2 (_forward points_).
+627; `RLVR_BASE_PRIC_NM` em 148; `SD_TP_CD1`/`UNDRLYG_TCKR_SYMB1` em 1 173 (as 1 171
+estratégias e os 2 _forward points_ `FRP0`/`FRP1`) e `SD_TP_CD2`/`UNDRLYG_TCKR_SYMB2` em 1 096
+(estratégias); `CTRCT_MLTPLR` em 8 329 (nulo nas 1 171 estratégias; os 2 _forward points_ têm
+multiplicador) e `ASST_QTN_QTY` em 8 327 (nulo nessas 1 173 linhas com perna); `WDRWL_DAYS`,
+`WRKG_DAYS` e `CLNR_DAYS` em 8 301 (nulos nessas 1 173 linhas e em 26 opções sobre disponível);
+`OPNG_FUTR_POS_DAY` em apenas 2 (os _forward points_).
 As demais colunas vêm preenchidas em todas as linhas. Os campos só de contratos em taxa e de entrega
 física podem vir inteiramente nulos num pregão em que nenhum desses contratos esteja listado.
 

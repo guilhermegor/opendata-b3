@@ -40,6 +40,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
   **Paginado e grande** (230 páginas em 04/12/2026), com ordem `?sort=` obrigatória.
+- **[Negócios consolidados de derivativos](consolidated_trades_derivatives.md)** —
+  `BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`: uma
+  linha por série de derivativo de bolsa, no pregão regular e no não regular.
 - **[Quadro analítico das posições em aberto](analytical_framework.md)** — `BdiAnalyticalFrameworkReader`: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela `AnalyticalFramework2`). Uma página por pregão.
 - **[COE, estoque](coe_inventory.md)** — `BdiCoeInventoryReader`: o estoque de Certificados de Operações Estruturadas (COE) (tabela `COEInventory`). Uma página por pregão.
 - **[COE, registro](coe_registration.md)** — `BdiCoeRegistrationReader`: o registro diário de Certificados de Operações Estruturadas (COE) (tabela `COERegistration`). Uma página por pregão.

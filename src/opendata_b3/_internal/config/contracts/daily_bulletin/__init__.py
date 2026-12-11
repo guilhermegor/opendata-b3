@@ -41,6 +41,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades_d
 from opendata_b3._internal.config.contracts.daily_bulletin.debentures_business import (
     BDI_DEBENTURES_BUSINESS,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_valid_lots_settlement_arabica_coffee_contracts import (  # noqa: E501
+    BDI_DERIVATIVES_VALID_LOTS_SETTLEMENT_ARABICA_COFFEE_CONTRACTS,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.di_over import BDI_DI_OVER
 from opendata_b3._internal.config.contracts.daily_bulletin.economic_indicators import (
     BDI_ECONOMIC_INDICATORS,
@@ -103,6 +106,7 @@ __all__ = [
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_DEBENTURES_BUSINESS",
+    "BDI_DERIVATIVES_VALID_LOTS_SETTLEMENT_ARABICA_COFFEE_CONTRACTS",
     "BDI_OPEN_POSITIONS_EQUITIES",
     "BDI_SALE_OFF",
     "BDI_TDA",

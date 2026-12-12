@@ -212,6 +212,7 @@ def test_an_added_column_flows_through_the_read(monkeypatch: pytest.MonkeyPatch)
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
 
     assert list(df_out.columns[:9]) == [*BDI_CNL_VALID_LOTS_SETTLE.tuple_required, "NON_STANDARD"]
+    assert df_out["NON_STANDARD"].iloc[0] == 5  # undeclared: passes through as sent
 
 
 def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:

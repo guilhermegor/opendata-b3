@@ -28,15 +28,17 @@ class BdiCnlValidLotsSettleReader(_BaseBdiReader):
     2026-12-09), far under the page cap, but the table is declared paginated: ``int_max_pages``
     is ``None``, so the read stops at the first empty page (page 2 of 2026-12-09 is empty). The
     ticker alone cannot be trusted to break ties, so no ``?sort=`` is sent; the default order is
-    stable for a table this small.
+    assumed stable for a table this small (unproven: the one-row probe cannot show it).
 
     No B3 layout document exists for this table, so the eight columns are **inferred from the
     live payload**, which names them. Three of the API's field names disagree with their own
     labels and are kept as the source sends them: ``Base`` is labelled *Ágio+* and ``DesAgio`` is
     labelled *Base* (``Agio`` is *Ágio++*), and ``Perce`` is labelled *Total (%)*. The labels
     are the source's own word and the only evidence for the meaning: ``AGIO`` and ``BASE`` have
-    been ``0`` on every session read, so the data cannot yet tell *Ágio+* from *Base*. It does
-    show ``TOTAL = AGIO + BASE + DES_AGIO`` and ``PERCE`` as the row's share of the day. The
+    been ``0`` on every session read, so the data cannot yet tell *Ágio+* from *Base*. The
+    data is only consistent with ``TOTAL = AGIO + BASE + DES_AGIO`` (``TOTAL = DES_AGIO`` while
+    the others are ``0``) and with ``PERCE`` as the row's share of the day (always ``100`` on
+    the single row). The
     Arabica sibling, ``ValidLotsSettle``, has a **different** layout (nine columns, an extra
     ``NonStandard``, labels that match their field names), so it is no evidence here. Every row
     also carries one trailing position no column names, always ``null``, which the base trims.

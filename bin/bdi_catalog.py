@@ -87,8 +87,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "CNLValidLotsSettle": (
         "Lotes válidos para a liquidação de contratos - café Conilon",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#190",
+        STATE_IMPLEMENTED,
+        "cnl_valid_lots_settle",
     ),
     "COEInventory": ("Estoque", "COE", STATE_IMPLEMENTED, "coe_inventory"),
     "COERegistration": ("Registro", "COE", STATE_IMPLEMENTED, "coe_registration"),
@@ -228,7 +228,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#201",
     ),
-    "InstrumentsEquities": ("Cadastro de instrumentos", "Resumo de ações", STATE_ISSUE, "#202"),
+    "InstrumentsEquities": (
+        "Cadastro de instrumentos",
+        "Resumo de ações",
+        STATE_IMPLEMENTED,
+        "instruments_equities",
+    ),
     "MarginScenarios": (
         "Cenários de margem para ativos líquidos",
         "Resumo de ações",

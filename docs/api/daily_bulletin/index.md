@@ -58,6 +58,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   volume em R$ e US$ do termo eletrônico de câmbio, por vencimento (tabela `EletronicTerm`). Zero
   a cinco linhas por pregão. **Layout inferido da resposta real**: a B3 não publica documento de
   colunas para esta tabela.
+- **[Lotes válidos para liquidação, café Conilon](cnl_valid_lots_settle.md)** —
+  `BdiCnlValidLotsSettleReader`: os lotes de café Conilon aptos a liquidar um contrato futuro
+  (tabela `CNLValidLotsSettle`). Uma linha por vencimento e faixa de deságio, em geral uma só por
+  pregão. **Layout inferido da resposta real**: a B3 não publica documento para esta tabela.
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.

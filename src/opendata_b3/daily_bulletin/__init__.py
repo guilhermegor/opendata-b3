@@ -23,6 +23,10 @@ from opendata_b3.daily_bulletin.coe_inventory import BdiCoeInventoryReader
 from opendata_b3.daily_bulletin.coe_registration import BdiCoeRegistrationReader
 from opendata_b3.daily_bulletin.consolidated_records import BdiConsolidatedRecordsReader
 from opendata_b3.daily_bulletin.consolidated_trades import BdiConsolidatedTradesReader
+from opendata_b3.daily_bulletin.consolidated_trades_derivatives import (
+    BdiConsolidatedTradesDerivativesAfterReader,
+    BdiConsolidatedTradesDerivativesReader,
+)
 from opendata_b3.daily_bulletin.debentures_business import BdiDebenturesBusinessReader
 from opendata_b3.daily_bulletin.di_over import BdiDiOverReader
 from opendata_b3.daily_bulletin.economic_indicators import BdiEconomicIndicatorsReader
@@ -30,6 +34,7 @@ from opendata_b3.daily_bulletin.historical_exchange import BdiHistoricalExchange
 from opendata_b3.daily_bulletin.instrument_registration import (
     BdiInstrumentRegistrationReader,
 )
+from opendata_b3.daily_bulletin.instruments_equities import BdiInstrumentsEquitiesReader
 from opendata_b3.daily_bulletin.open_positions_equities import BdiOpenPositionsEquitiesReader
 from opendata_b3.daily_bulletin.otc_inventory_ccp import BdiOtcInventoryCcpReader
 from opendata_b3.daily_bulletin.otc_inventory_wccp import BdiOtcInventoryWccpReader
@@ -57,6 +62,8 @@ __all__ = [
     "BdiBtbLendingOpenPositionsReader",
     "BdiBtbLoanBalanceReader",
     "BdiConsolidatedRecordsReader",
+    "BdiConsolidatedTradesDerivativesAfterReader",
+    "BdiConsolidatedTradesDerivativesReader",
     "BdiConsolidatedTradesReader",
     "BdiEconomicIndicatorsReader",
     "BdiCnlValidLotsSettleReader",
@@ -69,6 +76,7 @@ __all__ = [
     "BdiTradeReader",
     "BdiStockReader",
     "BdiInstrumentRegistrationReader",
+    "BdiInstrumentsEquitiesReader",
     "BdiRepodebentureReader",
     "BdiRepurchaseDealingsReader",
     "BdiStocksSummaryReader",

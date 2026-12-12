@@ -101,14 +101,14 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "ConsolidatedTradesDerivatives": (
         "Negócios consolidados do pregão",
         "Derivativos de bolsa",
-        STATE_ISSUE,
-        "#194",
+        STATE_IMPLEMENTED,
+        "consolidated_trades_derivatives",
     ),
     "ConsolidatedTradesDerivativesAfter": (
         "Negócios consolidados do pregão não regular",
         "Derivativos de bolsa",
-        STATE_ISSUE,
-        "#195",
+        STATE_IMPLEMENTED,
+        "consolidated_trades_derivatives",
     ),
     "ConsolidatedTradesEquities": (
         "Negócios consolidados do pregão",
@@ -223,7 +223,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#201",
     ),
-    "InstrumentsEquities": ("Cadastro de instrumentos", "Resumo de ações", STATE_ISSUE, "#202"),
+    "InstrumentsEquities": (
+        "Cadastro de instrumentos",
+        "Resumo de ações",
+        STATE_IMPLEMENTED,
+        "instruments_equities",
+    ),
     "MarginScenarios": (
         "Cenários de margem para ativos líquidos",
         "Resumo de ações",

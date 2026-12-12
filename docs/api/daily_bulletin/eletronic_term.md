@@ -37,7 +37,7 @@ corridos e ainda estão dentro da janela). Um pregão sem dados (feriado 20/11/2
 
 | Coluna | Tipo | Rótulo da fonte | Observação |
 |--------|------|-----------------|-----------|
-| `TCKR_SYMB` | `str` | Código IF | Não é código de instrumento: vale sempre `Termo de Taxa de Câmbio`. |
+| `TCKR_SYMB` | `str` | Código IF | Não é código de instrumento: em todas as linhas observadas vale `Termo de Taxa de Câmbio`; o _reader_ não impõe esse valor. |
 | `DUE_DATE` | `date` | Vencimento | Vem como timestamp ISO à meia-noite; vira `datetime.date`. |
 | `NMBR_BUSINESSES` | `Int64` | Número de negócios | Contagem de negócios do vencimento no pregão. |
 | `NATIONAL_VOL` | `Decimal` | Volume (R$) | Volume financeiro em reais, exato. |

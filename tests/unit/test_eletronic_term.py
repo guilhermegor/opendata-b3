@@ -96,6 +96,7 @@ def test_reader_targets_the_endpoint_sorted_on_every_column() -> None:
     str_url = BdiEletronicTermReader(_DATE).build_url(1)
 
     assert "/EletronicTerm/2026-12-09/2026-12-09/1/1000" in str_url
+    assert str_url.endswith(f"?sort={BdiEletronicTermReader.str_sort}")
     assert BdiEletronicTermReader.str_sort == (
         "TckrSymb,DueDate,NmbrBusinesses,NationalVol,InternationalVol"
     )

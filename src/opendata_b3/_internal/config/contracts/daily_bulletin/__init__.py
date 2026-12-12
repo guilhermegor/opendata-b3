@@ -22,6 +22,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.btb_lending_open_posi
 from opendata_b3._internal.config.contracts.daily_bulletin.btb_loan_balance import (
     BDI_BTB_LOAN_BALANCE,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.cnl_valid_lots_settle import (
+    BDI_CNL_VALID_LOTS_SETTLE,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.coe_inventory import (
     BDI_COE_INVENTORY,
 )
@@ -53,6 +56,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.historical_exchange i
 )
 from opendata_b3._internal.config.contracts.daily_bulletin.instrument_registration import (
     BDI_INSTRUMENT_REGISTRATION,
+)
+from opendata_b3._internal.config.contracts.daily_bulletin.instruments_equities import (
+    BDI_INSTRUMENTS_EQUITIES,
 )
 from opendata_b3._internal.config.contracts.daily_bulletin.open_positions_equities import (
     BDI_OPEN_POSITIONS_EQUITIES,
@@ -103,6 +109,7 @@ __all__ = [
     "BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER",
     "BDI_CONSOLIDATED_TRADES",
     "BDI_ECONOMIC_INDICATORS",
+    "BDI_CNL_VALID_LOTS_SETTLE",
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_DEBENTURES_BUSINESS",
@@ -113,6 +120,7 @@ __all__ = [
     "BDI_TRADE",
     "BDI_STOCK",
     "BDI_INSTRUMENT_REGISTRATION",
+    "BDI_INSTRUMENTS_EQUITIES",
     "BDI_REPODEBENTURE",
     "BDI_REPURCHASE_DEALINGS",
     "BDI_STOCKS_SUMMARY",

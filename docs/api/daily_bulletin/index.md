@@ -54,6 +54,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
+- **[Lotes válidos para liquidação, café Conilon](cnl_valid_lots_settle.md)** —
+  `BdiCnlValidLotsSettleReader`: os lotes de café Conilon aptos a liquidar um contrato futuro
+  (tabela `CNLValidLotsSettle`). Uma linha por vencimento e faixa de deságio, em geral uma só por
+  pregão. **Layout inferido da resposta real**: a B3 não publica documento para esta tabela.
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.
@@ -81,6 +85,11 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
   `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e
   cada página repete a lista de _tickers_ da sessão inteira.
+- **[Cadastro de instrumentos (ações)](instruments_equities.md)** —
+  `BdiInstrumentsEquitiesReader`: o cadastro dos instrumentos de ações e afins (tabela
+  `InstrumentsEquities`), uma linha por instrumento e pregão. **Paginado de verdade e pesado**:
+  cerca de 72 mil linhas por pregão, em 72 páginas. **Contrato de coluna completa** (as 31 colunas
+  da fonte, em ordem).
 - **[Negociações compromissadas de debêntures](repodebenture.md)** — `BdiRepodebentureReader`: as
   operações compromissadas com debêntures registradas na B3 (tabela `Repodebenture`), uma linha por
   instrumento e data de compromisso. **Paginado de verdade**: lê até a primeira página vazia.

@@ -60,14 +60,14 @@ que você pediu, e a coluna `url` da proveniência guarda a data da requisição
 ### O que vale em todos os pregões lidos
 
 - **Nenhuma coluna é inteiramente nula.** `AGIO` e `BASE` valem `0` em todos os pregões lidos
-  (zero, não nulo): nenhum lote de Conilon foi negociado com ágio no período.
+  (zero, não nulo).
 - Todo pregão lido tem `DES_AGIO = TOTAL = 20` e `PERCE = 100`, na faixa `Vértice 0.0`.
 - **Cada linha vem uma posição mais larga que o cabeçalho** (nove valores para oito colunas), e a
   nona é sempre `null`. Como a resposta é posicional, ela não tem nome; o _reader_ a descarta
   só quando está nula, e uma linha com valor nessa posição vira `ValueError`.
 - A fonte envia os números inteiros como inteiros JSON, e os percentuais viram `Decimal` exato
   (um percentual como `0.56` é `Decimal("0.56")`, nunca `float`; o Conilon ainda não
-servi percentual fracionário, o exemplo vem da tabela Arábica).
+  serviu percentual fracionário, o exemplo vem da tabela Arábica).
 
 ---
 

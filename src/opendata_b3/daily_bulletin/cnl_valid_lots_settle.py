@@ -38,9 +38,9 @@ class BdiCnlValidLotsSettleReader(_BaseBdiReader):
     been ``0`` on every session read, so the data cannot yet tell *Ágio+* from *Base*. The
     data is only consistent with ``TOTAL = AGIO + BASE + DES_AGIO`` (``TOTAL = DES_AGIO`` while
     the others are ``0``) and with ``PERCE`` as the row's share of the day (always ``100`` on
-    the single row). The
-    Arabica sibling, ``ValidLotsSettle``, has a **different** layout (nine columns, an extra
-    ``NonStandard``, labels that match their field names), so it is no evidence here. Every row
+    the single row). The Arabica sibling, ``ValidLotsSettle``, has a **different** layout (nine
+    columns, an extra ``NonStandard``, labels that match their field names), so it is no
+    evidence here. Every row
     also carries one trailing position no column names, always ``null``, which the base trims.
 
     Attributes
@@ -58,7 +58,7 @@ class BdiCnlValidLotsSettleReader(_BaseBdiReader):
         ``F27  - Vértice 0.0``, with its double space) are text. ``AGIO``, ``BASE``, ``DES_AGIO``
         and ``TOTAL`` are whole lot counts, nullable ``Int64``.
     list_decimal_cols : tuple of str
-        ``PERCE`` (share of the day's lots, 0 to 100) and ``PERCE_DESAGIO`` (the discount
+        ``PERCE`` (labelled *Total (%)*, 0 to 100) and ``PERCE_DESAGIO`` (the discount
         percentage of the tier), kept as exact :class:`decimal.Decimal`.
     """
 

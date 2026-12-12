@@ -148,8 +148,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "DistrionCoffeLocation": (
         "Distribuição dos locais de formação de lotes café tipo 4/5",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#14",
+        STATE_IMPLEMENTED,
+        "derivatives_production_batch_formation_45_coffee",
     ),
     "EconomicIndicators": (
         "Indicadores econômicos",

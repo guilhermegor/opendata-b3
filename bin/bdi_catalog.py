@@ -125,8 +125,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "Custody": (
         "Ações custodiadas - programa de ADR",
         "Clearing e depositária",
-        STATE_ISSUE,
-        "#8",
+        STATE_IMPLEMENTED,
+        "clearing_adr_custody",
     ),
     "DIover": ("DI over", "Renda fixa", STATE_IMPLEMENTED, "di_over"),
     "DailyAverageDerivatives2": ("Derivativos", "Resumo", STATE_ISSUE, "#18"),

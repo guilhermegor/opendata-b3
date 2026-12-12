@@ -36,6 +36,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Ações custodiadas do programa de ADR](clearing_adr_custody.md)** —
+  `BdiClearingAdrCustodyReader`: a quantidade de ações em custódia para o programa de ADR, por
+  empresa e espécie (tabela `Custody`). Uma página por pregão; layout inferido do _payload_ ao vivo.
 - **[Negociação consolidada de renda fixa](consolidated_records.md)** —
   `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).

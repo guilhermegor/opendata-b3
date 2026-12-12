@@ -6,7 +6,8 @@ which holds one ``;``-delimited ``.txt`` with **no column header**. Its first li
 record ends in a ``;`` — a **terminator**, not a column: ``BVMF;8;409606;DI1F27;1066300;`` has five
 fields.
 
-:class:`_BasePregaoTerminatedTextReader` strips that terminator, checks the field count, and writes
+:class:`_BasePregaoTerminatedTextReader` splits each record through the overridable
+:meth:`_split_record` hook (by default: strips the terminator, checks the field count) and writes
 a ``.csv`` whose first line is the declared column names and whose rows carry the first line's date
 as a leading column; the inherited ``_BasePregaoReader.read`` then reads it unchanged. A sibling
 file with the same shape but another record rule (``LA`` has no terminator) overrides
@@ -154,8 +155,9 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
         buf_out = io.StringIO()
         cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
         cls_writer.writerow([self.str_header_date_col, *self.list_columns])
+        str_iso_date = str_date.isoformat()
         for int_line, str_line in list_lines[1:]:
-            cls_writer.writerow([str_date.isoformat(), *self._split_record(str_line, int_line)])
+            cls_writer.writerow([str_iso_date, *self._split_record(str_line, int_line)])
         return buf_out.getvalue()
 
     def _split_record(self, str_line: str, int_line: int) -> list[str]:

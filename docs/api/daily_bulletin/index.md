@@ -54,6 +54,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
+- **[Mercado à vista, maiores baixas](equities_greatest_downsides.md)** —
+  `BdiEquitiesGreatestDownsidesReader`: as dez maiores baixas do pregão no mercado à vista, com
+  preço e oscilação (tabela `InCashMarketBiggestLow`). Uma página, quatro colunas; layout inferido
+  do _payload_ ao vivo.
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.

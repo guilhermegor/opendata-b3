@@ -208,8 +208,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "InCashMarketBiggestLow": (
         "Mercado à vista - maiores baixas",
         "Maiores oscilações",
-        STATE_ISSUE,
-        "#20",
+        STATE_IMPLEMENTED,
+        "equities_greatest_downsides",
     ),
     "InstrumentRegistration": (
         "Cadastro de instrumentos",

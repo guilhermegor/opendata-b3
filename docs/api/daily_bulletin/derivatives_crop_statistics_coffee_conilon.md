@@ -1,0 +1,63 @@
+# **Estatísticas de safra, café Conilon aprovado — BDI**
+
+Leitura das estatísticas de safra dos **lotes de café Conilon certificados e aprovados** (tabela
+`CNLHarvestCoffeApprov` da B3), publicadas no Boletim Diário do Pregão.
+
+> **Veja também:** [Visão geral da seção BDI](index.md) para a forma do _reader_, proveniência e
+> `path_raw` · [Uso](../../usage.md) para instalação e o conceito geral.
+
+---
+
+## Descrição
+
+`BdiDerivativesCropStatisticsCoffeeConilonReader` baixa a tabela do pregão, valida o **contrato**
+de colunas, aplica os **tipos declarados** — nunca a inferência do pandas — e devolve um
+`DataFrame` com uma linha por safra.
+
+A tabela é minúscula (uma safra em 09/12/2026) e cabe em **uma página**; a página 2 vem vazia.
+O _reader_ declara `int_max_pages = 1` explicitamente.
+
+É um **contrato de coluna completa**: as 8 colunas da fonte são fixadas em ordem
+(`bool_full_column=True`), então uma coluna ausente ou acrescentada pela B3 vira `ContractError`.
+A B3 não publica glossário para esta tabela: o **layout foi inferido do _payload_ ao vivo**
+(09/12/2026). Os rótulos do _payload_ (`friendlyNamePt`) estão deslocados em relação aos nomes
+dos campos; as colunas seguem os nomes dos campos, como a fonte os envia. Cada linha traz ainda um
+nono valor sem coluna, sempre nulo, que o _reader_ descarta.
+
+| Coluna | Tipo | Observação |
+|--------|------|-----------|
+| `TCKR_SYMB` | `str` | Safra ("Safra"), por exemplo `2026/2027`. O nome da coluna é o da B3. |
+| `TOTA` | `Int64` | Quantidade total ("Total"). |
+| `AGIO` | `Int64` | Rotulada "Ágio++": lote negociado a preço significativamente maior que o nominal. |
+| `BASE` | `Int64` | Rotulada "Agio+": lote negociado a preço maior que o nominal. |
+| `DES_AGIO` | `Int64` | Rotulada "Base": quantidade de café que compõe um lote padrão. |
+| `NON_STANDARD` | `Int64` | Fora de padrão. |
+| `TOTAL` | `Int64` | "Total" (coluna distinta de `TOTA`). |
+| `PERCE` | `Decimal` | Participação, em %, com a precisão que a fonte envia. |
+
+---
+
+## Exemplos
+
+### Ler um pregão
+
+```python
+from datetime import date
+from opendata_b3.daily_bulletin import BdiDerivativesCropStatisticsCoffeeConilonReader
+
+df = BdiDerivativesCropStatisticsCoffeeConilonReader(date(2026, 12, 9)).read()
+print(df[["TCKR_SYMB", "TOTA", "PERCE"]])
+```
+
+`date_ref` é **obrigatório** — o endpoint do BDI é endereçado por data. A B3 mantém uma janela
+curta de datas (`D-21`).
+
+### Manter o artefato bruto (camada _bronze_)
+
+```python
+from pathlib import Path
+
+df = BdiDerivativesCropStatisticsCoffeeConilonReader(
+    date(2026, 12, 9), path_raw=Path("/data/bronze/b3")
+).read()
+```

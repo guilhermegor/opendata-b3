@@ -35,6 +35,7 @@ def _install_download(
     monkeypatch: pytest.MonkeyPatch,
     list_rows: list[list[object]],
     list_urls: list[str] | None = None,
+    str_raw_body: str | None = None,
 ) -> None:
     """Serve ``list_rows`` as page 1 of the endpoint and an empty page after it.
 
@@ -46,6 +47,8 @@ def _install_download(
         Positional rows of the single page.
     list_urls : list of str, optional
         When given, every requested URL is appended to it.
+    str_raw_body : str, optional
+        Raw JSON text served verbatim as page 1 (page 2 stays empty), to control number literals.
     """
 
     def _fake_download(
@@ -63,7 +66,12 @@ def _install_download(
             "values": list_rows if int_page == 1 else [],
         }
         path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
+        path_dest.write_text(
+            str_raw_body
+            if str_raw_body is not None and int_page == 1
+            else json.dumps({"table": dict_table}),
+            encoding="utf-8",
+        )
         return path_dest
 
     monkeypatch.setattr(
@@ -120,24 +128,26 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
 
 
 def test_fractional_volumes_stay_exact(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A fractional volume equals its source text, never a binary float."""
-    _install_download(
-        monkeypatch,
-        [["Termo de Taxa de Câmbio", "2027-03-11T00:00:00", 1, 1984223115.42, 12.1, None]],
+    """A fractional volume equals its source text; these literals do not survive binary64."""
+    str_body = (
+        '{"table": {"columns": [{"name": "TckrSymb"}, {"name": "DueDate"}, '
+        '{"name": "NmbrBusinesses"}, {"name": "NationalVol"}, {"name": "InternationalVol"}], '
+        '"values": [["Termo de Taxa de Câmbio", "2027-03-11T00:00:00", 1, '
+        "12345678901234567.89, 0.1234567890123456789, null]]}}"
     )
+    _install_download(monkeypatch, [], str_raw_body=str_body)
 
     df_out = BdiEletronicTermReader(_DATE).read()
 
-    assert df_out["NATIONAL_VOL"].iloc[0] == Decimal("1984223115.42")
-    assert df_out["INTERNATIONAL_VOL"].iloc[0] == Decimal("12.1")
+    assert df_out["NATIONAL_VOL"].iloc[0] == Decimal("12345678901234567.89")
+    assert df_out["INTERNATIONAL_VOL"].iloc[0] == Decimal("0.1234567890123456789")
 
 
 def test_the_unnamed_null_tail_is_trimmed_not_published(_patch_download: None) -> None:
     """The sixth position is dropped: it is always null, and no column names it."""
     df_out = BdiEletronicTermReader(_DATE).read()
 
-    assert not [str_col for str_col in df_out.columns if str_col.startswith("Unnamed")]
-    assert BDI_ELETRONIC_TERM.tuple_required[-1] == "INTERNATIONAL_VOL"
+    assert len(df_out.columns) == len(_COLUMNS) + len(BDI_ELETRONIC_TERM.PROVENANCE_COLUMNS)
 
 
 def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -185,7 +195,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:5]) == list(BDI_ELETRONIC_TERM.tuple_required)
 
 
-def test_the_contract_is_full_column(_patch_download: None) -> None:
+def test_the_contract_is_full_column() -> None:
     """A column B3 adds is reported as drift."""
     assert BDI_ELETRONIC_TERM.bool_full_column is True
     assert len(BDI_ELETRONIC_TERM.tuple_required) == len(_COLUMNS)

@@ -4,14 +4,11 @@ B3's additional daily liquidity limit per instrument and clearing house. The dow
 holding a ZIP holding the headerless ``LLDAdicional.txt``. It shares the ZIP-in-ZIP and bare-date
 first line of the ``LD`` file, so the lifecycle lives in
 ``_base_pregao_terminated_text_reader._BasePregaoTerminatedTextReader``; unlike ``LD`` its records
-carry six fields and **no** ``;`` terminator, so only the record check is replaced here.
+carry six fields and **no** ``;`` terminator, so only ``_split_record`` is replaced here.
 """
 
 from __future__ import annotations
 
-import csv
-from datetime import datetime
-import io
 import re
 
 from opendata_b3._internal.config.contracts import OTHER_DAILY_LIQUIDITY_LIMITS
@@ -61,6 +58,7 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     cls_contract = OTHER_DAILY_LIQUIDITY_LIMITS
     str_member = "LLDAdicional.txt"
     str_header_date_col = "DATA"
+    bool_records_required = True
     list_columns = (
         "IDENTIFICACAO_CAMARA",
         "ORIGEM_INSTRUMENTO",
@@ -96,10 +94,10 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
             raise ValueError("date_ref is required")
         return f"{PREGAO_DOWNLOAD_BASE}?filelist=LA{self.date_ref:%y%m%d}.zip"
 
-    def _to_csv(self, str_text: str) -> str:
-        """Render a headered CSV from the bare-date line and the six-field records.
+    def _split_record(self, str_line: str, int_line: int) -> list[str]:
+        """Return the six stripped fields of one record, which carries no terminator.
 
-        Replaces the parent's check, which demands a ``;`` terminator this file does not have:
+        Replaces the parent's rule, which demands a ``;`` terminator this file does not have:
         here a trailing ``;`` makes a seventh, empty part and is rejected like any other value
         past the last field. An empty field is rejected too: a five-field record that keeps the
         layout's terminator (``…;15180;``) also splits into six parts, and would otherwise shift
@@ -107,59 +105,36 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
 
         Parameters
         ----------
-        str_text : str
-            The decoded ``.txt``.
+        str_line : str
+            One non-blank record line, without its line ending.
+        int_line : int
+            Its physical (1-based) line number in the file, blank lines included.
 
         Returns
         -------
-        str
-            ``DATA;<columns…>`` then one line per record, the date in ISO form.
+        list of str
+            The six fields, whitespace-stripped.
 
         Raises
         ------
         ValueError
-            If the file is empty or holds only the date line, the first line is not a date, a
-            record does not have exactly the six documented-plus-inferred fields, a field is
-            empty, or the limit is not a plain non-negative decimal (a sign, an exponent, ``NaN``
-            or ``Infinity`` is rejected).
+            If the record does not have exactly the six documented-plus-inferred fields, a
+            field is empty, or the limit is not a plain non-negative decimal (a sign, an
+            exponent, ``NaN`` or ``Infinity`` is rejected).
         """
-        sep = self.str_csv_sep
-        # Only LF ends a record: str.splitlines() would also cut on the C0/C1 separators and
-        # the Unicode line and paragraph separators (U+2028, U+2029).
-        # Lines are numbered before the blank ones are skipped, so errors name the file line.
-        list_lines = [
-            (int_line, s.removesuffix("\r"))
-            for int_line, s in enumerate(str_text.split("\n"), start=1)
-        ]
-        list_lines = [(int_line, s) for int_line, s in list_lines if s.strip()]
-        if not list_lines:
-            raise ValueError(f"{self.str_member}: empty file")
-        if len(list_lines) < 2:
-            raise ValueError(f"{self.str_member}: no records after the date line")
-        # The base decodes plain UTF-8, so a BOM (U+FEFF) would stay on the first line.
-        str_date_line = list_lines[0][1].removeprefix("\N{ZERO WIDTH NO-BREAK SPACE}").strip()
-        try:
-            str_date = datetime.strptime(str_date_line, self.str_header_date_format).date()
-        except ValueError as err:
-            raise ValueError(f"{self.str_member}: first line is not a date") from err
         int_cols = len(self.list_columns)
-        buf_out = io.StringIO()
-        cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
-        cls_writer.writerow([self.str_header_date_col, *self.list_columns])
-        for int_line, str_line in list_lines[1:]:
-            list_fields = [s.strip() for s in str_line.split(sep)]
-            if len(list_fields) != int_cols:
-                raise ValueError(
-                    f"{self.str_member} line {int_line}: {len(list_fields)} fields, expected "
-                    f"{int_cols} (B3's layout documents 5; the file keeps 4 of them "
-                    "plus two INFERIDO_ fields)"
-                )
-            if not all(list_fields):
-                raise ValueError(f"{self.str_member} line {int_line}: empty field")
-            if not _RE_LIMIT.fullmatch(list_fields[-1]):
-                raise ValueError(
-                    f"{self.str_member} line {int_line}: limit {list_fields[-1]!r} is not a "
-                    "non-negative decimal"
-                )
-            cls_writer.writerow([str_date.isoformat(), *list_fields])
-        return buf_out.getvalue()
+        list_fields = [s.strip() for s in str_line.split(self.str_csv_sep)]
+        if len(list_fields) != int_cols:
+            raise ValueError(
+                f"{self.str_member} line {int_line}: {len(list_fields)} fields, expected "
+                f"{int_cols} (B3's layout documents 5; the file keeps 4 of them "
+                "plus two INFERIDO_ fields)"
+            )
+        if not all(list_fields):
+            raise ValueError(f"{self.str_member} line {int_line}: empty field")
+        if not _RE_LIMIT.fullmatch(list_fields[-1]):
+            raise ValueError(
+                f"{self.str_member} line {int_line}: limit {list_fields[-1]!r} is not a "
+                "non-negative decimal"
+            )
+        return list_fields

@@ -129,7 +129,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         "#8",
     ),
     "DIover": ("DI over", "Renda fixa", STATE_IMPLEMENTED, "di_over"),
-    "DailyAverageDerivatives2": ("Derivativos", "Resumo", STATE_ISSUE, "#18"),
+    "DailyAverageDerivatives2": (
+        "Derivativos",
+        "Resumo",
+        STATE_IMPLEMENTED,
+        "derivatives_summary_volume",
+    ),
     "DailyAverageStocks": ("Ações", "Resumo de ações", STATE_IMPLEMENTED, "stocks_summary"),
     "DeadlineDepositSecurities": (
         "Prazo para depósito de títulos",

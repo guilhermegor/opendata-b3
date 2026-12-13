@@ -3721,10 +3721,14 @@ documentados, um por página, nas macro-seções da <a href="../">Referência da
 </span></code></pre></div>
 <p>A raiz <code>opendata_b3</code> exporta apenas <code>__version__</code>.</p>
 <h2 id="adicionando-novos-modulos">Adicionando novos módulos<a class="headerlink" href="#adicionando-novos-modulos" title="Permanent link">&para;</a></h2>
-<p>Coloque os novos módulos na macro-seção correspondente, em <code>src/opendata_b3/&lt;secao&gt;/</code>, e exporte o
-símbolo público em <code>src/opendata_b3/&lt;secao&gt;/__init__.py</code>. Siga a convenção de uma classe por
-arquivo: funções utilitárias sem estado compartilhado ficam no nível do módulo, e não dentro de uma
-classe.</p>
+<p>Coloque os novos módulos na macro-seção correspondente, em <code>src/opendata_b3/&lt;secao&gt;/</code>. Não há lista
+para editar: o <code>__init__.py</code> da seção descobre os <em>readers</em> pelos módulos no disco (toda classe
+pública <code>*Reader</code> definida num módulo sem <code>_</code> no nome), e o contrato de colunas é descoberto do
+mesmo jeito. O README e o <code>mkdocs.yml</code> também não se editam à mão: a página do <em>reader</em> em
+<code>docs/api/&lt;secao&gt;/&lt;modulo&gt;.md</code> declara no cabeçalho (<code>nav:</code>, <code>readme:</code>) o que aparece nas tabelas, e
+<code>python bin/generate_reader_tables.py</code> as regenera (o CI falha se estiverem desatualizadas). Siga a
+convenção de uma classe por arquivo: funções utilitárias sem estado compartilhado ficam no nível do
+módulo, e não dentro de uma classe.</p>
 <h2 id="convencoes">Convenções<a class="headerlink" href="#convencoes" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

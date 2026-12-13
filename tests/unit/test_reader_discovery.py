@@ -188,3 +188,25 @@ def test_a_page_without_nav_front_matter_is_an_error(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="no `nav:`"):
         mod_gen.generate(path_root)
+
+
+def test_a_section_without_a_marked_region_is_an_error(tmp_path: Path) -> None:
+    """A page whose section has no marker region fails instead of dropping out of the nav."""
+    mod_gen = _load_generator()
+    path_root = _tree(tmp_path)
+    (path_root / "docs/api/other").mkdir()
+    (path_root / "docs/api/other/page.md").write_text(
+        "---\nnav: P\n---\n\n# P\n", encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="no region"):
+        mod_gen.generate(path_root)
+
+
+def test_a_nested_start_marker_is_an_error() -> None:
+    """A second start marker inside an open region is rejected, not silently swallowed."""
+    mod_gen = _load_generator()
+    str_text = "# readers:a:start\n# readers:b:start\n# readers:b:end\n"
+
+    with pytest.raises(ValueError, match="inside open"):
+        mod_gen.rewrite(str_text, mod_gen._MKDOCS_MARKER, lambda s: [])

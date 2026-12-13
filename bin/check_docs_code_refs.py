@@ -186,6 +186,23 @@ def _all_entries(cls_assign: ast.Assign) -> list[str]:
     ]
 
 
+def _parse_or_none(path_module: pathlib.Path) -> ast.Module | None:
+    """Parse a module, or return None when it has a syntax error (another gate reports it)."""
+    try:
+        return ast.parse(path_module.read_text("utf-8"))
+    except SyntaxError:
+        return None
+
+
+def _is_contract_call(cls_value: ast.expr | None) -> bool:
+    """Return whether an assigned value is a ``FileContract(...)`` call."""
+    return (
+        isinstance(cls_value, ast.Call)
+        and isinstance(cls_value.func, ast.Name)
+        and cls_value.func.id == "FileContract"
+    )
+
+
 def _discovered_names(path_init: pathlib.Path, cls_tree: ast.Module) -> set[str]:
     """Return the names a package exports through ``discover_exports`` (#378), read statically.
 
@@ -214,16 +231,30 @@ def _discovered_names(path_init: pathlib.Path, cls_tree: ast.Module) -> set[str]
         return set()
     set_found: set[str] = set()
     for path_sibling in path_init.parent.glob("*/__init__.py"):
-        set_found |= _discovered_names(path_sibling, ast.parse(path_sibling.read_text("utf-8")))
+        cls_sub = _parse_or_none(path_sibling)
+        if cls_sub is not None:
+            set_found |= _discovered_names(path_sibling, cls_sub)
     for path_sibling in path_init.parent.glob("[!_]*.py"):
-        for cls_node in ast.parse(path_sibling.read_text("utf-8")).body:
-            if isinstance(cls_node, ast.ClassDef) and not cls_node.name.startswith("_"):
+        cls_mod = _parse_or_none(path_sibling)
+        for cls_node in cls_mod.body if cls_mod else []:
+            if (
+                isinstance(cls_node, ast.ClassDef)
+                and cls_node.name.endswith("Reader")
+                and not cls_node.name.startswith("_")
+            ):
                 set_found.add(cls_node.name)
-            elif isinstance(cls_node, ast.Assign):
+            elif isinstance(cls_node, ast.Assign | ast.AnnAssign) and _is_contract_call(
+                cls_node.value
+            ):
+                list_targets = (
+                    cls_node.targets if isinstance(cls_node, ast.Assign) else [cls_node.target]
+                )
                 set_found.update(
                     cls_t.id
-                    for cls_t in cls_node.targets
-                    if isinstance(cls_t, ast.Name) and cls_t.id.isupper()
+                    for cls_t in list_targets
+                    if isinstance(cls_t, ast.Name)
+                    and cls_t.id.isupper()
+                    and not cls_t.id.startswith("_")
                 )
     return set_found
 

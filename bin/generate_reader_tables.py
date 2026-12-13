@@ -28,6 +28,7 @@ Stdlib only, so it runs anywhere the repository is checked out.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -218,7 +219,9 @@ def render_readme(list_pages: list[Page], str_section: str) -> list[str]:
     return list_lines
 
 
-def rewrite(str_text: str, pattern_marker: re.Pattern[str], fn_render: object) -> str:
+def rewrite(
+    str_text: str, pattern_marker: re.Pattern[str], fn_render: Callable[[str], list[str]]
+) -> str:
     """Replace every marked region of a text with freshly rendered lines.
 
     Parameters
@@ -245,9 +248,11 @@ def rewrite(str_text: str, pattern_marker: re.Pattern[str], fn_render: object) -
     for str_line in str_text.split("\n"):
         match = pattern_marker.match(str_line)
         if match and match["edge"] == "start":
+            if str_open is not None:
+                raise ValueError(f"start marker for {match['section']!r} inside open {str_open!r}")
             str_open = match["section"]
             list_out.append(str_line)
-            list_out += fn_render(str_open)  # type: ignore[operator]
+            list_out += fn_render(str_open)
         elif match and match["edge"] == "end":
             if str_open != match["section"]:
                 raise ValueError(f"end marker for {match['section']!r} without its start")
@@ -258,6 +263,43 @@ def rewrite(str_text: str, pattern_marker: re.Pattern[str], fn_render: object) -
     if str_open is not None:
         raise ValueError(f"start marker for {str_open!r} has no end marker")
     return "\n".join(list_out)
+
+
+def _require_regions(
+    str_text: str, pattern_marker: re.Pattern[str], set_sections: set[str], str_name: str
+) -> None:
+    """Fail when a section with pages has no marked region, which would drop it silently.
+
+    Parameters
+    ----------
+    str_text : str
+        The file content.
+    pattern_marker : re.Pattern
+        Matches a start or end marker line.
+    set_sections : set of str
+        Sections that have pages to render into this file.
+    str_name : str
+        The file name, for the message.
+
+    Raises
+    ------
+    ValueError
+        When a section has pages but no start marker, or a marker names a section with none.
+    """
+    set_marked = {
+        m["section"]
+        for m in map(pattern_marker.match, str_text.split("\n"))
+        if m and m["edge"] == "start"
+    }
+    if set_sections - set_marked:
+        raise ValueError(
+            f"{str_name} has no region for section(s) {sorted(set_sections - set_marked)}"
+        )
+    if set_marked - set_sections:
+        raise ValueError(
+            f"{str_name} has a region for section(s) with no pages: "
+            f"{sorted(set_marked - set_sections)}"
+        )
 
 
 def generate(path_root: Path = _ROOT) -> dict[Path, str]:
@@ -276,6 +318,18 @@ def generate(path_root: Path = _ROOT) -> dict[Path, str]:
     list_pages = load_pages(path_root)
     path_readme = path_root / "README.md"
     path_mkdocs = path_root / "mkdocs.yml"
+    _require_regions(
+        path_readme.read_text(encoding="utf-8"),
+        _README_MARKER,
+        {p.section for p in list_pages if p.readme is not None},
+        "README.md",
+    )
+    _require_regions(
+        path_mkdocs.read_text(encoding="utf-8"),
+        _MKDOCS_MARKER,
+        {p.section for p in list_pages},
+        "mkdocs.yml",
+    )
     return {
         path_readme: rewrite(
             path_readme.read_text(encoding="utf-8"),

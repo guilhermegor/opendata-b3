@@ -30,18 +30,40 @@ contrato e com proveniência — valores monetários como `Decimal` exato, nunca
 As tabelas do BDI são servidas por uma **API de POST** (`arquivos.b3.com.br/bdi`) — a consulta vai
 no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já fazem isso.
 
+<!-- readers:daily_bulletin:start -->
 - [`BdiStocksSummaryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_summary/) — o resumo por pregão do mercado à vista de ações (`DailyAverageStocks`).
+- [`BdiDerivativesSummaryVolumeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_volume/) — os contratos de derivativos negociados no pregão e as médias diárias do mês, trimestre, semestre e ano, com e sem minis (`DailyAverageDerivatives2`).
 - [`BdiBtbLendingOpenPositionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_lending_open_positions/) — o retrato das posições em aberto de empréstimo de ativos (BTB) (`BTBLendingOpenPosition`).
 - [`BdiBtbLoanBalanceReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_balance/) — o resumo diário dos empréstimos de ativos registrados (`BTBLoanBalance`).
 - [`BdiConsolidatedRecordsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_records/) — as negociações de renda fixa de balcão consolidadas por pregão (`ConsolidatedRecords`).
+- [`BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_trades_derivatives/) — os negócios consolidados de derivativos de bolsa, no pregão regular e no não regular (`ConsolidatedTradesDerivatives`, `ConsolidatedTradesDerivativesAfter`).
+- [`BdiAnalyticalFrameworkReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/analytical_framework/) — o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (`AnalyticalFramework2`).
+- [`BdiCoeInventoryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/coe_inventory/) — o estoque de Certificados de Operações Estruturadas (COE) (`COEInventory`).
+- [`BdiCoeRegistrationReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/coe_registration/) — o registro diário de Certificados de Operações Estruturadas (COE) (`COERegistration`).
+- [`BdiOtcInventoryCcpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_inventory_ccp/) — o estoque de derivativos de balcão liquidados com CCP (`OTCInventoryCCP`).
+- [`BdiOtcInventoryWccpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_inventory_wccp/) — o estoque de derivativos de balcão sem CCP (`OTCInventoryWCCP`).
+- [`BdiOtcRegistrationCcpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_registration_ccp/) — o registro diário de derivativos de balcão com CCP (`OTCRegistrationCCP`).
+- [`BdiOtcRegistrationWccpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_registration_wccp/) — o registro diário de derivativos de balcão sem CCP (`OTCRegistrationWCCP`).
+- [`BdiRegisterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/register/) — o registro de instrumentos de renda fixa de balcão (`Register`).
 - [`BdiStockReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stock/) — o estoque dos instrumentos de renda fixa de balcão registrados na B3 (`Stock`).
+- [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
+- [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).
+- [`BdiDebenturesBusinessReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/debentures_business/) — os negócios de renda fixa realizados no Puma (`DebenturesBusiness`).
+- [`BdiDerivativesSummaryTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_trades/) — o resumo das operações com derivativos no pregão, por linha de contrato (`DerivativesOperation2`).
+- [`BdiTradeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/trade/) — o negócio a negócio de renda fixa de balcão (`Trade`).
+- [`BdiOpenPositionsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/open_positions_equities/) — as posições em aberto de futuros e opções (`OpenPositionsEquities`).
 - [`BdiEconomicIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/economic_indicators/) — os indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (`EconomicIndicators`).
+- [`BdiFlexibleOptionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/flexible_options/) — as opções flexíveis de balcão: negócios, volume em R$, prêmio médio e preço de exercício médio por série (`FlexibleOptions`).
+- [`BdiEletronicTermReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/eletronic_term/) — o termo eletrônico de câmbio: negócios e volume em R$ e US$ por vencimento (`EletronicTerm`).
+- [`BdiCnlValidLotsSettleReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/cnl_valid_lots_settle/) — os lotes de café Conilon aptos a liquidar um contrato futuro (`CNLValidLotsSettle`).
 - [`BdiRepodebentureReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repodebenture/) — as negociações compromissadas com debêntures (`Repodebenture`).
 - [`BdiDiOverReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/di_over/) — a taxa DI over (depósito interfinanceiro de um dia) de cada pregão (`DIover`).
 - [`BdiHistoricalExchangeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/historical_exchange/) — as taxas de câmbio oficiais do Banco Central sob a Resolução BCB nº 120 (`HistoricalExchange`), com cinco anos de histórico.
 - [`BdiInstrumentRegistrationReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/instrument_registration/) — o cadastro dos instrumentos de renda fixa de balcão (`InstrumentRegistration`).
+- [`BdiInstrumentsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/instruments_equities/) — o cadastro dos instrumentos de ações e afins (`InstrumentsEquities`).
 - [`BdiConsolidatedTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_trades/) — os negócios consolidados do pregão por instrumento (`TradeInformationConsolidatedFile`), via `arquivos.b3.com.br/api/download`: preços, quantidade de negócios e volume financeiro.
 - [`BdiRepurchaseDealingsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repurchase_dealings/) — as negociações compromissadas de renda fixa (`RepurchaseDealings`).
+<!-- readers:daily_bulletin:end -->
 
 ### Readers da Pesquisa por Pregão
 
@@ -52,6 +74,8 @@ _reader_ lê o de maior `CreDtAndTm`, o definitivo, porque os _snapshots_ são c
 confere a contagem de registros que o próprio arquivo declara, para que um download incompleto
 não passe por pregão pequeno.
 
+<!-- readers:search_trading_session:start -->
+- [`FeeDailyUnitCostReader`, `FeeUnitCostReader`, `VariableFeesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fee_files/) — tarifação do `DI`, `UN` e `VA` (custo unitário diário, custo unitário e informações variáveis).
 - [`IndexReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/index_report/) — índices, IOPV de ETFs e preço de referência de BDRs do `IR{aammdd}.zip`, numa só tabela.
 - [`InstrumentsFileReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file/) — todos os tipos sob o layout de 52 colunas publicado pela B3.
 - **Por tipo**, cada um com a lista *completa* de campos do seu bloco:
@@ -72,11 +96,27 @@ não passe por pregão pequeno.
   [`InstrumentsFileOtcReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_otc/) (balcão),
   [`InstrumentsFileCshReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_csh/) (disponível) e
   [`InstrumentsFileFicReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fic/) (fundos de investimento).
-- [`DerivativesMarketConsiderationFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_consideration_factors/) — fatores de ponderação do GTSLine (`GL{aammdd}.zip`, largura fixa); a B3 não atualiza mais este arquivo (último pregão: 05/02/2026).
+- [`FxMarketTradedRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fx_market/) e `FxMarketNetSettledVolumeReader` — câmbio: taxas praticadas, parâmetros de abertura e operações contratadas (`CT{aammdd}`) e volume líquido compensado (`CV{aammdd}`), com as colunas nomeadas como nos layouts da B3.
+- [`TradableSecurityListReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/tradable_security_list/) — lista de instrumentos negociáveis (`SecurityList{aammdd}.zip`), com as 71 colunas do cabeçalho do CSV.
+- [`DerivativesMarketEconomicAgriculturalIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_economic_agricultural_indicators/) — indicadores econômicos e agropecuários do pregão, com a escala decimal de cada registro (`ID{aammdd}.ex_`, largura fixa).
 - [`DerivativesMarketSwapMarketRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_swap_market_rates/) — taxas teóricas dos vértices das curvas de swap (`TS{aammdd}.ex_`, largura fixa).
+- [`FixedIncomeReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fixed_income/) — preço unitário e taxas dos ativos de renda fixa (`RF{aammdd}.ex_`; colunas inferidas).
 - [`InstrumentsLayoutMetaReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_layout_meta/) — _snapshot_ tipado do layout autoritativo da B3, para o _datalake_ e para o job semanal de deriva de contrato.
 - [`PriceReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/price_report/) — resumo de negociação de cada instrumento no dia, com preços, volumes e ajustes (`PR{aammdd}.zip`).
+- [`DerivativesMarketMarginScenariosReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_margin_scenarios/) — cenários de margem para ativos líquidos (`CN{aammdd}.zip`).
+- [`InstrumentsFileIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_indicators/) — instrumentos indicadores (`II{aammdd}.zip`).
+- [`MaximumTheoreticalMarginReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/maximum_theoretical_margin/) — margem teórica máxima (`MT{aammdd}.zip`).
 - [`PrimitiveRiskFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/primitive_risk_factors/) — fatores primitivos de risco (`FP{aammdd}.zip`).
+- [`InstrumentGroupParametersReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instrument_group_parameters/) — parâmetros de grupos de instrumentos (`PG{aammdd}.zip`).
+- [`MappingOtcInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_otc_instrument_groups/) — grupos de instrumentos otc (`MO{aammdd}.zip`).
+- [`RiskFormulasReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/risk_formulas/) — fórmulas de risco (`FR{aammdd}.zip`).
+- [`StandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/standardized_instrument_groups/) — agrupamento de instrumentos padronizados (`AI{aammdd}.zip`).
+- [`SurfaceScenariosReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/surface_scenarios/) — superfície de volatilidade diária e cenários de estresse por fator de risco, lidos por _byte range_ do ZIP de 24 GB (`CenariosTipoSuperficie{aammdd}.zip`).
+- [`DailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/daily_liquidity_limits/) — limites diários de liquidez por instrumento e câmara (`LD{aammdd}.zip`).
+- [`OtherDailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/other_daily_liquidity_limits/) — limites de liquidez adicionais por instrumento e câmara (`LA{aammdd}.zip`).
+- [`MappingStandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_standardized_instrument_groups/) — mapeamento dos grupos de instrumentos padronizados para fórmulas de risco e FPR (`MP{aammdd}.zip`).
+- [`DerivativesMarketConsiderationFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_consideration_factors/) — fatores de ponderação por fator de risco e instrumento (`GL{aammdd}.zip`, largura fixa; a B3 não atualiza mais este arquivo).
+<!-- readers:search_trading_session:end -->
 
 ### Fidelidade por construção
 - **Tipagem explícita** — toda coluna tipada na carga, nunca a inferência do pandas.

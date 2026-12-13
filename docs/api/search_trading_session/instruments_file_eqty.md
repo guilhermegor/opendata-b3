@@ -1,3 +1,14 @@
+---
+nav: "Instrumentos — Ações"
+nav_order: 4
+readme_order: 4
+readme_group: instruments_by_type
+readme_group_head: |
+  **Por tipo**, cada um com a lista *completa* de campos do seu bloco:
+readme: |
+  [`InstrumentsFileEqtyReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_eqty/) (ações)
+---
+
 # **Ações — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`EqtyInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

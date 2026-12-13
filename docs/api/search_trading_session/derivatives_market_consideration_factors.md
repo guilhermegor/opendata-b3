@@ -1,3 +1,11 @@
+---
+nav: "Derivativos — Fatores de ponderação"
+nav_order: 40
+readme_order: 40
+readme: |
+  [`DerivativesMarketConsiderationFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_consideration_factors/) — fatores de ponderação por fator de risco e instrumento (`GL{aammdd}.zip`, largura fixa; a B3 não atualiza mais este arquivo).
+---
+
 # **Derivativos — fatores de ponderação**
 
 Leitura do arquivo `GL{aammdd}.zip` (`GTSLine.txt`) da Pesquisa por Pregão: os fatores de

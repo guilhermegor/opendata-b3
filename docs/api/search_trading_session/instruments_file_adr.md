@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — ADRs"
+nav_order: 10
+readme_order: 10
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileAdrReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_adr/) (ADRs)
+---
+
 # **ADRs — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`ADRInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

@@ -45,13 +45,15 @@ colunas, sem layout oficial (prefixo `INFERIDO_`) e sem alterar nenhuma linha ne
 | Coluna | Conteúdo |
 |--------|----------|
 | `INFERIDO_FPR_DESCR` | Nome legível, ou `<NA>` quando a B3 não o declara |
-| `INFERIDO_FPR_DESCR_FONTE` | Fonte do nome (`e-mail B3 10/08/2026`) |
+| `INFERIDO_FPR_DESCR_FONTE` | Fonte do nome (`e-mail B3 10/08/2026`, ou `leitura propria do e-mail B3 10/08/2026` para `CF` + uma letra); `<NA>` quando não há nome |
 
 A única fonte é a tabela de apoio do e-mail oficial da B3 de 10/08/2026: `CFX`/`CFB`/`CFC`…
 (curva de commodities), `CIPCA` (cupom IPCA), `CUPOM` (cupom cambial), `DESAGIOLFT` (choque curva
 LFT), `FWD*` (curva forward de moeda estrangeira), `GLD` (ouro), `PRE` (taxa pré), `SB_*` (choque
 de debêntures), `Y_GOV*` (curva de juros internacional) e `FCY*` (_convenience yield_ usada em
-futuros). Nada é nomeado por inferência própria de prefixo (exceto `CF` + uma letra, leitura nossa da lista aberta `CFX`/`CFB`/`CFC`…; as famílias `FWD*`, `SB_*`, `Y_GOV*` e `FCY*` são as do próprio e-mail): tickers, `VL`+ticker e os demais fatores
+futuros). Nada é nomeado por inferência própria de prefixo: as famílias `FWD*`, `SB_*`, `Y_GOV*` e `FCY*`
+são as do próprio e-mail. A única exceção é `CF` + uma letra, leitura nossa da lista aberta
+`CFX`/`CFB`/`CFC`…, marcada na coluna de fonte. Tickers, `VL`+ticker e os demais fatores
 ficam `<NA>` até haver fonte declarada. O cruzamento com `MP`/`MO`, `FR` e `MT`, que a B3 indica
 para ver como cada fator é aplicado, não faz parte desta leitura.
 

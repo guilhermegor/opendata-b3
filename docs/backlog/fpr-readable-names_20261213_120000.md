@@ -11,7 +11,8 @@ Branch `feat/175-fpr-readable-names`.
 
 ## Open (not in this PR)
 
-- [ ] Count the real `CF*` family in a live `FP` file (rule is `CF[A-Z]`, a guess at its shape).
+- [x] Counted the real `CF*` family in the FP20261211 file: CFB/CFC/CFH/CFM match `CF[A-Z]`; CFHF11,
+      CFHF15 and CFII11 do not. Whether B3 calls CFH/CFM commodity curves still needs its confirmation.
 - [ ] Join `MP`/`MO` (`Descrição do Qualificador`) as a risk-role column with a tie-break rule.
 - [ ] `FR` + `MT` cross-join, possibly its own issue.
 - [ ] Coverage gate against a real file; needs a fixture of a real `FP`.

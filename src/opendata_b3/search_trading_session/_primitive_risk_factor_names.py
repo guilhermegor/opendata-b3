@@ -25,21 +25,23 @@ from opendata_b3._internal.utils.typing import type_checker
 
 
 STR_SOURCE_EMAIL: str = "e-mail B3 10/08/2026"
+# The e-mail lists the commodity-curve family open-endedly; one letter after CF is our reading.
+STR_SOURCE_EMAIL_READING: str = "leitura propria do e-mail B3 10/08/2026"
 
-# (anchored pattern on the raw mnemonic, readable name). First match wins; patterns are disjoint.
-LIST_RULES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
-    (re.compile(str_pattern), str_name)
-    for str_pattern, str_name in (
-        (r"CF[A-Z]", "Curva de commodities"),
-        (r"CIPCA", "Cupom IPCA"),
-        (r"CUPOM", "Cupom cambial"),
-        (r"DESAGIOLFT", "Choque curva LFT"),
-        (r"FWD.*", "Curva Forward de moeda estrangeira"),
-        (r"GLD", "Ouro"),
-        (r"PRE", "Taxa Pre"),
-        (r"SB_.*", "Choque de debentures"),
-        (r"Y_GOV.*", "Curva de juros internacional"),
-        (r"FCY.*", "Convenience yield usada em futuros"),
+# (anchored pattern on the raw mnemonic, readable name, source). First match wins.
+LIST_RULES: tuple[tuple[re.Pattern[str], str, str], ...] = tuple(
+    (re.compile(str_pattern), str_name, str_source)
+    for str_pattern, str_name, str_source in (
+        (r"CF[A-Z]", "Curva de commodities", STR_SOURCE_EMAIL_READING),
+        (r"CIPCA", "Cupom IPCA", STR_SOURCE_EMAIL),
+        (r"CUPOM", "Cupom cambial", STR_SOURCE_EMAIL),
+        (r"DESAGIOLFT", "Choque curva LFT", STR_SOURCE_EMAIL),
+        (r"FWD.*", "Curva Forward de moeda estrangeira", STR_SOURCE_EMAIL),
+        (r"GLD", "Ouro", STR_SOURCE_EMAIL),
+        (r"PRE", "Taxa Pre", STR_SOURCE_EMAIL),
+        (r"SB_.*", "Choque de debentures", STR_SOURCE_EMAIL),
+        (r"Y_GOV.*", "Curva de juros internacional", STR_SOURCE_EMAIL),
+        (r"FCY.*", "Convenience yield usada em futuros", STR_SOURCE_EMAIL),
     )
 )
 
@@ -60,10 +62,10 @@ def name_factors(ser_mnemonic: pd.Series) -> pd.DataFrame:
         said nothing) and ``INFERIDO_FPR_DESCR_FONTE`` (the source of that name).
     """
     ser_name = pd.Series(pd.NA, index=ser_mnemonic.index, dtype="string")
-    for cls_pattern, str_name in LIST_RULES:
+    ser_source = pd.Series(pd.NA, index=ser_mnemonic.index, dtype="string")
+    for cls_pattern, str_name, str_source in LIST_RULES:
         mask = ser_name.isna() & ser_mnemonic.astype("string").str.fullmatch(cls_pattern.pattern)
-        ser_name = ser_name.mask(mask.fillna(False), str_name)
-    ser_source = pd.Series(STR_SOURCE_EMAIL, index=ser_mnemonic.index, dtype="string").where(
-        ser_name.notna(), pd.NA
-    )
+        mask = mask.fillna(False)
+        ser_name = ser_name.mask(mask, str_name)
+        ser_source = ser_source.mask(mask, str_source)
     return pd.DataFrame({"INFERIDO_FPR_DESCR": ser_name, "INFERIDO_FPR_DESCR_FONTE": ser_source})

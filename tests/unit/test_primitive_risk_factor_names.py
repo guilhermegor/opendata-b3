@@ -12,6 +12,7 @@ import pytest
 
 from opendata_b3.search_trading_session._primitive_risk_factor_names import (
     STR_SOURCE_EMAIL,
+    STR_SOURCE_EMAIL_READING,
     name_factors,
 )
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
@@ -41,7 +42,10 @@ def test_name_factors_maps_documented_families_and_leaves_the_rest_unnamed() -> 
     assert ser_descr[110] == "Convenience yield usada em futuros"
     assert ser_descr[108] == "Choque de debentures"
     assert ser_descr[[111, 112, 113, 114]].isna().all()
-    assert set(df_out["INFERIDO_FPR_DESCR_FONTE"].dropna()) == {STR_SOURCE_EMAIL}
+    assert set(df_out["INFERIDO_FPR_DESCR_FONTE"].dropna()) == {
+        STR_SOURCE_EMAIL,
+        STR_SOURCE_EMAIL_READING,
+    }
     assert df_out["INFERIDO_FPR_DESCR_FONTE"].isna().tolist() == ser_descr.isna().tolist()
 
 
@@ -75,7 +79,7 @@ def test_read_appends_names_and_keeps_raw_fpr_nm(
 
 
 def test_rules_are_disjoint_on_sample_mnemonics() -> None:
-    """No sample mnemonic matches more than one rule, so first-match order cannot matter."""
+    """Each sample mnemonic matches exactly one rule, so first-match order cannot matter."""
     from opendata_b3.search_trading_session._primitive_risk_factor_names import LIST_RULES
 
     for str_mnemonic in [
@@ -89,6 +93,15 @@ def test_rules_are_disjoint_on_sample_mnemonics() -> None:
         "SB_X",
         "Y_GOV_US",
         "FCYABC",
-        "CFHF11",
     ]:
-        assert sum(bool(cls.fullmatch(str_mnemonic)) for cls, _ in LIST_RULES) <= 1
+        assert sum(bool(cls.fullmatch(str_mnemonic)) for cls, *_ in LIST_RULES) == 1
+
+
+def test_name_factors_flags_the_cf_reading_with_its_own_source() -> None:
+    """A CF-letter row carries the "own reading" source, other rows the plain e-mail one."""
+    df_out = name_factors(pd.Series(["CFC", "GLD", "CFHF11"]))
+    assert df_out["INFERIDO_FPR_DESCR_FONTE"].tolist()[:2] == [
+        STR_SOURCE_EMAIL_READING,
+        STR_SOURCE_EMAIL,
+    ]
+    assert pd.isna(df_out["INFERIDO_FPR_DESCR_FONTE"].iloc[2])

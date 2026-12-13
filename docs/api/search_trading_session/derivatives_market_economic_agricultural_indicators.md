@@ -1,3 +1,11 @@
+---
+nav: "Derivativos — Indicadores econômicos e agropecuários"
+nav_order: 23
+readme_order: 23
+readme: |
+  [`DerivativesMarketEconomicAgriculturalIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_economic_agricultural_indicators/) — indicadores econômicos e agropecuários do pregão, com a escala decimal de cada registro (`ID{aammdd}.ex_`, largura fixa).
+---
+
 # **Derivativos — indicadores econômicos e agropecuários**
 
 Leitura do arquivo `ID{aammdd}.ex_` da Pesquisa por Pregão: os indicadores econômicos e

@@ -13,45 +13,9 @@ footnote markers in a ``INFERIDO_NOTAS_DE_RODAPE`` column.
 Every concrete reader is public from **this section path, and only from here**.
 """
 
-from opendata_b3.platforms.trading_hours_commodities_futures import (
-    TradingHoursCommoditiesFuturesReader,
-)
-from opendata_b3.platforms.trading_hours_crypto_futures import TradingHoursCryptoFuturesReader
-from opendata_b3.platforms.trading_hours_exchange_rate_futures import (
-    TradingHoursExchangeRateFuturesReader,
-)
-from opendata_b3.platforms.trading_hours_exercise_blocking_options_after_exercise_date import (
-    TradingHoursExerciseBlockingOptionsAfterExerciseDateReader,
-)
-from opendata_b3.platforms.trading_hours_exercise_blocking_options_before_exercise_date import (
-    TradingHoursExerciseBlockingOptionsBeforeExerciseDateReader,
-)
-from opendata_b3.platforms.trading_hours_options_exercise import TradingHoursOptionsExerciseReader
-from opendata_b3.platforms.trading_hours_otc import TradingHoursOtcReader
-from opendata_b3.platforms.trading_hours_pmi_future import TradingHoursPmiFutureReader
-from opendata_b3.platforms.trading_hours_real_denominated_interest_rates import (
-    TradingHoursRealDenominatedInterestRatesReader,
-)
-from opendata_b3.platforms.trading_hours_stock_index_futures import (
-    TradingHoursStockIndexFuturesReader,
-)
-from opendata_b3.platforms.trading_hours_stocks import TradingHoursStocksReader
-from opendata_b3.platforms.trading_hours_usdollar_denominated_interest_rates_futures import (
-    TradingHoursUsdollarDenominatedInterestRatesFuturesReader,
-)
+from opendata_b3._internal.utils.discovery import discover_exports
 
 
-__all__ = [
-    "TradingHoursCommoditiesFuturesReader",
-    "TradingHoursCryptoFuturesReader",
-    "TradingHoursExchangeRateFuturesReader",
-    "TradingHoursExerciseBlockingOptionsAfterExerciseDateReader",
-    "TradingHoursExerciseBlockingOptionsBeforeExerciseDateReader",
-    "TradingHoursOptionsExerciseReader",
-    "TradingHoursOtcReader",
-    "TradingHoursPmiFutureReader",
-    "TradingHoursRealDenominatedInterestRatesReader",
-    "TradingHoursStockIndexFuturesReader",
-    "TradingHoursStocksReader",
-    "TradingHoursUsdollarDenominatedInterestRatesFuturesReader",
-]
+# Readers are found on disk (every public module of this section), never listed by hand: adding a
+# reader edits no list here. tests/unit/test_api_boundary.py re-derives the set from source.
+__all__ = discover_exports(__name__, __path__, globals())

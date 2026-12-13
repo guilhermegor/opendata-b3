@@ -1,3 +1,11 @@
+---
+nav: "Cenários de margem (ativos líquidos)"
+nav_order: 25
+readme_order: 28
+readme: |
+  [`DerivativesMarketMarginScenariosReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_margin_scenarios/) — cenários de margem para ativos líquidos (`CN{aammdd}.zip`).
+---
+
 # **Cenários de margem para ativos líquidos**
 
 Leitura do arquivo diário de **cenários de margem para ativos líquidos** da Pesquisa por Pregão

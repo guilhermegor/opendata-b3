@@ -1,3 +1,11 @@
+---
+nav: Empréstimos registrados de BTB
+nav_order: 2
+readme_order: 4
+readme: |
+  [`BdiBtbLoanBalanceReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_balance/) — o resumo diário dos empréstimos de ativos registrados (`BTBLoanBalance`).
+---
+
 # **Empréstimos registrados de empréstimo de ativos — BDI**
 
 Leitura do resumo diário dos contratos de **empréstimo de ativos** registrados ou renovados

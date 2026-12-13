@@ -1,3 +1,11 @@
+---
+nav: Resumo de derivativos
+nav_order: 32
+readme_order: 2
+readme: |
+  [`BdiDerivativesSummaryVolumeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_volume/) — os contratos de derivativos negociados no pregão e as médias diárias do mês, trimestre, semestre e ano, com e sem minis (`DailyAverageDerivatives2`).
+---
+
 # **Resumo de derivativos — BDI**
 
 Leitura do resumo de **derivativos** (tabela `DailyAverageDerivatives2` da B3), publicado no

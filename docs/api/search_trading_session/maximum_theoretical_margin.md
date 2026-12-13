@@ -1,3 +1,11 @@
+---
+nav: "Margem teórica máxima"
+nav_order: 27
+readme_order: 30
+readme: |
+  [`MaximumTheoreticalMarginReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/maximum_theoretical_margin/) — margem teórica máxima (`MT{aammdd}.zip`).
+---
+
 # **Margem teórica máxima**
 
 Leitura do arquivo diário de **margem teórica máxima** para posições em aberto da Pesquisa por

@@ -1,3 +1,11 @@
+---
+nav: Resumo das operações de derivativos
+nav_order: 23
+readme_order: 19
+readme: |
+  [`BdiDerivativesSummaryTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_trades/) — o resumo das operações com derivativos no pregão, por linha de contrato (`DerivativesOperation2`).
+---
+
 # **Resumo das operações de derivativos — BDI**
 
 Leitura do resumo do pregão de **derivativos** (tabela `DerivativesOperation2` da B3), publicado

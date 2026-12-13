@@ -17,7 +17,9 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import BDI_FLEXIBLE_OPTIONS
+from opendata_b3._internal.config.contracts.daily_bulletin.flexible_options import (
+    BDI_FLEXIBLE_OPTIONS,
+)
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
 
 

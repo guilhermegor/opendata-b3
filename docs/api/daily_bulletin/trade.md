@@ -1,3 +1,11 @@
+---
+nav: Negócio a negócio de renda fixa
+nav_order: 24
+readme_order: 20
+readme: |
+  [`BdiTradeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/trade/) — o negócio a negócio de renda fixa de balcão (`Trade`).
+---
+
 # **Negócio a negócio de renda fixa — BDI**
 
 Leitura dos **negócios de renda fixa de balcão**, um a um (tabela `Trade` da B3), publicada no Boletim Diário do Mercado.

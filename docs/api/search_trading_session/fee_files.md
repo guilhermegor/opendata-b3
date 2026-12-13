@@ -1,3 +1,11 @@
+---
+nav: "Tarifação (DI, UN, VA)"
+nav_order: 1
+readme_order: 1
+readme: |
+  [`FeeDailyUnitCostReader`, `FeeUnitCostReader`, `VariableFeesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fee_files/) — tarifação do `DI`, `UN` e `VA` (custo unitário diário, custo unitário e informações variáveis).
+---
+
 # **Tarifação — custo unitário e informações variáveis (BVBG.044, 043 e 024)**
 
 Três arquivos XML ISO-20022 de tarifação da Pesquisa por Pregão, publicados em

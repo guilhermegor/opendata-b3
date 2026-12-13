@@ -13,7 +13,9 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import BDI_OTC_REGISTRATION_CCP
+from opendata_b3._internal.config.contracts.daily_bulletin.otc_registration_ccp import (
+    BDI_OTC_REGISTRATION_CCP,
+)
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
 
 

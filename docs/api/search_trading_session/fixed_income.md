@@ -1,3 +1,11 @@
+---
+nav: "Renda fixa — Preços e taxas"
+nav_order: 21
+readme_order: 25
+readme: |
+  [`FixedIncomeReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fixed_income/) — preço unitário e taxas dos ativos de renda fixa (`RF{aammdd}.ex_`; colunas inferidas).
+---
+
 # **Renda fixa — preços e taxas**
 
 Leitura do arquivo `RF{aammdd}.ex_` da Pesquisa por Pregão: preço unitário e taxas por ativo de

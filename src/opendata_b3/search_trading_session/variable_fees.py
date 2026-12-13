@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from opendata_b3._internal.config.contracts import VARIABLE_FEES
+from opendata_b3._internal.config.contracts.search_trading_session.fee_files import VARIABLE_FEES
 from opendata_b3.search_trading_session._base_fee_file_reader import _BaseFeeFileReader
 
 

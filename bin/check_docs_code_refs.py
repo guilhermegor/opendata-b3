@@ -186,6 +186,48 @@ def _all_entries(cls_assign: ast.Assign) -> list[str]:
     ]
 
 
+def _discovered_names(path_init: pathlib.Path, cls_tree: ast.Module) -> set[str]:
+    """Return the names a package exports through ``discover_exports`` (#378), read statically.
+
+    Such a package has no import statement per export, so the names are the public classes and
+    upper-case constants its sibling non-underscore modules define.
+
+    Parameters
+    ----------
+    path_init : pathlib.Path
+        The package ``__init__.py``.
+    cls_tree : ast.Module
+        Its parsed tree.
+
+    Returns
+    -------
+    set of str
+        The exported names; empty when the package does not call a discovery helper.
+    """
+    bool_discovers = any(
+        isinstance(cls_node, ast.Call)
+        and isinstance(cls_node.func, ast.Name)
+        and cls_node.func.id in {"discover_exports", "reexport_subpackages"}
+        for cls_node in ast.walk(cls_tree)
+    )
+    if path_init.name != "__init__.py" or not bool_discovers:
+        return set()
+    set_found: set[str] = set()
+    for path_sibling in path_init.parent.glob("*/__init__.py"):
+        set_found |= _discovered_names(path_sibling, ast.parse(path_sibling.read_text("utf-8")))
+    for path_sibling in path_init.parent.glob("[!_]*.py"):
+        for cls_node in ast.parse(path_sibling.read_text("utf-8")).body:
+            if isinstance(cls_node, ast.ClassDef) and not cls_node.name.startswith("_"):
+                set_found.add(cls_node.name)
+            elif isinstance(cls_node, ast.Assign):
+                set_found.update(
+                    cls_t.id
+                    for cls_t in cls_node.targets
+                    if isinstance(cls_t, ast.Name) and cls_t.id.isupper()
+                )
+    return set_found
+
+
 def defined_names(path_module: pathlib.Path) -> set[str] | None:
     """Return every top-level name a module defines, exports, or re-exports.
 
@@ -226,7 +268,7 @@ def defined_names(path_module: pathlib.Path) -> set[str] | None:
             set_names.update(_all_entries(cls_node))
         elif isinstance(cls_node, ast.AnnAssign) and isinstance(cls_node.target, ast.Name):
             set_names.add(cls_node.target.id)
-    return set_names
+    return set_names | _discovered_names(path_module, cls_tree)
 
 
 def strip_inline_comment(str_line: str) -> str:

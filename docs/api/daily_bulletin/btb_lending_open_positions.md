@@ -1,3 +1,11 @@
+---
+nav: Posições em aberto de BTB
+nav_order: 1
+readme_order: 3
+readme: |
+  [`BdiBtbLendingOpenPositionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_lending_open_positions/) — o retrato das posições em aberto de empréstimo de ativos (BTB) (`BTBLendingOpenPosition`).
+---
+
 # **Posições em aberto de empréstimo de ativos — BDI**
 
 Leitura do retrato de fim de pregão do **empréstimo de ativos** (banco de títulos, "BTB"; tabela

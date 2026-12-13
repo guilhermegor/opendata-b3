@@ -1,3 +1,11 @@
+---
+nav: "Instrumentos indicadores"
+nav_order: 26
+readme_order: 29
+readme: |
+  [`InstrumentsFileIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_indicators/) — instrumentos indicadores (`II{aammdd}.zip`).
+---
+
 # **Instrumentos indicadores (BVBG.029.02)**
 
 Leitura do cadastro de **instrumentos indicadores** da Pesquisa por Pregão (`II{aammdd}.zip`),

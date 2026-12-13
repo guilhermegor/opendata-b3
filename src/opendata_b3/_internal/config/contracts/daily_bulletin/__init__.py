@@ -54,6 +54,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.economic_indicators i
 from opendata_b3._internal.config.contracts.daily_bulletin.eletronic_term import (
     BDI_ELETRONIC_TERM,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.flexible_options import (
+    BDI_FLEXIBLE_OPTIONS,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.historical_exchange import (
     BDI_HISTORICAL_EXCHANGE,
 )
@@ -112,6 +115,7 @@ __all__ = [
     "BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER",
     "BDI_CONSOLIDATED_TRADES",
     "BDI_ECONOMIC_INDICATORS",
+    "BDI_FLEXIBLE_OPTIONS",
     "BDI_ELETRONIC_TERM",
     "BDI_CNL_VALID_LOTS_SETTLE",
     "BDI_DI_OVER",

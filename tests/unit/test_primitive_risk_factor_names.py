@@ -72,3 +72,23 @@ def test_read_appends_names_and_keeps_raw_fpr_nm(
     assert df_out["FPR_NM"].tolist() == ["VLRAPT4", "CFC"]
     assert df_out["INFERIDO_FPR_DESCR"].isna().tolist() == [True, False]
     assert df_out["INFERIDO_FPR_DESCR"].iloc[1] == "Curva de commodities"
+
+
+def test_rules_are_disjoint_on_sample_mnemonics() -> None:
+    """No sample mnemonic matches more than one rule, so first-match order cannot matter."""
+    from opendata_b3.search_trading_session._primitive_risk_factor_names import LIST_RULES
+
+    for str_mnemonic in [
+        "PRE",
+        "CIPCA",
+        "CUPOM",
+        "DESAGIOLFT",
+        "GLD",
+        "CFC",
+        "FWD_USD",
+        "SB_X",
+        "Y_GOV_US",
+        "FCYABC",
+        "CFHF11",
+    ]:
+        assert sum(bool(cls.fullmatch(str_mnemonic)) for cls, _ in LIST_RULES) <= 1

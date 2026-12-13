@@ -1243,6 +1243,34 @@
   
   
     <li class="md-nav__item">
+      <a href="derivatives_summary_trades/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resumo das operações de derivativos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="trade/" class="md-nav__link">
         
   
@@ -3669,6 +3697,10 @@ fazem isso; quem chama não precisa saber.</p>
   (tabela <code>TDA</code>). Publicada <strong>uma vez por mês</strong>, no quinto dia útil.</li>
 <li><strong><a href="debentures_business/">Negócios de renda fixa no Puma</a></strong> — <code>BdiDebenturesBusinessReader</code>:
   preços, ofertas, quantidade e volume por instrumento (tabela <code>DebenturesBusiness</code>).</li>
+<li><strong><a href="derivatives_summary_trades/">Resumo das operações de derivativos</a></strong> —
+  <code>BdiDerivativesSummaryTradesReader</code>: o resumo do pregão de derivativos por linha de contrato, com
+  subtotais e totais (tabela <code>DerivativesOperation2</code>). Uma página, dez colunas; layout inferido do
+  <em>payload</em> ao vivo.</li>
 <li><strong><a href="trade/">Negócio a negócio de renda fixa</a></strong> — <code>BdiTradeReader</code>: cada negócio de balcão
   registrado (tabela <code>Trade</code>). <strong>Paginado e pesado</strong>: cerca de 32 mil linhas por pregão.</li>
 <li><strong><a href="open_positions_equities/">Posições em aberto</a></strong> — <code>BdiOpenPositionsEquitiesReader</code>: as

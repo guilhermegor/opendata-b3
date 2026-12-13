@@ -2,10 +2,11 @@
 
 The ``FP{aammdd}.zip`` layout defines ``NOME_FPR`` as ``Alfanumerico(15)`` — a mnemonic, not a
 description — and no B3 file carries a descriptive name. The only official statement of what the
-mnemonics mean is B3's e-mail of 10/08/2026 (customer-service channel, ``gmr@b3.com.br``), whose
+mnemonics mean is B3's e-mail of 10/08/2026 (B3 customer-service channel), whose
 auxiliary table is reproduced in :data:`LIST_RULES` verbatim in meaning, in pt-BR.
 
-Every rule carries its source, and nothing is added by prefix inference alone: ``FCY`` and ``SB_``
+Every rule carries its source, and nothing is added by our own prefix inference (the wildcard
+families ``FWD*``, ``SB_*``, ``Y_GOV*`` and ``FCY*`` are the e-mail's own): ``FCY`` and ``SB_``
 were once inferred wrongly (equity factor / issuer spread) and the e-mail corrected both. A
 mnemonic no rule covers stays unnamed (``<NA>``) rather than guessed. The e-mail also points to
 the ``MP``/``MO``, ``FR`` and ``MT`` files as the way to see how each factor is applied; that join

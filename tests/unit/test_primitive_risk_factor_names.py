@@ -24,11 +24,19 @@ def test_name_factors_maps_documented_families_and_leaves_the_rest_unnamed() -> 
          "Y_GOV_US", "FCYABC", "PETR4", "VLPETR4", "CIPCA_DAP", "CFXX"],
         index=list(range(100, 115)),
     )  # fmt: skip
+    ser_before = ser.copy()
     df_out = name_factors(ser)
 
+    assert ser.equals(ser_before)
     assert df_out.index.tolist() == ser.index.tolist()
     ser_descr = df_out["INFERIDO_FPR_DESCR"]
     assert ser_descr[100] == "Taxa Pre"
+    assert ser_descr[101] == "Cupom IPCA"
+    assert ser_descr[102] == "Cupom cambial"
+    assert ser_descr[103] == "Choque curva LFT"
+    assert ser_descr[104] == "Ouro"
+    assert ser_descr[107] == "Curva Forward de moeda estrangeira"
+    assert ser_descr[109] == "Curva de juros internacional"
     assert ser_descr[105] == ser_descr[106] == "Curva de commodities"
     assert ser_descr[110] == "Convenience yield usada em futuros"
     assert ser_descr[108] == "Choque de debentures"

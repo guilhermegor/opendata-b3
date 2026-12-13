@@ -24,6 +24,7 @@ nav:
           - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
           - Registro de renda fixa: api/daily_bulletin/register.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
+          - Opções flexíveis: api/daily_bulletin/flexible_options.md
           - Termo eletrônico: api/daily_bulletin/eletronic_term.md
           - Lotes válidos para liquidação, café Conilon: api/daily_bulletin/cnl_valid_lots_settle.md
           - DI over: api/daily_bulletin/di_over.md

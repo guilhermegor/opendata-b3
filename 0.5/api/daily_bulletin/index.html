@@ -1488,6 +1488,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="derivatives_summary_volume/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resumo de derivativos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3731,6 +3759,10 @@ fazem isso; quem chama não precisa saber.</p>
 <li><strong><a href="stocks_summary/">Resumo diário do mercado à vista de ações</a></strong> — <code>BdiStocksSummaryReader</code>: o
   resumo por pregão do mercado à vista (tabela <code>DailyAverageStocks</code>). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.</li>
+<li><strong><a href="derivatives_summary_volume/">Resumo de derivativos</a></strong> —
+  <code>BdiDerivativesSummaryVolumeReader</code>: os contratos de derivativos negociados no pregão e as médias
+  diárias do mês, trimestre, semestre e ano, com e sem minis (tabela <code>DailyAverageDerivatives2</code>).
+  Uma página, nove linhas; layout inferido do <em>payload</em> ao vivo.</li>
 </ul>
 <p>Cada padrão ganha a sua própria página, com <strong>Descrição</strong> e <strong>Exemplos</strong>. Ao migrar um novo dataset
 BDI (#5–#42), acrescente uma página nesta pasta e registre-a no <code>nav:</code> do <code>mkdocs.yml</code> no mesmo

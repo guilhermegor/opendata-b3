@@ -114,7 +114,6 @@ __all__ = [
     "FixedIncomeReader",
     "FxMarketNetSettledVolumeReader",
     "FxMarketTradedRatesReader",
-    "IndexReportReader",
     "InstrumentGroupParametersReader",
     "InstrumentsFileAdrReader",
     "InstrumentsFileBtcReader",

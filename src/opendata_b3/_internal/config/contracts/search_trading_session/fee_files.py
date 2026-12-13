@@ -4,7 +4,8 @@ Layouts: B3's BVBG taxonomy workbooks *Custo Unitário Diário de Tarifação* (
 *Custo Unitário de Tarifação* (``BVBG.043``) and *Informações Variáveis de Tarifação*
 (``BVBG.024``), checked against real ``DI261207`` (34,945 records), ``UN261201`` (304) and
 ``VA261201`` (134). Each is a **subset** contract (``bool_full_column=False``): it requires the
-report date and the instrument-group keys; optional fields flow through as typed columns.
+report date, the instrument-group keys and, for ``DI`` / ``UN``, the application period and
+unit-cost fields listed below; other fields flow through as typed columns.
 
 ``DI`` / ``UN`` also carry ``STRTGY_LEG_CD``, present in the live files but absent from the
 layout. ``UN`` carries the rollover block (``RLVR_*``).

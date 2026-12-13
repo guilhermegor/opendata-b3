@@ -147,6 +147,35 @@ def test_first_line_must_be_a_date(monkeypatch: pytest.MonkeyPatch) -> None:
         DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
 
 
+def test_error_line_number_counts_blank_lines(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Blank lines are skipped but still counted, so the message names the file line."""
+    _patch_download(monkeypatch, "04/12/2026\n\nBVMF;8;1;A;1;\n\n\nBVMF;8;2;B;2\n")
+    with pytest.raises(ValueError, match="line 6: no ';' terminator"):
+        DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
+
+
+@pytest.mark.parametrize(
+    "str_date_line",
+    ["  04/12/2026 ", "\N{ZERO WIDTH NO-BREAK SPACE}04/12/2026"],
+    ids=["padded", "bom"],
+)
+def test_date_line_padding_and_bom_are_tolerated(
+    monkeypatch: pytest.MonkeyPatch, str_date_line: str
+) -> None:
+    """Whitespace or a BOM around the date line does not make it an invalid date."""
+    _patch_download(monkeypatch, f"{str_date_line}\nBVMF;8;1;A;1;\n")
+    df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
+    assert df_out["FILE_DATE"].unique().tolist() == [date(2026, 12, 4)]
+
+
+def test_date_line_without_records_reads_as_an_empty_frame(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``LD`` keeps its lenient default: only ``LA`` sets ``bool_records_required``."""
+    _patch_download(monkeypatch, "04/12/2026\n")
+    assert DailyLiquidityLimitsReader(date(2026, 12, 4)).read().empty
+
+
 def test_subclass_missing_attribute_fails_at_class_creation() -> None:
     """A subclass that leaves a required attribute unset cannot even be defined."""
     with pytest.raises(NotImplementedError, match="str_member"):

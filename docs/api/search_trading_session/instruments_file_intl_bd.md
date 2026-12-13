@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Títulos internacionais"
+nav_order: 16
+readme_order: 16
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileIntlBdReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_intl_bd/) (títulos internacionais)
+---
+
 # **Títulos internacionais — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`IntlBdInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

@@ -1,3 +1,11 @@
+---
+nav: Cadastro de instrumentos (ações)
+nav_order: 28
+readme_order: 30
+readme: |
+  [`BdiInstrumentsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/instruments_equities/) — o cadastro dos instrumentos de ações e afins (`InstrumentsEquities`).
+---
+
 # **Cadastro de instrumentos (ações) — BDI**
 
 Leitura do cadastro dos instrumentos de ações e afins (tabela `InstrumentsEquities` da B3),

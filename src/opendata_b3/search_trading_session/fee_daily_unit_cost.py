@@ -8,7 +8,9 @@ period the costs apply to. Amounts are ``Decimal`` with a companion ``<COL>_CCY`
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import FEE_DAILY_UNIT_COST
+from opendata_b3._internal.config.contracts.search_trading_session.fee_files import (
+    FEE_DAILY_UNIT_COST,
+)
 from opendata_b3.search_trading_session._base_fee_unit_cost_reader import _BaseFeeUnitCostReader
 
 

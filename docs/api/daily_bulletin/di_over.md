@@ -1,3 +1,11 @@
+---
+nav: DI over
+nav_order: 17
+readme_order: 27
+readme: |
+  [`BdiDiOverReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/di_over/) — a taxa DI over (depósito interfinanceiro de um dia) de cada pregão (`DIover`).
+---
+
 # **Taxas DI over — BDI**
 
 Leitura da taxa **DI over** de cada pregão (tabela `DIover` da B3), publicada no Boletim Diário do

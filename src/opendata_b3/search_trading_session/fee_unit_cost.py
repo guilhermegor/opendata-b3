@@ -8,7 +8,7 @@ rollover block (``RLVR_*``): its period and exchange/registration costs.
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import FEE_UNIT_COST
+from opendata_b3._internal.config.contracts.search_trading_session.fee_files import FEE_UNIT_COST
 from opendata_b3.search_trading_session._base_fee_unit_cost_reader import (
     _AMOUNTS,
     _PATHS,

@@ -1,3 +1,8 @@
+---
+nav: "Horários — Índices de preços"
+nav_order: 7
+---
+
 # **Horários de negociação — Índices de preços**
 
 Leitura da primeira tabela da página _Horário de negociação_ > _Derivativos_ > _Índices_ da B3.

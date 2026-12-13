@@ -1,3 +1,11 @@
+---
+nav: Liquidação de renda fixa
+nav_order: 20
+readme_order: 16
+readme: |
+  [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
+---
+
 # **Liquidação de renda fixa — BDI**
 
 Leitura da **liquidação** de renda fixa de balcão (tabela `SaleOff` da B3), publicada no Boletim Diário do Mercado.

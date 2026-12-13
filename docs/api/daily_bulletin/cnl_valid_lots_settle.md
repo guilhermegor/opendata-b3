@@ -1,3 +1,11 @@
+---
+nav: Lotes válidos para liquidação, café Conilon
+nav_order: 16
+readme_order: 25
+readme: |
+  [`BdiCnlValidLotsSettleReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/cnl_valid_lots_settle/) — os lotes de café Conilon aptos a liquidar um contrato futuro (`CNLValidLotsSettle`).
+---
+
 # **Lotes válidos para liquidação, café Conilon — BDI**
 
 Leitura dos **lotes de café Conilon aptos a liquidar um contrato futuro** (tabela `CNLValidLotsSettle`

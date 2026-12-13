@@ -29,7 +29,9 @@ from typing import ClassVar
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import INSTRUMENTS_LAYOUT_META
+from opendata_b3._internal.config.contracts.search_trading_session.instruments_layout_meta import (
+    INSTRUMENTS_LAYOUT_META,
+)
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (

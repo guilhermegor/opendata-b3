@@ -1,3 +1,11 @@
+---
+nav: Resumo de ações
+nav_order: 31
+readme_order: 1
+readme: |
+  [`BdiStocksSummaryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_summary/) — o resumo por pregão do mercado à vista de ações (`DailyAverageStocks`).
+---
+
 # **Resumo diário do mercado à vista de ações — BDI**
 
 Leitura do resumo por pregão do **mercado à vista de ações** (tabela `DailyAverageStocks` da B3),

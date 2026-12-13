@@ -1853,6 +1853,39 @@ def check_package(path_init: pathlib.Path) -> list[str]:
     return list(dict.fromkeys(list_problems))
 
 
+_DISCOVERY_FUNCTIONS = frozenset({"discover_exports", "reexport_subpackages"})
+
+
+def _discovers_exports(path_init: pathlib.Path) -> bool:
+    """Return whether a package builds its ``__all__`` from the modules on disk.
+
+    A package that calls ``discover_exports`` / ``reexport_subpackages`` (#378) cannot omit a
+    member: the list *is* the directory listing. The completeness check exists for hand-written
+    lists, so it has nothing to say about these.
+
+    Parameters
+    ----------
+    path_init : pathlib.Path
+        The package's ``__init__.py``.
+
+    Returns
+    -------
+    bool
+        ``True`` when the file calls one of the discovery helpers at module level.
+    """
+    try:
+        cls_tree = _parse(path_init)
+    except _UnparsableError:
+        return False
+    return any(
+        isinstance(cls_sub, ast.Call)
+        and isinstance(cls_sub.func, ast.Name)
+        and cls_sub.func.id in _DISCOVERY_FUNCTIONS
+        for cls_top in cls_tree.body
+        for cls_sub in ast.walk(cls_top)
+    )
+
+
 def _in_scope(path_init: pathlib.Path) -> bool:
     """Return whether a package opts in: it declares ``__all__``, or cannot be read to say.
 
@@ -1867,6 +1900,8 @@ def _in_scope(path_init: pathlib.Path) -> bool:
         ``True`` for a declared ``__all__`` and for an unparsable file, which ``check_package``
         then reports instead of letting it opt out in silence.
     """
+    if _discovers_exports(path_init):
+        return False
     try:
         return declared_all(path_init) is not None
     except _UnparsableError:

@@ -17,7 +17,9 @@ import csv
 from datetime import date
 from pathlib import Path
 
-from opendata_b3._internal.config.contracts import MAXIMUM_THEORETICAL_MARGIN
+from opendata_b3._internal.config.contracts.search_trading_session.maximum_theoretical_margin import (  # noqa: E501
+    MAXIMUM_THEORETICAL_MARGIN,
+)
 from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3._internal.utils.zip_extractor import extract_all, find_member
 from opendata_b3.search_trading_session._base_pregao_reader import (

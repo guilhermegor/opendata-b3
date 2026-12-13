@@ -10,7 +10,9 @@ Layout document: ``FatoresPrimitivosdeRisco-Atualizado2.xlsx`` (undated).
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import PRIMITIVE_RISK_FACTORS
+from opendata_b3._internal.config.contracts.search_trading_session.primitive_risk_factors import (
+    PRIMITIVE_RISK_FACTORS,
+)
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 

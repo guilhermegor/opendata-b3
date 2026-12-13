@@ -991,6 +991,34 @@
   
   
     <li class="md-nav__item">
+      <a href="eletronic_term/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Termo eletrônico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="cnl_valid_lots_settle/" class="md-nav__link">
         
   
@@ -3583,6 +3611,10 @@ fazem isso; quem chama não precisa saber.</p>
 <li><strong><a href="economic_indicators/">Indicadores econômicos</a></strong> — <code>BdiEconomicIndicatorsReader</code>: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   <code>EconomicIndicators</code>). Uma página por pregão, uma linha por ativo e indicador.</li>
+<li><strong><a href="eletronic_term/">Termo eletrônico</a></strong> — <code>BdiEletronicTermReader</code>: o número de negócios e o
+  volume em R$ e US$ do termo eletrônico de câmbio, por vencimento (tabela <code>EletronicTerm</code>). Zero
+  a cinco linhas por pregão. <strong>Layout inferido da resposta real</strong>: a B3 não publica documento de
+  colunas para esta tabela.</li>
 <li><strong><a href="cnl_valid_lots_settle/">Lotes válidos para liquidação, café Conilon</a></strong> —
   <code>BdiCnlValidLotsSettleReader</code>: os lotes de café Conilon aptos a liquidar um contrato futuro
   (tabela <code>CNLValidLotsSettle</code>). Uma linha por vencimento e faixa de deságio, em geral uma só por

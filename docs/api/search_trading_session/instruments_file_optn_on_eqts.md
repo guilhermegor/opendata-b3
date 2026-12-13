@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Opções sobre ações"
+nav_order: 5
+readme_order: 5
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileOptnOnEqtsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_optn_on_eqts/) (opções sobre ações)
+---
+
 # **Opções sobre ações — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`OptnOnEqtsInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

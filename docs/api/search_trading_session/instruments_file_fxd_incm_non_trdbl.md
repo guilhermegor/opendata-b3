@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Renda fixa não negociável"
+nav_order: 17
+readme_order: 17
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileFxdIncmNonTrdblReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fxd_incm_non_trdbl/) (renda fixa não negociável)
+---
+
 # **Renda fixa não negociável — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`FxdIncmNonTrdblInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

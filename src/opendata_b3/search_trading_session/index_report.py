@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import INDEX_REPORT
+from opendata_b3._internal.config.contracts.search_trading_session.index_report import INDEX_REPORT
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,

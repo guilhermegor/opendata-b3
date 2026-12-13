@@ -1,3 +1,11 @@
+---
+nav: Negócios consolidados do pregão
+nav_order: 26
+readme_order: 31
+readme: |
+  [`BdiConsolidatedTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_trades/) — os negócios consolidados do pregão por instrumento (`TradeInformationConsolidatedFile`), via `arquivos.b3.com.br/api/download`: preços, quantidade de negócios e volume financeiro.
+---
+
 # **Negócios consolidados do pregão — `TradeInformationConsolidatedFile`**
 
 Leitura do arquivo de negócios consolidados do pregão regular, publicado em

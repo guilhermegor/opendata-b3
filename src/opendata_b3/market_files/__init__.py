@@ -4,13 +4,9 @@ Today: the options settlement calendar and the *Pesquisa por pregão* update tim
 Import a reader from this section path only.
 """
 
-from opendata_b3.market_files.options_settlement_calendar import OptionsSettlementCalendarReader
-from opendata_b3.market_files.updates_search_by_trading_session_update_time_series import (
-    UpdatesSearchByTradingSessionUpdateTimeSeriesReader,
-)
+from opendata_b3._internal.utils.discovery import discover_exports
 
 
-__all__ = [
-    "OptionsSettlementCalendarReader",
-    "UpdatesSearchByTradingSessionUpdateTimeSeriesReader",
-]
+# Readers are found on disk (every public module of this section), never listed by hand: adding a
+# reader edits no list here. tests/unit/test_api_boundary.py re-derives the set from source.
+__all__ = discover_exports(__name__, __path__, globals())

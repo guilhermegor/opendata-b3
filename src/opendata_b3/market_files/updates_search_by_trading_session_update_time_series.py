@@ -32,7 +32,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import (
+from opendata_b3._internal.config.contracts.market_files.updates_search_by_trading_session_update_time_series import (  # noqa: E501
     UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader

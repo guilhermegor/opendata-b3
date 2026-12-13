@@ -1,3 +1,11 @@
+---
+nav: Opções flexíveis
+nav_order: 14
+readme_order: 23
+readme: |
+  [`BdiFlexibleOptionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/flexible_options/) — as opções flexíveis de balcão: negócios, volume em R$, prêmio médio e preço de exercício médio por série (`FlexibleOptions`).
+---
+
 # **Opções flexíveis — BDI**
 
 Leitura das **opções flexíveis de balcão** (tabela `FlexibleOptions` da B3), publicadas no Boletim

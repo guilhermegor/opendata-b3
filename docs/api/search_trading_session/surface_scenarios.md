@@ -1,3 +1,11 @@
+---
+nav: Cenários de superfície
+nav_order: 36
+readme_order: 36
+readme: |
+  [`SurfaceScenariosReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/surface_scenarios/) — superfície de volatilidade diária e cenários de estresse por fator de risco, lidos por _byte range_ do ZIP de 24 GB (`CenariosTipoSuperficie{aammdd}.zip`).
+---
+
 # **Cenários de superfície**
 
 Leitura da superfície de volatilidade diária e dos cenários de estresse por fator de risco,

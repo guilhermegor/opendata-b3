@@ -1,3 +1,11 @@
+---
+nav: Termo eletrônico
+nav_order: 15
+readme_order: 24
+readme: |
+  [`BdiEletronicTermReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/eletronic_term/) — o termo eletrônico de câmbio: negócios e volume em R$ e US$ por vencimento (`EletronicTerm`).
+---
+
 # **Termo eletrônico — BDI**
 
 Leitura do **termo eletrônico de câmbio** (tabela `EletronicTerm` da B3), publicado no Boletim

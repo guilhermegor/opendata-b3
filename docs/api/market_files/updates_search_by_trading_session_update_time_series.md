@@ -1,3 +1,8 @@
+---
+nav: Séries de atualização da Pesquisa por pregão
+nav_order: 2
+---
+
 # **Séries de atualização — Pesquisa por pregão**
 
 Leitura da página _Pesquisa por pregão_ da B3 (Market Data e Índices > Boletins diários), que lista

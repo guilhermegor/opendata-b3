@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Exercício de opções sobre derivativos"
+nav_order: 13
+readme_order: 13
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileDrvsOptnExrcReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_drvs_optn_exrc/) (exercício de opções sobre derivativos)
+---
+
 # **Exercício de opções sobre derivativos — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`DrvsOptnExrcInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

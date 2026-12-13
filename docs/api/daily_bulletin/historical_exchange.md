@@ -1,3 +1,11 @@
+---
+nav: Histórico de taxas de câmbio
+nav_order: 18
+readme_order: 28
+readme: |
+  [`BdiHistoricalExchangeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/historical_exchange/) — as taxas de câmbio oficiais do Banco Central sob a Resolução BCB nº 120 (`HistoricalExchange`), com cinco anos de histórico.
+---
+
 # **Histórico de taxas de câmbio (Resolução BCB nº 120) — BDI**
 
 Leitura das **taxas de câmbio oficiais determinadas pelo Banco Central** (tabela

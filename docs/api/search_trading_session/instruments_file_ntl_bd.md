@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Títulos públicos nacionais"
+nav_order: 15
+readme_order: 15
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileNtlBdReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_ntl_bd/) (títulos públicos nacionais)
+---
+
 # **Títulos públicos nacionais — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`NtlBdInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

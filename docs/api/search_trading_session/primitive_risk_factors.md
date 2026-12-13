@@ -1,3 +1,11 @@
+---
+nav: Fatores primitivos de risco
+nav_order: 31
+readme_order: 31
+readme: |
+  [`PrimitiveRiskFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/primitive_risk_factors/) — fatores primitivos de risco (`FP{aammdd}.zip`).
+---
+
 # **Fatores primitivos de risco (FPR)**
 
 Leitura do arquivo diário de **fatores primitivos de risco** da Pesquisa por Pregão

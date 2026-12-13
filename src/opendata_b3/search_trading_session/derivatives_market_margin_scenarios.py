@@ -16,7 +16,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from opendata_b3._internal.config.contracts import DERIVATIVES_MARKET_MARGIN_SCENARIOS
+from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_margin_scenarios import (  # noqa: E501
+    DERIVATIVES_MARKET_MARGIN_SCENARIOS,
+)
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 

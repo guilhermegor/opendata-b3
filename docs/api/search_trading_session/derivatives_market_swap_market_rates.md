@@ -1,3 +1,11 @@
+---
+nav: "Derivativos — Taxas de swap"
+nav_order: 24
+readme_order: 24
+readme: |
+  [`DerivativesMarketSwapMarketRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_swap_market_rates/) — taxas teóricas dos vértices das curvas de swap (`TS{aammdd}.ex_`, largura fixa).
+---
+
 # **Derivativos — taxas de mercado para swaps**
 
 Leitura do arquivo `TS{aammdd}.ex_` da Pesquisa por Pregão: as taxas teóricas dos vértices das

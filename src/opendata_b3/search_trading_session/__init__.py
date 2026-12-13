@@ -30,6 +30,8 @@ from opendata_b3.search_trading_session.derivatives_market_margin_scenarios impo
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
+from opendata_b3.search_trading_session.fee_daily_unit_cost import FeeDailyUnitCostReader
+from opendata_b3.search_trading_session.fee_unit_cost import FeeUnitCostReader
 from opendata_b3.search_trading_session.fixed_income import FixedIncomeReader
 from opendata_b3.search_trading_session.fx_market_net_settled_volume import (
     FxMarketNetSettledVolumeReader,
@@ -97,6 +99,7 @@ from opendata_b3.search_trading_session.standardized_instrument_groups import (
 )
 from opendata_b3.search_trading_session.surface_scenarios import SurfaceScenariosReader
 from opendata_b3.search_trading_session.tradable_security_list import TradableSecurityListReader
+from opendata_b3.search_trading_session.variable_fees import VariableFeesReader
 
 
 __all__ = [
@@ -104,10 +107,13 @@ __all__ = [
     "DailyLiquidityLimitsReader",
     "DerivativesMarketEconomicAgriculturalIndicatorsReader",
     "DerivativesMarketSwapMarketRatesReader",
+    "FeeDailyUnitCostReader",
+    "FeeUnitCostReader",
+    "IndexReportReader",
+    "VariableFeesReader",
     "FixedIncomeReader",
     "FxMarketNetSettledVolumeReader",
     "FxMarketTradedRatesReader",
-    "IndexReportReader",
     "InstrumentGroupParametersReader",
     "InstrumentsFileAdrReader",
     "InstrumentsFileBtcReader",

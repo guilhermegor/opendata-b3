@@ -30,6 +30,11 @@ from opendata_b3._internal.config.contracts.search_trading_session.derivatives_m
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.fee_files import (
+    FEE_DAILY_UNIT_COST,
+    FEE_UNIT_COST,
+    VARIABLE_FEES,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.fixed_income import (
     FIXED_INCOME,
 )
@@ -142,10 +147,13 @@ __all__ = [
     "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
+    "FEE_DAILY_UNIT_COST",
+    "FEE_UNIT_COST",
     "FIXED_INCOME",
     "FX_MARKET_NET_SETTLED_VOLUME",
     "FX_MARKET_TRADED_RATES",
     "INDEX_REPORT",
+    "VARIABLE_FEES",
     "INSTRUMENTS_FILE",
     "INSTRUMENTS_FILE_ADR",
     "INSTRUMENTS_FILE_BTC",

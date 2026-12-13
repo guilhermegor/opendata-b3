@@ -3,7 +3,8 @@
 Histórico de releases deste projeto. As entradas são geradas a partir das mensagens de
 [Conventional Commit](https://www.conventionalcommits.org/) via
 [commitizen](https://commitizen-tools.github.io/commitizen/), então os títulos de versão abaixo
-acompanham o que de fato foi publicado.
+acompanham o que de fato foi publicado. As entradas vêm das mensagens de commit, que este projeto
+escreve em inglês, e por isso ficam em inglês.
 
 **Como atualiza:** as seções abaixo são geradas a partir das tags do git e do histórico de commits
 pelo `cz changelog`. A página publicada é regenerada **do zero a cada build da documentação** (o

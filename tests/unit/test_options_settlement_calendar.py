@@ -1,0 +1,70 @@
+"""Unit tests for the options settlement calendar reader.
+
+The page shape is copied from the live page (2026-12-08): one table per year, header
+``Mês / Dia / Detalhe``, ``dd/mm/yyyy`` days.
+"""
+
+from __future__ import annotations
+
+import datetime
+from pathlib import Path
+
+import pytest
+
+from opendata_b3._internal.utils.tabular_reader import ContractError
+from opendata_b3.market_files import OptionsSettlementCalendarReader
+
+
+def _table(list_rows: list[tuple[str, str, str]], str_header: str = "Mês|Dia|Detalhe") -> str:
+    str_head = "".join(f"<th>{txt}</th>" for txt in str_header.split("|"))
+    str_body = "".join(
+        "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in list_rows
+    )
+    return f"<table><thead><tr>{str_head}</tr></thead><tbody>{str_body}</tbody></table>"
+
+
+_ROW_IBOV = ("Janeiro", "16/01/2026", "Vencimento de opções sobre Ibovespa")
+_ROW_STOCK = ("Janeiro", "14/01/2026", "Vencimento de opções sobre ações")
+_ROW_NEXT = ("Janeiro", "13/01/2027", "Vencimento de opções sobre Ibovespa")
+
+
+def test_reads_every_year_with_real_dates() -> None:
+    """Both year tables are read; DIA is a day-first ``date``."""
+    str_html = "<h2>x</h2>" + _table([_ROW_IBOV, _ROW_STOCK]) + _table([_ROW_NEXT])
+    df_out = OptionsSettlementCalendarReader._to_frame(str_html)
+    assert list(df_out.columns) == ["MES", "DIA", "DETALHE"]
+    assert df_out["DIA"].tolist() == [
+        datetime.date(2026, 1, 16),
+        datetime.date(2026, 1, 14),
+        datetime.date(2027, 1, 13),
+    ]
+    assert df_out["DETALHE"].iloc[1] == "Vencimento de opções sobre ações"
+
+
+def test_header_drift_raises() -> None:
+    """A renamed header fails loudly instead of shifting columns."""
+    with pytest.raises(ContractError, match="no table"):
+        OptionsSettlementCalendarReader._to_frame(_table([_ROW_IBOV], "Mês|Data|Detalhe"))
+
+
+def test_bad_date_raises() -> None:
+    """A ``Dia`` that is not dd/mm/yyyy is rejected."""
+    with pytest.raises(ContractError, match="dd/mm/yyyy"):
+        OptionsSettlementCalendarReader._to_frame(
+            _table([("Janeiro", "2026-01-16", "Vencimento de opções sobre ações")])
+        )
+
+
+def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``read`` downloads the page and appends the provenance columns."""
+
+    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+        path_dest.write_text(_table([_ROW_IBOV]), encoding="utf-8")
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+    df_out = OptionsSettlementCalendarReader().read()
+    assert len(df_out) == 1
+    assert {"MES", "DIA", "DETALHE", "updated_at"} <= set(df_out.columns)

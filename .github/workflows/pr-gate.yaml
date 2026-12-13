@@ -3,11 +3,15 @@ name: PR Quality Gate
 # Runs bin/pr_gate.py on every PR: labels risk/size/gate, publishes one sticky comment, and arms
 # native auto-merge for the low-risk classes.
 #
-# ⚠️ TRIGGERS ON pull_request ONLY (plus a manual backfill below) — never on workflow_run.
-# `workflow_run` only fires from the workflow file on the DEFAULT branch, so it can never fire for
-# the PR that introduces this gate (chicken-and-egg, untestable on its own PR) and stays fragile
-# afterwards. The gate instead POLLS the checks in-run until they are terminal, which is
-# self-contained and works on any branch.
+# ⚠️ THE GATE ITSELF RUNS ON pull_request ONLY (plus a manual backfill below) — never on
+# workflow_run. `workflow_run` only fires from the workflow file on the DEFAULT branch, so it can
+# never fire for the PR that introduces this gate (chicken-and-egg, untestable on its own PR) and
+# stays fragile afterwards. The gate instead POLLS the checks in-run until they are terminal,
+# which is self-contained and works on any branch.
+#
+# The one `workflow_run` use is the `retrigger` job, which evaluates nothing: when "Run Tests"
+# outlasts the gate's polling window and the gate timed out red, it re-runs that gate once so the
+# verdict is not stuck. It is inert on the PR that introduces it and only matters afterwards.
 #
 # ⚠️ A pull_request-driven gate NEVER re-evaluates a PR that was already open when you change the
 # policy: it keeps the labels and auto-merge state it got under the OLD rules until some new PR
@@ -19,6 +23,9 @@ on:
   pull_request:
     # `labeled`/`unlabeled` are included so adding or removing `do-not-merge` takes effect at once.
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  workflow_run:
+    workflows: ["Run Tests"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       backfill:
@@ -47,6 +54,7 @@ jobs:
     if: github.event_name == 'pull_request'
     name: Classify and gate this PR
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -64,10 +72,82 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python bin/pr_gate.py
 
+  retrigger:
+    if: >-
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.name == 'Run Tests'
+      && github.event.workflow_run.event == 'pull_request'
+    name: Re-run a gate that timed out before Run Tests finished
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Re-run the failed gate for this head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          int_open="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+            --jq "[.[] | select(.state == \"open\" and .head.sha == \"$HEAD_SHA\")] | length")"
+          if [ "${int_open:-0}" -eq 0 ]; then
+            echo "$HEAD_SHA is no open PR's head; nothing to re-run"
+            exit 0
+          fi
+          for _ in $(seq 1 18); do
+            str_run="$(gh run list --workflow pr-gate.yaml --event pull_request \
+              --commit "$HEAD_SHA" --limit 1 --json databaseId,status,conclusion,attempt \
+              --jq '.[0] // empty | "\(.databaseId) \(.status) \(.conclusion) \(.attempt)"')"
+            case "$str_run" in
+            *" completed "*) break ;;
+            "") break ;;
+            esac
+            sleep 10
+          done
+          str_id=""
+          case "$str_run" in
+          *" completed failure 1" | *" completed cancelled 1" | *" completed timed_out 1") str_id="${str_run%% *}" ;;
+          esac
+          # A gate whose polling window ended first exits 0 after publishing `gate:pending`: green
+          # run, unfinished verdict. Recover it from the recorded label, never from the conclusion.
+          if [ -z "$str_id" ]; then
+            case "$str_run" in
+            *" completed success 1")
+              int_pending="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+                --jq "[.[] | select(.state == \"open\" and .head.sha == \"$HEAD_SHA\") | .labels[].name | select(. == \"gate:pending\")] | length")"
+              if [ "${int_pending:-0}" -gt 0 ]; then str_id="${str_run%% *}"; fi
+              ;;
+            esac
+          fi
+          if [ -z "$str_id" ]; then
+            case "$str_run" in
+            *" completed "*) echo "gate run for $HEAD_SHA neither failed nor left a pending verdict; nothing to re-run" ;;
+            "") echo "no gate run for $HEAD_SHA; nothing to re-run" ;;
+            *) echo "::warning::gate run for $HEAD_SHA still $str_run after waiting; not re-run" ;;
+            esac
+            exit 0
+          fi
+          if ! str_err="$(gh run rerun "$str_id" 2>&1)"; then
+            case "$str_err" in
+            *"already running"*) echo "re-run already in flight" ;;
+            *) echo "$str_err" >&2; exit 1 ;;
+            esac
+          fi
+
   backfill:
     if: github.event_name == 'workflow_dispatch' && inputs.backfill
     name: Re-evaluate every open PR (policy backfill)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -81,11 +161,28 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_REPO: ${{ github.repository }}
+          GATE_MAX_POLLS: "1"
         run: |
           # Re-decide every PR that was judged under the old policy. Bounded, sequential, and
-          # tolerant: one PR's failure must not abort the backfill.
+          # tolerant: one PR's failure must not abort the backfill. One poll per PR: a PR whose
+          # checks are still pending is handed to its own pull_request gate run (re-run below, full polling), not waited on here.
           for n in $(gh pr list --state open --limit 100 --json number --jq '.[].number'); do
             echo "::group::PR #$n"
-            PR_NUMBER="$n" python bin/pr_gate.py || echo "::warning::gate failed for PR #$n"
+            PR_NUMBER="$n" python bin/pr_gate.py ||
+              echo "::warning::PR #$n has no final verdict (checks failing); its own next run decides"
+            # One poll exits 0 with `gate:pending` when checks are still running: re-run that PR's own
+            # pull_request gate (full polling, own 20 min budget) so a pending verdict always has a follow-up.
+            if gh pr view "$n" --json labels --jq '.labels[].name' | grep -qx 'gate:pending'; then
+              str_head="$(gh pr view "$n" --json headRefOid --jq .headRefOid)"
+              str_gate_run="$(gh run list --workflow pr-gate.yaml --event pull_request \
+                --commit "$str_head" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+              if [ -n "$str_gate_run" ]; then
+                gh run rerun "$str_gate_run" ||
+                  echo "::warning::PR #$n is gate:pending and its gate run could not be re-run"
+              else
+                echo "::warning::PR #$n is gate:pending and has no pull_request gate run to re-run"
+              fi
+            fi
             echo "::endgroup::"
           done

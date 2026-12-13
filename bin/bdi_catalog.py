@@ -144,7 +144,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         "debentures_business",
     ),
     "DerivativesMtM": ("Derivativos - mark to market", "Resumo", STATE_ISSUE, "#13"),
-    "DerivativesOperation2": ("Derivativos - resumo das operações", "Resumo", STATE_ISSUE, "#17"),
+    "DerivativesOperation2": (
+        "Derivativos - resumo das operações",
+        "Resumo",
+        STATE_IMPLEMENTED,
+        "derivatives_summary_trades",
+    ),
     "DistrionCoffeLocation": (
         "Distribuição dos locais de formação de lotes café tipo 4/5",
         "Indicadores e informativos",

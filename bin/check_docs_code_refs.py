@@ -230,7 +230,7 @@ def _discovered_names(path_init: pathlib.Path, cls_tree: ast.Module) -> set[str]
     if path_init.name != "__init__.py" or not bool_discovers:
         return set()
     set_found: set[str] = set()
-    for path_sibling in path_init.parent.glob("*/__init__.py"):
+    for path_sibling in path_init.parent.glob("[!_]*/__init__.py"):
         cls_sub = _parse_or_none(path_sibling)
         if cls_sub is not None:
             set_found |= _discovered_names(path_sibling, cls_sub)

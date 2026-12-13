@@ -44,6 +44,9 @@ from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades_d
 from opendata_b3._internal.config.contracts.daily_bulletin.debentures_business import (
     BDI_DEBENTURES_BUSINESS,
 )
+from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_summary_trades import (
+    BDI_DERIVATIVES_SUMMARY_TRADES,
+)
 from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_summary_volume import (
     BDI_DERIVATIVES_SUMMARY_VOLUME,
 )
@@ -121,6 +124,7 @@ __all__ = [
     "BDI_DI_OVER",
     "BDI_HISTORICAL_EXCHANGE",
     "BDI_DEBENTURES_BUSINESS",
+    "BDI_DERIVATIVES_SUMMARY_TRADES",
     "BDI_DERIVATIVES_SUMMARY_VOLUME",
     "BDI_OPEN_POSITIONS_EQUITIES",
     "BDI_SALE_OFF",

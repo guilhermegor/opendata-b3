@@ -28,6 +28,9 @@ from opendata_b3.daily_bulletin.consolidated_trades_derivatives import (
     BdiConsolidatedTradesDerivativesReader,
 )
 from opendata_b3.daily_bulletin.debentures_business import BdiDebenturesBusinessReader
+from opendata_b3.daily_bulletin.derivatives_summary_trades import (
+    BdiDerivativesSummaryTradesReader,
+)
 from opendata_b3.daily_bulletin.derivatives_summary_volume import (
     BdiDerivativesSummaryVolumeReader,
 )
@@ -77,6 +80,7 @@ __all__ = [
     "BdiDiOverReader",
     "BdiHistoricalExchangeReader",
     "BdiDebenturesBusinessReader",
+    "BdiDerivativesSummaryTradesReader",
     "BdiDerivativesSummaryVolumeReader",
     "BdiOpenPositionsEquitiesReader",
     "BdiSaleOffReader",

@@ -99,6 +99,9 @@ não passe por pregão pequeno.
 - [`FixedIncomeReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fixed_income/) — preço unitário e taxas dos ativos de renda fixa (`RF{aammdd}.ex_`; colunas inferidas).
 - [`InstrumentsLayoutMetaReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_layout_meta/) — _snapshot_ tipado do layout autoritativo da B3, para o _datalake_ e para o job semanal de deriva de contrato.
 - [`PriceReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/price_report/) — resumo de negociação de cada instrumento no dia, com preços, volumes e ajustes (`PR{aammdd}.zip`).
+- [`DerivativesMarketMarginScenariosReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_margin_scenarios/) — cenários de margem para ativos líquidos (`CN{aammdd}.zip`).
+- [`InstrumentsFileIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_indicators/) — instrumentos indicadores (`II{aammdd}.zip`).
+- [`MaximumTheoreticalMarginReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/maximum_theoretical_margin/) — margem teórica máxima (`MT{aammdd}.zip`).
 - [`PrimitiveRiskFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/primitive_risk_factors/) — fatores primitivos de risco (`FP{aammdd}.zip`).
 - [`InstrumentGroupParametersReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instrument_group_parameters/) — parâmetros de grupos de instrumentos (`PG{aammdd}.zip`).
 - [`MappingOtcInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_otc_instrument_groups/) — grupos de instrumentos otc (`MO{aammdd}.zip`).

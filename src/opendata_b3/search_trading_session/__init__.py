@@ -24,6 +24,9 @@ from opendata_b3.search_trading_session.daily_liquidity_limits import DailyLiqui
 from opendata_b3.search_trading_session.derivatives_market_economic_agricultural_indicators import (  # noqa: E501
     DerivativesMarketEconomicAgriculturalIndicatorsReader,
 )
+from opendata_b3.search_trading_session.derivatives_market_margin_scenarios import (
+    DerivativesMarketMarginScenariosReader,
+)
 from opendata_b3.search_trading_session.derivatives_market_swap_market_rates import (
     DerivativesMarketSwapMarketRatesReader,
 )
@@ -60,6 +63,9 @@ from opendata_b3.search_trading_session.instruments_file_fxd_incm import (
 from opendata_b3.search_trading_session.instruments_file_fxd_incm_non_trdbl import (
     InstrumentsFileFxdIncmNonTrdblReader,
 )
+from opendata_b3.search_trading_session.instruments_file_indicators import (
+    InstrumentsFileIndicatorsReader,
+)
 from opendata_b3.search_trading_session.instruments_file_intl_bd import InstrumentsFileIntlBdReader
 from opendata_b3.search_trading_session.instruments_file_ntl_bd import InstrumentsFileNtlBdReader
 from opendata_b3.search_trading_session.instruments_file_optn_on_eqts import (
@@ -77,6 +83,9 @@ from opendata_b3.search_trading_session.mapping_otc_instrument_groups import (
 from opendata_b3.search_trading_session.mapping_standardized_instrument_groups import (
     MappingStandardizedInstrumentGroupsReader,
 )
+from opendata_b3.search_trading_session.maximum_theoretical_margin import (
+    MaximumTheoreticalMarginReader,
+)
 from opendata_b3.search_trading_session.other_daily_liquidity_limits import (
     OtherDailyLiquidityLimitsReader,
 )
@@ -91,6 +100,7 @@ from opendata_b3.search_trading_session.tradable_security_list import TradableSe
 
 
 __all__ = [
+    "DerivativesMarketMarginScenariosReader",
     "DailyLiquidityLimitsReader",
     "DerivativesMarketEconomicAgriculturalIndicatorsReader",
     "DerivativesMarketSwapMarketRatesReader",
@@ -110,6 +120,7 @@ __all__ = [
     "InstrumentsFileFutrCtrctsReader",
     "InstrumentsFileFxdIncmNonTrdblReader",
     "InstrumentsFileFxdIncmReader",
+    "InstrumentsFileIndicatorsReader",
     "InstrumentsFileIntlBdReader",
     "InstrumentsFileNtlBdReader",
     "InstrumentsFileOptnOnEqtsReader",
@@ -118,6 +129,7 @@ __all__ = [
     "InstrumentsFileReader",
     "InstrumentsFileStrtgyReader",
     "InstrumentsLayoutMetaReader",
+    "MaximumTheoreticalMarginReader",
     "MappingOtcInstrumentGroupsReader",
     "MappingStandardizedInstrumentGroupsReader",
     "OtherDailyLiquidityLimitsReader",

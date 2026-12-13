@@ -24,6 +24,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.daily_liquidi
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_economic_agricultural_indicators import (  # noqa: E501
     DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_margin_scenarios import (  # noqa: E501
+    DERIVATIVES_MARKET_MARGIN_SCENARIOS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_swap_market_rates import (  # noqa: E501
     DERIVATIVES_MARKET_SWAP_MARKET_RATES,
 )
@@ -78,6 +81,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_f
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_fxd_incm_non_trdbl import (  # noqa: E501
     INSTRUMENTS_FILE_FXD_INCM_NON_TRDBL,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_indicators import (  # noqa: E501
+    INSTRUMENTS_FILE_INDICATORS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_intl_bd import (  # noqa: E501
     INSTRUMENTS_FILE_INTL_BD,
 )
@@ -105,6 +111,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.mapping_otc_i
 from opendata_b3._internal.config.contracts.search_trading_session.mapping_standardized_instrument_groups import (  # noqa: E501
     MAPPING_STANDARDIZED_INSTRUMENT_GROUPS,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.maximum_theoretical_margin import (  # noqa: E501
+    MAXIMUM_THEORETICAL_MARGIN,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.other_daily_liquidity_limits import (  # noqa: E501
     OTHER_DAILY_LIQUIDITY_LIMITS,
 )
@@ -129,6 +138,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.tradable_secu
 
 
 __all__ = [
+    "DERIVATIVES_MARKET_MARGIN_SCENARIOS",
     "DAILY_LIQUIDITY_LIMITS",
     "DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS",
     "DERIVATIVES_MARKET_SWAP_MARKET_RATES",
@@ -154,7 +164,9 @@ __all__ = [
     "INSTRUMENTS_FILE_OPTN_ON_SPOT_AND_FUTURES",
     "INSTRUMENTS_FILE_OTC",
     "INSTRUMENTS_FILE_STRTGY",
+    "INSTRUMENTS_FILE_INDICATORS",
     "INSTRUMENTS_LAYOUT_META",
+    "MAXIMUM_THEORETICAL_MARGIN",
     "INSTRUMENT_GROUP_PARAMETERS",
     "MAPPING_OTC_INSTRUMENT_GROUPS",
     "MAPPING_STANDARDIZED_INSTRUMENT_GROUPS",

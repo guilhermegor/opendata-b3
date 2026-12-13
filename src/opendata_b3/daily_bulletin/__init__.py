@@ -30,6 +30,7 @@ from opendata_b3.daily_bulletin.consolidated_trades_derivatives import (
 from opendata_b3.daily_bulletin.debentures_business import BdiDebenturesBusinessReader
 from opendata_b3.daily_bulletin.di_over import BdiDiOverReader
 from opendata_b3.daily_bulletin.economic_indicators import BdiEconomicIndicatorsReader
+from opendata_b3.daily_bulletin.eletronic_term import BdiEletronicTermReader
 from opendata_b3.daily_bulletin.historical_exchange import BdiHistoricalExchangeReader
 from opendata_b3.daily_bulletin.instrument_registration import (
     BdiInstrumentRegistrationReader,
@@ -66,6 +67,7 @@ __all__ = [
     "BdiConsolidatedTradesDerivativesReader",
     "BdiConsolidatedTradesReader",
     "BdiEconomicIndicatorsReader",
+    "BdiEletronicTermReader",
     "BdiCnlValidLotsSettleReader",
     "BdiDiOverReader",
     "BdiHistoricalExchangeReader",

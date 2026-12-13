@@ -87,7 +87,12 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "Ibrx50TheoreticalPortfolioReader",
         }
     ),
-    "market_files": frozenset({"OptionsSettlementCalendarReader"}),
+    "market_files": frozenset(
+        {
+            "OptionsSettlementCalendarReader",
+            "UpdatesSearchByTradingSessionUpdateTimeSeriesReader",
+        }
+    ),
     "daily_bulletin": frozenset(
         {
             "BdiBtbLendingOpenPositionsReader",
@@ -101,8 +106,12 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "BdiOtcRegistrationWccpReader",
             "BdiRegisterReader",
             "BdiConsolidatedRecordsReader",
+            "BdiConsolidatedTradesDerivativesAfterReader",
+            "BdiConsolidatedTradesDerivativesReader",
             "BdiEconomicIndicatorsReader",
             "BdiFlexibleOptionsReader",
+            "BdiEletronicTermReader",
+            "BdiCnlValidLotsSettleReader",
             "BdiDiOverReader",
             "BdiHistoricalExchangeReader",
             "BdiDebenturesBusinessReader",
@@ -112,6 +121,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "BdiTradeReader",
             "BdiStockReader",
             "BdiInstrumentRegistrationReader",
+            "BdiInstrumentsEquitiesReader",
             "BdiRepodebentureReader",
             "BdiRepurchaseDealingsReader",
             "BdiStocksSummaryReader",
@@ -164,6 +174,7 @@ _SECTION_SURFACE: dict[str, frozenset[str]] = {
             "InstrumentsFileStrtgyReader",
             "InstrumentsLayoutMetaReader",
             "MappingStandardizedInstrumentGroupsReader",
+            "OtherDailyLiquidityLimitsReader",
             "PriceReportReader",
             "PrimitiveRiskFactorsReader",
             "InstrumentGroupParametersReader",

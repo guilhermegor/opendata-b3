@@ -257,7 +257,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
 
 
 def test_the_contract_is_full_column(_patch_download: None) -> None:
-    """A column B3 adds is reported as drift."""
+    """The contract pins the complete header, so the drift job flags a column B3 adds."""
     assert BDI_FLEXIBLE_OPTIONS.bool_full_column is True
     assert len(BDI_FLEXIBLE_OPTIONS.tuple_required) == len(_COLUMNS)
 
@@ -278,3 +278,27 @@ def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     assert daily_bulletin.BdiFlexibleOptionsReader is BdiFlexibleOptionsReader
     assert "BdiFlexibleOptionsReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiFlexibleOptionsReader")
+
+
+def test_a_missing_source_column_raises_and_an_added_one_flows_through(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A vanished column breaks the contract; an added one is drift-job territory, not an error."""
+    from opendata_b3._internal.utils.tabular_reader import ContractError  # noqa: PLC0415
+
+    def _serve(list_header: list[str], list_rows: list[list[object]]) -> None:
+        def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+            list_page = list_rows if _requested_page(str_url) == 1 else []
+            dict_table = {"columns": [{"name": s} for s in list_header], "values": list_page}
+            path_dest.parent.mkdir(parents=True, exist_ok=True)
+            path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
+            return path_dest
+
+        monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+
+    _serve(_COLUMNS[:-1], [[*row[:7], None] for row in _ROWS])
+    with pytest.raises(ContractError):
+        BdiFlexibleOptionsReader(_DATE).read()
+
+    _serve([*_COLUMNS, "NewField"], _ROWS)
+    assert "NEW_FIELD" in BdiFlexibleOptionsReader(_DATE).read().columns

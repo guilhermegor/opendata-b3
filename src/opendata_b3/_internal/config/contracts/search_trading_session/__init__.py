@@ -105,6 +105,9 @@ from opendata_b3._internal.config.contracts.search_trading_session.mapping_otc_i
 from opendata_b3._internal.config.contracts.search_trading_session.mapping_standardized_instrument_groups import (  # noqa: E501
     MAPPING_STANDARDIZED_INSTRUMENT_GROUPS,
 )
+from opendata_b3._internal.config.contracts.search_trading_session.other_daily_liquidity_limits import (  # noqa: E501
+    OTHER_DAILY_LIQUIDITY_LIMITS,
+)
 from opendata_b3._internal.config.contracts.search_trading_session.price_report import (
     PRICE_REPORT,
 )
@@ -155,6 +158,7 @@ __all__ = [
     "INSTRUMENT_GROUP_PARAMETERS",
     "MAPPING_OTC_INSTRUMENT_GROUPS",
     "MAPPING_STANDARDIZED_INSTRUMENT_GROUPS",
+    "OTHER_DAILY_LIQUIDITY_LIMITS",
     "PRICE_REPORT",
     "PRIMITIVE_RISK_FACTORS",
     "RISK_FORMULAS",

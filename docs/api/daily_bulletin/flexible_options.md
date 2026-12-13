@@ -35,8 +35,8 @@ pregões conferidos (27/11, 30/11 e 09/12/2026). O serviço só guarda os últim
 contrato.
 
 É um **contrato de coluna completa**: as 8 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`.
+(`bool_full_column=True`), então uma coluna **ausente** vira `ContractError`, e uma coluna **acrescentada** pela B3 é
+lida como texto e reportada como deriva pelo job semanal de deriva.
 
 | Coluna | Tipo | Rótulo da fonte | Observação |
 |--------|------|-----------------|-----------|

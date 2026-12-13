@@ -56,7 +56,8 @@ _DISTRIBUTION_NAME: str = "opendata-b3"
 _SOURCE_KEY: str = "updates_search_by_trading_session_update_time_series"
 _HEADER_TAIL: tuple[str, ...] = ("Data", "Atualização")
 _N_TABLES: int = 2
-_COLUMNS: tuple[str, ...] = ("INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO")
+_COLUMNS: tuple[str, ...] = UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES.tuple_required
+_ROW_WIDTH: int = 4
 
 
 class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
@@ -103,7 +104,7 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
 
         with raw_workspace(self.path_raw) as path_dir:
             path_page = download_file(SEARCH_BY_TRADING_SESSION_URL, path_dir / "page.html")
-            df_typed = self._to_frame(path_page.read_text(encoding="utf-8"))
+            df_typed = self._to_frame(path_page.read_text(encoding="utf-8"), self._cls_logger)
             self._cls_logger.log_message(f"{_SOURCE_KEY}: {len(df_typed)} rows read", "info")
             return stamp_provenance(
                 df_typed,
@@ -114,13 +115,16 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
             )
 
     @staticmethod
-    def _to_frame(str_html: str) -> pd.DataFrame:
+    def _to_frame(str_html: str, cls_logger: LogEmitter | None = None) -> pd.DataFrame:
         """Build the contract-validated, typed frame from the page source.
 
         Parameters
         ----------
         str_html : str
             The page source.
+        cls_logger : LogEmitter, optional
+            Sink for the warning about a table without file rows; defaults to a stdlib-backed
+            :class:`LogEmitter`.
 
         Returns
         -------
@@ -130,22 +134,39 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         Raises
         ------
         ContractError
-            If the page does not have exactly two tables ending in ``Data / Atualização``, an
-            ``Atualização`` is not ``dd/mm/yy HH:MM``, or
-            the frame violates the contract.
+            If the page does not have exactly two tables ending in ``Data / Atualização``, a
+            row is wider than the header or has a blank file name or stamp, an
+            ``Atualização`` is not ``dd/mm/yy HH:MM``, or the frame violates the contract.
         """
+        cls_logger = cls_logger if cls_logger is not None else LogEmitter()
         list_records: list[list[str]] = []
         int_tables = 0
         for table in parse_html_tables(str_html):
             if not table.list_rows:
                 continue
-            list_header = tuple(c.str_text for c in table.list_rows[0])
-            if len(list_header) != 4 or list_header[2:] != _HEADER_TAIL:
+            list_header = [c.str_text for c in table.list_rows[0]]
+            # rows are padded to the widest one: a wider row leaves blanks after the header
+            while list_header and not list_header[-1]:
+                list_header.pop()
+            if len(list_header) != _ROW_WIDTH or tuple(list_header[2:]) != _HEADER_TAIL:
                 continue
             int_tables += 1
-            for row in table.list_rows[1:]:
+            int_before = len(list_records)
+            for int_row, row in enumerate(table.list_rows[1:], start=1):
                 list_cells = [cell.str_text for cell in row]
+                if any(list_cells[_ROW_WIDTH:]):
+                    raise ContractError(
+                        [f"row {int_row} of {list_header[0]!r} is wider than the header"]
+                    )
+                if not list_cells[1] or not list_cells[3]:
+                    raise ContractError(
+                        [f"row {int_row} of {list_header[0]!r} has a blank file name or stamp"]
+                    )
                 list_records.append([list_header[0], list_cells[1], list_cells[3]])
+            if len(list_records) == int_before:
+                cls_logger.log_message(
+                    f"{_SOURCE_KEY}: table {list_header[0]!r} lists no file rows", "warning"
+                )
         if int_tables != _N_TABLES:
             raise ContractError(
                 [

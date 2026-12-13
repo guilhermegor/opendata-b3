@@ -1,0 +1,66 @@
+"""Readable FPR names: only B3-documented mnemonics get one, the raw name is untouched."""
+
+from __future__ import annotations
+
+from datetime import date
+import io
+from pathlib import Path
+import zipfile
+
+import pandas as pd
+import pytest
+
+from opendata_b3.search_trading_session._primitive_risk_factor_names import (
+    STR_SOURCE_EMAIL,
+    name_factors,
+)
+from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
+
+
+def test_name_factors_maps_documented_families_and_leaves_the_rest_unnamed() -> None:
+    """Each e-mail family resolves; tickers, ``VL`` volatilities and ``CFXX`` stay ``<NA>``."""
+    ser = pd.Series(
+        ["PRE", "CIPCA", "CUPOM", "DESAGIOLFT", "GLD", "CFC", "CFB", "FWD_USD", "SB_X",
+         "Y_GOV_US", "FCYABC", "PETR4", "VLPETR4", "CIPCA_DAP", "CFXX"],
+        index=list(range(100, 115)),
+    )  # fmt: skip
+    df_out = name_factors(ser)
+
+    assert df_out.index.tolist() == ser.index.tolist()
+    ser_descr = df_out["INFERIDO_FPR_DESCR"]
+    assert ser_descr[100] == "Taxa Pre"
+    assert ser_descr[105] == ser_descr[106] == "Curva de commodities"
+    assert ser_descr[110] == "Convenience yield usada em futuros"
+    assert ser_descr[108] == "Choque de debentures"
+    assert ser_descr[[111, 112, 113, 114]].isna().all()
+    assert set(df_out["INFERIDO_FPR_DESCR_FONTE"].dropna()) == {STR_SOURCE_EMAIL}
+    assert df_out["INFERIDO_FPR_DESCR_FONTE"].isna().tolist() == ser_descr.isna().tolist()
+
+
+def test_read_appends_names_and_keeps_raw_fpr_nm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The enrichment adds columns without dropping rows or rewriting ``FPR_NM``."""
+    str_text = (
+        "01;04/12/2026\n"
+        "02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n"
+        "02;2941;CFC;1;1;BVMF;10008788;8;360;252;2\n"
+    )
+    buf_inner = io.BytesIO()
+    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
+        zip_inner.writestr("FatoresPrimitivosRisco.txt", str_text)
+    buf_outer = io.BytesIO()
+    with zipfile.ZipFile(buf_outer, "w") as zip_outer:
+        zip_outer.writestr("FP261204.zip", buf_inner.getvalue())
+
+    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+        path_dest.parent.mkdir(parents=True, exist_ok=True)
+        path_dest.write_bytes(buf_outer.getvalue())
+        return path_dest
+
+    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    df_out = PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
+
+    assert df_out["FPR_NM"].tolist() == ["VLRAPT4", "CFC"]
+    assert df_out["INFERIDO_FPR_DESCR"].isna().tolist() == [True, False]
+    assert df_out["INFERIDO_FPR_DESCR"].iloc[1] == "Curva de commodities"

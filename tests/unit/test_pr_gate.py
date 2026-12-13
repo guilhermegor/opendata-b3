@@ -100,7 +100,7 @@ def test_auto_merge_allows_safe_classes_without_a_label() -> None:
 
 
 def test_auto_merge_refuses_dangerous_classes() -> None:
-    """src/tests define what 'passing' means; other is unknown — none may auto-merge."""
+    """src/tests/other, and docs/ci (review gate not required), may never auto-merge."""
     for str_risk in ("src", "tests", "other", "docs", "ci"):
         assert gate.is_auto_mergeable(str_risk, "XS", []) is False
 

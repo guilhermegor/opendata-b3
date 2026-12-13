@@ -2,7 +2,7 @@
 
 Runs on every `pull_request` event. It applies `risk:*` / `size:*` / `gate:*` labels, publishes ONE
 sticky comment (updated in place via a hidden HTML marker, never stacked), and arms GitHub's
-**native** auto-merge for the `deps` class only (Dependabot bumps; no reviewer will ever run on them).
+**native** auto-merge for the `deps` class only (Dependabot bumps; no reviewer runs on them).
 
 Three decisions carry this file:
 
@@ -69,10 +69,11 @@ RISK_PATHS = {
     "docs": ("docs/", "mkdocs.yml", "README.md", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md"),
 }
 
-# Classes that may auto-merge: only `deps`. Native auto-merge waits for the REQUIRED checks only, and
-# `Review threads answered` is not one of them, so any class listed here can merge with no review at
-# all (#377 did). `docs`/`ci` therefore go through the normal loop merge, which waits for the review
-# gate; `src`/`tests` never auto-merge (they define what "passing" means), nor does `other`.
+# Classes that may auto-merge: only `deps`. Native auto-merge waits for the REQUIRED checks only,
+# and `Review threads answered` is not one of them, so any class listed here can merge with no
+# review at all (#377 did). `docs`/`ci` therefore go through the normal loop merge, which waits
+# for the review gate; `src`/`tests` never auto-merge (they define what "passing" means), nor
+# does `other`.
 AUTO_MERGEABLE = frozenset({"deps"})
 
 # Size buckets by changed lines. Used for LABELLING and for one narrow veto (see is_auto_mergeable).
@@ -330,8 +331,7 @@ def render_comment(
         "🟢 **Eligible for auto-merge** (dependency update) — GitHub will merge once every "
         "required check is green."
         if bool_eligible
-        else f"🔴 **Not auto-merging** — needs review, then a normal merge "
-        f"(`{BLOCK_LABEL}` also vetoes auto-merge)."
+        else "🔴 **Not auto-merging** — needs review, then a normal merge."
     )
     return (
         f"{COMMENT_MARKER}\n"

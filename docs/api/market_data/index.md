@@ -2,7 +2,7 @@
 
 A seção `opendata_b3.market_data` lê conjuntos de dados servidos pelos _proxies_ do sistema de
 listados da B3 (`sistemaswebb3-listados.b3.com.br`). Hoje ela traz as **carteiras teóricas** dos
-índices Ibovespa, IBrA e IBrX 50.
+índices Ibovespa, IBrA e IBrX 50 e o **cadastro de companhias listadas** (empresas, classificação setorial e proventos em dinheiro).
 
 > **Veja também:** [Visão geral da API](../index.md) · [Uso](../../usage.md) · [Exemplos](../../examples.md)
 
@@ -17,7 +17,11 @@ listados da B3 (`sistemaswebb3-listados.b3.com.br`). Hoje ela traz as **carteira
 - **[Carteira teórica do IBrX 50](theoretical_portfolio_ibxl.md)** —
   `Ibrx50TheoreticalPortfolioReader` (`index=IBXL`, o código que a B3 usa para o IBrX 50).
 
-Os três compartilham a mesma base e a mesma forma de resposta; só o código do índice muda.
+- **[Empresas listadas](b3_listed_companies.md)** — `B3ListedCompaniesReader`.
+- **[Classificação setorial](b3_industry_classification.md)** — `B3IndustryClassificationReader`.
+- **[Proventos em dinheiro](b3_listed_cash_dividends.md)** — `B3ListedCashDividendsReader`.
+
+As três carteiras compartilham a mesma base e a mesma forma de resposta; só o código do índice muda.
 
 ## Paginação pelo total declarado
 
@@ -28,3 +32,10 @@ para o IBrA (148 ativos em duas páginas), perdia 28 ativos, 21,224% do peso do 
 
 O endpoint só serve a carteira **do dia corrente** e não tem parâmetro de data; por isso os
 _readers_ não recebem `date_ref`. A data da carteira vem na coluna `INFERIDO_DATA`.
+
+## Companhias listadas (`listedCompaniesProxy`)
+
+Os três _readers_ de companhias leem `listedCompaniesProxy/CompanyCall`. A paginação começa na
+página 1 (a página 0 repete a 1), termina em `totalPages` e falha com `ValueError` se a B3 recusar o
+`pageSize`. O idioma é fixo em `pt-br` e a verificação TLS fica ligada. O cadastro da CVM
+(`cad_cia_aberta`) vive no `opendata-cvm`: una por `CODE_CVM` ↔ `CD_CVM`.

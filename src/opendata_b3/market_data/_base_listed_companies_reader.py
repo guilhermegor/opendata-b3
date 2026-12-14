@@ -212,7 +212,7 @@ class _BaseListedCompaniesReader(IngestionReader):
         return list_rows, list_pages, str_first_url
 
     def _check_fields(self, list_rows: list[dict[str, object]]) -> None:
-        """Raise when a row carries a key outside :attr:`set_fields`.
+        """Raise when a row's keys differ from :attr:`set_fields`.
 
         Parameters
         ----------
@@ -222,9 +222,14 @@ class _BaseListedCompaniesReader(IngestionReader):
         Raises
         ------
         ValueError
-            If a row has an unknown key.
+            If a row has an unknown key or lacks a known one.
         """
         for dict_row in list_rows:
+            set_missing = self.set_fields - set(dict_row)
+            if set_missing:
+                raise ValueError(
+                    f"{self.str_source_key}: row field(s) {sorted(set_missing)} disappeared"
+                )
             set_unknown = set(dict_row) - self.set_fields
             if set_unknown:
                 raise ValueError(

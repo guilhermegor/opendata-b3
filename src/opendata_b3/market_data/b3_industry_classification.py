@@ -56,6 +56,7 @@ class B3IndustryClassificationReader(_BaseListedCompaniesReader):
             str_url = self.build_url({})
             path_page = fn_download(str_url, path_dir / "industry_classification.json")
             list_tree = json.loads(path_page.read_text(encoding="utf-8"))
+            self._check_tree(list_tree)
             df_raw = pd.DataFrame(
                 [
                     {
@@ -76,3 +77,26 @@ class B3IndustryClassificationReader(_BaseListedCompaniesReader):
                 [path_page],
                 lambda df: apply_dtypes(df, dict_dtypes={col: "str" for col in df.columns}),
             )
+
+    def _check_tree(self, list_tree: object) -> None:
+        """Raise unless the payload is a non-empty tree of sector -> sub-sector -> segments.
+
+        Parameters
+        ----------
+        list_tree : object
+            The decoded response.
+
+        Raises
+        ------
+        ValueError
+            If the tree is empty or any level has a different shape than the source's.
+        """
+        if not isinstance(list_tree, list) or not list_tree:
+            raise ValueError(f"{self.str_source_key}: expected a non-empty list of sectors")
+        for dict_sector in list_tree:
+            list_subs = dict_sector.get("subSectors") if isinstance(dict_sector, dict) else None
+            if "sector" not in dict_sector or not isinstance(list_subs, list):
+                raise ValueError(f"{self.str_source_key}: unexpected sector shape")
+            for dict_sub in list_subs:
+                if "describle" not in dict_sub or not isinstance(dict_sub.get("segment"), list):
+                    raise ValueError(f"{self.str_source_key}: unexpected sub-sector shape")

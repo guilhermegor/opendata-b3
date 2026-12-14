@@ -35,7 +35,8 @@ _readers_ não recebem `date_ref`. A data da carteira vem na coluna `INFERIDO_DA
 
 ## Companhias listadas (`listedCompaniesProxy`)
 
-Os três _readers_ de companhias leem `listedCompaniesProxy/CompanyCall`. A paginação começa na
-página 1 (a página 0 repete a 1), termina em `totalPages` e falha com `ValueError` se a B3 recusar o
-`pageSize`. O idioma é fixo em `pt-br` e a verificação TLS fica ligada. O cadastro da CVM
+Os três _readers_ de companhias leem `listedCompaniesProxy/CompanyCall`. Empresas e proventos
+paginam: começam na página 1 (a página 0 repete a 1), terminam em `totalPages` e falham com
+`ValueError` se a B3 recusar o `pageSize`. A classificação setorial é uma única chamada, sem
+paginação. O idioma é fixo em `pt-br` e a verificação TLS fica ligada. O cadastro da CVM
 (`cad_cia_aberta`) vive no `opendata-cvm`: una por `CODE_CVM` ↔ `CD_CVM`.

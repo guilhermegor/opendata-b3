@@ -93,3 +93,25 @@ def test_read_refused_page_size_fails_loudly(monkeypatch: pytest.MonkeyPatch) ->
     _install(monkeypatch, 0, bool_refuse=True)
     with pytest.raises(ValueError, match="refused pageSize"):
         B3ListedCompaniesReader().read()
+
+
+@pytest.mark.parametrize(
+    "fn_mutate", [lambda row: row.update(extra="x"), lambda row: row.pop("market")]
+)
+def test_read_unknown_or_missing_row_field_fails_loudly(
+    monkeypatch: pytest.MonkeyPatch, fn_mutate: object
+) -> None:
+    """A row with an extra key, or without a known one, is drift."""
+
+    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+        row = _row(0)
+        fn_mutate(row)
+        dict_out = {"page": {"totalRecords": 1, "totalPages": 1}, "results": [row]}
+        path_dest.write_text(json.dumps(dict_out), encoding="utf-8")
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+    with pytest.raises(ValueError, match="b3_listed_companies"):
+        B3ListedCompaniesReader().read()

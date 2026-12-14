@@ -95,3 +95,10 @@ def test_init_blank_trading_names_fail_loudly() -> None:
     """Init blank trading names fail loudly."""
     with pytest.raises(ValueError, match="trading_names"):
         B3ListedCashDividendsReader([])
+
+
+def test_init_bare_string_and_blank_names_fail_loudly() -> None:
+    """A bare string and a blank name are rejected, not iterated or sent."""
+    for bad in ("PETROBRAS", ["  "]):
+        with pytest.raises(ValueError, match="trading_names"):
+            B3ListedCashDividendsReader(bad)

@@ -116,8 +116,10 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
         Raises
         ------
         ValueError
-            If ``trading_names`` is empty or holds a blank name.
+            If ``trading_names`` is a bare string, empty, or holds a blank name.
         """
+        if isinstance(trading_names, str):
+            raise ValueError("trading_names must be a list of names, not a single string")
         if not trading_names or any(not name.strip() for name in trading_names):
             raise ValueError("trading_names must hold at least one non-blank trading name")
         super().__init__(path_raw, cls_logger, cls_retry_policy)

@@ -40,3 +40,21 @@ def test_read_flattens_tree_to_one_row_per_segment(monkeypatch: pytest.MonkeyPat
         ["Bens Industriais", "Comércio", "Material de Transporte"],
         ["Bens Industriais", "Construção e Engenharia", "Construção Pesada"],
     ]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [[], [{"sector": "X", "subSectors": [{"describle": "Y", "segment": "Zed"}]}]],
+)
+def test_read_drifted_tree_fails_loudly(monkeypatch: pytest.MonkeyPatch, payload: list) -> None:
+    """A segment sent as a string, or an empty tree, raises instead of yielding bad rows."""
+
+    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+        path_dest.write_text(json.dumps(payload), encoding="utf-8")
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+    with pytest.raises(ValueError, match="b3_industry_classification"):
+        B3IndustryClassificationReader().read()

@@ -1,7 +1,7 @@
 <!-- readme-archetype: library -->
 # opendata-b3
 
-<p align="center"><img src="https://raw.githubusercontent.com/guilhermegor/opendata-b3/main/assets/b3-logo.png" width="200" alt="Logo da B3"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/guilhermegor/opendata-b3/main/assets/hero.jpg" width="600" alt="Painel de cotações em LED de uma bolsa de valores, com números verdes e vermelhos sobre fundo escuro"></p>
 
 [![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 ![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)
@@ -116,6 +116,7 @@ não passe por pregão pequeno.
 - [`DailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/daily_liquidity_limits/) — limites diários de liquidez por instrumento e câmara (`LD{aammdd}.zip`).
 - [`OtherDailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/other_daily_liquidity_limits/) — limites de liquidez adicionais por instrumento e câmara (`LA{aammdd}.zip`).
 - [`MappingStandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_standardized_instrument_groups/) — mapeamento dos grupos de instrumentos padronizados para fórmulas de risco e FPR (`MP{aammdd}.zip`).
+- [`DerivativesMarketConsiderationFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_consideration_factors/) — fatores de ponderação por fator de risco e instrumento (`GL{aammdd}.zip`, largura fixa; a B3 não atualiza mais este arquivo).
 <!-- readers:search_trading_session:end -->
 
 ### Fidelidade por construção
@@ -182,7 +183,7 @@ opendata-b3/
 │   ├── CODEOWNERS
 │   └── PULL_REQUEST_TEMPLATE.md
 ├── assets/
-│   └── b3-logo.png
+│   └── hero.jpg
 ├── bin/
 ├── docs/
 ├── src/opendata_b3/
@@ -263,4 +264,4 @@ Este projeto é licenciado sob a Licença MIT; veja [LICENSE](https://github.com
 
 ---
 
-<sub>Gerado a partir do template lib-minimal via [BlueprintX](https://github.com/guilhermegor/blueprintx). Biblioteca comunitária e não oficial, sem vínculo com a B3; o logo da B3 pertence à própria B3.</sub>
+<sub>Gerado a partir do template lib-minimal via [BlueprintX](https://github.com/guilhermegor/blueprintx). Biblioteca comunitária e não oficial, sem vínculo com a B3. Imagem de capa: [Pixabay no Pexels](https://www.pexels.com/pt-br/foto/conselho-da-bolsa-de-valores-210607/).</sub>

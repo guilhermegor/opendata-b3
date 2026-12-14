@@ -40,8 +40,8 @@ the localized nav titles.
 The API reference is a **directory** (`docs/api/` — `index.md` overview + one folder per
 macro-section, one page per reader), never a single `api.md`: it grows once per shipped unit, and
 splitting it later rots every published deep link. Group new API pages by the codebase's own
-top-level split. Brand assets live in `docs/assets/` (`b3-logo.png`, wired as
-`theme.logo`/`favicon` + the landing image in `docs/index.md`), with size/position/border tuned
-inline on the `<img>` (`width` / `align` / `style="border-radius"`) in `docs/index.md` and
-`README.md`. A cor do cabeçalho fica em `docs/stylesheets/brand.css` (`extra_css` no
+top-level split. Brand assets live in `docs/assets/` (`favicon.png` is `theme.logo`/`favicon`;
+`hero.jpg` is the landing image in `docs/index.md` and the README, via `assets/hero.jpg`), with
+size/border tuned inline on the `<img>` (`width` / `style="border-radius"`; `style` only takes
+effect in `docs/index.md`, GitHub and PyPI strip it). A cor do cabeçalho fica em `docs/stylesheets/brand.css` (`extra_css` no
 `mkdocs.yml`).

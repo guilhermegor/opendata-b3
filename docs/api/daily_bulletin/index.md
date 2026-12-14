@@ -113,12 +113,12 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `TradeInformationConsolidatedFile`, uma linha por instrumento com preços, quantidade de negócios
   e volume financeiro do dia. Vem de `arquivos.b3.com.br/api/download` (pedido do nome e da data,
   depois _download_ por _token_) e não da API de tabelas do BDI; o arquivo é um CSV com uma linha de
-  status antes do cabeçalho. O _download_ vive numa base privada que o arquivo do _after-market_
-  reaproveitará.
+  status antes do cabeçalho. O _download_ vive numa base privada que o arquivo do
+  _after-market_ também usa.
 - **[Negócios consolidados do after-market](consolidated_trades_after_mkt.md)** —
   `BdiConsolidatedTradesAfterMktReader`: o `TradeInformationConsolidatedAfterHoursFile`, com o mesmo
   layout de 15 colunas do arquivo do pregão regular e o mesmo _download_ por _token_ (base privada
-  compartilhada), uma linha por instrumento negociado no _after-market_.
+  compartilhada), uma linha por instrumento do arquivo do _after-market_ (inclusive os sem negócio).
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.

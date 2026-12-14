@@ -35,7 +35,7 @@ O download é um ZIP com um `.ex_`, um executável autoextraível cujo final é 
 | `DATA_DE_GERACAO_DO_ARQUIVO` | `date` | Data de geração do arquivo |
 | `REFERENCIA` | `string` | Referência (`0` em todos os arquivos conferidos) |
 | `CODIGO_DO_PRODUTO` | `string` | Código do produto (`SCC` até 2016, `SCS` depois) |
-| `SERIE` | `string` | Série (letra do mês, ano e dígitos de dia útil, como `F704`) |
+| `SERIE` | `string` | Série (letra do mês de vencimento, dígito do ano e dia do mês do vencimento, como `F704` = 04/01/2027) |
 | `INDICADOR_DE_AJUSTE_PERIODICO` | `string` | Indicador de ajuste periódico (`S`/`N`) |
 | `DATA_DE_VENCIMENTO` | `date` | Data de vencimento |
 | `PRAZO_EM_DIAS_CORRIDOS` | `Int64` | Prazo em dias corridos |

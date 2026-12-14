@@ -179,7 +179,8 @@ são o recorte quadrado `docs/assets/favicon.png`. Para trocar a imagem:
    largura) e crie um novo recorte quadrado em `docs/assets/favicon.png`. Mantenha o crédito da
    imagem no `README.md` e no `docs/index.md`.
 2. Ajuste **tamanho e borda** direto nos atributos do `<img>` — `width="600"` (escala) e
-   `style="border-radius: 15px;"` (borda arredondada) — no `docs/index.md` e no `README.md`.
+   `style="border-radius: 15px;"` (borda arredondada, só no `docs/index.md`: GitHub e PyPI removem
+   `style`) — e `width` também no `README.md`.
 3. Defina a cor do cabeçalho em `docs/stylesheets/brand.css` (`--md-primary-fg-color`, mais a
    variante `slate` para o modo escuro) para combinar com o seu logo.
 

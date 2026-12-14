@@ -37,7 +37,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import HISTORICAL_SIGMA
+from opendata_b3._internal.config.contracts.market_files.historical_sigma import (
+    HISTORICAL_SIGMA,
+)
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
@@ -111,6 +113,17 @@ class HistoricalSigmaReader(IngestionReader):
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
+        """Initialize the reader.
+
+        Parameters
+        ----------
+        path_raw : pathlib.Path, optional
+            Directory in which to keep each downloaded raw JSON page (bronze layer).
+        cls_logger : LogEmitter, optional
+            Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+        cls_retry_policy : RetryPolicy, optional
+            Injected retry/backoff schedule; ``None`` uses the seam's default.
+        """
         self.path_raw = path_raw
         self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
         self._cls_retry_policy = cls_retry_policy

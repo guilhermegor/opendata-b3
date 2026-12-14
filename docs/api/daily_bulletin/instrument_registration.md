@@ -1,3 +1,11 @@
+---
+nav: Cadastro de instrumentos
+nav_order: 27
+readme_order: 29
+readme: |
+  [`BdiInstrumentRegistrationReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/instrument_registration/) — o cadastro dos instrumentos de renda fixa de balcão (`InstrumentRegistration`).
+---
+
 # **Cadastro de instrumentos (Balcão) — BDI**
 
 Leitura do cadastro dos instrumentos de renda fixa de balcão (tabela `InstrumentRegistration` da

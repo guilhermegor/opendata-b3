@@ -1,11 +1,12 @@
-"""Arquivos de mercado — datasets served by B3's listed-systems volatility proxy.
+"""Arquivos de mercado — calendars and snapshots read from B3's institutional pages.
 
-Today: the historical sigma (volatility) of the Ibovespa and listed securities, read from
-``sistemaswebb3-listados.b3.com.br/securitiesVolatilityProxy``. Import a reader from this section
-path only.
+Today: the options settlement calendar and the *Pesquisa por pregão* update time series.
+Import a reader from this section path only.
 """
 
-from opendata_b3.market_files.historical_sigma import HistoricalSigmaReader
+from opendata_b3._internal.utils.discovery import discover_exports
 
 
-__all__ = ["HistoricalSigmaReader"]
+# Readers are found on disk (every public module of this section), never listed by hand: adding a
+# reader edits no list here. tests/unit/test_api_boundary.py re-derives the set from source.
+__all__ = discover_exports(__name__, __path__, globals())

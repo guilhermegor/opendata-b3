@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Exercício de opções sobre ações"
+nav_order: 7
+readme_order: 7
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileExrcEqtsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_exrc_eqts/) (exercício de opções)
+---
+
 # **Exercício de opções sobre ações — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`ExrcEqtsInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

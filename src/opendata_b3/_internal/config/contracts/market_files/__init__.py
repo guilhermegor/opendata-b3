@@ -1,6 +1,7 @@
 """Data contracts for the ``market_files`` macro-section."""
 
-from opendata_b3._internal.config.contracts.market_files.historical_sigma import HISTORICAL_SIGMA
+from opendata_b3._internal.utils.discovery import discover_exports, is_contract_constant
 
 
-__all__ = ["HISTORICAL_SIGMA"]
+# Contracts are found on disk (every public module of this section), never listed by hand.
+__all__ = discover_exports(__name__, __path__, globals(), is_contract_constant)

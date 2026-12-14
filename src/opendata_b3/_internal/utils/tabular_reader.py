@@ -126,6 +126,13 @@ class ContractError(Exception, metaclass=TypeChecker):
     """
 
     def __init__(self, list_problems: list[str]) -> None:
+        """Keep the problems and join them into the exception message.
+
+        Parameters
+        ----------
+        list_problems : list of str
+            The problem messages describing the violations.
+        """
         self.list_problems = list_problems
         super().__init__("; ".join(list_problems))
 

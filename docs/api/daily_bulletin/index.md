@@ -40,6 +40,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
   **Paginado e grande** (230 páginas em 04/12/2026), com ordem `?sort=` obrigatória.
+- **[Negócios consolidados de derivativos](consolidated_trades_derivatives.md)** —
+  `BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`: uma
+  linha por série de derivativo de bolsa, no pregão regular e no não regular.
 - **[Quadro analítico das posições em aberto](analytical_framework.md)** — `BdiAnalyticalFrameworkReader`: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela `AnalyticalFramework2`). Uma página por pregão.
 - **[COE, estoque](coe_inventory.md)** — `BdiCoeInventoryReader`: o estoque de Certificados de Operações Estruturadas (COE) (tabela `COEInventory`). Uma página por pregão.
 - **[COE, registro](coe_registration.md)** — `BdiCoeRegistrationReader`: o registro diário de Certificados de Operações Estruturadas (COE) (tabela `COERegistration`). Uma página por pregão.
@@ -51,6 +54,18 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
+- **[Opções flexíveis](flexible_options.md)** — `BdiFlexibleOptionsReader`: negócios, volume em R$,
+  prêmio médio e preço de exercício médio de cada série de opção flexível de balcão (tabela
+  `FlexibleOptions`). Cerca de 800 a 1 200 linhas por pregão, em duas páginas quando passa de mil.
+  **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
+- **[Termo eletrônico](eletronic_term.md)** — `BdiEletronicTermReader`: o número de negócios e o
+  volume em R$ e US$ do termo eletrônico de câmbio, por vencimento (tabela `EletronicTerm`). Zero
+  a cinco linhas por pregão. **Layout inferido da resposta real**: a B3 não publica documento de
+  colunas para esta tabela.
+- **[Lotes válidos para liquidação, café Conilon](cnl_valid_lots_settle.md)** —
+  `BdiCnlValidLotsSettleReader`: os lotes de café Conilon aptos a liquidar um contrato futuro
+  (tabela `CNLValidLotsSettle`). Uma linha por vencimento e faixa de deságio, em geral uma só por
+  pregão. **Layout inferido da resposta real**: a B3 não publica documento para esta tabela.
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.
@@ -69,6 +84,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   (tabela `TDA`). Publicada **uma vez por mês**, no quinto dia útil.
 - **[Negócios de renda fixa no Puma](debentures_business.md)** — `BdiDebenturesBusinessReader`:
   preços, ofertas, quantidade e volume por instrumento (tabela `DebenturesBusiness`).
+- **[Resumo das operações de derivativos](derivatives_summary_trades.md)** —
+  `BdiDerivativesSummaryTradesReader`: o resumo do pregão de derivativos por linha de contrato, com
+  subtotais e totais (tabela `DerivativesOperation2`). Uma página, dez colunas; layout inferido do
+  _payload_ ao vivo.
 - **[Negócio a negócio de renda fixa](trade.md)** — `BdiTradeReader`: cada negócio de balcão
   registrado (tabela `Trade`). **Paginado e pesado**: cerca de 32 mil linhas por pregão.
 - **[Posições em aberto](open_positions_equities.md)** — `BdiOpenPositionsEquitiesReader`: as
@@ -78,6 +97,11 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
   `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e
   cada página repete a lista de _tickers_ da sessão inteira.
+- **[Cadastro de instrumentos (ações)](instruments_equities.md)** —
+  `BdiInstrumentsEquitiesReader`: o cadastro dos instrumentos de ações e afins (tabela
+  `InstrumentsEquities`), uma linha por instrumento e pregão. **Paginado de verdade e pesado**:
+  cerca de 72 mil linhas por pregão, em 72 páginas. **Contrato de coluna completa** (as 31 colunas
+  da fonte, em ordem).
 - **[Negociações compromissadas de debêntures](repodebenture.md)** — `BdiRepodebentureReader`: as
   operações compromissadas com debêntures registradas na B3 (tabela `Repodebenture`), uma linha por
   instrumento e data de compromisso. **Paginado de verdade**: lê até a primeira página vazia.
@@ -94,6 +118,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.
+- **[Resumo de derivativos](derivatives_summary_volume.md)** —
+  `BdiDerivativesSummaryVolumeReader`: os contratos de derivativos negociados no pregão e as médias
+  diárias do mês, trimestre, semestre e ano, com e sem minis (tabela `DailyAverageDerivatives2`).
+  Uma página, nove linhas; layout inferido do _payload_ ao vivo.
 
 Cada padrão ganha a sua própria página, com **Descrição** e **Exemplos**. Ao migrar um novo dataset
 BDI (#5–#42), acrescente uma página nesta pasta e registre-a no `nav:` do `mkdocs.yml` no mesmo

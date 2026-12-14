@@ -1,3 +1,8 @@
+---
+nav: Sigma histórico
+nav_order: 3
+---
+
 # **Sigma histórico**
 
 Leitura da volatilidade histórica do Ibovespa e dos ativos listados, do endpoint

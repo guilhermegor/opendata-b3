@@ -2416,6 +2416,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#nome-legivel-do-fator-colunas-inferido_" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nome legível do fator (colunas INFERIDO_)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#diferencas-entre-o-documento-e-o-arquivo-real" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2662,6 +2673,34 @@
     
   
     Grupos de instrumentos padronizados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../derivatives_market_consideration_factors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Derivativos — Fatores de ponderação
   
 
     
@@ -3676,6 +3715,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#nome-legivel-do-fator-colunas-inferido_" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nome legível do fator (colunas INFERIDO_)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#diferencas-entre-o-documento-e-o-arquivo-real" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3810,6 +3860,37 @@ conferido contra o arquivo real de <code>04/12/2026</code> (3.642 registros).</p
 </table>
 <p>Nenhuma coluna é decimal. Os identificadores ficam exatos: <code>FPR_ID</code> como inteiro e o instrumento
 do indicador como texto, pois pode ser um ISIN.</p>
+<h3 id="nome-legivel-do-fator-colunas-inferido_">Nome legível do fator (colunas <code>INFERIDO_</code>)<a class="headerlink" href="#nome-legivel-do-fator-colunas-inferido_" title="Permanent link">&para;</a></h3>
+<p>No layout da B3, <code>FPR_NM</code> é <code>Alfanumérico(15)</code> — um mnemônico (<code>PRE</code>, <code>VLPETR4</code>), não uma
+descrição, e nenhum arquivo da B3 traz o nome descritivo. Por isso <code>read()</code> <strong>acrescenta</strong> duas
+colunas, sem layout oficial (prefixo <code>INFERIDO_</code>) e sem alterar nenhuma linha nem o <code>FPR_NM</code> cru:</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INFERIDO_FPR_DESCR</code></td>
+<td>Nome legível, ou <code>&lt;NA&gt;</code> quando a B3 não o declara</td>
+</tr>
+<tr>
+<td><code>INFERIDO_FPR_DESCR_FONTE</code></td>
+<td>Fonte do nome (<code>e-mail B3 10/08/2026</code>, ou <code>leitura propria do e-mail B3 10/08/2026</code> para <code>CF</code> + uma letra); <code>&lt;NA&gt;</code> quando não há nome</td>
+</tr>
+</tbody>
+</table>
+<p>A única fonte é a tabela de apoio do e-mail oficial da B3 de 10/08/2026: <code>CFX</code>/<code>CFB</code>/<code>CFC</code>…
+(curva de commodities), <code>CIPCA</code> (cupom IPCA), <code>CUPOM</code> (cupom cambial), <code>DESAGIOLFT</code> (choque curva
+LFT), <code>FWD*</code> (curva forward de moeda estrangeira), <code>GLD</code> (ouro), <code>PRE</code> (taxa pré), <code>SB_*</code> (choque
+de debêntures), <code>Y_GOV*</code> (curva de juros internacional) e <code>FCY*</code> (<em>convenience yield</em> usada em
+futuros). Nada é nomeado por inferência própria de prefixo: as famílias <code>FWD*</code>, <code>SB_*</code>, <code>Y_GOV*</code> e <code>FCY*</code>
+são as do próprio e-mail. A única exceção é <code>CF</code> + uma letra, leitura nossa da lista aberta
+<code>CFX</code>/<code>CFB</code>/<code>CFC</code>…, marcada na coluna de fonte. Tickers, <code>VL</code>+ticker e os demais fatores
+ficam <code>&lt;NA&gt;</code> até haver fonte declarada. O cruzamento com <code>MP</code>/<code>MO</code>, <code>FR</code> e <code>MT</code>, que a B3 indica
+para ver como cada fator é aplicado, não faz parte desta leitura.</p>
 <h3 id="diferencas-entre-o-documento-e-o-arquivo-real">Diferenças entre o documento e o arquivo real<a class="headerlink" href="#diferencas-entre-o-documento-e-o-arquivo-real" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>FPR_GRP_ID</code> vem vazio em 154 dos 3.642 registros; o documento não declara o campo como opcional.</li>

@@ -20,7 +20,7 @@
         
       
       
-      <link rel="icon" href="../assets/b3-logo.png">
+      <link rel="icon" href="../assets/favicon.png">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
@@ -100,7 +100,7 @@
   <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
     <a href=".." title="opendata-b3" class="md-header__button md-logo" aria-label="opendata-b3" data-md-component="logo">
       
-  <img src="../assets/b3-logo.png" alt="logo">
+  <img src="../assets/favicon.png" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -235,7 +235,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href=".." title="opendata-b3" class="md-nav__button md-logo" aria-label="opendata-b3" data-md-component="logo">
       
-  <img src="../assets/b3-logo.png" alt="logo">
+  <img src="../assets/favicon.png" alt="logo">
 
     </a>
     opendata-b3
@@ -4335,16 +4335,17 @@ GitHub Packages — configure a fonte do lado do consumidor no <code>pyproject.t
 prioridade explícita contra confusão de dependências (<code>priority = "explicit"</code> do <code>poetry</code>;
 <code>pip --index-url</code>, nunca <code>--extra-index-url</code>).</p>
 <h2 id="marca-do-site-de-documentacao">Marca do site de documentação<a class="headerlink" href="#marca-do-site-de-documentacao" title="Permanent link">&para;</a></h2>
-<p>A imagem de marca fica em <code>docs/assets/b3-logo.png</code>, conectada como logo/favicon do cabeçalho
-(<code>theme.logo</code> / <code>theme.favicon</code> no <code>mkdocs.yml</code>) e como imagem da landing no <code>docs/index.md</code> (e do
-cabeçalho do <code>README.md</code>). Para trocá-la:</p>
+<p>A imagem de capa fica em <code>docs/assets/hero.jpg</code> (cópia em <code>assets/hero.jpg</code>, de onde o <code>README.md</code>
+a lê por URL absoluta, pois o PyPI não resolve caminhos relativos) e aparece na landing
+<code>docs/index.md</code>. O logo e o favicon do cabeçalho (<code>theme.logo</code> / <code>theme.favicon</code> no <code>mkdocs.yml</code>)
+são o recorte quadrado <code>docs/assets/favicon.png</code>. Para trocar a imagem:</p>
 <ol>
-<li>Substitua <code>docs/assets/b3-logo.png</code> pelo seu próprio arquivo (mantenha o nome, ou atualize os
-   dois caminhos no <code>mkdocs.yml</code>, o <code>&lt;img&gt;</code> no <code>docs/index.md</code> e o do <code>README.md</code>). O <code>README.md</code>
-   renderiza a partir da cópia na raiz <code>assets/b3-logo.png</code> (o GitHub resolve relativo à raiz).</li>
-<li>Ajuste <strong>tamanho, posição e borda</strong> direto nos atributos do <code>&lt;img&gt;</code> — <code>width="200"</code> (escala),
-   <code>align="right"</code> (posição) e <code>style="border-radius: 15px;"</code> (borda arredondada) — no <code>docs/index.md</code>
-   e no <code>README.md</code>.</li>
+<li>Substitua <code>assets/hero.jpg</code> e <code>docs/assets/hero.jpg</code> pelo mesmo arquivo (JPEG, até 1600 px de
+   largura) e crie um novo recorte quadrado em <code>docs/assets/favicon.png</code>. Mantenha o crédito da
+   imagem no <code>README.md</code> e no <code>docs/index.md</code>.</li>
+<li>Ajuste <strong>tamanho e borda</strong> direto nos atributos do <code>&lt;img&gt;</code> — <code>width="600"</code> (escala) e
+   <code>style="border-radius: 15px;"</code> (borda arredondada, só no <code>docs/index.md</code>: GitHub e PyPI removem
+   <code>style</code>) — e <code>width</code> também no <code>README.md</code>.</li>
 <li>Defina a cor do cabeçalho em <code>docs/stylesheets/brand.css</code> (<code>--md-primary-fg-color</code>, mais a
    variante <code>slate</code> para o modo escuro) para combinar com o seu logo.</li>
 </ol>

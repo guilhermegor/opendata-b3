@@ -175,6 +175,49 @@ def is_public(str_module: str) -> bool:
     )
 
 
+_DISCOVERY_FUNCTIONS = frozenset({"discover_exports", "reexport_subpackages"})
+
+
+def discovered_children(
+    cls_tree: ast.AST, *, str_module: str, dict_modules: dict[str, pathlib.Path]
+) -> list[str]:
+    """Return the public children a package imports at runtime through the discovery helpers.
+
+    ``discover_exports`` / ``reexport_subpackages`` (#378) import every non-underscore module
+    of the package they are called from, with no ``import`` statement for the graph to follow.
+
+    Parameters
+    ----------
+    cls_tree : ast.AST
+        The parsed module.
+    str_module : str
+        The module's dotted name (the package itself for an ``__init__``).
+    dict_modules : dict of str to pathlib.Path
+        Every module under ``src/``.
+
+    Returns
+    -------
+    list of str
+        The direct, non-underscore children; empty unless the module calls a discovery helper.
+    """
+    bool_discovers = any(
+        isinstance(cls_node, ast.Call)
+        and isinstance(cls_node.func, ast.Name)
+        and cls_node.func.id in _DISCOVERY_FUNCTIONS
+        for cls_node in ast.walk(cls_tree)
+    )
+    if not bool_discovers:
+        return []
+    str_prefix = f"{str_module}."
+    return [
+        str_child
+        for str_child in dict_modules
+        if str_child.startswith(str_prefix)
+        and "." not in str_child[len(str_prefix) :]
+        and not str_child[len(str_prefix) :].startswith("_")
+    ]
+
+
 def reachable(dict_modules: dict[str, pathlib.Path], *, list_extra_roots: list[str]) -> set[str]:
     """Walk the import graph from the public modules and any extra roots.
 
@@ -212,6 +255,9 @@ def reachable(dict_modules: dict[str, pathlib.Path], *, list_extra_roots: list[s
             cls_tree, str_package=package_of(str_module, path_file=path_file)
         ):
             list_queue.extend(with_ancestors(str_name, dict_modules=dict_modules))
+        list_queue.extend(
+            discovered_children(cls_tree, str_module=str_module, dict_modules=dict_modules)
+        )
     return set_seen
 
 

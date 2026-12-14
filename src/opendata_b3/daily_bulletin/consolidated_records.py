@@ -21,7 +21,9 @@ from decimal import Decimal
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import BDI_CONSOLIDATED_RECORDS
+from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_records import (
+    BDI_CONSOLIDATED_RECORDS,
+)
 from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
 

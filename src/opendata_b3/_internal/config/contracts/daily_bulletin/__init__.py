@@ -11,53 +11,8 @@ aggregator re-exports them so the parent ``contracts`` package (and callers) imp
 place.
 """
 
-from __future__ import annotations
-
-from opendata_b3._internal.config.contracts.daily_bulletin.btb_lending_open_positions import (
-    BDI_BTB_LENDING_OPEN_POSITIONS,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.btb_loan_balance import (
-    BDI_BTB_LOAN_BALANCE,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_records import (
-    BDI_CONSOLIDATED_RECORDS,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades import (
-    BDI_CONSOLIDATED_TRADES,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.di_over import BDI_DI_OVER
-from opendata_b3._internal.config.contracts.daily_bulletin.economic_indicators import (
-    BDI_ECONOMIC_INDICATORS,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.historical_exchange import (
-    BDI_HISTORICAL_EXCHANGE,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.instrument_registration import (
-    BDI_INSTRUMENT_REGISTRATION,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.repodebenture import (
-    BDI_REPODEBENTURE,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.repurchase_dealings import (
-    BDI_REPURCHASE_DEALINGS,
-)
-from opendata_b3._internal.config.contracts.daily_bulletin.stock import BDI_STOCK
-from opendata_b3._internal.config.contracts.daily_bulletin.stocks_summary import (
-    BDI_STOCKS_SUMMARY,
-)
+from opendata_b3._internal.utils.discovery import discover_exports, is_contract_constant
 
 
-__all__ = [
-    "BDI_BTB_LENDING_OPEN_POSITIONS",
-    "BDI_BTB_LOAN_BALANCE",
-    "BDI_CONSOLIDATED_RECORDS",
-    "BDI_CONSOLIDATED_TRADES",
-    "BDI_ECONOMIC_INDICATORS",
-    "BDI_DI_OVER",
-    "BDI_HISTORICAL_EXCHANGE",
-    "BDI_STOCK",
-    "BDI_INSTRUMENT_REGISTRATION",
-    "BDI_REPODEBENTURE",
-    "BDI_REPURCHASE_DEALINGS",
-    "BDI_STOCKS_SUMMARY",
-]
+# Contracts are found on disk (every public module of this section), never listed by hand.
+__all__ = discover_exports(__name__, __path__, globals(), is_contract_constant)

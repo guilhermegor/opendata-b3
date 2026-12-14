@@ -1,3 +1,11 @@
+---
+nav: "Derivativos — Swap cambial"
+nav_order: 41
+readme_order: 41
+readme: |
+  [`DerivativesMarketDollarSwapReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_dollar_swap/) — marcação a mercado de cada série do swap cambial (`MM{aammdd}.ex_`, largura fixa).
+---
+
 # **Derivativos — swap cambial (mark to market)**
 
 Leitura do arquivo `MM{aammdd}.ex_` da Pesquisa por Pregão: a marcação a mercado de cada série do

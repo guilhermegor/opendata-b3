@@ -1,3 +1,11 @@
+---
+nav: "Índices, IOPV e BDR"
+nav_order: 2
+readme_order: 2
+readme: |
+  [`IndexReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/index_report/) — índices, IOPV de ETFs e preço de referência de BDRs do `IR{aammdd}.zip`, numa só tabela.
+---
+
 # **Índices, IOPV e BDR — _index report_ (BVBG.087.01)**
 
 Leitura do arquivo de índices do pregão (`IR{aammdd}.zip`), publicado em

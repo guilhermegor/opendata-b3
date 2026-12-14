@@ -115,6 +115,7 @@ não passe por pregão pequeno.
 - [`DailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/daily_liquidity_limits/) — limites diários de liquidez por instrumento e câmara (`LD{aammdd}.zip`).
 - [`OtherDailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/other_daily_liquidity_limits/) — limites de liquidez adicionais por instrumento e câmara (`LA{aammdd}.zip`).
 - [`MappingStandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_standardized_instrument_groups/) — mapeamento dos grupos de instrumentos padronizados para fórmulas de risco e FPR (`MP{aammdd}.zip`).
+- [`DerivativesMarketConsiderationFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_consideration_factors/) — fatores de ponderação por fator de risco e instrumento (`GL{aammdd}.zip`, largura fixa; a B3 não atualiza mais este arquivo).
 <!-- readers:search_trading_session:end -->
 
 ### Fidelidade por construção

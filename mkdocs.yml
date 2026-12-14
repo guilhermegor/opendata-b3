@@ -96,6 +96,9 @@ nav:
           - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md
           - Carteira teórica do IBrA: api/market_data/theoretical_portfolio_ibra.md
           - Carteira teórica do IBrX 50: api/market_data/theoretical_portfolio_ibxl.md
+          - Empresas listadas: api/market_data/b3_listed_companies.md
+          - Classificação setorial: api/market_data/b3_industry_classification.md
+          - Proventos em dinheiro: api/market_data/b3_listed_cash_dividends.md
           # readers:market_data:end
       - Arquivos de mercado:
           - Visão geral: api/market_files/index.md

@@ -32,7 +32,7 @@ jobs:
       # The floor of `requires-python`: ruff's target-version and mypy's python_version pin the
       # analysed semantics, and running the floor keeps the runtime from drifting above them.
       - name: Set Up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.11"
 
@@ -168,7 +168,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set Up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 

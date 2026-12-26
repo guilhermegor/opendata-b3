@@ -100,6 +100,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Negócio a negócio de derivativos](tick_by_tick_derivatives.md)** —
   `BdiTickByTickDerivativesReader`: todos os negócios do pregão em derivativos de bolsa, lidos do
   arquivo do `drp.b3.com.br` em blocos. **Pesado**: milhões de linhas por pregão.
+- **[Cadastro de instrumentos (derivativos)](instruments_derivatives.md)** —
+  `BdiInstrumentsDerivativesReader`: o cadastro dos instrumentos derivativos de bolsa (tabela
+  `InstrumentsDerivatives`), uma linha por instrumento e pregão. **Paginado de verdade**: cerca de
+  9 500 linhas por pregão. **Contrato de coluna completa** (as 39 colunas da fonte, em ordem).
 - **[Cadastro de instrumentos (ações)](instruments_equities.md)** —
   `BdiInstrumentsEquitiesReader`: o cadastro dos instrumentos de ações e afins (tabela
   `InstrumentsEquities`), uma linha por instrumento e pregão. **Paginado de verdade e pesado**:

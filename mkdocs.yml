@@ -41,6 +41,7 @@ nav:
           - Negócio a negócio de renda variável: api/daily_bulletin/tick_by_tick_variable_income.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
           - Negócio a negócio de derivativos: api/daily_bulletin/tick_by_tick_derivatives.md
+          - Cadastro de instrumentos (derivativos): api/daily_bulletin/instruments_derivatives.md
           - Cadastro de instrumentos (ações): api/daily_bulletin/instruments_equities.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md

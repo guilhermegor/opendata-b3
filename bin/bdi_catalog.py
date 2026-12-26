@@ -240,8 +240,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "InstrumentsDerivatives": (
         "Cadastro de instrumentos",
         "Derivativos de bolsa",
-        STATE_ISSUE,
-        "#201",
+        STATE_IMPLEMENTED,
+        "instruments_derivatives",
     ),
     "InstrumentsEquities": (
         "Cadastro de instrumentos",

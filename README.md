@@ -51,6 +51,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiOtcRegistrationWccpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_registration_wccp/) — o registro diário de derivativos de balcão sem CCP (`OTCRegistrationWCCP`).
 - [`BdiDerivativesCropStatisticsCoffee45Reader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_crop_statistics_coffee_45/) — as estatísticas de safra dos lotes de café Arábica 4/5 certificados e aprovados (`HarvestCoffeApprov`).
 - [`BdiRegisterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/register/) — o registro de instrumentos de renda fixa de balcão (`Register`).
+- [`BdiIndexesCompositionPortfoliosPreviewReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/indexes_composition_portfolios_preview/) — a composição de todas as carteiras de índices da B3, em um único quadro (`PreviaQuadrimestral`).
 - [`BdiStockReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stock/) — o estoque dos instrumentos de renda fixa de balcão registrados na B3 (`Stock`).
 - [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
 - [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).

@@ -29,7 +29,7 @@ class BdiEconomicIndicatorsReader(_BaseBdiReader):
     Single page by design, measured rather than assumed: a session has 441 to 458 rows (six
     sessions between 2026-11-17 and 2026-12-07), well under the 1 000-row page cap, and page 2
     of 2026-12-04 is empty. A holiday or weekend returns no rows, and the read returns an empty,
-    contract-shaped frame. A single-page read that ever receives a full page logs a warning.
+    contract-shaped frame. A single-page read that ever receives a full page raises.
 
     The seven columns are the six of B3's glossary *Indicadores Econômicos (BDI)* (30/11/2023)
     preceded by *Data* (``RPT_DT``), which the source sends and the glossary does not list. The

@@ -108,3 +108,9 @@ def test_null_value_is_kept() -> None:
     """A key that is present with a null value is data, not drift."""
     df_out = HistoricalSigmaReader._to_frame([{**_row(0), "annualizedVolatility12": None}])
     assert df_out["ANNUALIZED_VOLATILITY12"].isna().all()
+
+
+def test_json_number_raises() -> None:
+    """``27.77`` as a number would become 2777 if its dot were read as a thousands separator."""
+    with pytest.raises(ContractError, match="pt-BR text"):
+        HistoricalSigmaReader._to_frame([{**_row(0), "annualizedVolatility1": 27.77}])

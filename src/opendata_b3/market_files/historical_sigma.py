@@ -89,10 +89,17 @@ def _br_decimal_text(value: object) -> str | None:
     -------
     str or None
         ``"0.0174928556845"`` (the source's own scale kept), or ``None`` for a missing value.
+
+    Raises
+    ------
+    ContractError
+        If the cell is not text: removing the dots of a JSON number would multiply it.
     """
     if value is None:
         return None
-    return str(value).strip().replace(".", "").replace(",", ".")
+    if not isinstance(value, str):
+        raise ContractError([f"{_SOURCE_KEY}: expected pt-BR text, got {value!r}"])
+    return value.strip().replace(".", "").replace(",", ".")
 
 
 class HistoricalSigmaReader(IngestionReader):
@@ -159,10 +166,11 @@ class HistoricalSigmaReader(IngestionReader):
         Raises
         ------
         ValueError
-            If the pages do not add up to the declared ``totalRecords``, a page is empty before
-            ``totalPages`` is reached, or a row carries a key the contract does not know.
+            If the pages do not add up to the declared ``totalRecords``, the declared total changes
+            between pages, or a page is empty before ``totalPages`` is reached.
         ContractError
-            If the assembled frame violates the contract.
+            If a row lacks a contract key, a number is not text, or the assembled frame violates
+            the contract.
         """
         from opendata_b3._internal.utils.http_downloader import downloader_for
 
@@ -182,6 +190,8 @@ class HistoricalSigmaReader(IngestionReader):
                 if int_page == 1:
                     int_total_pages = int(dict_payload["page"]["totalPages"])
                     int_total_records = int(dict_payload["page"]["totalRecords"])
+                elif int(dict_payload["page"]["totalRecords"]) != int_total_records:
+                    raise ValueError(f"{_SOURCE_KEY}: totalRecords changed on page {int_page}")
                 list_page_rows = dict_payload["results"]
                 if not list_page_rows:
                     raise ValueError(

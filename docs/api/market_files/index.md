@@ -1,7 +1,7 @@
 # **Arquivos de mercado**
 
 A seção `opendata_b3.market_files` lê calendários e _snapshots_ publicados nas páginas
-institucionais da B3. Hoje ela traz o **calendário de vencimentos de opções** a **série de atualização da Pesquisa por pregão** e o **sigma histórico**.
+institucionais da B3. Hoje ela traz o **calendário de vencimentos de opções**, a **série de atualização da Pesquisa por pregão** e o **sigma histórico**.
 
 > **Veja também:** [Visão geral da API](../index.md) · [Uso](../../usage.md) · [Exemplos](../../examples.md)
 

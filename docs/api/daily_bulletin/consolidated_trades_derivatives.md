@@ -1,3 +1,11 @@
+---
+nav: Negócios consolidados de derivativos
+nav_order: 4
+readme_order: 6
+readme: |
+  [`BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_trades_derivatives/) — os negócios consolidados de derivativos de bolsa, no pregão regular e no não regular (`ConsolidatedTradesDerivatives`, `ConsolidatedTradesDerivativesAfter`).
+---
+
 # **Negócios consolidados de derivativos — BDI**
 
 Leitura dos negócios consolidados de **derivativos de bolsa** no pregão regular (tabela

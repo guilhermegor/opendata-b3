@@ -13,7 +13,9 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import TRADING_HOURS_OPTIONS_EXERCISE
+from opendata_b3._internal.config.contracts.platforms.trading_hours_options_exercise import (
+    TRADING_HOURS_OPTIONS_EXERCISE,
+)
 from opendata_b3.platforms._base_trading_hours_reader import _BaseTradingHoursReader
 from opendata_b3.platforms.trading_hours_stocks import TradingHoursStocksReader
 

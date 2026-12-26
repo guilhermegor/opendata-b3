@@ -1,3 +1,11 @@
+---
+nav: Ações mais negociadas a termo
+nav_order: 4
+readme_order: 6
+readme: |
+  [`BdiDerivativesForwardsMostTradedReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_forwards_most_traded/) — as ações de maior volume no mercado a termo no pregão (`Forward`).
+---
+
 # **Ações mais negociadas no mercado a termo — BDI**
 
 Leitura do ranking das **ações** de maior volume no **mercado a termo** no pregão (tabela

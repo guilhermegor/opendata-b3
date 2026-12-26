@@ -12,7 +12,9 @@ instrument to a group.
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import STANDARDIZED_INSTRUMENT_GROUPS
+from opendata_b3._internal.config.contracts.search_trading_session.standardized_instrument_groups import (  # noqa: E501
+    STANDARDIZED_INSTRUMENT_GROUPS,
+)
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 

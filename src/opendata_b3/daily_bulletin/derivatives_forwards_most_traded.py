@@ -24,7 +24,9 @@ References
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_FORWARDS_MOST_TRADED
+from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_forwards_most_traded import (  # noqa: E501
+    BDI_DERIVATIVES_FORWARDS_MOST_TRADED,
+)
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
 
 

@@ -5268,13 +5268,11 @@ instrumento</strong>.</p>
 duplicada), então o <em>reader</em> pede só a primeira página e não usa <code>?sort=</code>. Um pregão sem dados — um
 feriado ou fim de semana — devolve um <code>DataFrame</code> vazio, com as colunas do contrato.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 9 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado. O layout é o glossário oficial <em>Estoque (Balcão)</em>
-(13/08/2026), conferido contra respostas <strong>ao vivo</strong> de 13 pregões, de 01/12/2025 a 07/12/2026: os
-dois trazem os mesmos oito campos, na mesma ordem e com o mesmo significado. A fonte envia, além
-deles, uma segunda coluna de data oculta (<code>DT_REF</code>), que o glossário não cita e que repete <code>RPT_DT</code>
-em todas as linhas lidas.</p>
+(<code>bool_full_column=True</code>), então uma coluna <strong>ausente</strong> ou <strong>acrescentada</strong> pela B3 vira
+<code>ContractError</code>. O layout é o glossário oficial <em>Estoque (Balcão)</em> (13/08/2026), conferido contra
+respostas <strong>ao vivo</strong> de 13 pregões, de 01/12/2025 a 07/12/2026: os dois trazem os mesmos oito
+campos, na mesma ordem e com o mesmo significado. A fonte envia, além deles, uma segunda coluna de
+data oculta (<code>DT_REF</code>), que o glossário não cita e que repete <code>RPT_DT</code> em todas as linhas lidas.</p>
 <table>
 <thead>
 <tr>

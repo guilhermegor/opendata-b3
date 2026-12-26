@@ -5213,10 +5213,9 @@ doador e tomador.</p>
 entre páginas uma linha pode se repetir e outra sumir (em 04/12/2026, <code>SNCI11</code> e <code>BMMT11</code>). Por isso
 o <em>reader</em> pede a ordem <code>TckrSymb,Market</code> (<code>?sort=</code>), única por linha.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 17 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado. Os nomes foram confirmados contra uma resposta <strong>ao
-vivo</strong> e o glossário <em>Empréstimos de Ativos – Empréstimos Registrados (BDI)</em> (versão 2, 22/02/2024).</p>
+(<code>bool_full_column=True</code>), então uma coluna ausente ou acrescentada pela B3 vira <code>ContractError</code>.
+Os nomes foram confirmados contra uma resposta <strong>ao vivo</strong> e o glossário <em>Empréstimos de Ativos –
+Empréstimos Registrados (BDI)</em> (versão 2, 22/02/2024).</p>
 <table>
 <thead>
 <tr>

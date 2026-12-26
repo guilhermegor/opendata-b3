@@ -5502,9 +5502,7 @@ em disco, em vez de perdidos num novo <em>download</em> de uma fonte já alterad
 <h2 id="validacao-por-contrato">Validação por contrato<a class="headerlink" href="#validacao-por-contrato" title="Permanent link">&para;</a></h2>
 <p>Cada <em>reader</em> declara um <code>FileContract</code> (privado, em <code>_internal/config/contracts/daily_bulletin/</code>)
 que fixa as colunas obrigatórias. Uma fonte que viola o contrato levanta <code>ContractError</code> — uma
-coluna obrigatória ausente falha de forma <strong>barulhenta</strong>, em vez de silenciosa. Uma coluna nova da B3
-não gera erro e chega ao <code>DataFrame</code>. Num pregão sem linhas, o cabeçalho da resposta não é conferido: o
-<code>DataFrame</code> vazio traz só as colunas do contrato. Colunas monetárias
+coluna obrigatória ausente falha de forma <strong>barulhenta</strong>, em vez de silenciosa. Colunas monetárias
 são <code>decimal.Decimal</code> exato, nunca <code>float</code> binário.</p>
 
 

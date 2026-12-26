@@ -5233,11 +5233,10 @@ e o saldo financeiro da posição.</p>
 única por linha: a ordem padrão da B3 usa só o ticker, e linhas empatadas trocam de lugar entre
 requisições, o que poderia repetir uma linha e perder outra na fronteira entre páginas.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 10 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado. Os nomes foram confirmados contra uma resposta <strong>ao
-vivo</strong> e o glossário oficial <em>Posição em Aberto</em> (v1, 05/09/2023) — não copiados do <code>stpstone</code>, que
-havia perdido as duas colunas de data à esquerda.</p>
+(<code>bool_full_column=True</code>), então tanto uma coluna <strong>ausente</strong> quanto uma coluna <strong>acrescentada</strong> pela
+B3 viram <code>ContractError</code> (deriva de contrato), em vez de passar despercebidas. Os nomes foram
+confirmados contra uma resposta <strong>ao vivo</strong> e o glossário oficial <em>Posição em Aberto</em> (v1,
+05/09/2023) — não copiados do <code>stpstone</code>, que havia perdido as duas colunas de data à esquerda.</p>
 <table>
 <thead>
 <tr>

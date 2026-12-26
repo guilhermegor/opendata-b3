@@ -5235,9 +5235,8 @@ linhas, na mesma ordem, que a leitura sem ele (27/11/2026). O serviço só guard
 corridos e ainda estão dentro da janela). Um pregão sem dados (feriado 20/11/2026, fim de semana 05/12/2026) devolve um
 <code>DataFrame</code> vazio, com as colunas do contrato.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 5 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado.</p>
+(<code>bool_full_column=True</code>), então uma coluna <strong>ausente</strong> ou <strong>acrescentada</strong> pela B3 vira
+<code>ContractError</code>.</p>
 <table>
 <thead>
 <tr>

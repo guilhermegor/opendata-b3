@@ -5186,12 +5186,10 @@ com uma linha por safra.</p>
 <p>A tabela é minúscula (duas safras em 09/12/2026) e cabe em <strong>uma página</strong>. Pedir a página 2 não
 encerra a leitura: o endpoint devolve de novo a página 1. Por isso o <em>reader</em> lê só a primeira.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 8 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado. A B3 não publica glossário para esta tabela: o
-<strong>layout foi inferido do <em>payload</em> ao vivo</strong> (09/12/2026), cujos rótulos (<code>friendlyNamePt</code>) e dicas
-(<code>tooltipPt</code>) descrevem cada campo. Cada linha traz ainda um nono valor sem coluna, sempre nulo, que
-o <em>reader</em> descarta.</p>
+(<code>bool_full_column=True</code>), então uma coluna ausente ou acrescentada pela B3 vira <code>ContractError</code>.
+A B3 não publica glossário para esta tabela: o <strong>layout foi inferido do <em>payload</em> ao vivo</strong>
+(09/12/2026), cujos rótulos (<code>friendlyNamePt</code>) e dicas (<code>tooltipPt</code>) descrevem cada campo. Cada
+linha traz ainda um nono valor sem coluna, sempre nulo, que o <em>reader</em> descarta.</p>
 <table>
 <thead>
 <tr>

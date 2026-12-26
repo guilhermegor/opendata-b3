@@ -5254,9 +5254,9 @@ glossário, ele deve ser conferido contra esta página.</p>
 dela vem vazia, então não dá para recuperar histórico mais antigo por aqui. Um pregão sem dados (feriado 20/11/2026, fim de semana
 05/12/2026) devolve um <code>DataFrame</code> vazio, com as colunas do contrato.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 8 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado.</p>
+(<code>bool_full_column=True</code>). Uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
+<strong>acrescentada</strong> pela B3 passa adiante na leitura (com o nome em <code>UPPER_SNAKE_CASE</code> e o valor como a fonte enviou, sem tipo declarado)
+e é apontada como <em>drift</em> pela verificação de contratos.</p>
 <table>
 <thead>
 <tr>

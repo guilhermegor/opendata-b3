@@ -5212,11 +5212,9 @@ negociações finalizadas, de compra e venda prefixada ou pós-fixada.</p>
 tipo de instrumento (10 linhas, e 8 em 11/11/2026). Por isso o <em>reader</em> lê uma página só e não pede
 ordenação. As 1 701 linhas das 228 datas medidas são únicas por data de referência e instrumento.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 6 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado. Os nomes foram confirmados contra uma resposta <strong>ao
-vivo</strong> e o glossário <em>Negociações compromissadas (Balcão)</em> (primeira versão, 15/12/2025). Nenhuma
-coluna é nula em nenhuma das 1 701 linhas.</p>
+(<code>bool_full_column=True</code>), então uma coluna ausente ou acrescentada pela B3 vira <code>ContractError</code>.
+Os nomes foram confirmados contra uma resposta <strong>ao vivo</strong> e o glossário <em>Negociações compromissadas
+(Balcão)</em> (primeira versão, 15/12/2025). Nenhuma coluna é nula em nenhuma das 1 701 linhas.</p>
 <table>
 <thead>
 <tr>

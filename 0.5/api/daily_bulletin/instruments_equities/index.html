@@ -5264,17 +5264,15 @@ aplica os <strong>tipos declarados</strong> — nunca a inferência do pandas �
 bloco, termo e as opções sobre eles, com ativo, segmento, mercado, janela de negociação, ISIN, código
 CFI, termos da opção, dias de liquidação, nome do emissor e valor de mercado.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 31 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado. O layout é o glossário oficial <em>Cadastro de
-Instrumentos (Listados)</em> (<code>Glossario InstrumentsConsolidatedFile 2024.pdf</code>, versão de 02/02/2024),
-conferido contra respostas <strong>ao vivo</strong> de 18/11 e 09/12/2026. O glossário descreve os 52 campos do
-arquivo inteiro de instrumentos listados; a tabela serve <strong>31</strong> deles, na mesma ordem do glossário,
-e todos os 31 estão definidos nele, de modo que nenhuma coluna precisou de nome <code>INFERIDO_</code>. Doze
-deles só existem do lado de ações (<code>DstrbtnId</code>, <code>PricFctr</code>, <code>DaysToSttlm</code>, <code>SrsTpNm</code>, <code>PrtcnFlg</code>,
-<code>AutomtcExrcInd</code>, <code>SpcfctnCd</code>, <code>CrpnNm</code>, <code>CorpActnStartDt</code>, <code>CtdyTrtmntTpNm</code>, <code>MktCptlstn</code> e
-<code>CorpGovnLvlNm</code>); os outros 21 campos do glossário (<code>PureGoldWght</code> e os termos de derivativos) esta
-tabela não serve.</p>
+(<code>bool_full_column=True</code>), então uma coluna <strong>ausente</strong> ou <strong>acrescentada</strong> pela B3 vira
+<code>ContractError</code>. O layout é o glossário oficial <em>Cadastro de Instrumentos (Listados)</em>
+(<code>Glossario InstrumentsConsolidatedFile 2024.pdf</code>, versão de 02/02/2024), conferido contra
+respostas <strong>ao vivo</strong> de 18/11 e 09/12/2026. O glossário descreve os 52 campos do arquivo inteiro de
+instrumentos listados; a tabela serve <strong>31</strong> deles, na mesma ordem do glossário, e todos os 31 estão
+definidos nele, de modo que nenhuma coluna precisou de nome <code>INFERIDO_</code>. Doze deles só existem do
+lado de ações (<code>DstrbtnId</code>, <code>PricFctr</code>, <code>DaysToSttlm</code>, <code>SrsTpNm</code>, <code>PrtcnFlg</code>, <code>AutomtcExrcInd</code>,
+<code>SpcfctnCd</code>, <code>CrpnNm</code>, <code>CorpActnStartDt</code>, <code>CtdyTrtmntTpNm</code>, <code>MktCptlstn</code> e <code>CorpGovnLvlNm</code>); os
+outros 21 campos do glossário (<code>PureGoldWght</code> e os termos de derivativos) esta tabela não serve.</p>
 <table>
 <thead>
 <tr>

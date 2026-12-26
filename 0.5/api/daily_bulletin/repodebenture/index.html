@@ -5215,11 +5215,10 @@ uma ordem (<code>?sort=</code>) por todas as colunas, exceto a data de referênc
 distintas, então não há empate. Em 01, 03 e 04/12/2026 a leitura ordenada devolveu exatamente as
 mesmas linhas da leitura padrão, sem repetição.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 7 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
-<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
-valor como a fonte enviou, sem tipo declarado. Os nomes foram confirmados contra uma resposta <strong>ao
-vivo</strong> e o glossário <em>Debêntures negociações compromissadas (Balcão)</em> (15/12/2025). O glossário e a
-API concordam em quantidade e ordem das colunas.</p>
+(<code>bool_full_column=True</code>), então uma coluna ausente ou acrescentada pela B3 vira <code>ContractError</code>.
+Os nomes foram confirmados contra uma resposta <strong>ao vivo</strong> e o glossário <em>Debêntures negociações
+compromissadas (Balcão)</em> (15/12/2025). O glossário e a API concordam em quantidade e ordem das
+colunas.</p>
 <table>
 <thead>
 <tr>

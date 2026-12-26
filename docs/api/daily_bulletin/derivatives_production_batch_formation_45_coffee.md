@@ -37,12 +37,12 @@ nulo, que o _reader_ descarta.
 |--------|--------------|------|-----------|
 | `TCKR_SYMB` | "Local" | `str` | Estado, cidade, código e operador do armazém, por exemplo `MG - GUAXUPE - 30028 - COOP. REG. DE C`. O nome da coluna é o da B3. |
 | `AGIO` | "Ágio" | `Int64` | Lotes negociados a preço maior que o nominal. |
-| `BASE` | "Base" | `Int64` | Quantidade de café que compõe um lote padrão. |
+| `BASE` | "Base" | `Int64` | Lotes na base, sem ágio nem deságio. A dica da B3 fala em "quantidade de café que compõe um lote padrão", mas o valor varia por local e, nos pregões medidos (09/12/2026 e 22/12/2026), soma com os demais em `TOTAL`. |
 | `DES_AGIO` | "Deságio" | `Int64` | Lotes negociados a preço menor que o nominal. |
 | `NON_STANDARD` | "Fora do padrão" | `Int64` | Coluna oculta na tela da B3, mas enviada no _payload_. |
 | `TOTAL` | "Total" | `Int64` | Total do local. |
 | `PERCE` | "Participação (%)" | `Decimal` | Percentual em relação ao lote, com o texto exato da fonte (a B3 imprime ruído de ponto flutuante, como `14.000000000000002`). |
-| `BATCH_QUANT` | "Quantidade por lote" | `Int64` | Grupo de cabeçalho; **nulo em todas as linhas** da amostra, mantido por ser coluna da fonte. |
+| `BATCH_QUANT` | "Quantidade por lote" | `Int64` | Grupo de cabeçalho; **nulo em todas as linhas** da amostra, mantido por ser coluna da fonte. O tipo inteiro é uma suposição. |
 
 ---
 

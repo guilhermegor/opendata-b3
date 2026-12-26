@@ -2,7 +2,7 @@
 
 Reads B3's ``DistrionCoffeLocation`` table from the Boletim Diário do Pregão: one row per
 location where type 4/5 coffee lots are formed for a given trading session, with the premium
-(*ágio*) and discount (*deságio*) counts, the standard-lot base, the non-standard count, the
+(*ágio*) and discount (*deságio*) counts, the count at the base, the non-standard count, the
 total and the share in percent.
 
 Everything but the declarations below is inherited from

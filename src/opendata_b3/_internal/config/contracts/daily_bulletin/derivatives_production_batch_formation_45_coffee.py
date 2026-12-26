@@ -1,7 +1,7 @@
 """Data contract — BDI batch formation locations, coffee type 4/5 (``DistrionCoffeLocation``).
 
 Where the type 4/5 (Arabica) coffee lots are formed, one row per location, published in the
-Boletim Diário do Pregão: the premium (*ágio*) and discount (*deságio*) counts, the standard-lot
+Boletim Diário do Pregão: the premium (*ágio*) and discount (*deságio*) counts, the count at the
 base, the non-standard count, the total and the share in percent.
 
 Layout: **inferred from the live payload** (session 2026-12-09); B3 publishes no glossary for this

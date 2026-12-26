@@ -1,3 +1,8 @@
+---
+nav: "Horários — Exercício de opções"
+nav_order: 2
+---
+
 # **Horários de negociação — Exercício de opções**
 
 Leitura da segunda tabela da página _Mercado de ações (Bolsa)_ da B3 (_Exercício de Opções_).

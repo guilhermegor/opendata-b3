@@ -1,3 +1,11 @@
+---
+nav: Renovações de BTB
+nav_order: 1
+readme_order: 3
+readme: |
+  [`BdiBtbRenewalsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_renewals/) — as renovações de contratos de empréstimo de ativos (`Renewals`).
+---
+
 # **Renovações de empréstimo de ativos — BDI**
 
 Leitura das renovações de contratos de **empréstimo de ativos** (banco de títulos, "BTB"; tabela

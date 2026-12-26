@@ -19,7 +19,9 @@ type sharing B3's published 52-column layout.
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE_EQTY_FWD
+from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_eqty_fwd import (  # noqa: E501
+    INSTRUMENTS_FILE_EQTY_FWD,
+)
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
     _BaseInstrumentsFileReader,
 )

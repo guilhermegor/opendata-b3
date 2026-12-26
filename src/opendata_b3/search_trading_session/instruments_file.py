@@ -43,7 +43,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE
+from opendata_b3._internal.config.contracts.search_trading_session.instruments_file import (
+    INSTRUMENTS_FILE,
+)
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
     _BaseInstrumentsFileReader,
 )

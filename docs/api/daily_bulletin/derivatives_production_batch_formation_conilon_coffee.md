@@ -1,3 +1,11 @@
+---
+nav: Locais de formação de lotes, café Conilon
+nav_order: 13
+readme_order: 22
+readme: |
+  [`BdiDerivativesProductionBatchFormationConilonCoffeeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_production_batch_formation_conilon_coffee/) — os locais de formação dos lotes de café Conilon (`CNLDistrionCoffeLocation`).
+---
+
 # **Locais de formação de lotes, café Conilon — BDI**
 
 Leitura dos **locais de formação dos lotes de café Conilon** (tabela `CNLDistrionCoffeLocation`

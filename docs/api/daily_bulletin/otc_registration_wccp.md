@@ -1,3 +1,11 @@
+---
+nav: Derivativos de balcão, registro sem CCP
+nav_order: 11
+readme_order: 13
+readme: |
+  [`BdiOtcRegistrationWccpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_registration_wccp/) — o registro diário de derivativos de balcão sem CCP (`OTCRegistrationWCCP`).
+---
+
 # **Derivativos de balcão, registro sem CCP — BDI**
 
 Leitura do registro diário de derivativos de balcão sem CCP (tabela `OTCRegistrationWCCP` da B3), publicado no Boletim Diário do Mercado.

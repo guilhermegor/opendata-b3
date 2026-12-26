@@ -1,3 +1,8 @@
+---
+nav: Carteira teórica do Ibovespa
+nav_order: 1
+---
+
 # **Carteira teórica do Ibovespa**
 
 Leitura da carteira teórica vigente do **Ibovespa** (`index=IBOV`), do endpoint

@@ -1,3 +1,8 @@
+---
+nav: "Horários — Juros em reais"
+nav_order: 9
+---
+
 # **Horários de negociação — Taxas de juros em reais**
 
 Leitura da primeira tabela da página _Horário de negociação_ > _Derivativos_ > _Taxas de juros_ da B3.

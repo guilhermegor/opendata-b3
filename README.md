@@ -40,6 +40,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiBtbLoanBalanceReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_balance/) — o resumo diário dos empréstimos de ativos registrados (`BTBLoanBalance`).
 - [`BdiBtbLoanTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_trades/) — os negócios de empréstimo de ativos (`BTBTrade`).
 - [`BdiConsolidatedRecordsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_records/) — as negociações de renda fixa de balcão consolidadas por pregão (`ConsolidatedRecords`).
+- [`BdiStocksTradedStrategiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_traded_strategies/) — os negócios com estratégias de opções (`NegotiStrategi`).
 - [`BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_trades_derivatives/) — os negócios consolidados de derivativos de bolsa, no pregão regular e no não regular (`ConsolidatedTradesDerivatives`, `ConsolidatedTradesDerivativesAfter`).
 - [`BdiDerivativesForwardsMostTradedReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_forwards_most_traded/) — as ações de maior volume no mercado a termo no pregão (`Forward`).
 - [`BdiAnalyticalFrameworkReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/analytical_framework/) — o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (`AnalyticalFramework2`).
@@ -55,6 +56,8 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiIndexesCompositionPortfoliosPreviewReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/indexes_composition_portfolios_preview/) — a composição de todas as carteiras de índices da B3, em um único quadro (`PreviaQuadrimestral`).
 - [`BdiStockReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stock/) — o estoque dos instrumentos de renda fixa de balcão registrados na B3 (`Stock`).
 - [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
+- [`BdiSharesInvesVolumReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/shares_inves_volum/) — a participação dos tipos de investidor no volume, acumulada no mês (`SharesInvesVolum`).
+- [`BdiSharesInvesVolumMonthlyReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/shares_inves_volum_monthly/) — a participação mensal dos tipos de investidor por mercado (`SharesInvesVolumMonthly`).
 - [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).
 - [`BdiDebenturesBusinessReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/debentures_business/) — os negócios de renda fixa realizados no Puma (`DebenturesBusiness`).
 - [`BdiDerivativesSummaryTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_trades/) — o resumo das operações com derivativos no pregão, por linha de contrato (`DerivativesOperation2`).

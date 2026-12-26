@@ -10,8 +10,8 @@ trade. A session holds millions of rows (up to 10 million in the files measured)
 streamed in chunks and never held as a list of rows.
 
 The whole member is checked before the first row is returned: a ZIP that does not open or is
-damaged, text that is not UTF-8, a line of another width, a last line without its line break and a
-file with no trade all raise :class:`ContractError`.
+damaged, text that is not UTF-8 or holds a NUL byte, a line of another width, a last line without
+its line break and a file with no trade all raise :class:`ContractError`.
 
 The file declares no record count, so trades B3 left out of a
 well-formed file cannot be detected.
@@ -216,8 +216,8 @@ class _BaseTickByTickReader(IngestionReader):
         ------
         ContractError
             If the archive does not open or is damaged, does not hold exactly one member, the
-            text is not UTF-8, a line has another number of ``;`` than the header, the last line
-            has no line break or there is no trade.
+            text is not UTF-8 or holds a NUL byte, a line has another number of ``;`` than the
+            header, the last line has no line break or there is no trade.
         """
         try:
             with zipfile.ZipFile(path_zip) as cls_zip:
@@ -225,11 +225,15 @@ class _BaseTickByTickReader(IngestionReader):
                 if len(list_names) != 1:
                     raise ContractError([f"expected one file in the ZIP, got {list_names}"])
                 with cls_zip.open(list_names[0]) as file_member:
-                    bytes_line = file_member.readline()
-                    int_separators = bytes_line.count(b";")
                     int_line = 1
+                    bytes_line = file_member.readline()
+                    bytes_line.decode("utf-8")
+                    int_separators = bytes_line.count(b";")
                     for int_line, bytes_line in enumerate(file_member, start=2):
                         bytes_line.decode("utf-8")
+                        # The CSV parser drops what follows a NUL, so a price would be cut.
+                        if b"\0" in bytes_line:
+                            raise ContractError([f"line {int_line} holds a NUL byte"])
                         if bytes_line.count(b";") != int_separators:
                             raise ContractError(
                                 [f"line {int_line} is not {int_separators + 1} fields wide"]
@@ -278,7 +282,7 @@ class _BaseTickByTickReader(IngestionReader):
                 df_raw[str_col] = _map_distinct(df_raw[str_col], date.fromisoformat)
             df_raw[_PRICE_COLUMN] = _map_distinct(df_raw[_PRICE_COLUMN], _parse_price)
             df_typed = apply_dtypes(df_raw, dict_dtypes, list_decimal_cols=[_PRICE_COLUMN])
-        except (TypeError, ValueError) as err:
+        except (TypeError, ValueError, OverflowError) as err:
             raise ContractError([f"a value does not parse: {err}"]) from err
         set_other = set(df_typed[_DATE_COLUMNS[0]].unique()) - {self.date_ref}
         if set_other:

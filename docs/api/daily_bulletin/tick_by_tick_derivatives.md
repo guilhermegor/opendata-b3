@@ -28,7 +28,8 @@ São milhões de linhas por pregão (de 4,7 a 10,1 milhões nos pregões de 27/1
 inteiro em um `DataFrame`. Medido em 22/12/2026 (6.656.391 linhas): `iter_trades()` levou 42 s com
 pico de 338 MiB de memória; `read()`, 45 s com pico de 2,7 GiB.
 
-Antes do primeiro bloco o arquivo inteiro é conferido: ZIP incompleto ou danificado, texto que não é UTF-8, linha com
+Antes do primeiro bloco o arquivo inteiro é conferido: ZIP incompleto ou danificado, texto que não é UTF-8 ou tem
+byte nulo, linha com
 outra quantidade de campos, última linha sem quebra ou arquivo sem negócio levantam
 `ContractError`. Preço, quantidade ou data vazios ou que não convertem, e uma `DATA_REFERENCIA`
 diferente do dia pedido, levantam `ContractError` quando o seu bloco é lido, e

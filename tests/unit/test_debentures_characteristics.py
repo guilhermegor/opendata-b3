@@ -64,7 +64,7 @@ def test_contract_matches_the_pinned_header() -> None:
     """The contract's names derive from the header pinned from the real file."""
     bytes_header = (_FIXTURES / "header.csv").read_text(encoding="utf-8").encode("cp1252")
     list_names, _ = DebenturesCharacteristicsReader._split_csv(
-        _body(bytes_header.rstrip() + b"\r\n" + b";" * 10)
+        _body(bytes_header.rstrip() + b"\r\n" + b";" * 10 + b"\r\n\r\n")
     )
     assert tuple(list_names) == DEBENTURES_CHARACTERISTICS.tuple_required
 
@@ -72,7 +72,7 @@ def test_contract_matches_the_pinned_header() -> None:
 def test_rows_closed_by_a_separator_are_accepted() -> None:
     """The issue's sample ends every line in ``;``; the live rows do not. Both read."""
     bytes_csv = _CSV.rstrip(b"\r\n").replace(b"\r\n", b";\r\n").replace(b";;\r\n", b";\r\n", 1)
-    df_out = DebenturesCharacteristicsReader._to_frame(_body(bytes_csv + b";\r\n"))
+    df_out = DebenturesCharacteristicsReader._to_frame(_body(bytes_csv + b";\r\n\r\n"))
     assert len(df_out) == 6
 
 
@@ -80,7 +80,7 @@ def test_added_column_flows_through_as_text() -> None:
     """A column B3 adds does not break the read."""
     list_lines = _CSV.rstrip(b"\r\n").split(b"\r\n")
     list_new = [list_lines[0] + b"Nova Coluna;"] + [line + b";007" for line in list_lines[1:]]
-    df_out = DebenturesCharacteristicsReader._to_frame(_body(b"\r\n".join(list_new)))
+    df_out = DebenturesCharacteristicsReader._to_frame(_body(b"\r\n".join(list_new) + b"\r\n\r\n"))
     assert df_out["NOVA_COLUNA"].tolist() == ["007"] * 6
 
 
@@ -89,8 +89,11 @@ def test_added_column_flows_through_as_text() -> None:
     [
         (b"<html>blocked</html>", "not base64"),
         (_body(_CSV.split(b"\r\n")[0] + b"\r\n\r\n"), "no data row"),
+        (_body(_CSV[: _CSV.index(b"\r\n", 600) + 2]), "truncated download"),
+        (_body(_CSV[:-6]), "truncated download"),
         (_edit_row(2, b";IPCA", b""), "line 3 has 10 fields, not 11"),
         (_edit_row(2, b";IPCA", b";IPCA;x"), "line 3 has 12 fields, not 11"),
+        (_body(_CSV.replace(b"\r\n\r\n", b";\r\n\r\n")), "line 7 has 12 fields, not 11"),
         (_body(_CSV.replace(b"\r\n", b"\r\n\r\n", 1)), "line 2 has 1 fields"),
         (_edit_row(0, b"ISIN", b"Outra"), "Required column missing.*'ISIN'"),
         (_edit_row(0, b"N\xb0 da Emiss", b"N\xba da Emiss"), "missing.*'N_DA_EMISSAO'"),

@@ -188,13 +188,16 @@ class DebenturesCharacteristicsReader(IngestionReader):
         Raises
         ------
         ContractError
-            If the body is not base64 of cp1252 text, has no data row, a column name is empty or
-            repeated, or a row's width differs from the header's.
+            If the body is not base64 of cp1252 text, does not end in a blank line, has no data
+            row, a column name is empty or repeated, or a row's width differs from the header's.
         """
         try:
             str_csv = base64.b64decode(bytes_body, validate=True).decode("cp1252")
         except ValueError as err:
             raise ContractError([f"body is not base64 of cp1252 text: {err}"]) from err
+        # A body cut short can still be valid base64: the closing blank line shows it is whole.
+        if not str_csv.endswith("\r\n\r\n"):
+            raise ContractError(["the export does not end in a blank line: truncated download?"])
         list_lines = str_csv.rstrip("\r\n").splitlines()
         if len(list_lines) < 2:
             raise ContractError(["the export has no data row"])
@@ -204,12 +207,13 @@ class DebenturesCharacteristicsReader(IngestionReader):
         ]
         if "" in list_names or len(set(list_names)) != len(list_names):
             raise ContractError([f"empty or repeated column name: {list_names}"])
+        list_rows = [str_line.split(";") for str_line in list_lines[1:]]
+        # Rows may also close with ";", as the header does: all of them or none, so that one
+        # stray separator is never mistaken for it.
+        if all(len(row) == len(list_names) + 1 and not row[-1] for row in list_rows):
+            list_rows = [row[:-1] for row in list_rows]
         list_records: list[list[str | None]] = []
-        for int_line, str_line in enumerate(list_lines[1:], start=2):
-            list_fields = str_line.split(";")
-            # A row may also close with ";", as the header does.
-            if len(list_fields) == len(list_names) + 1 and not list_fields[-1]:
-                list_fields.pop()
+        for int_line, list_fields in enumerate(list_rows, start=2):
             if len(list_fields) != len(list_names):
                 raise ContractError(
                     [f"line {int_line} has {len(list_fields)} fields, not {len(list_names)}"]

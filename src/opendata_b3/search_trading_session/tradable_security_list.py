@@ -125,7 +125,7 @@ class TradableSecurityListReader(_BasePregaoReader):
         list_csv = [p for p in list_paths if p.suffix.lower() == ".csv"]
         if len(list_csv) != 1:
             raise ValueError(f"expected one CSV in {path_download.name}, got {len(list_csv)}")
-        path_out = list_csv[0].with_name("renamed.csv")
+        path_out = list_csv[0].with_name(f"{list_csv[0].stem}_renamed.csv")
         with list_csv[0].open("rb") as file_in, path_out.open("wb") as file_out:
             list_tags = next(csv.reader([file_in.readline().decode("utf-8-sig")]))
             str_header = ",".join(map(pascal_to_upper_snake, list_tags))

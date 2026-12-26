@@ -16,11 +16,12 @@ rows to the existing ``read_table`` seam as a CSV, so contract enforcement, dtyp
 stay in :class:`_BasePregaoReader`. A concrete reader declares only the layout::
 
     class SwapMarketRatesReader(_BasePregaoFixedWidthReader):
-        str_source_key = "derivatives_market_swap_market_rates" cls_contract =
-        DERIVATIVES_MARKET_SWAP_MARKET_RATES dict_dtypes = {"CODIGO_DA_TAXA": "string"}
-        tuple_fields = (("CODIGO_DA_TAXA", 22, 26), ("TAXA_TEORICA", 53, 66))   # 1-based,
-        inclusive dict_implied_decimals = {"TAXA_TEORICA": 7} dict_signs = {"TAXA_TEORICA":
-        "SINAL"}                   # with ("SINAL", 52, 52)
+        str_source_key = "derivatives_market_swap_market_rates"
+        cls_contract = DERIVATIVES_MARKET_SWAP_MARKET_RATES
+        dict_dtypes = {"CODIGO_DA_TAXA": "string"}
+        tuple_fields = (("CODIGO_DA_TAXA", 22, 26), ("TAXA_TEORICA", 53, 66))  # 1-based, inclusive
+        dict_implied_decimals = {"TAXA_TEORICA": 7}
+        dict_signs = {"TAXA_TEORICA": "SINAL"}                   # with ("SINAL", 52, 52)
 
 The whole member is decoded in memory — fine for the few-megabyte files of this family;
 stream line by line if a sibling ever ships hundreds of megabytes.

@@ -78,8 +78,7 @@ class PrimitiveRiskFactorsReader(_BasePregaoTextReader):
         """Read the file and append a readable name for each factor.
 
         ``NOME_DO_FPR`` is a 15-character mnemonic in B3's layout, not a description. Two columns
-        are
-        appended (B3 publishes no layout for them, hence the ``INFERIDO_`` prefix):
+        are appended (B3 publishes no layout for them, hence the ``INFERIDO_`` prefix):
         ``INFERIDO_FPR_DESCR`` and ``INFERIDO_FPR_DESCR_FONTE``. Names come only from B3's e-mail
         of 10/08/2026 (see :mod:`._primitive_risk_factor_names`); a factor that statement does not
         cover gets ``<NA>``. Every row and every original column, ``NOME_DO_FPR`` included, is

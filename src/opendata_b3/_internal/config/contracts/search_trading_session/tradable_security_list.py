@@ -3,8 +3,8 @@
 Documented by B3's "Security Definition Report v1.0.1" PDF (layout of the file) and the B3 UMDF
 specifications, which document ``OptPayoutType``. The real file matches the PDF's sample header
 plus that one extra column; by the owner's decision of 2026-12-08 the CSV's own 71-column header
-(FIX tags) is the contract, each tag in
-``UPPER_SNAKE``. Captured against ``SecurityList_261207-050002.csv`` (103,960
+(FIX tags) is the contract, each tag in ``UPPER_SNAKE``.
+Captured against ``SecurityList_261207-050002.csv`` (103,960
 instruments). Columns that were empty on that date (``DATED_DATE``, ``START_DATE``, ``END_DATE``,
 ``NO_TICK_RULES``) stay in: the contract is the header, not the population. ``OptPayoutType`` is
 in the file and was dropped by the migration seed.

@@ -16,7 +16,8 @@ abas: os títulos públicos federais e os títulos internacionais. Tudo isso se 
 (_Títulos Nacionais e Títulos soberanos Internacionais para depósito em garantia_), não por XPath.
 
 A B3 não publica documento de layout dessa planilha. O contrato é o **layout inferido do
-conteúdo real**, e a leitura falha com `ContractError` se o cabeçalho mudar.
+conteúdo real**: a leitura falha com `ContractError` se faltar uma coluna, e uma coluna nova é mantida
+como texto.
 
 As listas são o retrato **do momento**: nem a página nem a planilha trazem data de referência, então
 os _readers_ desta seção não recebem `date_ref` e não há histórico. O `updated_at` da proveniência

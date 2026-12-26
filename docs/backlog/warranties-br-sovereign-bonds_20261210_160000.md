@@ -29,7 +29,7 @@ Branch: `feat/106-warranties-br-sovereign-bonds`.
 - **Identificadores em texto.** `ID` (até 12 dígitos, às vezes com tabulação no início) e
   `IDENTIFICADOR_DA_GARANTIA` (inteiro ou texto na mesma coluna) são `str`; nada é decimal.
 - **Linhas repetidas.** `ID` e `ISIN` repetem na fonte (seis linhas em 10/12/2026); nada é removido.
-- **Coluna nova na fonte** falha com `ContractError` em vez de ser descartada em silêncio.
+- **Coluna nova na fonte** é mantida como texto; só coluna ausente ou renomeada falha com `ContractError`.
 
 ## Em aberto
 

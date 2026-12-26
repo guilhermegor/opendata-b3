@@ -50,6 +50,7 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import ContractError, find_contract_problems
+from opendata_b3._internal.utils.text import pascal_to_upper_snake
 from opendata_b3._internal.utils.typing import type_checker
 
 
@@ -222,19 +223,26 @@ class HistoricalSigmaReader(IngestionReader):
 
         Raises
         ------
-        ValueError
-            If a row carries a key outside the known set.
         ContractError
-            If the frame violates the contract.
+            If a row lacks a contract key, or the frame violates the contract.
+
+        Notes
+        -----
+        A key B3 adds later flows through as a text column, per the contracts convention.
         """
-        for dict_row in list_rows:
-            set_unknown = set(dict_row) - set(_ROW_COLUMNS)
-            if set_unknown:
-                raise ValueError(f"{_SOURCE_KEY}: unknown row key(s) {sorted(set_unknown)}")
+        set_missing = {field for row in list_rows for field in _ROW_COLUMNS.keys() - row.keys()}
+        if set_missing:
+            raise ContractError([f"{_SOURCE_KEY}: missing row key(s) {sorted(set_missing)}"])
+        # dict.fromkeys keeps the source's own key order.
+        dict_extra = {
+            field: pascal_to_upper_snake(field)
+            for field in dict.fromkeys(key for row in list_rows for key in row)
+            if field not in _ROW_COLUMNS
+        }
         df_raw = pd.DataFrame(
             {
                 col: [dict_row.get(field) for dict_row in list_rows]
-                for field, col in _ROW_COLUMNS.items()
+                for field, col in {**_ROW_COLUMNS, **dict_extra}.items()
             },
             dtype=object,
         )
@@ -245,4 +253,8 @@ class HistoricalSigmaReader(IngestionReader):
         list_problems = find_contract_problems(df_raw, HISTORICAL_SIGMA)
         if list_problems:
             raise ContractError(list_problems)
-        return apply_dtypes(df_raw, dict_dtypes=_DTYPES, list_decimal_cols=_DECIMAL_COLS)
+        return apply_dtypes(
+            df_raw,
+            dict_dtypes={**_DTYPES, **dict.fromkeys(dict_extra.values(), "str")},
+            list_decimal_cols=_DECIMAL_COLS,
+        )

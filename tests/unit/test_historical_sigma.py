@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import HistoricalSigmaReader
 
 
@@ -87,7 +88,23 @@ def test_declared_total_mismatch_raises(monkeypatch: pytest.MonkeyPatch) -> None
         HistoricalSigmaReader().read()
 
 
-def test_unknown_key_raises() -> None:
-    """Drift in the payload fails loudly."""
-    with pytest.raises(ValueError, match="unknown row key"):
-        HistoricalSigmaReader._to_frame([{**_row(0), "novo": "x"}])
+def test_added_key_flows_through_as_text() -> None:
+    """A key B3 adds does not break the read, and is null where a row lacks it."""
+    df_out = HistoricalSigmaReader._to_frame([_row(0), {**_row(1), "novoCampo": "x"}])
+    assert df_out["NOVO_CAMPO"].dtype == "string"
+    assert df_out["NOVO_CAMPO"].isna().tolist() == [True, False]
+    assert df_out["NOVO_CAMPO"].iloc[1] == "x"
+
+
+def test_missing_key_raises() -> None:
+    """A removed key fails loudly, even on one row, instead of reading as null."""
+    dict_row = _row(1)
+    del dict_row["annualizedVolatility12"]
+    with pytest.raises(ContractError, match="annualizedVolatility12"):
+        HistoricalSigmaReader._to_frame([_row(0), dict_row])
+
+
+def test_null_value_is_kept() -> None:
+    """A key that is present with a null value is data, not drift."""
+    df_out = HistoricalSigmaReader._to_frame([{**_row(0), "annualizedVolatility12": None}])
+    assert df_out["ANNUALIZED_VOLATILITY12"].isna().all()

@@ -39,6 +39,9 @@ Os nomes são as chaves do JSON da B3, em `UPPER_SNAKE`.
 
 Os números chegam como texto pt-BR e viram `Decimal` exato, nunca _float_.
 
+Se a B3 remover uma dessas chaves, a leitura falha com `ContractError`. Uma chave nova não quebra a
+leitura: vira uma coluna `str` a mais, com o nome em `UPPER_SNAKE`.
+
 ## Exemplo
 
 ```python

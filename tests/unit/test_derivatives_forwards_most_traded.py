@@ -232,8 +232,8 @@ def test_a_row_repeated_under_two_codes_warns_and_is_kept(
     """
     df_out, list_warnings = _read_logging(monkeypatch, str_rows)
 
-    assert len(df_out) == 2
-    assert df_out["COD"].nunique() == 2
+    list_served = [list_row[:7] for list_row in json.loads(str_rows, parse_float=Decimal)]
+    assert df_out.iloc[:, :7].to_numpy().tolist() == list_served
     assert len(list_warnings) == 1
     assert str_asset in list_warnings[0]
 

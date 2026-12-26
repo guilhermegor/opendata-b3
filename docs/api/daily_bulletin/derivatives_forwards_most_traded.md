@@ -27,7 +27,7 @@ encerra a leitura: o endpoint devolve de novo a página 1. Por isso o _reader_ l
 
 É um **contrato de coluna completa**: as 7 colunas da fonte são fixadas em ordem
 (`bool_full_column=True`): uma coluna ausente vira `ContractError`; uma coluna acrescentada pela
-B3 não gera erro e chega ao `DataFrame` como texto.
+B3 não gera erro e chega ao `DataFrame` com o valor como a fonte enviou, sem tipo declarado.
 A B3 não publica glossário para esta tabela: o **layout foi inferido do _payload_ ao vivo**
 (09/12/2026), cujos rótulos de coluna (`friendlyNamePt`) descrevem quatro dos campos. `COD`,
 `CLOSING` e `TRAD_QTY` chegam sem rótulo e marcados como ocultos (`hideColumn`) pela fonte, mas

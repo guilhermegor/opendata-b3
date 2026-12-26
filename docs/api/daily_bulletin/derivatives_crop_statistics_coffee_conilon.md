@@ -1,3 +1,11 @@
+---
+nav: Estatísticas de safra, café Conilon
+nav_order: 15
+readme_order: 24
+readme: |
+  [`BdiDerivativesCropStatisticsCoffeeConilonReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_crop_statistics_coffee_conilon/) — as estatísticas de safra dos lotes de café Conilon certificados e aprovados (`CNLHarvestCoffeApprov`).
+---
+
 # **Estatísticas de safra, café Conilon aprovado — BDI**
 
 Leitura das estatísticas de safra dos **lotes de café Conilon certificados e aprovados** (tabela

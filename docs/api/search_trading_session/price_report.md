@@ -1,3 +1,11 @@
+---
+nav: "Preços do pregão"
+nav_order: 30
+readme_order: 27
+readme: |
+  [`PriceReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/price_report/) — resumo de negociação de cada instrumento no dia, com preços, volumes e ajustes (`PR{aammdd}.zip`).
+---
+
 # **Preços do pregão — _price report_ (BVBG.086.01)**
 
 Leitura do arquivo de preços do pregão (`PR{aammdd}.zip`), publicado em

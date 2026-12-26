@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Balcão (OTC)"
+nav_order: 18
+readme_order: 18
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileOtcReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_otc/) (balcão)
+---
+
 # **Balcão (OTC) — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`OTCInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

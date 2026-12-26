@@ -1,3 +1,11 @@
+---
+nav: Grupos de instrumentos OTC
+nav_order: 33
+readme_order: 33
+readme: |
+  [`MappingOtcInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_otc_instrument_groups/) — grupos de instrumentos otc (`MO{aammdd}.zip`).
+---
+
 # **Mapeamento de grupos de instrumentos OTC**
 
 Leitura do arquivo diário **mapeamento de grupos de instrumentos otc** da Pesquisa por Pregão (`MO{aammdd}.zip`),

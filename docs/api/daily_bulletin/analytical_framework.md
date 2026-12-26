@@ -1,3 +1,11 @@
+---
+nav: Quadro analítico das posições em aberto
+nav_order: 5
+readme_order: 7
+readme: |
+  [`BdiAnalyticalFrameworkReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/analytical_framework/) — o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (`AnalyticalFramework2`).
+---
+
 # **Quadro analítico das posições em aberto — BDI**
 
 Leitura do quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela `AnalyticalFramework2` da B3), publicado no Boletim Diário do Mercado.

@@ -13,7 +13,7 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import (
+from opendata_b3._internal.config.contracts.platforms.trading_hours_usdollar_denominated_interest_rates_futures import (  # noqa: E501
     TRADING_HOURS_USDOLLAR_DENOMINATED_INTEREST_RATES_FUTURES,
 )
 from opendata_b3.platforms._base_trading_hours_reader import _BaseTradingHoursReader

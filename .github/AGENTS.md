@@ -152,3 +152,19 @@ complementary to (not a replacement for) pushing so the full matrix runs on GitH
   may lack wheels: `act --matrix os:ubuntu-latest --matrix python-version:3.14 -j test`.
 - **Docker Desktop on Linux** puts its socket at `~/.docker/desktop/docker.sock` — export
   `DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock` or `act` reports the daemon is down.
+
+## Blocked work
+
+An issue labelled `state:blocked` carries a `**Blocked by:**` line (enforced by the issue
+template guard) naming each blocker:
+
+- `repo#N` — the specific upstream issue. Link blueprintx#601 only when the blocker really is
+  BlueprintX 1.0, never as a generic stand-in.
+- `decision: …` — the blocker is a choice nobody has made yet. A `decision:` blocker is never
+  auto-cleared; only the owner's answer lifts it.
+
+"Blocked" with no named blocker is not a status, it is a question the board cannot answer.
+
+The native `blocked_by` relationship works within one repository only, so a cross-repo blocker
+lives on this line. Mirror same-repo blockers natively too, and fill the board's "Blocked by"
+field.

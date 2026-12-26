@@ -25,7 +25,7 @@ References
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import (
+from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_crop_statistics_coffee_conilon import (  # noqa: E501
     BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON,
 )
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader

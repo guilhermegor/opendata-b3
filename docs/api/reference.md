@@ -19,10 +19,14 @@ A raiz `opendata_b3` exporta apenas `__version__`.
 
 ## Adicionando novos módulos
 
-Coloque os novos módulos na macro-seção correspondente, em `src/opendata_b3/<secao>/`, e exporte o
-símbolo público em `src/opendata_b3/<secao>/__init__.py`. Siga a convenção de uma classe por
-arquivo: funções utilitárias sem estado compartilhado ficam no nível do módulo, e não dentro de uma
-classe.
+Coloque os novos módulos na macro-seção correspondente, em `src/opendata_b3/<secao>/`. Não há lista
+para editar: o `__init__.py` da seção descobre os _readers_ pelos módulos no disco (toda classe
+pública `*Reader` definida num módulo sem `_` no nome), e o contrato de colunas é descoberto do
+mesmo jeito. O README e o `mkdocs.yml` também não se editam à mão: a página do _reader_ em
+`docs/api/<secao>/<modulo>.md` declara no cabeçalho (`nav:`, `readme:`) o que aparece nas tabelas, e
+`python bin/generate_reader_tables.py` as regenera (o CI falha se estiverem desatualizadas). Siga a
+convenção de uma classe por arquivo: funções utilitárias sem estado compartilhado ficam no nível do
+módulo, e não dentro de uma classe.
 
 ## Convenções
 

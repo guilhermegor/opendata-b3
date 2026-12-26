@@ -1,3 +1,11 @@
+---
+nav: Negociações compromissadas
+nav_order: 30
+readme_order: 32
+readme: |
+  [`BdiRepurchaseDealingsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repurchase_dealings/) — as negociações compromissadas de renda fixa (`RepurchaseDealings`).
+---
+
 # **Negociações compromissadas — BDI**
 
 Leitura das **negociações compromissadas** de renda fixa registradas na plataforma NoMe da B3

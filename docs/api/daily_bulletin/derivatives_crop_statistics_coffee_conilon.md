@@ -26,11 +26,13 @@ A tabela é minúscula (uma safra em 09/12/2026) e cabe em **uma página**; a p�
 O _reader_ declara `int_max_pages = 1` explicitamente.
 
 É um **contrato de coluna completa**: as 8 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna ausente ou acrescentada pela B3 vira `ContractError`.
-A B3 não publica glossário para esta tabela: o **layout foi inferido do _payload_ ao vivo**
-(09/12/2026). Os rótulos do _payload_ (`friendlyNamePt`) estão deslocados em relação aos nomes
-dos campos; as colunas seguem os nomes dos campos, como a fonte os envia. Cada linha traz ainda um
-nono valor sem coluna, sempre nulo, que o _reader_ descarta.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. A B3 não publica glossário para esta tabela: o
+**layout foi inferido do _payload_ ao vivo** (09/12/2026). Os rótulos do _payload_
+(`friendlyNamePt`) estão deslocados em relação aos nomes dos campos; as colunas seguem os nomes dos
+campos, como a fonte os envia. Cada linha traz ainda um nono valor sem coluna, sempre nulo, que o
+_reader_ descarta.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

@@ -28,7 +28,9 @@ O endpoint é **paginado de verdade**: uma sessão ocupa muitas páginas de 1 00
 (`?sort=`), única por linha, para que a fronteira entre páginas não repita nem perca linhas.
 
 É um **contrato de coluna completa**: as 15 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna ausente ou acrescentada pela B3 vira `ContractError`.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado.
 
 **Layout inferido do payload ao vivo** (pregão de 04/12/2026): a B3 não publica glossário para
 esta tabela. Os nomes são os campos da própria API, em `UPPER_SNAKE_CASE`.

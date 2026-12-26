@@ -25,9 +25,11 @@ Uma página basta: a tabela tem de 44 a 50 linhas por pregão (701 linhas nos 16
 16/11 a 07/12/2026). Um feriado ou fim de semana devolve um `DataFrame` vazio, com as colunas do
 contrato.
 
-É um **contrato de coluna completa** (`bool_full_column=True`): uma coluna ausente ou
-acrescentada pela B3 vira `ContractError`. O layout é o glossário oficial _Liquidação (Balcão)_
-(20/08/2025), conferido contra respostas **ao vivo** de 07/12/2026.
+É um **contrato de coluna completa** (`bool_full_column=True`): uma coluna **ausente** vira
+`ContractError` na leitura; uma coluna **acrescentada** pela B3 não gera erro e chega ao
+`DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o valor como a fonte enviou, sem tipo declarado. O
+layout é o glossário oficial _Liquidação (Balcão)_ (20/08/2025), conferido contra respostas **ao
+vivo** de 07/12/2026.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

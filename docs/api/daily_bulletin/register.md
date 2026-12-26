@@ -22,8 +22,10 @@ Leitura do registro de instrumentos de renda fixa de balcão (tabela `Register` 
 _reader_ não usa `?sort=`. Um pregão sem dados (feriado ou fim de semana) devolve um `DataFrame`
 vazio, com as colunas do contrato.
 
-É um **contrato de coluna completa** (`bool_full_column=True`): uma coluna ausente ou acrescentada
-pela B3 vira `ContractError`. Documento: Glossário _Registro (Balcão)_ (30/06/2026); os nomes e rótulos conferem com os metadados
+É um **contrato de coluna completa** (`bool_full_column=True`): uma coluna **ausente** vira
+`ContractError` na leitura; uma coluna **acrescentada** pela B3 não gera erro e chega ao
+`DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o valor como a fonte enviou, sem tipo declarado.
+Documento: Glossário _Registro (Balcão)_ (30/06/2026); os nomes e rótulos conferem com os metadados
 da API, capturados em 2026-12-08.
 
 | Coluna | Tipo | Observação |

@@ -18,8 +18,9 @@ Source names do not match their meaning, and they are kept as sent: ``QTY_CTRCTS
 number of contracts, ``VAL_CTRCTS_DAY`` is the quantity of assets (the glossary's *Quantidade de
 Ativos*) and ``BRLVALUE`` is the financial volume in BRL.
 
-This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in
-order, with ``bool_full_column=True``, so a column B3 adds is reported as drift.
+This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
+with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
+flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

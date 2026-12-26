@@ -29,9 +29,11 @@ _reader_ pede só a primeira página e não usa `?sort=`. Medido em 07/12/2026: 
 sem dados devolve um `DataFrame` vazio, com as colunas do contrato.
 
 É um **contrato de coluna completa**: as 6 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`. O layout é o glossário oficial _Taxas DI Over_ (versão de 15/12/2025), conferido
-contra uma resposta **ao vivo**: os dois trazem as mesmas seis colunas, na mesma ordem.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. O layout é o glossário oficial _Taxas DI Over_
+(versão de 15/12/2025), conferido contra uma resposta **ao vivo**: os dois trazem as mesmas seis
+colunas, na mesma ordem.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

@@ -71,14 +71,13 @@ class FileContract(metaclass=TypeChecker):
     bool_full_column : bool, optional
         Whether ``tuple_required`` lists the source's **complete** published header (default
         ``False``). ``tuple_required`` means "the file must contain **at least** these", so a
-        contract is either a deliberate **subset** (require the keys, let the rest flow through
-        as typed text) or **full-column** (generated from the whole header, the pinned-oracle
-        kind). The distinction is load-bearing for the drift job: "a required column vanished
-        from the source" is *always* drift, but "the source has a column we don't require" is
-        drift **only** when the contract claims completeness — flagging it on a subset contract
-        reports every non-required column as a finding. Keep the default ``False`` unless the
-        contract was pinned to the full header; the choice should be conscious per source, not
-        accidental.
+        contract is either a deliberate **subset** (require the keys, let the rest flow through as
+        typed text) or **full-column** (generated from the whole header).
+        It is a declaration only: nothing reads it, at run time or in ``bin/``. In a source read by
+        its header, a missing required column raises :class:`ContractError` and an added one flows
+        through, unreported. An XML reader builds its columns from configured paths instead, so an
+        added element does not reach the frame. Keep the default ``False`` unless the contract was
+        pinned to the full header.
 
     Attributes
     ----------

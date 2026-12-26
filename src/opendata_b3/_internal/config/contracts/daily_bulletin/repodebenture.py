@@ -14,8 +14,9 @@ The source sends seven columns, in the glossary's order: ``RPT_DT`` (reference d
 ``TCKR_SYMB`` (the glossary's *Código IF*), ``NUMBER_OF_DEALINGS``, ``QUANTITY_TRADED``,
 ``COMMITMENT_DATE``, ``TERM`` and ``FINANCIAL_VALUE``. No column is null on any row.
 
-This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in
-order, with ``bool_full_column=True``, so a column B3 adds is reported as drift.
+This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
+with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
+flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

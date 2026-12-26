@@ -33,10 +33,11 @@ distintas, então não há empate. Em 01, 03 e 04/12/2026 a leitura ordenada dev
 mesmas linhas da leitura padrão, sem repetição.
 
 É um **contrato de coluna completa**: as 7 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna ausente ou acrescentada pela B3 vira `ContractError`.
-Os nomes foram confirmados contra uma resposta **ao vivo** e o glossário _Debêntures negociações
-compromissadas (Balcão)_ (15/12/2025). O glossário e a API concordam em quantidade e ordem das
-colunas.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. Os nomes foram confirmados contra uma resposta **ao
+vivo** e o glossário _Debêntures negociações compromissadas (Balcão)_ (15/12/2025). O glossário e a
+API concordam em quantidade e ordem das colunas.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

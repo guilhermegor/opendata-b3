@@ -16,7 +16,8 @@ the equivalent *file* and list 15 columns. The API sends ``OSC`` where the gloss
 after-hours table lacks ``ADJSTD_QT_TAX``, ``PRVS_ADJSTD_QT`` and ``REF_PRIC``.
 
 Both are **full-column** contracts: ``tuple_required`` pins the source's complete header, in the
-source's order, so a column B3 adds surfaces as drift.
+source's order. A missing column raises ``ContractError`` on read; a column B3 adds flows through
+to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

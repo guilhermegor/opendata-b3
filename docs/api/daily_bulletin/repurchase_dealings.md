@@ -31,9 +31,11 @@ tipo de instrumento (10 linhas, e 8 em 11/11/2026). Por isso o _reader_ lê uma 
 ordenação. As 1 701 linhas das 228 datas medidas são únicas por data de referência e instrumento.
 
 É um **contrato de coluna completa**: as 6 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna ausente ou acrescentada pela B3 vira `ContractError`.
-Os nomes foram confirmados contra uma resposta **ao vivo** e o glossário _Negociações compromissadas
-(Balcão)_ (primeira versão, 15/12/2025). Nenhuma coluna é nula em nenhuma das 1 701 linhas.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. Os nomes foram confirmados contra uma resposta **ao
+vivo** e o glossário _Negociações compromissadas (Balcão)_ (primeira versão, 15/12/2025). Nenhuma
+coluna é nula em nenhuma das 1 701 linhas.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

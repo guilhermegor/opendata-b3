@@ -14,8 +14,9 @@ The source sends 15 columns: ``DT_REF`` (session), ``TCKR_SYMB``, ``ASSET_OBJECT
 name, and the two group headers ``BORROWER`` / ``LENDER``. The group headers are the borrower and
 lender column groups of B3's table: they carry no data and are ``null`` on every row.
 
-This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in
-order, with ``bool_full_column=True``, so a column B3 adds is reported as drift.
+This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
+with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
+flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

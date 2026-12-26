@@ -58,6 +58,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   prêmio médio e preço de exercício médio de cada série de opção flexível de balcão (tabela
   `FlexibleOptions`). Cerca de 800 a 1 200 linhas por pregão, em duas páginas quando passa de mil.
   **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
+- **[Estatísticas de safra, café Conilon](derivatives_crop_statistics_coffee_conilon.md)** —
+  `BdiDerivativesCropStatisticsCoffeeConilonReader`: os lotes de café Conilon certificados aprovados, por safra
+  (tabela `CNLHarvestCoffeApprov`). Uma página, oito colunas; layout inferido do _payload_ ao vivo.
 - **[Termo eletrônico](eletronic_term.md)** — `BdiEletronicTermReader`: o número de negócios e o
   volume em R$ e US$ do termo eletrônico de câmbio, por vencimento (tabela `EletronicTerm`). Zero
   a cinco linhas por pregão. **Layout inferido da resposta real**: a B3 não publica documento de

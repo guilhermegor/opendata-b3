@@ -26,6 +26,7 @@ nav:
           - Registro de renda fixa: api/daily_bulletin/register.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
           - Opções flexíveis: api/daily_bulletin/flexible_options.md
+          - Estatísticas de safra, café Conilon: api/daily_bulletin/derivatives_crop_statistics_coffee_conilon.md
           - Termo eletrônico: api/daily_bulletin/eletronic_term.md
           - Lotes válidos para liquidação, café Conilon: api/daily_bulletin/cnl_valid_lots_settle.md
           - DI over: api/daily_bulletin/di_over.md

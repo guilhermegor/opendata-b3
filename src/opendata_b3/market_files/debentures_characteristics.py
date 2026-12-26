@@ -189,7 +189,8 @@ class DebenturesCharacteristicsReader(IngestionReader):
         ------
         ContractError
             If the body is not base64 of cp1252 text, does not end in a blank line, has no data
-            row, a column name is empty or repeated, or a row's width differs from the header's.
+            row, a column name is empty or repeated, a row's width differs from the header's, or
+            a field is quoted.
         """
         try:
             str_csv = base64.b64decode(bytes_body, validate=True).decode("cp1252")
@@ -218,6 +219,9 @@ class DebenturesCharacteristicsReader(IngestionReader):
                 raise ContractError(
                     [f"line {int_line} has {len(list_fields)} fields, not {len(list_names)}"]
                 )
+            # B3 quotes nothing today; if it starts to, the quotes must not end up in a value.
+            if any(str_field.startswith('"') for str_field in list_fields):
+                raise ContractError([f"line {int_line} has a quoted field"])
             list_records.append([str_field or None for str_field in list_fields])
         return list_names, list_records
 

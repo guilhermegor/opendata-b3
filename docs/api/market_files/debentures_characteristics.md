@@ -21,7 +21,8 @@ _Debêntures > Histórico de negócios, segmento balcão_, o mesmo CSV do botão
 A B3 não publica documento de layout: ele é **inferido do arquivo servido**. O endereço é um `GET`
 sem parâmetros, `featuresDebenturesProxy/DebenturesCall/GetDownload`, que responde o CSV em base64
 (cp1252, `;`, CRLF; só a linha de cabeçalho termina em `;`). A leitura falha com `ContractError`
-se o corpo não for esse, se uma linha tiver outra quantidade de campos ou se uma coluna sumir. Uma
+se o corpo não for esse ou vier cortado, se uma linha tiver outra quantidade de campos ou campo entre
+aspas, ou se uma coluna sumir. Uma
 coluna nova não quebra a leitura e chega como texto. O arquivo não tem data de referência; o
 `updated_at` da proveniência é o momento da coleta.
 

@@ -98,6 +98,7 @@ def test_added_column_flows_through_as_text() -> None:
         (_edit_row(0, b"ISIN", b"Outra"), "Required column missing.*'ISIN'"),
         (_edit_row(0, b"N\xb0 da Emiss", b"N\xba da Emiss"), "missing.*'N_DA_EMISSAO'"),
         (_edit_row(0, b"ISIN", b"Emissor"), "repeated column name"),
+        (_edit_row(2, b"ENEY12", b'"ENEY12"'), "line 3 has a quoted field"),
         (_edit_row(2, b"255.000.000,00", b"255000000.00"), "not a pt-BR number"),
         (_edit_row(2, b"15/10/2026", b"2026-10-15"), "not dd/mm/yyyy"),
     ],

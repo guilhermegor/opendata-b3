@@ -91,7 +91,11 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
 
     def _install(
         str_rows: str,
-        str_text: str = "Contribuição de diferentes perfis de investidores no volume total de negociações realizadas na B3 no mês anterior.\r\nTotal de dados acumulados (Compras + Vendas) por tipo de Mercado do mês anterior  (Novembro).",
+        str_text: str = (
+            "Contribuição de diferentes perfis de investidores no volume total de negociações"
+            " realizadas na B3 no mês anterior.\r\nTotal de dados acumulados (Compras + "
+            "Vendas) por tipo de Mercado do mês anterior  (Novembro)."
+        ),
     ) -> None:
         def _fake_download(
             str_url: str,

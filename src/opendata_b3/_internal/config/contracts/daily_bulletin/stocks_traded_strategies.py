@@ -1,8 +1,9 @@
 """Data contract — BDI Stocks Traded Strategies (``NegotiStrategi``).
 
-Layout: **inferred from the live payload** (19 sessions, 2026-11-27 to 2026-12-23), approved by the
-repository owner; B3 publishes no document for this table. Column names are B3's field codes in ``UPPER_SNAKE_CASE``. ``SPREAD`` is the header
-that groups ``MAXI`` and ``MINI``; it is null on every row measured.
+Layout: **inferred from the live payload** (19 sessions, 2026-11-27 to 2026-12-23), approved by
+the repository owner; B3 publishes no document for this table. Column names are B3's field
+codes in ``UPPER_SNAKE_CASE``. ``SPREAD`` is the header that groups ``MAXI`` and ``MINI``; it
+is null on every row measured.
 
 This is a **full-column** contract.
 """

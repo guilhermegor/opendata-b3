@@ -65,7 +65,10 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
 
     def _install(
         str_rows: str,
-        str_text: str = "Análise das diferentes abordagens de negociação utilizadas no mercado, incluindo estratégias de compra e venda, alocação de ativos e gerenciamento de risco.",
+        str_text: str = (
+            "Análise das diferentes abordagens de negociação utilizadas no mercado, incluindo"
+            " estratégias de compra e venda, alocação de ativos e gerenciamento de risco."
+        ),
     ) -> None:
         def _fake_download(
             str_url: str,

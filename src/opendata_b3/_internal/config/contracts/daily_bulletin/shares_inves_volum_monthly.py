@@ -1,8 +1,9 @@
 """Data contract — BDI Shares Inves Volum Monthly (``SharesInvesVolumMonthly``).
 
-Layout: **inferred from the live payload** (19 sessions, 2026-11-27 to 2026-12-23), approved by the
-repository owner; B3 publishes no document for this table. The last six source columns are the header groups of the market
-columns, null on every row measured. ``REFERENCE_MONTH`` comes from the table's text.
+Layout: **inferred from the live payload** (19 sessions, 2026-11-27 to 2026-12-23), approved by
+the repository owner; B3 publishes no document for this table. The last six source columns are
+the header groups of the market columns, null on every row measured. ``REFERENCE_MONTH`` comes
+from the table's text.
 
 This is a **full-column** contract.
 """

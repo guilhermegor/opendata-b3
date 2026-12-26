@@ -1,9 +1,9 @@
 """Unit tests for the BDI Conilon coffee batch formation reader (``CNLDistrionCoffeLocation``).
 
 The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's **declarations**
-are checked — endpoint, contract, dtypes, pagination mode — offline, against rows of a live
-response (session 2026-12-09). The excerpt keeps the source's irregularities: each row carries a
-ninth value with no column and ``BatchQuant`` is null on every row.
+are checked — endpoint, contract, dtypes, pagination mode — offline, against the one row of a live
+response (session 2026-12-09) plus synthetic rows, named ``MG - X - 1 - Y``. Each row carries a
+ninth value with no column and ``BatchQuant`` is null on every row, as in the source.
 """
 
 from __future__ import annotations

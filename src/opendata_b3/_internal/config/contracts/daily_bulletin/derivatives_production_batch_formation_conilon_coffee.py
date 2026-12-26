@@ -1,8 +1,8 @@
 """Data contract — BDI batch formation locations, Conilon coffee (``CNLDistrionCoffeLocation``).
 
 Where the Conilon (Robusta) coffee lots are formed, one row per location, published in the
-Boletim Diário do Pregão: the premium (*ágio*) and discount (*deságio*) counts, the standard-lot
-base, the non-standard count, the total and the share in percent.
+Boletim Diário do Pregão: the lot counts by class (two premium classes, base and
+non-standard), the total and the share in percent.
 
 Layout: **inferred from the live payload** (session 2026-12-09); B3 publishes no glossary for this
 table. Column names are the API's PascalCase field names converted to ``UPPER_SNAKE_CASE`` by the

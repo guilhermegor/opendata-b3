@@ -1,9 +1,8 @@
 """BDI batch formation locations of Conilon coffee.
 
 Reads B3's ``CNLDistrionCoffeLocation`` table from the Boletim Diário do Pregão: one row per
-location where Conilon coffee lots are formed for a given trading session, with the premium
-(*ágio*) and discount (*deságio*) counts, the standard-lot base, the non-standard count, the
-total and the share in percent.
+location where Conilon coffee lots are formed for a given trading session, with the lot
+counts by class (two premium classes, base and non-standard), the total and the share in percent.
 
 Everything but the declarations below is inherited from
 :class:`~opendata_b3.daily_bulletin._base_bdi_reader._BaseBdiReader`.
@@ -57,6 +56,12 @@ class BdiDerivativesProductionBatchFormationConilonCoffeeReader(_BaseBdiReader):
     list_decimal_cols : tuple of str
         ``PERCE``, the share in percent, kept as exact :class:`decimal.Decimal` at the source's
         own text.
+
+    Notes
+    -----
+    B3's labels are shifted against its field names: ``AGIO`` is labelled "Ágio++", ``BASE``
+    "Ágio+" and ``DES_AGIO`` "Base". The columns keep the field names, so ``DES_AGIO`` is not a
+    discount.
     """
 
     str_source_key = "bdi_derivatives_production_batch_formation_conilon_coffee"

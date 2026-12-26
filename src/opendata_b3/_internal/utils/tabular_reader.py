@@ -23,9 +23,10 @@ here stays domain-agnostic.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 import csv
 from dataclasses import dataclass
+import io
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -511,3 +512,41 @@ def _read_raw(
         header=int_header_row,
         **_ONLY_EMPTY_IS_NA,
     )
+
+
+@type_checker
+def iter_csv_chunks(
+    file_csv: io.BufferedIOBase, int_rows: int, str_csv_sep: str = ";"
+) -> Iterator[pd.DataFrame]:
+    """Stream an open UTF-8 CSV as raw-text frames of at most ``int_rows`` rows.
+
+    The bounded-memory sibling of :func:`read_table` for files too large to hold as text: it
+    neither types nor checks a contract, so the caller applies both to each chunk. Quotes are
+    literal text (a stray one never swallows the next lines) and only an empty field is missing.
+    A short row is padded with missing values, so a caller that must refuse one checks the line
+    widths itself.
+
+    Parameters
+    ----------
+    file_csv : io.BufferedIOBase
+        The open binary file, such as a ZIP member.
+    int_rows : int
+        Rows per frame.
+    str_csv_sep : str, optional
+        CSV delimiter (default ``";"``).
+
+    Yields
+    ------
+    pd.DataFrame
+        The next rows as text.
+    """
+    with pd.read_csv(
+        file_csv,
+        dtype="str",
+        sep=str_csv_sep,
+        encoding="utf-8",
+        quoting=csv.QUOTE_NONE,
+        chunksize=int_rows,
+        **_ONLY_EMPTY_IS_NA,
+    ) as cls_chunks:
+        yield from cls_chunks

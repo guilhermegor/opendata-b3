@@ -11,3 +11,7 @@ bin/lib/common.sh text eol=lf
 
 poetry.lock linguist-generated=true
 coverage.svg linguist-generated=true
+
+# Fixtures compared byte by byte with what B3 serves: Windows must not rewrite their line endings.
+tests/fixtures/bdi_tick_by_tick_derivatives/* -text
+tests/fixtures/bdi_tick_by_tick_variable_income/* -text

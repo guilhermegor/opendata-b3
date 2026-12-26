@@ -13,7 +13,7 @@ readme_logo() {
 }
 
 index_logo() {
-	grep -m 1 -E '^#[[:space:]].*<img' "$ROOT/docs/index.md" 2>/dev/null |
+	grep -m 1 -E '<img' "$ROOT/docs/index.md" 2>/dev/null |
 		grep -oE '<img[^>]*src="[^"]+"' | head -n 1 | sed -E 's#.*src="([^"]+)"#docs/\1#' || true
 }
 
@@ -36,6 +36,8 @@ main() {
 		elif [[ ! -f "$ROOT/${list_paths[$int_i]}" ]]; then
 			print_status "error" "${list_labels[$int_i]}: ${list_paths[$int_i]} does not exist"
 			int_status=1
+		elif [[ "$int_i" -ge 2 ]]; then
+			continue # theme logo/favicon are a square crop of the photo: existence only
 		elif [[ -z "$str_ref_path" ]]; then
 			str_ref_path="${list_paths[$int_i]}"
 			str_ref_label="${list_labels[$int_i]}"

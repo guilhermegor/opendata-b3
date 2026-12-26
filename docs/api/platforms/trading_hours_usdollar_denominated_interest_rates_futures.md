@@ -1,3 +1,8 @@
+---
+nav: "Horários — Juros em dólar"
+nav_order: 10
+---
+
 # **Horários de negociação — Taxas de juros em dólar**
 
 Leitura da segunda tabela da página _Horário de negociação_ > _Derivativos_ > _Taxas de juros_ da B3.

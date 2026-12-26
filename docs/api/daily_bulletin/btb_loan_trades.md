@@ -1,3 +1,11 @@
+---
+nav: Negócios de empréstimo de ativos
+nav_order: 2
+readme_order: 4
+readme: |
+  [`BdiBtbLoanTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/btb_loan_trades/) — os negócios de empréstimo de ativos (`BTBTrade`).
+---
+
 # **Negócios de empréstimo de ativos — BDI**
 
 Leitura dos **negócios** de empréstimo de ativos (banco de títulos, "BTB"; tabela `BTBTrade` da

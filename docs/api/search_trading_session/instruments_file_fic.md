@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Fundos de investimento (FIC)"
+nav_order: 20
+readme_order: 20
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileFicReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fic/) (fundos de investimento)
+---
+
 # **Fundos de investimento (FIC) — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`FICInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

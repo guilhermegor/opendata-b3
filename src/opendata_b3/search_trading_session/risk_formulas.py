@@ -9,7 +9,9 @@ Layout document: ``FormulasdeRisco-Atualizado2.xlsx`` (undated).
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import RISK_FORMULAS
+from opendata_b3._internal.config.contracts.search_trading_session.risk_formulas import (
+    RISK_FORMULAS,
+)
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 

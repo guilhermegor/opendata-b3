@@ -29,7 +29,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import OPTIONS_SETTLEMENT_CALENDAR
+from opendata_b3._internal.config.contracts.market_files.options_settlement_calendar import (
+    OPTIONS_SETTLEMENT_CALENDAR,
+)
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.html_table import parse_html_tables

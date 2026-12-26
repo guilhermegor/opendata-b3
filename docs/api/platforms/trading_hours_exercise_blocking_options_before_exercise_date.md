@@ -1,3 +1,8 @@
+---
+nav: "Horários — Exercício e bloqueio, antes do vencimento"
+nav_order: 11
+---
+
 # **Horários de negociação — Exercício e bloqueio de opções, antes do vencimento**
 
 Leitura da primeira tabela da página de exercício e bloqueio de opções dos derivativos da B3

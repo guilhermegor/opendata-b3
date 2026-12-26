@@ -23,7 +23,7 @@ Keep the raw artifact for a datalake's bronze layer by passing ``path_raw``::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import BDI_STOCKS_SUMMARY
+from opendata_b3._internal.config.contracts.daily_bulletin.stocks_summary import BDI_STOCKS_SUMMARY
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
 
 

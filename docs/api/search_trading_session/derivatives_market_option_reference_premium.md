@@ -1,3 +1,11 @@
+---
+nav: "Derivativos — Prêmio de referência de opções"
+nav_order: 22
+readme_order: 26
+readme: |
+  [`DerivativesMarketOptionReferencePremiumReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_option_reference_premium/) — prêmio de referência das opções de derivativos (`RE{aammdd}.ex_`, largura fixa).
+---
+
 # **Derivativos — prêmio de referência de opções**
 
 Leitura do arquivo `RE{aammdd}.ex_` da Pesquisa por Pregão: o prêmio de referência de cada opção

@@ -12,7 +12,7 @@ name: PR Reconcile
 #
 # Why it matters more than it looks: a Projects "closed → Done" automation keys on the ISSUE
 # closing, so cards rot in "In review" while the code is shipped and merged. And it SCALES WITH
-# SUCCESS — once auto-merge is opt-out, every docs/ci/deps PR takes this path, so **the better
+# SUCCESS — once auto-merge is opt-out, every auto-merged (deps) PR takes this path, so **the better
 # auto-merge works, the more the backlog lies**.
 #
 # ⚠️ THE TWO PATHS ARE NOT EQUAL — know which one is load-bearing:

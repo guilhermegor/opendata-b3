@@ -1,3 +1,11 @@
+---
+nav: "Ações — Prêmio de referência de opções"
+nav_order: 22
+readme_order: 26
+readme: |
+  [`EquitiesOptionReferencePremiumsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/equities_option_reference_premiums/) — prêmio de referência das opções de ações e BDRs (`PE{aammdd}.ex_`).
+---
+
 # **Ações — prêmio de referência de opções**
 
 Leitura do arquivo `PE{aammdd}.ex_` da Pesquisa por Pregão: o prêmio teórico de cada opção de ação

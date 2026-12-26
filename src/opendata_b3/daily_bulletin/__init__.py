@@ -13,35 +13,9 @@ opendata_b3.daily_bulletin import BdiStocksSummaryReader``. The package root exp
 (issue #163, 0.2.0).
 """
 
-from opendata_b3.daily_bulletin.btb_lending_open_positions import (
-    BdiBtbLendingOpenPositionsReader,
-)
-from opendata_b3.daily_bulletin.btb_loan_balance import BdiBtbLoanBalanceReader
-from opendata_b3.daily_bulletin.consolidated_records import BdiConsolidatedRecordsReader
-from opendata_b3.daily_bulletin.consolidated_trades import BdiConsolidatedTradesReader
-from opendata_b3.daily_bulletin.di_over import BdiDiOverReader
-from opendata_b3.daily_bulletin.economic_indicators import BdiEconomicIndicatorsReader
-from opendata_b3.daily_bulletin.historical_exchange import BdiHistoricalExchangeReader
-from opendata_b3.daily_bulletin.instrument_registration import (
-    BdiInstrumentRegistrationReader,
-)
-from opendata_b3.daily_bulletin.repodebenture import BdiRepodebentureReader
-from opendata_b3.daily_bulletin.repurchase_dealings import BdiRepurchaseDealingsReader
-from opendata_b3.daily_bulletin.stock import BdiStockReader
-from opendata_b3.daily_bulletin.stocks_summary import BdiStocksSummaryReader
+from opendata_b3._internal.utils.discovery import discover_exports
 
 
-__all__ = [
-    "BdiBtbLendingOpenPositionsReader",
-    "BdiBtbLoanBalanceReader",
-    "BdiConsolidatedRecordsReader",
-    "BdiConsolidatedTradesReader",
-    "BdiEconomicIndicatorsReader",
-    "BdiDiOverReader",
-    "BdiHistoricalExchangeReader",
-    "BdiStockReader",
-    "BdiInstrumentRegistrationReader",
-    "BdiRepodebentureReader",
-    "BdiRepurchaseDealingsReader",
-    "BdiStocksSummaryReader",
-]
+# Readers are found on disk (every public module of this section), never listed by hand: adding a
+# reader edits no list here. tests/unit/test_api_boundary.py re-derives the set from source.
+__all__ = discover_exports(__name__, __path__, globals())

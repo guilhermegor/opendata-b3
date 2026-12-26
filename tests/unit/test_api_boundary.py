@@ -73,61 +73,13 @@ _INTERNAL_DIR = _PKG_DIR / "_internal"
 # macro-section, so the root holds `__version__` alone.
 _PUBLIC_SURFACE: frozenset[str] = frozenset({"__version__"})
 
-# The per-section public surface. Each macro-section directory is itself a stable public import
-# path (`from opendata_b3.daily_bulletin import …`), not merely a source-tree folder — so its
-# `__all__` is API too, and earns the same frozen-snapshot treatment as the root. The keys are the
-# public sections; a section appearing, or a reader added to one, is a deliberate one-line diff
-# here, never an accident. A section whose first reader has not landed yet
-# (`search_trading_session`) is listed with an empty set: the path is public, it exports nothing.
-_SECTION_SURFACE: dict[str, frozenset[str]] = {
-    "daily_bulletin": frozenset(
-        {
-            "BdiBtbLendingOpenPositionsReader",
-            "BdiBtbLoanBalanceReader",
-            "BdiConsolidatedRecordsReader",
-            "BdiEconomicIndicatorsReader",
-            "BdiDiOverReader",
-            "BdiHistoricalExchangeReader",
-            "BdiStockReader",
-            "BdiInstrumentRegistrationReader",
-            "BdiRepodebentureReader",
-            "BdiRepurchaseDealingsReader",
-            "BdiStocksSummaryReader",
-            "BdiConsolidatedTradesReader",
-        }
-    ),
-    "search_trading_session": frozenset(
-        {
-            "DerivativesMarketOptionReferencePremiumReader",
-            "EquitiesOptionReferencePremiumsReader",
-            "DailyLiquidityLimitsReader",
-            "DerivativesMarketSwapMarketRatesReader",
-            "IndexReportReader",
-            "InstrumentsFileAdrReader",
-            "InstrumentsFileBtcReader",
-            "InstrumentsFileCshReader",
-            "InstrumentsFileDrvsOptnExrcReader",
-            "InstrumentsFileEqtyFwdReader",
-            "InstrumentsFileEqtyReader",
-            "InstrumentsFileExrcEqtsReader",
-            "InstrumentsFileFicReader",
-            "InstrumentsFileFutrCtrctsReader",
-            "InstrumentsFileFxdIncmNonTrdblReader",
-            "InstrumentsFileFxdIncmReader",
-            "InstrumentsFileIntlBdReader",
-            "InstrumentsFileNtlBdReader",
-            "InstrumentsFileOptnOnEqtsReader",
-            "InstrumentsFileOptnOnSpotAndFuturesReader",
-            "InstrumentsFileOtcReader",
-            "InstrumentsFileReader",
-            "InstrumentsFileStrtgyReader",
-            "InstrumentsLayoutMetaReader",
-            "MappingStandardizedInstrumentGroupsReader",
-            "PriceReportReader",
-            "PrimitiveRiskFactorsReader",
-        }
-    ),
-}
+# The public macro-sections. A section appearing is a deliberate one-line diff here (it is a new
+# public import path), but the readers *inside* a section are not listed: a reader is public
+# because its module exists and defines a `*Reader` class (#378), so adding one edits no list.
+# What the gate still forbids is anything else becoming public — see `_discovered_readers`.
+_SECTIONS: frozenset[str] = frozenset(
+    {"daily_bulletin", "market_data", "market_files", "platforms", "search_trading_session"}
+)
 
 # Optional-extra modules that must never be imported at package-import time. The `Reader` port
 # is plain HTTP + tabular parsing; a source genuinely needing a browser or a PDF engine gets a
@@ -158,6 +110,48 @@ def _public_sections() -> list[str]:
         for path in _PKG_DIR.iterdir()
         if path.is_dir() and (path / "__init__.py").exists() and not path.name.startswith("_")
     )
+
+
+def _readers_in_dir(path_dir: Path) -> frozenset[str]:
+    """Return the public reader classes defined by the non-private modules of a directory.
+
+    Read from the source text with ``ast`` — deliberately NOT through the runtime discovery
+    helper, so the gate and the mechanism cannot be wrong in the same way.
+
+    Parameters
+    ----------
+    path_dir : pathlib.Path
+        A section directory.
+
+    Returns
+    -------
+    frozenset of str
+        Names of top-level classes ending in ``Reader`` and not underscore-prefixed.
+    """
+    set_names: set[str] = set()
+    for path_module in path_dir.glob("*.py"):
+        if path_module.name.startswith("_"):
+            continue
+        for cls_node in ast.parse(path_module.read_text(encoding="utf-8")).body:
+            if isinstance(cls_node, ast.ClassDef) and cls_node.name.endswith("Reader"):
+                set_names.add(cls_node.name)
+    return frozenset(set_names)
+
+
+def _discovered_readers(str_section: str) -> frozenset[str]:
+    """Return the reader set a section must export, derived from its modules on disk.
+
+    Parameters
+    ----------
+    str_section : str
+        A public macro-section package name.
+
+    Returns
+    -------
+    frozenset of str
+        The expected ``__all__``.
+    """
+    return _readers_in_dir(_PKG_DIR / str_section)
 
 
 def _internal_modules() -> list[Path]:
@@ -300,18 +294,18 @@ def test_public_sections_match_the_frozen_snapshot() -> None:
     exactly as a new root export does. Deriving the set from the tree and comparing it to a
     hand-maintained snapshot turns adding a section into a reviewable one-line diff in this file.
     """
-    assert set(_public_sections()) == set(_SECTION_SURFACE), (
-        "the set of public macro-sections changed; update _SECTION_SURFACE if that was deliberate"
+    assert set(_public_sections()) == _SECTIONS, (
+        "the set of public macro-sections changed; update _SECTIONS if that was deliberate"
     )
 
 
-@pytest.mark.parametrize("str_section", sorted(_SECTION_SURFACE), ids=lambda s: s)
+@pytest.mark.parametrize("str_section", sorted(_SECTIONS), ids=lambda s: s)
 def test_public_section_surface_matches_the_frozen_snapshot(str_section: str) -> None:
     """Each section's ``__all__`` equals its snapshot — widening a section is deliberate.
 
     The same guarantee gate 1 gives the root, applied to every public section path: a reader
     re-exported "just for convenience" becomes API the moment it ships, so each widening is a
-    reviewable diff in ``_SECTION_SURFACE`` rather than an accident.
+    reviewable diff in the reader modules rather than an accident.
 
     Parameters
     ----------
@@ -320,12 +314,12 @@ def test_public_section_surface_matches_the_frozen_snapshot(str_section: str) ->
     """
     mod_section = __import__(f"{_PKG}.{str_section}", fromlist=["__all__"])
 
-    assert frozenset(mod_section.__all__) == _SECTION_SURFACE[str_section], (
-        f"{_PKG}.{str_section} surface changed; update _SECTION_SURFACE if that was deliberate"
+    assert frozenset(mod_section.__all__) == _discovered_readers(str_section), (
+        f"{_PKG}.{str_section} exports something that is not a reader module class, or omits one"
     )
 
 
-@pytest.mark.parametrize("str_section", sorted(_SECTION_SURFACE), ids=lambda s: s)
+@pytest.mark.parametrize("str_section", sorted(_SECTIONS), ids=lambda s: s)
 def test_no_section_export_leaks_back_into_the_root(str_section: str) -> None:
     """A reader is importable from its section and **nowhere else**.
 
@@ -355,7 +349,7 @@ def test_the_root_exports_no_readers_at_all() -> None:
 
     The per-section test above only catches a *known* section leaking back. This catches the
     root growing any reader-shaped export at all — including from a macro-section not yet listed
-    in :data:`_SECTION_SURFACE`.
+    in :data:`_SECTIONS`.
     """
     cls_pkg = __import__(_PKG)
 

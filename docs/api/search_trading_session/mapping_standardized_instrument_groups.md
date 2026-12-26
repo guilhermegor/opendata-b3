@@ -1,3 +1,11 @@
+---
+nav: Grupos de instrumentos padronizados
+nav_order: 39
+readme_order: 39
+readme: |
+  [`MappingStandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_standardized_instrument_groups/) — mapeamento dos grupos de instrumentos padronizados para fórmulas de risco e FPR (`MP{aammdd}.zip`).
+---
+
 # **Grupos de instrumentos padronizados**
 
 Leitura do arquivo diário de **mapeamento de grupos de instrumentos padronizados** da Pesquisa por

@@ -60,7 +60,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set Up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
 
@@ -153,7 +153,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set Up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
 
@@ -173,7 +173,7 @@ jobs:
               echo "::warning::PR #$n has no final verdict (checks failing); its own next run decides"
             # One poll exits 0 with `gate:pending` when checks are still running: re-run that PR's own
             # pull_request gate (full polling, own 20 min budget) so a pending verdict always has a follow-up.
-            if gh pr view "$n" --json labels --jq '.labels[].name' | grep -qx 'gate:pending'; then
+            if grep -qx 'gate:pending' < <(gh pr view "$n" --json labels --jq '.labels[].name'); then
               str_head="$(gh pr view "$n" --json headRefOid --jq .headRefOid)"
               str_gate_run="$(gh run list --workflow pr-gate.yaml --event pull_request \
                 --commit "$str_head" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"

@@ -129,7 +129,7 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     ContractError
         If the sheet has no row, a blank code or ISIN, or a limit that is not a whole number.
     """
-    df_sheet = clean_sheet(df_raw, _SOURCE_COLUMNS, _COLUMNS)
+    df_sheet = clean_sheet(df_raw, _SOURCE_COLUMNS, _COLUMNS, ("PLANILHA", "MES_REFERENCIA"))
     require_filled(df_sheet, ("CODIGO", "ISIN"))
     series_bad = ~df_sheet["LIMITE_QUANTIDADE"].fillna("").str.fullmatch(r"\d+")
     if series_bad.any():

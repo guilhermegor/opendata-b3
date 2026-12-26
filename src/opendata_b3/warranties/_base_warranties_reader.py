@@ -102,7 +102,10 @@ def parse_date(str_value: str, str_label: str) -> str:
 
 @type_checker
 def clean_sheet(
-    df_raw: pd.DataFrame, tuple_source: tuple[str, ...], tuple_columns: tuple[str, ...]
+    df_raw: pd.DataFrame,
+    tuple_source: tuple[str, ...],
+    tuple_columns: tuple[str, ...],
+    tuple_reserved: tuple[str, ...] = (),
 ) -> pd.DataFrame:
     """Rename a sheet's columns and strip its cells, keeping any column B3 added.
 
@@ -114,6 +117,8 @@ def clean_sheet(
         The header labels the contract requires.
     tuple_columns : tuple of str
         Their names in the returned frame, in the same order.
+    tuple_reserved : tuple of str, optional
+        Names the reader adds afterwards, which no sheet column may take.
 
     Returns
     -------
@@ -123,7 +128,7 @@ def clean_sheet(
     Raises
     ------
     ContractError
-        If the sheet has a header and no row.
+        If the sheet has a header and no row, or an added header becomes a name already taken.
     """
     list_unnamed = [
         col
@@ -137,6 +142,10 @@ def clean_sheet(
         for col in df_sheet.columns
         if col not in tuple_source
     }
+    list_names = [*tuple_columns, *tuple_reserved, *dict_extra.values()]
+    list_clash = sorted({name for name in list_names if list_names.count(name) > 1})
+    if list_clash:
+        raise ContractError([f"two columns become the same name: {list_clash}"])
     df_sheet = df_sheet[[*tuple_source, *dict_extra]].rename(
         columns={**dict(zip(tuple_source, tuple_columns, strict=True)), **dict_extra}
     )

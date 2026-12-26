@@ -15,7 +15,10 @@ import pytest
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.warranties import WarrantiesStocksUnitsEtfsReader
-from opendata_b3.warranties.warranties_stocks_units_etfs import parse_reference_month
+from opendata_b3.warranties.warranties_stocks_units_etfs import (
+    normalize_sheet,
+    parse_reference_month,
+)
 
 
 _STEM = "Limites de Ações, BDRs, Units, ETFs, ADRs, FIIs e Debêntures_"
@@ -163,3 +166,14 @@ def test_two_matching_links_raise(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ContractError, match="expected one"):
         WarrantiesStocksUnitsEtfsReader().read()
+
+
+def test_a_sheet_column_cannot_take_a_name_the_reader_adds() -> None:
+    """An added ``Planilha`` column would be overwritten in silence."""
+    df_raw = pd.DataFrame(
+        {"Código": ["A"], "ISIN": ["B"], "Limite (quantidade)": ["1"], "Planilha": ["x"]},
+        dtype="string",
+    )
+
+    with pytest.raises(ContractError, match="same name"):
+        normalize_sheet(df_raw)

@@ -823,6 +823,34 @@
   
   
     <li class="md-nav__item">
+      <a href="clearing_adr_custody/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ações custodiadas do programa de ADR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="coe_inventory/" class="md-nav__link">
         
   
@@ -4252,6 +4280,9 @@ fazem isso; quem chama não precisa saber.</p>
   <code>BdiDerivativesForwardsMostTradedReader</code>: o ranking das ações de maior volume no mercado a termo
   (tabela <code>Forward</code>). Uma página, sete colunas; layout inferido do <em>payload</em> ao vivo.</li>
 <li><strong><a href="analytical_framework/">Quadro analítico das posições em aberto</a></strong> — <code>BdiAnalyticalFrameworkReader</code>: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela <code>AnalyticalFramework2</code>). Uma página por pregão.</li>
+<li><strong><a href="clearing_adr_custody/">Ações custodiadas do programa de ADR</a></strong> —
+  <code>BdiClearingAdrCustodyReader</code>: a quantidade de ações em custódia para o programa de ADR, por
+  empresa e espécie (tabela <code>Custody</code>). Uma página por pregão; layout inferido do <em>payload</em> ao vivo.</li>
 <li><strong><a href="coe_inventory/">COE, estoque</a></strong> — <code>BdiCoeInventoryReader</code>: o estoque de Certificados de Operações Estruturadas (COE) (tabela <code>COEInventory</code>). Uma página por pregão.</li>
 <li><strong><a href="coe_registration/">COE, registro</a></strong> — <code>BdiCoeRegistrationReader</code>: o registro diário de Certificados de Operações Estruturadas (COE) (tabela <code>COERegistration</code>). Uma página por pregão.</li>
 <li><strong><a href="otc_inventory_ccp/">Derivativos de balcão, estoque com CCP</a></strong> — <code>BdiOtcInventoryCcpReader</code>: o estoque de derivativos de balcão liquidados com CCP (tabela <code>OTCInventoryCCP</code>). Uma página por pregão.</li>

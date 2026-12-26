@@ -73,10 +73,11 @@ class FileContract(metaclass=TypeChecker):
         ``False``). ``tuple_required`` means "the file must contain **at least** these", so a
         contract is either a deliberate **subset** (require the keys, let the rest flow through as
         typed text) or **full-column** (generated from the whole header).
-        It is a declaration only: nothing reads it, at run time or in ``bin/``. A missing required
-        column raises :class:`ContractError`; a column the source adds flows through the read and
-        is not reported. Keep the default ``False`` unless the contract was pinned to the full
-        header.
+        It is a declaration only: nothing reads it, at run time or in ``bin/``. In a source read by
+        its header, a missing required column raises :class:`ContractError` and an added one flows
+        through, unreported. An XML reader builds its columns from configured paths instead, so an
+        added element does not reach the frame. Keep the default ``False`` unless the contract was
+        pinned to the full header.
 
     Attributes
     ----------

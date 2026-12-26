@@ -289,5 +289,7 @@ em disco, em vez de perdidos num novo _download_ de uma fonte já alterada.
 
 Cada _reader_ declara um `FileContract` (privado, em `_internal/config/contracts/daily_bulletin/`)
 que fixa as colunas obrigatórias. Uma fonte que viola o contrato levanta `ContractError` — uma
-coluna obrigatória ausente falha de forma **barulhenta**, em vez de silenciosa. Colunas monetárias
+coluna obrigatória ausente falha de forma **barulhenta**, em vez de silenciosa. Uma coluna nova da B3
+não gera erro e chega ao `DataFrame`. Num pregão sem linhas, o cabeçalho da resposta não é conferido: o
+`DataFrame` vazio traz só as colunas do contrato. Colunas monetárias
 são `decimal.Decimal` exato, nunca `float` binário.

@@ -39,7 +39,7 @@ cabeçalho da resposta.
 |--------|------|-----------|
 | `TCKR_SYMB` | `str` | Código IF (instrumento). |
 | `QUANTITY` | `Int64` | Quantidade. |
-| `RATE` | `Decimal` | Taxa % de remuneração, na escala da fonte. |
+| `RATE` | `Decimal` | "Taxa % remuneração", na escala da fonte (por exemplo `0.0709`). A B3 não diz se é percentual ou fração: confirme antes de usar em cálculo. |
 | `TRADE_ID` | `Int64` | Número do negócio. |
 | `MARKET_BTB` | `str` | Mercado (por exemplo `Balcão`). |
 | `ENTRY_DATE` | `date` | Data de referência. |

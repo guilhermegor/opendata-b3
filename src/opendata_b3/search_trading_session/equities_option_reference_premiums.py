@@ -94,7 +94,7 @@ class EquitiesOptionReferencePremiumsReader(_BasePregaoReader):
         ------
         ValueError
             If the archive is not ZIP > one ``.ex_`` > ZIP > one text, the first line is not a
-            ``AAAAMMDD`` date, or a record does not have seven fields.
+            ``AAAAMMDD`` date, no option follows it, or a record does not have seven fields.
         """
         with zipfile.ZipFile(path_download) as zip_outer:
             list_outer = zip_outer.namelist()
@@ -106,11 +106,16 @@ class EquitiesOptionReferencePremiumsReader(_BasePregaoReader):
             if len(list_inner) != 1:
                 raise ValueError(f"expected one text member in {list_outer[0]}, got {list_inner}")
             str_text = zip_inner.read(list_inner[0]).decode("latin-1")
-        # Only LF ends a record (str.splitlines would also cut on \x85 and  ).
+        # Only LF ends a record (str.splitlines would also cut on \x85 and \u2028).
         list_lines = [s.removesuffix("\r") for s in str_text.split("\n") if s.strip()]
         if not list_lines:
             raise ValueError(f"{list_inner[0]} is empty")
+        # strptime alone reads "2026111" as 2026-11-01.
+        if len(list_lines[0]) != len("AAAAMMDD"):
+            raise ValueError(f"first line does not match AAAAMMDD: {list_lines[0]!r}")
         str_date = datetime.strptime(list_lines[0], "%Y%m%d").date().isoformat()
+        if len(list_lines) == 1:
+            raise ValueError(f"{list_inner[0]} has a date line and no option")
         path_csv = path_download.with_name(path_download.name + ".csv")
         with path_csv.open("w", encoding="utf-8", newline="") as file_csv:
             writer = csv.writer(file_csv, delimiter=self.str_csv_sep)

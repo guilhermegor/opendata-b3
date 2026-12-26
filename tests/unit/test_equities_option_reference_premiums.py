@@ -100,3 +100,17 @@ def test_read_rejects_a_first_line_that_is_not_a_date(monkeypatch: pytest.Monkey
 
     with pytest.raises(ValueError, match="does not match"):
         EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()
+
+
+@pytest.mark.parametrize(
+    ("list_lines", "str_match"),
+    [(["2026111", *_LINES[1:]], "does not match"), (["20261204"], "no option")],
+)
+def test_read_rejects_a_truncated_file(
+    monkeypatch: pytest.MonkeyPatch, list_lines: list[str], str_match: str
+) -> None:
+    """A date that lost a digit, or a file with only the date, is not a session."""
+    _serve(monkeypatch, list_lines)
+
+    with pytest.raises(ValueError, match=str_match):
+        EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()

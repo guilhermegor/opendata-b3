@@ -419,7 +419,7 @@ class SurfaceScenariosReader(IngestionReader):
                 list_date_cols=cls_fp.list_date_cols,
                 str_csv_sep=cls_fp.str_csv_sep,
             )
-        return dict(zip(df_fp["FPR_ID"].tolist(), df_fp["FPR_NM"].tolist(), strict=True))
+        return dict(zip(df_fp["ID_DO_FPR"].tolist(), df_fp["NOME_DO_FPR"].tolist(), strict=True))
 
     def list_factors(self) -> pd.DataFrame:
         """List the factors in the day's file with sizes and names.

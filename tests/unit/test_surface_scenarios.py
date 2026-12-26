@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
+from pathlib import Path
 import re
 from urllib import error
 import zipfile
@@ -180,6 +181,29 @@ def test_fp_download_uses_300s_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
         SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
     assert dict_seen["int_timeout_s"] == 300
     assert dict_seen["cls_retry_policy"].int_max_attempts == 3
+
+
+def test_fp_names_join_the_columns_the_fp_reader_publishes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A real-shaped FP file yields the id-to-name map: the join reads the published names."""
+    buf_inner = io.BytesIO()
+    with zipfile.ZipFile(buf_inner, "w") as zf:
+        zf.writestr(
+            "FatoresPrimitivosRisco.txt",
+            "01;07/12/2026\n02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n",
+        )
+    buf_outer = io.BytesIO()
+    with zipfile.ZipFile(buf_outer, "w") as zf:
+        zf.writestr("FP261207.zip", buf_inner.getvalue())
+
+    def fake_download(str_url: str, path_dest: Path, **kw: object) -> Path:
+        path_dest.write_bytes(buf_outer.getvalue())
+        return path_dest
+
+    monkeypatch.setattr(mod, "download_file", fake_download)
+
+    assert SurfaceScenariosReader(date(2026, 12, 7))._fp_names() == {1422: "VLRAPT4"}
 
 
 def test_iter_scenarios_stamps_every_chunk_with_url_member_and_time(ranges: list[str]) -> None:

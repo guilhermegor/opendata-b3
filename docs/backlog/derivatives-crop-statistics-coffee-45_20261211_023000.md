@@ -17,7 +17,8 @@ Branch: `feat/10-derivatives-crop-statistics-coffee-45`.
 
 - O nome do _endpoint_ é a grafia da B3, `HarvestCoffeApprov`; é mantido.
 - `TCKR_SYMB` guarda a safra (`2025/2026`), não um código de negociação; o nome é o da B3.
-- `TOTA` (total do lote) e `TOTAL` (ágio + deságio) são colunas distintas da fonte.
+- `TOTA` (total do lote) e `TOTAL` (ágio + base + deságio, medido em dois pregões; a dica da B3 omite a
+  base) são colunas distintas da fonte.
 - Cada linha traz um nono valor sem coluna, sempre nulo; a base o descarta.
 
 ## Concluído — mantido como registro

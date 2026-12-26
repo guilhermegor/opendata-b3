@@ -2,7 +2,7 @@
 
 Reads B3's ``HarvestCoffeApprov`` table from the Boletim Diário do Pregão: one row per crop
 (*safra*) for a given trading session, with the lot total, the premium (*ágio*) and discount
-(*deságio*) counts, the standard-lot base and the share in percent.
+(*deságio*) counts, the count at the base and the share in percent.
 
 Everything but the declarations below is inherited from
 :class:`~opendata_b3.daily_bulletin._base_bdi_reader._BaseBdiReader`.

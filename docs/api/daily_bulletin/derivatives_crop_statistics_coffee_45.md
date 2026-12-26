@@ -36,11 +36,16 @@ linha traz ainda um nono valor sem coluna, sempre nulo, que o _reader_ descarta.
 | `TCKR_SYMB` | `str` | Safra ("Safra"), por exemplo `2025/2026`. O nome da coluna é o da B3. |
 | `TOTA` | `Int64` | Quantidade total do lote ("Total"). |
 | `AGIO` | `Int64` | Ágio: lotes negociados a preço maior que o nominal. |
-| `BASE` | `Int64` | Quantidade de café que compõe um lote padrão. |
+| `BASE` | `Int64` | Lotes na base, sem ágio nem deságio (ver a nota abaixo). |
 | `DES_AGIO` | `Int64` | Deságio: lotes negociados a preço menor que o nominal. |
 | `NON_STANDARD` | `Int64` | Fora de padrão. |
-| `TOTAL` | `Int64` | Total de ágio e deságio (coluna distinta de `TOTA`). |
-| `PERCE` | `Decimal` | Participação, em %, com a precisão que a fonte envia. |
+| `TOTAL` | `Int64` | Total classificado da safra; inclui `BASE` (ver a nota abaixo). Coluna distinta de `TOTA`. |
+| `PERCE` | `Decimal` | Participação de `TOTAL` em `TOTA`, em %, com a precisão que a fonte envia. |
+
+**As dicas da B3 não batem com os dados.** A B3 descreve `BASE` como "quantidade de café que compõe
+um lote padrão" e `TOTAL` como "total de ágio e deságio". Nas quatro linhas medidas (pregões de
+09/12/2026 e 22/12/2026), `BASE` varia por safra e `AGIO + BASE + DES_AGIO` é igual a `TOTAL`. A
+descrição acima segue os dados.
 
 ---
 

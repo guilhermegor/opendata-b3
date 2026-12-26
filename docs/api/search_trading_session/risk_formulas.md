@@ -1,3 +1,11 @@
+---
+nav: Fórmulas de risco
+nav_order: 34
+readme_order: 34
+readme: |
+  [`RiskFormulasReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/risk_formulas/) — fórmulas de risco (`FR{aammdd}.zip`).
+---
+
 # **Fórmulas de risco**
 
 Leitura do arquivo diário **fórmulas de risco** da Pesquisa por Pregão (`FR{aammdd}.zip`),

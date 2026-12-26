@@ -1,3 +1,11 @@
+---
+nav: Outros limites diários de liquidez
+nav_order: 38
+readme_order: 38
+readme: |
+  [`OtherDailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/other_daily_liquidity_limits/) — limites de liquidez adicionais por instrumento e câmara (`LA{aammdd}.zip`).
+---
+
 # **Outros limites diários de liquidez**
 
 Leitura do arquivo de **limites de liquidez adicionais** da Pesquisa por Pregão

@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — BTC"
+nav_order: 11
+readme_order: 11
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileBtcReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_btc/) (BTC)
+---
+
 # **BTC (empréstimo de ativos) — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`BTCInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

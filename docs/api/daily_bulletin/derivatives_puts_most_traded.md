@@ -1,3 +1,11 @@
+---
+nav: Opções de venda mais negociadas
+nav_order: 33
+readme_order: 33
+readme: |
+  [`BdiDerivativesPutsMostTradedReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_puts_most_traded/) — as opções de venda de maior volume no pregão (`OptionsSelling`).
+---
+
 # **Opções de venda mais negociadas — BDI**
 
 Leitura do ranking das **opções de venda** de maior volume no pregão (tabela `OptionsSelling` da

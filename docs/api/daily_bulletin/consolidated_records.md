@@ -1,3 +1,11 @@
+---
+nav: Negociação consolidada
+nav_order: 3
+readme_order: 5
+readme: |
+  [`BdiConsolidatedRecordsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_records/) — as negociações de renda fixa de balcão consolidadas por pregão (`ConsolidatedRecords`).
+---
+
 # **Negociação consolidada de renda fixa — BDI**
 
 Leitura das negociações de **renda fixa de balcão** consolidadas no pregão (tabela

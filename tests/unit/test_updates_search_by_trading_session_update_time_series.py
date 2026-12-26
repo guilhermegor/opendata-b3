@@ -7,12 +7,17 @@ Data / Atualização``, ``dd/mm/yy HH:MM`` refresh stamps.
 from __future__ import annotations
 
 import datetime
+import hashlib
+import logging
 from pathlib import Path
 
 import pytest
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import UpdatesSearchByTradingSessionUpdateTimeSeriesReader as Reader
+from opendata_b3.market_files.updates_search_by_trading_session_update_time_series import (
+    SEARCH_BY_TRADING_SESSION_URL,
+)
 
 
 def _table(
@@ -75,8 +80,49 @@ def test_wider_row_raises() -> None:
     str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B]).replace(
         "<td>x</td>", "<td>x</td><td>y</td>"
     )
-    with pytest.raises(ContractError, match="found 1"):
+    with pytest.raises(ContractError, match=r"row 1 of 'G2' is wider"):
         Reader._to_frame(str_html)
+
+
+def test_short_row_raises_naming_the_row() -> None:
+    """A row missing its stamp cell is named, not read as an empty stamp."""
+    str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B]).replace(
+        "<td>x</td><td>01/04/22 02:20</td>", "<td>x</td>"
+    )
+    with pytest.raises(ContractError, match=r"row 1 of 'G2' has a blank"):
+        Reader._to_frame(str_html)
+
+
+def test_blank_file_name_raises() -> None:
+    """A blank ``ARQUIVOS_CLEARING_B3`` is a layout change, not a file."""
+    with pytest.raises(ContractError, match=r"row 1 of 'G1' has a blank"):
+        Reader._to_frame(_table("G1", [("", "09/12/26 18:27")]) + _table("G2", [_ROW_B]))
+
+
+def test_header_with_four_th_cells_is_read() -> None:
+    """A header written as four separate ``<th>`` still takes its group from the first cell."""
+    str_head = "<th>G1</th><th>G1</th><th>Data</th><th>Atualização</th>"
+    str_first = _table("G1", [_ROW_A]).replace(
+        '<th colspan="2">G1</th><th>Data</th><th>Atualização</th>', str_head
+    )
+    df_out = Reader._to_frame(str_first + _table("G2", [_ROW_B]))
+    assert df_out["INFERIDO_GRUPO"].tolist() == ["G1", "G2"]
+
+
+def test_two_span_file_name_is_joined() -> None:
+    """Portuguese and English spans of a name are joined by a space."""
+    str_first = _table("G1", [_ROW_A]).replace(
+        f"<span>{_ROW_A[0]}</span>", "<span>Arquivo</span>\n <span>Index file</span>"
+    )
+    df_out = Reader._to_frame(str_first + _table("G2", [_ROW_B]))
+    assert df_out["ARQUIVOS_CLEARING_B3"].iloc[0] == "Arquivo Index file"
+
+
+def test_empty_table_warns_naming_the_group(caplog: pytest.LogCaptureFixture) -> None:
+    """A table without file rows is logged by group name."""
+    with caplog.at_level(logging.WARNING):
+        Reader._to_frame(_table("G1", []) + _table("G2", [_ROW_B]))
+    assert any("'G1'" in rec.getMessage() for rec in caplog.records)
 
 
 def test_table_without_body_rows_is_allowed() -> None:
@@ -108,5 +154,8 @@ def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     df_out = Reader().read()
     assert len(df_out) == 2
+    str_page = _table("G", [_ROW_A]) + _table("H", [_ROW_B])
+    assert (df_out["url"] == SEARCH_BY_TRADING_SESSION_URL).all()
+    assert (df_out["content_hash"] == hashlib.sha256(str_page.encode()).hexdigest()).all()
     assert {"ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO", "updated_at"} <= set(df_out.columns)
     assert df_out["updated_at"].notna().all()

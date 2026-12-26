@@ -1,3 +1,11 @@
+---
+nav: Arquivo de instrumentos
+nav_order: 3
+readme_order: 3
+readme: |
+  [`InstrumentsFileReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file/) — todos os tipos sob o layout de 52 colunas publicado pela B3.
+---
+
 # **Arquivo de instrumentos (BVBG.028.02) — Pesquisa por Pregão**
 
 Leitura do **arquivo de instrumentos** do pregão (`IN{aammdd}.zip`), que identifica todos os

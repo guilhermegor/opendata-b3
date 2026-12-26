@@ -25,7 +25,9 @@ References
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_PUTS_MOST_TRADED
+from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_puts_most_traded import (
+    BDI_DERIVATIVES_PUTS_MOST_TRADED,
+)
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
 
 

@@ -1,3 +1,11 @@
+---
+nav: Posições em aberto
+nav_order: 25
+readme_order: 21
+readme: |
+  [`BdiOpenPositionsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/open_positions_equities/) — as posições em aberto de futuros e opções (`OpenPositionsEquities`).
+---
+
 # **Posições em aberto — BDI**
 
 Leitura das **posições em aberto** de derivativos listados (tabela `OpenPositionsEquities` da B3), publicada no Boletim Diário do Mercado.

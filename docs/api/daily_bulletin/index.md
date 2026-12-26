@@ -130,6 +130,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiConsolidatedTradesAfterMktReader`: o `TradeInformationConsolidatedAfterHoursFile`, com o mesmo
   layout de 15 colunas do arquivo do pregão regular e o mesmo _download_ por _token_ (base privada
   compartilhada), uma linha por instrumento do arquivo do _after-market_ (inclusive os sem negócio).
+- **[Opções de venda mais negociadas](derivatives_puts_most_traded.md)** —
+  `BdiDerivativesPutsMostTradedReader`: o ranking das opções de venda de maior volume no pregão
+  (tabela `OptionsSelling`). Uma página, cinco colunas; layout inferido do _payload_ ao vivo.
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.

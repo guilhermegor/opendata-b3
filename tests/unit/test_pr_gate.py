@@ -94,20 +94,20 @@ def test_is_lockfile_only_is_narrow() -> None:
 
 
 def test_auto_merge_allows_safe_classes_without_a_label() -> None:
-    """Consent is opt-OUT: the safe classes merge with no label at all."""
-    for str_risk in sorted(gate.AUTO_MERGEABLE):
-        assert gate.is_auto_mergeable(str_risk, "M", []) is True
+    """Consent is opt-OUT, but only `deps` qualifies: the review gate is not a required check."""
+    assert frozenset({"deps"}) == gate.AUTO_MERGEABLE
+    assert gate.is_auto_mergeable("deps", "M", []) is True
 
 
 def test_auto_merge_refuses_dangerous_classes() -> None:
-    """src/tests define what 'passing' means; other is unknown — none may auto-merge."""
-    for str_risk in ("src", "tests", "other"):
+    """src/tests/other, and docs/ci (review gate not required), may never auto-merge."""
+    for str_risk in ("src", "tests", "other", "docs", "ci"):
         assert gate.is_auto_mergeable(str_risk, "XS", []) is False
 
 
 def test_block_label_is_the_opt_out() -> None:
     """The do-not-merge label vetoes an otherwise-eligible PR."""
-    assert gate.is_auto_mergeable("docs", "S", [gate.BLOCK_LABEL]) is False
+    assert gate.is_auto_mergeable("deps", "S", [gate.BLOCK_LABEL]) is False
 
 
 def test_xl_veto_applies_to_handwritten_but_is_waived_for_a_lockfile() -> None:

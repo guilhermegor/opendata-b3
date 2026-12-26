@@ -18,7 +18,9 @@ import csv
 from datetime import datetime
 import io
 
-from opendata_b3._internal.config.contracts import INSTRUMENT_GROUP_PARAMETERS
+from opendata_b3._internal.config.contracts.search_trading_session.instrument_group_parameters import (  # noqa: E501
+    INSTRUMENT_GROUP_PARAMETERS,
+)
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 

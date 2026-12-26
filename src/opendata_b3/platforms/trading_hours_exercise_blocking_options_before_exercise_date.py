@@ -13,7 +13,7 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import (
+from opendata_b3._internal.config.contracts.platforms.trading_hours_exercise_blocking_options_before_exercise_date import (  # noqa: E501
     TRADING_HOURS_EXERCISE_BLOCKING_OPTIONS_BEFORE_EXERCISE_DATE,
 )
 from opendata_b3.platforms._base_trading_hours_reader import _BaseTradingHoursReader

@@ -1,3 +1,8 @@
+---
+nav: "Horários — Taxas de câmbio"
+nav_order: 6
+---
+
 # **Horários de negociação — Taxas de câmbio**
 
 Leitura da tabela da página _Horário de negociação_ > _Derivativos_ > _Câmbio e Dólar Pronto_.

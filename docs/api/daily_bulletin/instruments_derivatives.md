@@ -1,3 +1,11 @@
+---
+nav: Cadastro de instrumentos (derivativos)
+nav_order: 28
+readme_order: 30
+readme: |
+  [`BdiInstrumentsDerivativesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/instruments_derivatives/) — o cadastro dos instrumentos derivativos de bolsa (`InstrumentsDerivatives`).
+---
+
 # **Cadastro de instrumentos (derivativos) — BDI**
 
 Leitura do cadastro dos instrumentos derivativos de bolsa (tabela `InstrumentsDerivatives` da B3),

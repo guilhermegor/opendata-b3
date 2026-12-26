@@ -1,8 +1,8 @@
 """BDI crop statistics of approved certified coffee lots — Conilon.
 
 Reads B3's ``CNLHarvestCoffeApprov`` table from the Boletim Diário do Pregão: one row per crop
-(*safra*) for a given trading session, with the lot total, the premium and discount counts, the
-standard-lot base and the share in percent.
+(*safra*) for a given trading session, with the lot total, the lot counts by
+class (two premium classes, base and non-standard) and the share in percent.
 
 Everything but the declarations below is inherited from
 :class:`~opendata_b3.daily_bulletin._base_bdi_reader._BaseBdiReader`.
@@ -55,6 +55,12 @@ class BdiDerivativesCropStatisticsCoffeeConilonReader(_BaseBdiReader):
     list_decimal_cols : tuple of str
         ``PERCE``, the share in percent, kept as exact :class:`decimal.Decimal` at the source's
         own scale.
+
+    Notes
+    -----
+    B3's labels are shifted against its field names: ``AGIO`` is labelled "Ágio++", ``BASE``
+    "Agio+" and ``DES_AGIO`` "Base". The columns keep the field names, so ``DES_AGIO`` is not a
+    discount.
     """
 
     str_source_key = "bdi_derivatives_crop_statistics_coffee_conilon"

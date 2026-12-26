@@ -36,9 +36,9 @@ nono valor sem coluna, sempre nulo, que o _reader_ descarta.
 |--------|------|-----------|
 | `TCKR_SYMB` | `str` | Safra ("Safra"), por exemplo `2026/2027`. O nome da coluna é o da B3. |
 | `TOTA` | `Int64` | Quantidade total ("Total"). |
-| `AGIO` | `Int64` | Rotulada "Ágio++": lote negociado a preço significativamente maior que o nominal. |
-| `BASE` | `Int64` | Rotulada "Agio+": lote negociado a preço maior que o nominal. |
-| `DES_AGIO` | `Int64` | Rotulada "Base": quantidade de café que compõe um lote padrão. |
+| `AGIO` | `Int64` | Rotulada "Ágio++": lotes negociados a preço significativamente maior que o nominal. |
+| `BASE` | `Int64` | Rotulada "Agio+": lotes negociados a preço maior que o nominal. |
+| `DES_AGIO` | `Int64` | Rotulada "Base": lotes na base, **não** deságio. A dica da B3 fala em "quantidade de café que compõe um lote padrão", mas o valor é uma contagem que entra em `TOTAL`. |
 | `NON_STANDARD` | `Int64` | Fora de padrão. |
 | `TOTAL` | `Int64` | "Total" (coluna distinta de `TOTA`). |
 | `PERCE` | `Decimal` | Participação, em %, com a precisão que a fonte envia. |

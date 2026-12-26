@@ -1,8 +1,8 @@
 """Data contract — BDI crop statistics, approved Conilon coffee lots (``CNLHarvestCoffeApprov``).
 
 The certified Conilon coffee lots approved for delivery, grouped by crop (*safra*), published in
-the Boletim Diário do Pregão: the total quantity, the premium and discount counts, the
-standard-lot base and the share in percent.
+the Boletim Diário do Pregão: the total quantity, the lot counts by class
+(two premium classes, base and non-standard) and the share in percent.
 
 Layout: **inferido do payload ao vivo** (session 2026-12-09); B3 publishes no glossary for this
 table. Column names are the API's PascalCase field names converted to ``UPPER_SNAKE_CASE`` by the

@@ -74,9 +74,8 @@ nome, como uma página a mais, ficam no diretório.
 
 Alguns arquivos têm outro nome. O detalhe está na página de cada seção.
 
-!!! warning "Pregão (`search_trading_session`)"
-    Os _readers_ que baixam da _Pesquisa por pregão_ ainda gravam o arquivo com o nome
-    `download`. Use um diretório por _reader_ e por pregão.
+Na _Pesquisa por pregão_ (`search_trading_session`), o nome é `download_` seguido do nome do
+arquivo na B3, que traz o código e a data: `download_IN261223.zip`.
 
 ## O que todo _reader_ garante
 

@@ -2,9 +2,10 @@
 
 The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's **declarations**
 are checked — endpoint, contract, dtypes, pagination mode — offline, against rows excerpted from
-a live response (session 2026-12-04). The excerpt keeps the source's irregularities: the two
-group headers ``Borrower`` / ``Lender`` are ``null`` on every row, and the financial value mixes
-integers and decimals.
+a live response (session 2026-12-04), plus ``_ROW_C``, a synthetic row with values the source
+uses (an integer amount, ``Manual``, ``Eletrônico D+1``). The source's irregularities are kept:
+the group headers ``Borrower`` / ``Lender`` are ``null`` on every row, and the financial value
+mixes integers and decimals.
 """
 
 from __future__ import annotations
@@ -56,7 +57,7 @@ _ROW_A = [
     _XP,
     None,
     None,
-]  # noqa: E501
+]
 _ROW_B = [
     _TS,
     "HCTR11",
@@ -73,7 +74,7 @@ _ROW_B = [
     _XP,
     None,
     None,
-]  # noqa: E501
+]
 _ROW_C = [
     _TS,
     "PETR4",
@@ -90,7 +91,7 @@ _ROW_C = [
     _XP,
     None,
     None,
-]  # noqa: E501
+]
 _PAGES = {1: [_ROW_A, _ROW_B], 2: [_ROW_C]}
 
 

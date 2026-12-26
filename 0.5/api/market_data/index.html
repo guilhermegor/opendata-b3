@@ -2788,6 +2788,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#companhias-listadas-listedcompaniesproxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Companhias listadas (listedCompaniesProxy)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2868,6 +2879,90 @@
     
   
     Carteira teórica do IBrX 50
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="b3_listed_companies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Empresas listadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="b3_industry_classification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classificação setorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="b3_listed_cash_dividends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proventos em dinheiro
   
 
     
@@ -3724,6 +3819,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#companhias-listadas-listedcompaniesproxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Companhias listadas (listedCompaniesProxy)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3747,7 +3853,7 @@
 <h1 id="dados-de-mercado"><strong>Dados de mercado</strong><a class="headerlink" href="#dados-de-mercado" title="Permanent link">&para;</a></h1>
 <p>A seção <code>opendata_b3.market_data</code> lê conjuntos de dados servidos pelos <em>proxies</em> do sistema de
 listados da B3 (<code>sistemaswebb3-listados.b3.com.br</code>). Hoje ela traz as <strong>carteiras teóricas</strong> dos
-índices Ibovespa, IBrA e IBrX 50.</p>
+índices Ibovespa, IBrA e IBrX 50 e o <strong>cadastro de companhias listadas</strong> (empresas, classificação setorial e proventos em dinheiro).</p>
 <blockquote>
 <p><strong>Veja também:</strong> <a href="../">Visão geral da API</a> · <a href="../../usage/">Uso</a> · <a href="../../examples/">Exemplos</a></p>
 </blockquote>
@@ -3758,10 +3864,17 @@ listados da B3 (<code>sistemaswebb3-listados.b3.com.br</code>). Hoje ela traz as
   <code>IbovTheoreticalPortfolioReader</code> (<code>index=IBOV</code>).</li>
 <li><strong><a href="theoretical_portfolio_ibra/">Carteira teórica do IBrA</a></strong> —
   <code>IbraTheoreticalPortfolioReader</code> (<code>index=IBRA</code>).</li>
-<li><strong><a href="theoretical_portfolio_ibxl/">Carteira teórica do IBrX 50</a></strong> —
-  <code>Ibrx50TheoreticalPortfolioReader</code> (<code>index=IBXL</code>, o código que a B3 usa para o IBrX 50).</li>
+<li>
+<p><strong><a href="theoretical_portfolio_ibxl/">Carteira teórica do IBrX 50</a></strong> —
+  <code>Ibrx50TheoreticalPortfolioReader</code> (<code>index=IBXL</code>, o código que a B3 usa para o IBrX 50).</p>
+</li>
+<li>
+<p><strong><a href="b3_listed_companies/">Empresas listadas</a></strong> — <code>B3ListedCompaniesReader</code>.</p>
+</li>
+<li><strong><a href="b3_industry_classification/">Classificação setorial</a></strong> — <code>B3IndustryClassificationReader</code>.</li>
+<li><strong><a href="b3_listed_cash_dividends/">Proventos em dinheiro</a></strong> — <code>B3ListedCashDividendsReader</code>.</li>
 </ul>
-<p>Os três compartilham a mesma base e a mesma forma de resposta; só o código do índice muda.</p>
+<p>As três carteiras compartilham a mesma base e a mesma forma de resposta; só o código do índice muda.</p>
 <h2 id="paginacao-pelo-total-declarado">Paginação pelo total declarado<a class="headerlink" href="#paginacao-pelo-total-declarado" title="Permanent link">&para;</a></h2>
 <p>A resposta traz <code>page.totalRecords</code> e <code>page.totalPages</code>. O <em>reader</em> lê página a página <strong>até
 <code>totalPages</code></strong> e falha com <code>ValueError</code> se a soma das linhas não for igual a <code>totalRecords</code> (ou se
@@ -3769,6 +3882,12 @@ uma página vier vazia antes do fim). A semente <code>stpstone</code> pedia só 
 para o IBrA (148 ativos em duas páginas), perdia 28 ativos, 21,224% do peso do índice.</p>
 <p>O endpoint só serve a carteira <strong>do dia corrente</strong> e não tem parâmetro de data; por isso os
 <em>readers</em> não recebem <code>date_ref</code>. A data da carteira vem na coluna <code>INFERIDO_DATA</code>.</p>
+<h2 id="companhias-listadas-listedcompaniesproxy">Companhias listadas (<code>listedCompaniesProxy</code>)<a class="headerlink" href="#companhias-listadas-listedcompaniesproxy" title="Permanent link">&para;</a></h2>
+<p>Os três <em>readers</em> de companhias leem <code>listedCompaniesProxy/CompanyCall</code>. Empresas e proventos
+paginam: começam na página 1 (a página 0 repete a 1), terminam em <code>totalPages</code> e falham com
+<code>ValueError</code> se a B3 recusar o <code>pageSize</code>. A classificação setorial é uma única chamada, sem
+paginação. O idioma é fixo em <code>pt-br</code> e a verificação TLS fica ligada. O cadastro da CVM
+(<code>cad_cia_aberta</code>) vive no <code>opendata-cvm</code>: una por <code>CODE_CVM</code> ↔ <code>CD_CVM</code>.</p>
 
 
 

@@ -1579,6 +1579,34 @@
   
   
     <li class="md-nav__item">
+      <a href="indexes_closing_evolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evolução dos índices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="indexes_composition_portfolios_preview/" class="md-nav__link">
         
   
@@ -1587,6 +1615,34 @@
     
   
     Composição das carteiras de índices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="previa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prévia das carteiras de índices
   
 
     
@@ -5259,6 +5315,13 @@ fazem isso; quem chama não precisa saber.</p>
 <li><strong><a href="indexes_composition_portfolios_preview/">Composição das carteiras de índices</a></strong> —
   <code>BdiIndexesCompositionPortfoliosPreviewReader</code>: os ativos de todas as carteiras de índices, com
   quantidade teórica e participação (tabela <code>PreviaQuadrimestral</code>). Uma linha por índice e ativo.
+  <strong>Layout inferido da resposta real</strong>: a B3 não publica documento de colunas para esta tabela.</li>
+<li><strong><a href="previa/">Prévia das carteiras de índices</a></strong> — <code>BdiPreviaReader</code>: os ativos das prévias das
+  novas carteiras dos índices (tabela <code>Previa</code>). Uma linha por prévia, índice e ativo.
+  <strong>Layout inferido da resposta real</strong>: a B3 não publica documento de colunas para esta tabela.</li>
+<li><strong><a href="indexes_closing_evolution/">Evolução dos índices</a></strong> — <code>BdiIndexesDayBehaviorReader</code>,
+  <code>BdiIndexesSharesBehaviorReader</code> e <code>BdiIndexesClosingEvolutionReader</code>: preços do pregão,
+  comportamento das ações e variação de cada índice (tabela <code>INDEXES</code>). Uma linha por índice.
   <strong>Layout inferido da resposta real</strong>: a B3 não publica documento de colunas para esta tabela.</li>
 <li><strong><a href="sale_off/">Liquidação de renda fixa</a></strong> — <code>BdiSaleOffReader</code>: a quantidade e o volume
   liquidados por tipo de instrumento, operação e modalidade (tabela <code>SaleOff</code>).</li>

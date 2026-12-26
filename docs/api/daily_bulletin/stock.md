@@ -1,3 +1,11 @@
+---
+nav: Estoque de renda fixa
+nav_order: 19
+readme_order: 15
+readme: |
+  [`BdiStockReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stock/) — o estoque dos instrumentos de renda fixa de balcão registrados na B3 (`Stock`).
+---
+
 # **Estoque de renda fixa — BDI**
 
 Leitura do **estoque** dos instrumentos de renda fixa de balcão registrados na B3 (tabela `Stock`

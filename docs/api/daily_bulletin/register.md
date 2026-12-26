@@ -1,3 +1,11 @@
+---
+nav: Registro de renda fixa
+nav_order: 12
+readme_order: 14
+readme: |
+  [`BdiRegisterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/register/) — o registro de instrumentos de renda fixa de balcão (`Register`).
+---
+
 # **Registro de renda fixa — BDI**
 
 Leitura do registro de instrumentos de renda fixa de balcão (tabela `Register` da B3), publicado no Boletim Diário do Mercado.

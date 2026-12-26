@@ -1,3 +1,11 @@
+---
+nav: Locais de formação de lotes, café 4/5
+nav_order: 14
+readme_order: 23
+readme: |
+  [`BdiDerivativesProductionBatchFormation45CoffeeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_production_batch_formation_45_coffee/) — os locais de formação dos lotes de café tipo 4/5 (`DistrionCoffeLocation`).
+---
+
 # **Locais de formação de lotes, café tipo 4/5 — BDI**
 
 Leitura dos **locais de formação dos lotes de café tipo 4/5** (tabela `DistrionCoffeLocation` da

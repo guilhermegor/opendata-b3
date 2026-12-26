@@ -25,7 +25,7 @@ References
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import (
+from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_production_batch_formation_45_coffee import (  # noqa: E501
     BDI_DERIVATIVES_PRODUCTION_BATCH_FORMATION_45_COFFEE,
 )
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader

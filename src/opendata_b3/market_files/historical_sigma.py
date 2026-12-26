@@ -34,6 +34,7 @@ from __future__ import annotations
 import base64
 import json
 from pathlib import Path
+import re
 
 import pandas as pd
 
@@ -60,6 +61,8 @@ SIGMA_URL_BASE: str = (
 )
 _DISTRIBUTION_NAME: str = "opendata-b3"
 _PAGE_SIZE: int = 120
+# pt-BR number: a dot only groups thousands, the comma is the decimal mark.
+_RE_BR_NUMBER = re.compile(r"-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?")
 _SOURCE_KEY: str = "historical_sigma"
 _WINDOWS_MONTHS: tuple[int, ...] = (1, 3, 6, 12)
 # API row key -> published column (the key in upper-snake).
@@ -88,16 +91,17 @@ def _br_decimal_text(value: object) -> str | None:
     Returns
     -------
     str or None
-        ``"0.0174928556845"`` (the source's own scale kept), or ``None`` for a missing value.
+        ``"0.0174928556845"`` (the source's own scale kept), or ``None`` for a missing or blank
+        value.
 
     Raises
     ------
     ContractError
-        If the cell is not text: removing the dots of a JSON number would multiply it.
+        If the cell is not pt-BR text: removing the dot of ``27.77`` would multiply it.
     """
-    if value is None:
+    if value is None or (isinstance(value, str) and not value.strip()):
         return None
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not _RE_BR_NUMBER.fullmatch(value.strip()):
         raise ContractError([f"{_SOURCE_KEY}: expected pt-BR text, got {value!r}"])
     return value.strip().replace(".", "").replace(",", ".")
 
@@ -169,8 +173,8 @@ class HistoricalSigmaReader(IngestionReader):
             If the pages do not add up to the declared ``totalRecords``, the declared total changes
             between pages, or a page is empty before ``totalPages`` is reached.
         ContractError
-            If a row lacks a contract key, a number is not text, or the assembled frame violates
-            the contract.
+            If a row lacks a contract key, a number is not pt-BR text, or the frame violates the
+            contract.
         """
         from opendata_b3._internal.utils.http_downloader import downloader_for
 

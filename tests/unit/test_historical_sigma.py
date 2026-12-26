@@ -114,3 +114,19 @@ def test_json_number_raises() -> None:
     """``27.77`` as a number would become 2777 if its dot were read as a thousands separator."""
     with pytest.raises(ContractError, match="pt-BR text"):
         HistoricalSigmaReader._to_frame([{**_row(0), "annualizedVolatility1": 27.77}])
+
+
+@pytest.mark.parametrize("str_value", ["27.77", "1,234.56", "-"])
+def test_non_br_text_raises(str_value: str) -> None:
+    """Dot-decimal text must not be read with its dot as a thousands separator."""
+    with pytest.raises(ContractError, match="pt-BR text"):
+        HistoricalSigmaReader._to_frame([{**_row(0), "annualizedVolatility1": str_value}])
+
+
+def test_thousands_and_blank() -> None:
+    """A thousands dot is dropped; a blank cell is missing, not an error."""
+    df_out = HistoricalSigmaReader._to_frame(
+        [{**_row(0), "annualizedVolatility1": "1.234,56", "annualizedVolatility3": " "}]
+    )
+    assert df_out["ANNUALIZED_VOLATILITY1"].iloc[0] == Decimal("1234.56")
+    assert df_out["ANNUALIZED_VOLATILITY3"].isna().all()

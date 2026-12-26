@@ -20,6 +20,9 @@ e `SERIE` vazios, mais 446 ativos), em quatro páginas de até 120. O _reader_ p
 `totalPages` e falha se o número de linhas diferir de `totalRecords`. O endpoint serve apenas o
 _snapshot_ corrente e não tem parâmetro de data.
 
+`CODE` não é chave única: a B3 pode listar o mesmo código com dois nomes (em 26/12/2026, `PRIO3`
+aparece como `PETRORIO` e como `PRIO`). As linhas são devolvidas como vieram.
+
 A B3 não publica documento de layout. A definição vem do arquivo de rótulos da própria página:
 "volatilidade calculada através do desvio-padrão histórico dos retornos logarítmicos do ativo no
 período considerado". O número final de cada coluna é a janela em **meses**. A B3 não declara a

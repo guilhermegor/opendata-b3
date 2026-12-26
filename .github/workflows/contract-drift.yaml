@@ -55,10 +55,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          virtualenvs-in-project: true
-          version: 2.2.1
+        uses: ./.github/actions/install-poetry
 
       - name: Install the package
         run: poetry install --no-interaction

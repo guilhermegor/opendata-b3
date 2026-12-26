@@ -42,6 +42,7 @@ nav:
           - Cadastro de instrumentos (ações): api/daily_bulletin/instruments_equities.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
+          - Mercado à vista, maiores baixas: api/daily_bulletin/equities_greatest_downsides.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md
           - Resumo de derivativos: api/daily_bulletin/derivatives_summary_volume.md
           - Negócios consolidados do after-market: api/daily_bulletin/consolidated_trades_after_mkt.md

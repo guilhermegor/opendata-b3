@@ -109,6 +109,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   negociações compromissadas de renda fixa registradas na NoMe (tabela `RepurchaseDealings`). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e
   volume financeiro. **Contrato de coluna completa** (as 6 colunas da fonte, em ordem).
+- **[Mercado à vista, maiores baixas](equities_greatest_downsides.md)** —
+  `BdiEquitiesGreatestDownsidesReader`: as dez maiores baixas do pregão no mercado à vista, com
+  preço e oscilação (tabela `InCashMarketBiggestLow`). Uma página, quatro colunas; layout inferido
+  do _payload_ ao vivo.
 - **[Negócios consolidados do pregão](consolidated_trades.md)** — `BdiConsolidatedTradesReader`: o
   `TradeInformationConsolidatedFile`, uma linha por instrumento com preços, quantidade de negócios
   e volume financeiro do dia. Vem de `arquivos.b3.com.br/api/download` (pedido do nome e da data,

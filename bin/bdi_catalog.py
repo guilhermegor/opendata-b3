@@ -255,7 +255,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#37",
     ),
-    "NegotiStrategi": ("Negociação de estratégias", "Resumo de ações", STATE_ISSUE, "#42"),
+    "NegotiStrategi": ("Negociação de estratégias", "Resumo de ações", STATE_IMPLEMENTED, "stocks_traded_strategies"),
     "OTCInventoryCCP": (
         "Estoque com CCP",
         "Derivativos de balcão",
@@ -334,14 +334,14 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "SharesInvesVolum": (
         "Participação dos investidores",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#213",
+        STATE_IMPLEMENTED,
+        "shares_inves_volum",
     ),
     "SharesInvesVolumMonthly": (
         "Participação dos investidores mensal",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#214",
+        STATE_IMPLEMENTED,
+        "shares_inves_volum_monthly",
     ),
     "Stock": ("Estoque", "Renda fixa", STATE_IMPLEMENTED, "stock"),
     "StocksOperationSummary": (

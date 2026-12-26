@@ -40,6 +40,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
   **Paginado e grande** (230 páginas em 04/12/2026), com ordem `?sort=` obrigatória.
+- **[Negociação de estratégias](stocks_traded_strategies.md)** — `BdiStocksTradedStrategiesReader`:
+  os negócios com estratégias de opções do pregão (tabela `NegotiStrategi`). Uma página; layout
+  inferido do _payload_ ao vivo.
 - **[Negócios consolidados de derivativos](consolidated_trades_derivatives.md)** —
   `BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`: uma
   linha por série de derivativo de bolsa, no pregão regular e no não regular.
@@ -80,6 +83,12 @@ Duas irregularidades do formato que os _readers_ absorvem:
   quantidades, volumes e número de instrumentos.
 - **[Liquidação de renda fixa](sale_off.md)** — `BdiSaleOffReader`: a quantidade e o volume
   liquidados por tipo de instrumento, operação e modalidade (tabela `SaleOff`).
+- **[Participação dos investidores](shares_inves_volum.md)** — `BdiSharesInvesVolumReader`: a
+  participação de cada tipo de investidor no volume, acumulada no mês (tabela `SharesInvesVolum`).
+  Uma página; layout inferido do _payload_ ao vivo.
+- **[Participação dos investidores mensal](shares_inves_volum_monthly.md)** —
+  `BdiSharesInvesVolumMonthlyReader`: a participação de cada tipo de investidor por mercado no mês
+  anterior (tabela `SharesInvesVolumMonthly`). Uma página; layout inferido do _payload_ ao vivo.
 - **[TDA, valores nominais](tda.md)** — `BdiTdaReader`: o valor nominal de cada tipo de TDA
   (tabela `TDA`). Publicada **uma vez por mês**, no quinto dia útil.
 - **[Negócios de renda fixa no Puma](debentures_business.md)** — `BdiDebenturesBusinessReader`:

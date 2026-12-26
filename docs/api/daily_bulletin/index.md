@@ -69,12 +69,24 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.
+- **[Mercado à vista, maiores altas](equities_greatest_upsides.md)** —
+  `BdiEquitiesGreatestUpsidesReader`: as maiores altas do pregão no mercado à vista, com preço e
+  oscilação (tabela `InCashMarketBiggestHighs`). Uma página, sem coluna de data; layout inferido do
+  _payload_ ao vivo.
 - **[Histórico de taxas de câmbio (Res. BCB nº 120)](historical_exchange.md)** —
   `BdiHistoricalExchangeReader`: as taxas de câmbio oficiais determinadas pelo Banco Central
   (tabela `HistoricalExchange`), que a B3 usa para precificar contratos futuros e de opções
   referenciados em moeda. **Histórico de cinco anos completos mais o ano corrente**, ao contrário
   dos demais datasets da seção. O _reader_ desfaz uma troca de nomes da API, publicando o ativo em
   `ASST` e o instrumento em `TCKR_SYMB` como manda o glossário.
+- **[Ações do IBOVESPA, maiores altas](indexes_ibov_greatest_upsides.md)** —
+  `BdiIndexesIbovGreatestUpsidesReader`: as maiores altas entre as ações do IBOVESPA, com preço e
+  oscilação (pode trazer oscilações negativas) (tabela `IbovespaStockBiggestHighs`). Uma página,
+  sem coluna de data; layout inferido do _payload_ ao vivo.
+- **[Ações do IBOVESPA, maiores baixas](indexes_ibov_greatest_downsides.md)** —
+  `BdiIndexesIbovGreatestDownsidesReader`: as maiores baixas entre as ações do IBOVESPA, com preço
+  e oscilação (tabela `IbovespaStockBiggestLow`). Uma página, sem coluna de data; layout inferido
+  do _payload_ ao vivo.
 - **[Estoque de renda fixa](stock.md)** — `BdiStockReader`: o volume em estoque dos instrumentos de
   renda fixa de balcão registrados na B3 (tabela `Stock`). Uma linha por tipo de instrumento, com
   quantidades, volumes e número de instrumentos.
@@ -105,6 +117,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Negociações compromissadas de debêntures](repodebenture.md)** — `BdiRepodebentureReader`: as
   operações compromissadas com debêntures registradas na B3 (tabela `Repodebenture`), uma linha por
   instrumento e data de compromisso. **Paginado de verdade**: lê até a primeira página vazia.
+- **[Ações mais negociadas à vista](stocks_most_traded.md)** — `BdiStocksMostTradedReader`: os
+  ativos de maior volume no mercado à vista, com volume em R$ mil e participação (tabela `InCash`).
+  Uma página, sem coluna de data; layout inferido do _payload_ ao vivo.
 - **[Negociações compromissadas](repurchase_dealings.md)** — `BdiRepurchaseDealingsReader`: as
   negociações compromissadas de renda fixa registradas na NoMe (tabela `RepurchaseDealings`). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e

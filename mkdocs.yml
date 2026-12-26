@@ -29,7 +29,10 @@ nav:
           - Termo eletrônico: api/daily_bulletin/eletronic_term.md
           - Lotes válidos para liquidação, café Conilon: api/daily_bulletin/cnl_valid_lots_settle.md
           - DI over: api/daily_bulletin/di_over.md
+          - Mercado à vista, maiores altas: api/daily_bulletin/equities_greatest_upsides.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
+          - Ações do IBOVESPA, maiores baixas: api/daily_bulletin/indexes_ibov_greatest_downsides.md
+          - Ações do IBOVESPA, maiores altas: api/daily_bulletin/indexes_ibov_greatest_upsides.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
           - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
           - TDA, valores nominais: api/daily_bulletin/tda.md
@@ -41,6 +44,7 @@ nav:
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
           - Cadastro de instrumentos (ações): api/daily_bulletin/instruments_equities.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
+          - Ações mais negociadas à vista: api/daily_bulletin/stocks_most_traded.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md
           - Resumo de derivativos: api/daily_bulletin/derivatives_summary_volume.md

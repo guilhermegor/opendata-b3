@@ -209,21 +209,21 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "IbovespaStockBiggestHighs": (
         "Ações do IBOVESPA - maiores altas",
         "Maiores oscilações",
-        STATE_ISSUE,
-        "#27",
+        STATE_IMPLEMENTED,
+        "indexes_ibov_greatest_upsides",
     ),
     "IbovespaStockBiggestLow": (
         "Ações do IBOVESPA - maiores baixas",
         "Maiores oscilações",
-        STATE_ISSUE,
-        "#26",
+        STATE_IMPLEMENTED,
+        "indexes_ibov_greatest_downsides",
     ),
-    "InCash": ("Ações mais negociadas - à vista", "Maiores oscilações", STATE_ISSUE, "#39"),
+    "InCash": ("Ações mais negociadas - à vista", "Maiores oscilações", STATE_IMPLEMENTED, "stocks_most_traded"),
     "InCashMarketBiggestHighs": (
         "Mercado à vista - maiores altas",
         "Maiores oscilações",
-        STATE_ISSUE,
-        "#21",
+        STATE_IMPLEMENTED,
+        "equities_greatest_upsides",
     ),
     "InCashMarketBiggestLow": (
         "Mercado à vista - maiores baixas",

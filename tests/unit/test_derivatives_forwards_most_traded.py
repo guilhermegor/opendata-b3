@@ -245,7 +245,7 @@ def test_one_asset_in_two_maturities_does_not_warn(
     df_out, list_warnings = _read_logging(monkeypatch, _TWO_MATURITIES)
 
     assert len(df_out) == 2
-    assert df_out["TCKR_SYMB"].nunique() == 1
+    assert not df_out["TCKR_SYMB"].is_unique
     assert list_warnings == []
 
 

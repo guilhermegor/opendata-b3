@@ -1719,6 +1719,34 @@
   
   
     <li class="md-nav__item">
+      <a href="tick_by_tick_variable_income/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Negócio a negócio de renda variável
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="instrument_registration/" class="md-nav__link">
         
   
@@ -1727,6 +1755,34 @@
     
   
     Cadastro de instrumentos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tick_by_tick_derivatives/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Negócio a negócio de derivativos
   
 
     
@@ -4790,6 +4846,9 @@ fazem isso; quem chama não precisa saber.</p>
   <code>BdiInstrumentRegistrationReader</code>: o cadastro dos instrumentos de renda fixa de balcão (tabela
   <code>InstrumentRegistration</code>). <strong>Paginado de verdade e pesado</strong>: cerca de 270 mil linhas por pregão, e
   cada página repete a lista de <em>tickers</em> da sessão inteira.</li>
+<li><strong><a href="tick_by_tick_derivatives/">Negócio a negócio de derivativos</a></strong> —
+  <code>BdiTickByTickDerivativesReader</code>: todos os negócios do pregão em derivativos de bolsa, lidos do
+  arquivo do <code>drp.b3.com.br</code> em blocos. <strong>Pesado</strong>: milhões de linhas por pregão.</li>
 <li><strong><a href="instruments_derivatives/">Cadastro de instrumentos (derivativos)</a></strong> —
   <code>BdiInstrumentsDerivativesReader</code>: o cadastro dos instrumentos derivativos de bolsa (tabela
   <code>InstrumentsDerivatives</code>), uma linha por instrumento e pregão. <strong>Paginado de verdade</strong>: cerca de
@@ -4816,6 +4875,10 @@ fazem isso; quem chama não precisa saber.</p>
   depois <em>download</em> por <em>token</em>) e não da API de tabelas do BDI; o arquivo é um CSV com uma linha de
   status antes do cabeçalho. O <em>download</em> vive numa base privada que o arquivo do
   <em>after-market</em> também usa.</li>
+<li><strong><a href="tick_by_tick_variable_income/">Negócio a negócio de renda variável</a></strong> —
+  <code>BdiTickByTickVariableIncomeReader</code>: todos os negócios do pregão em renda variável, lidos do
+  arquivo do <code>drp.b3.com.br</code> em blocos. <strong>Pesado</strong>: milhões de linhas por pregão; o arquivo da B3
+  já veio incompleto (23/12/2026).</li>
 <li><strong><a href="consolidated_trades_after_mkt/">Negócios consolidados do after-market</a></strong> —
   <code>BdiConsolidatedTradesAfterMktReader</code>: o <code>TradeInformationConsolidatedAfterHoursFile</code>, com o mesmo
   layout de 15 colunas do arquivo do pregão regular e o mesmo <em>download</em> por <em>token</em> (base privada

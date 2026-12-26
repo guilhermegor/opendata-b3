@@ -47,6 +47,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Negócios consolidados de derivativos](consolidated_trades_derivatives.md)** —
   `BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`: uma
   linha por série de derivativo de bolsa, no pregão regular e no não regular.
+- **[Ações mais negociadas no mercado a termo](derivatives_forwards_most_traded.md)** —
+  `BdiDerivativesForwardsMostTradedReader`: o ranking das ações de maior volume no mercado a termo
+  (tabela `Forward`). Uma página, sete colunas; layout inferido do _payload_ ao vivo.
 - **[Quadro analítico das posições em aberto](analytical_framework.md)** — `BdiAnalyticalFrameworkReader`: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela `AnalyticalFramework2`). Uma página por pregão.
 - **[COE, estoque](coe_inventory.md)** — `BdiCoeInventoryReader`: o estoque de Certificados de Operações Estruturadas (COE) (tabela `COEInventory`). Uma página por pregão.
 - **[COE, registro](coe_registration.md)** — `BdiCoeRegistrationReader`: o registro diário de Certificados de Operações Estruturadas (COE) (tabela `COERegistration`). Uma página por pregão.

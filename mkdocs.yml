@@ -17,6 +17,7 @@ nav:
           - Negócios de empréstimo de ativos: api/daily_bulletin/btb_loan_trades.md
           - Negociação consolidada: api/daily_bulletin/consolidated_records.md
           - Negócios consolidados de derivativos: api/daily_bulletin/consolidated_trades_derivatives.md
+          - Ações mais negociadas a termo: api/daily_bulletin/derivatives_forwards_most_traded.md
           - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
           - COE, estoque: api/daily_bulletin/coe_inventory.md
           - COE, registro: api/daily_bulletin/coe_registration.md

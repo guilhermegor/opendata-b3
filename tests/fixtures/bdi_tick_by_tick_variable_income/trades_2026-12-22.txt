@@ -1,0 +1,3 @@
+DataReferencia;CodigoInstrumento;AcaoAtualizacao;PrecoNegocio;QuantidadeNegociada;HoraFechamento;CodigoIdentificadorNegocio;TipoSessaoPregao;DataNegocio;CodigoParticipanteComprador;CodigoParticipanteVendedor;TipoDoCanal
+2026-12-22;BAER39;0;21,080;1;100000004;10;1;2026-12-22;90;90;2
+2026-12-22;LFTB11;0;130,950;1;173000742;109420;6;2026-12-22;85;3;2

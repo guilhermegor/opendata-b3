@@ -104,6 +104,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
   `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e
   cada página repete a lista de _tickers_ da sessão inteira.
+- **[Negócio a negócio de derivativos](tick_by_tick_derivatives.md)** —
+  `BdiTickByTickDerivativesReader`: todos os negócios do pregão em derivativos de bolsa, lidos do
+  arquivo do `drp.b3.com.br` em blocos. **Pesado**: milhões de linhas por pregão.
 - **[Cadastro de instrumentos (derivativos)](instruments_derivatives.md)** —
   `BdiInstrumentsDerivativesReader`: o cadastro dos instrumentos derivativos de bolsa (tabela
   `InstrumentsDerivatives`), uma linha por instrumento e pregão. **Paginado de verdade**: cerca de
@@ -126,6 +129,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   depois _download_ por _token_) e não da API de tabelas do BDI; o arquivo é um CSV com uma linha de
   status antes do cabeçalho. O _download_ vive numa base privada que o arquivo do
   _after-market_ também usa.
+- **[Negócio a negócio de renda variável](tick_by_tick_variable_income.md)** —
+  `BdiTickByTickVariableIncomeReader`: todos os negócios do pregão em renda variável, lidos do
+  arquivo do `drp.b3.com.br` em blocos. **Pesado**: milhões de linhas por pregão; o arquivo da B3
+  já veio incompleto (23/12/2026).
 - **[Negócios consolidados do after-market](consolidated_trades_after_mkt.md)** —
   `BdiConsolidatedTradesAfterMktReader`: o `TradeInformationConsolidatedAfterHoursFile`, com o mesmo
   layout de 15 colunas do arquivo do pregão regular e o mesmo _download_ por _token_ (base privada

@@ -352,8 +352,18 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     ),
     "SwapFlex": ("Swap", "Derivativos de balcão", STATE_ISSUE, "#216"),
     "TDA": ("TDA - Valores nominais", "Renda fixa", STATE_IMPLEMENTED, "tda"),
-    "TickByTickDerivatives": ("Negócio a negócio", "Derivativos de bolsa", STATE_ISSUE, "#218"),
-    "TickByTickVariableIncome": ("Negócio a negócio", "Resumo de ações", STATE_ISSUE, "#219"),
+    "TickByTickDerivatives": (
+        "Negócio a negócio",
+        "Derivativos de bolsa",
+        STATE_IMPLEMENTED,
+        "tick_by_tick_derivatives",
+    ),
+    "TickByTickVariableIncome": (
+        "Negócio a negócio",
+        "Resumo de ações",
+        STATE_IMPLEMENTED,
+        "tick_by_tick_variable_income",
+    ),
     "Trade": ("Negócio a negócio", "Renda fixa", STATE_IMPLEMENTED, "trade"),
     "ValidLotsSettle": (
         "Lotes válidos para a liquidação de contratos - café Arábica",

@@ -57,7 +57,7 @@ página cheia (1 000 linhas em um filho; o maior teve 217), fazem a leitura falh
 ### Diferença para os _readers_ `theoretical_portfolio_*`
 
 Os [_readers_ da carteira teórica](../market_data/theoretical_portfolio_ibov.md) (Ibovespa, IBrA e
-IBrX) leem o endpoint `indexProxy` e devolvem a carteira vigente de **um** índice, sem parâmetro de
+IBrX 50) leem o endpoint `indexProxy` e devolvem a carteira vigente de **um** índice, sem parâmetro de
 data, com redutor e quantidade teórica total. Este _reader_ lê o BDI: todos os índices de uma vez,
 endereçado por pregão, sem redutor nem total.
 

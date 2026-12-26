@@ -683,6 +683,34 @@
   
   
     <li class="md-nav__item">
+      <a href="btb_loan_trades/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Negócios de empréstimo de ativos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="consolidated_records/" class="md-nav__link">
         
   
@@ -4069,6 +4097,10 @@ fazem isso; quem chama não precisa saber.</p>
   <code>BdiBtbLoanBalanceReader</code>: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela <code>BTBLoanBalance</code>), com taxas de doador e tomador. <strong>Paginado de verdade</strong>:
   lê até a primeira página vazia.</li>
+<li><strong><a href="btb_loan_trades/">Negócios de empréstimo de ativos</a></strong> —
+  <code>BdiBtbLoanTradesReader</code>: os negócios individuais de empréstimo de ativos (tabela <code>BTBTrade</code>),
+  com taxa, mercado e participantes doador e tomador. <strong>Paginado de verdade</strong>, com ordem <code>?sort=</code>;
+  layout inferido do payload ao vivo.</li>
 <li><strong><a href="consolidated_records/">Negociação consolidada de renda fixa</a></strong> —
   <code>BdiConsolidatedRecordsReader</code>: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela <code>ConsolidatedRecords</code>).

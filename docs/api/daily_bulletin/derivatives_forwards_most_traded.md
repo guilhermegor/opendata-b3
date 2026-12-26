@@ -41,7 +41,11 @@ coluna, sempre nulo, que o _reader_ descarta.
 | `CLOSING` | `Decimal` | Preço de fechamento, em R$, sem rótulo na fonte. |
 | `TRAD_QTY` | `Int64` | Quantidade negociada, sem rótulo na fonte. |
 | `VLM_TRADED_DAY` | `Decimal` | Volume negociado, em R$ mil. |
-| `PART` | `Decimal` | Participação, em %, com a precisão que a fonte envia. |
+| `PART` | `Decimal` | Participação, em %, com a precisão que a fonte envia. O denominador é desconhecido (ver abaixo). |
+
+**`PART` não é a fatia de um total único.** A B3 não diz qual é o denominador, e `VLM_TRADED_DAY / PART`
+dá um valor diferente em cada linha. Não some a coluna nem a use para comparar ativos. A ordem das
+linhas é a da fonte, que não é a do volume: ordene antes de pegar os maiores.
 
 ---
 

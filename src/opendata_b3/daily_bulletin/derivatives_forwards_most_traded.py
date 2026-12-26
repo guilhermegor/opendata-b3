@@ -2,7 +2,7 @@
 
 Reads B3's ``Forward`` table from the Boletim Diário do Pregão: one row per equity for a given
 trading session, with its forward maturity in days, closing price, quantity traded, the volume
-traded and its share of the total.
+traded and a share in percent whose denominator B3 does not state.
 
 Everything but the declarations below is inherited from
 :class:`~opendata_b3.daily_bulletin._base_bdi_reader._BaseBdiReader`.
@@ -35,7 +35,7 @@ class BdiDerivativesForwardsMostTradedReader(_BaseBdiReader):
 
     A short ranking (five rows on 2026-12-09) served on one page. Asking for a second page does
     not end the read: the endpoint echoes page 1, so ``int_max_pages`` stays at ``1``. The
-    ticker text identifies one row.
+    ticker text identified one row in the sessions observed.
 
     Attributes
     ----------

@@ -3,7 +3,7 @@
 The equities with the largest volume traded in the forward market (*mercado a termo*) in the
 session, published in the Boletim Diário do Pregão: one row per equity, with its forward
 maturity in days, the closing price, the quantity traded, the volume traded in BRL thousand and
-its share of the total.
+a share in percent whose denominator B3 does not state.
 
 Layout: **inferred from the live payload** (session 2026-12-09); B3 publishes no glossary for this
 table. Column names are the API's PascalCase field names converted to ``UPPER_SNAKE_CASE`` by the

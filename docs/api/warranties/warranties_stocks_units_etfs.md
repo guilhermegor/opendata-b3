@@ -13,9 +13,10 @@ renda variável e fixa_ da B3.
 
 ---
 
-!!! warning "Os dois meses vêm juntos"
-    O retorno traz o mês atual **e** o anterior. Somar `LIMITE_QUANTIDADE` sem filtrar
-    `MES_REFERENCIA` conta cada ativo duas vezes. Para ficar só com o mês mais recente:
+!!! warning "Os meses vêm juntos"
+    O retorno traz todos os meses do ZIP publicado (em 26/12/2026, o atual e o anterior). Somar `LIMITE_QUANTIDADE` sem filtrar
+    `MES_REFERENCIA` conta o mesmo ativo uma vez por mês. Para ficar só com o mês mais recente
+    publicado, que não é necessariamente o mês corrente:
 
     ```python
     from opendata_b3.warranties import WarrantiesStocksUnitsEtfsReader
@@ -60,6 +61,9 @@ Não foi achado documento de layout; o contrato é o **layout inferido do arquiv
 se o nome tiver outro formato, se um
 mês se repetir, se faltar ou sobrar uma aba, se faltar uma coluna ou se um limite não for um número
 inteiro. Uma coluna nova aparece como texto.
+
+Para guardar a página e o ZIP brutos (camada _bronze_), passe `path_raw`, com um diretório
+por coleta e por _reader_: os nomes se repetem e uma nova leitura substitui os arquivos.
 
 ## Colunas
 

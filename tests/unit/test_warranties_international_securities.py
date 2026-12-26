@@ -45,7 +45,10 @@ _ROWS = [
 
 
 def _serve(
-    monkeypatch: pytest.MonkeyPatch, rows: list[list[object]], str_page: str | None = None
+    monkeypatch: pytest.MonkeyPatch,
+    rows: list[list[object]],
+    str_page: str | None = None,
+    tuple_other: tuple[str, ...] = (),
 ) -> None:
     str_link = '<a href="../x/t.zip">Títulos Nacionais e Títulos soberanos Internacionais</a>'
 
@@ -63,6 +66,8 @@ def _serve(
         cls_wb.save(path_book)
         with zipfile.ZipFile(path_dest, "w") as cls_zip:
             cls_zip.write(path_book, "book.xlsx")
+            for str_other in tuple_other:
+                cls_zip.writestr(str_other, b"")
         return path_dest
 
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
@@ -114,6 +119,13 @@ def test_adrs_and_us_stocks_have_no_maturity(monkeypatch: pytest.MonkeyPatch) ->
 
     assert df_stocks["DATA_DE_VENCIMENTO"].isna().all()
     assert df_stocks["PROXIMO_PAGAMENTO_DE_COUPON"].isna().all()
+
+
+def test_another_spreadsheet_in_the_zip_is_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reader wants one ``.xlsx``, so an extra file loses nothing."""
+    _serve(monkeypatch, _ROWS, tuple_other=("antigo.xls",))
+
+    assert len(WarrantiesInternationalSecuritiesReader().read()) == len(_ROWS)
 
 
 def test_link_missing_raises(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -9,8 +9,9 @@ page *Limites de renda variável e fixa*::
 **Scope is wider than the name.** The three sheets hold stocks, units, ETFs, BDRs and FIIs, ADRs
 (with US stocks) and debentures; ``PLANILHA`` says which sheet a row came from.
 
-**Both months are returned.** ``MES_REFERENCIA`` (the first day of the month, taken from the
-workbook's file name, as no sheet carries a date) tells them apart: filter it before adding.
+**Every month in the ZIP is returned** (two on 2026-12-26). ``MES_REFERENCIA`` (the first
+day of the month, taken from the workbook's file name, as no sheet carries a date) tells them
+apart: filter it before adding.
 
 **What the limit is.** A quantity of the security, not money. B3's *Manual de Administração de
 Risco da Câmara B3* (version of 2026-02-23), section 6.3.4, applies it to each participant,
@@ -50,6 +51,7 @@ from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.tabular_reader import ContractError, read_table
 from opendata_b3._internal.utils.text import normalize_text
 from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.zip_extractor import list_member_names
 from opendata_b3.warranties._base_warranties_reader import (
     DISTRIBUTION_NAME,
     BaseWarrantiesReader,
@@ -64,6 +66,7 @@ _PAGE_URL: str = (
     "administracao-de-riscos/garantias/limites-de-renda-variavel-e-fixa/"
 )
 _LINK_TEXT: str = "planilha de limites"
+_OTHER_SPREADSHEETS = {".xls", ".xlsm", ".xlsb", ".ods"}
 _SHEETS: tuple[str, ...] = ("Ações, BDRs, ETFs, FIIs e Units", "ADR", "DEB")
 _SOURCE_COLUMNS: tuple[str, ...] = WARRANTIES_STOCKS_UNITS_ETFS.tuple_required
 _COLUMNS: tuple[str, ...] = ("CODIGO", "ISIN", "LIMITE_QUANTIDADE")
@@ -222,6 +225,16 @@ class WarrantiesStocksUnitsEtfsReader(BaseWarrantiesReader):
                 lambda str_html: find_zip_url(str_html, _PAGE_URL, _LINK_TEXT),
                 path_dir,
             )
+            # A month in another format would otherwise be left out in silence.
+            list_other = sorted(
+                name
+                for name in list_member_names(path_zip)
+                if Path(name).suffix.lower() in _OTHER_SPREADSHEETS
+            )
+            if list_other:
+                raise ContractError(
+                    [f"spreadsheets that are not .xlsx in {path_zip.name}: {list_other}"]
+                )
             if not list_xlsx:
                 raise ContractError([f"no .xlsx in {path_zip.name}"])
             list_months = [parse_reference_month(path.name) for path in list_xlsx]

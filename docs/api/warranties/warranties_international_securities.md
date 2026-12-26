@@ -34,6 +34,9 @@ com `ContractError`. Uma coluna nova aparece como texto, com o rótulo da B3 em 
 
 A lista é o retrato **do momento**: não há data de referência, `date_ref` nem histórico.
 
+Para guardar a página e o ZIP brutos (camada _bronze_), passe `path_raw`, com um diretório
+por coleta e por _reader_: os nomes se repetem e uma nova leitura substitui os arquivos.
+
 ## Colunas
 
 | Coluna | Tipo | Rótulo da B3 |

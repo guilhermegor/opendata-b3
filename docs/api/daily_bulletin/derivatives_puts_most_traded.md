@@ -35,7 +35,7 @@ ainda um sexto valor sem coluna, sempre nulo, que o _reader_ descarta.
 |--------|------|-----------|
 | `TCKR_SYMB` | `str` | Código da opção ("Opções"). |
 | `DUE_DATE` | `date` | Vencimento. A fonte envia um _timestamp_ (`T20:59:59`); fica só a data. |
-| `EXER_PRIC` | `Decimal` | Preço de exercício, em R$. |
+| `EXER_PRIC` | `Decimal` | Preço de exercício, em R$; em pontos nas opções sobre índice (por exemplo `IBOVO178`). |
 | `VLM_TRADED_DAY` | `Decimal` | Volume negociado, em R$ mil. |
 | `PART` | `Decimal` | Participação, em %, com a precisão que a fonte envia. |
 

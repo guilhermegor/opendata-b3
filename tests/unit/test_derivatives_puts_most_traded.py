@@ -60,7 +60,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_the_options_purshase_endpoint() -> None:
+def test_reader_targets_the_options_selling_endpoint() -> None:
     """The URL names B3's OptionsSelling table for the requested session."""
     str_url = BdiDerivativesPutsMostTradedReader(_DATE).build_url(1)
 

@@ -49,6 +49,7 @@ nav:
       - Pesquisa por Pregão:
           - Visão geral: api/search_trading_session/index.md
           # readers:search_trading_session:start
+          - "Tarifas de renda variável (TX)": api/search_trading_session/equities_fee_public_information.md
           - "Tarifação (DI, UN, VA)": api/search_trading_session/fee_files.md
           - "Índices, IOPV e BDR": api/search_trading_session/index_report.md
           - Arquivo de instrumentos: api/search_trading_session/instruments_file.md

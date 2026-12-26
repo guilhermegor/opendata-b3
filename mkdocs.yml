@@ -39,7 +39,10 @@ nav:
           - Lotes válidos para liquidação, café Conilon: api/daily_bulletin/cnl_valid_lots_settle.md
           - Lotes válidos para liquidação, café Arábica: api/daily_bulletin/derivatives_valid_lots_settlement_arabica_coffee_contracts.md
           - DI over: api/daily_bulletin/di_over.md
+          - Mercado à vista, maiores altas: api/daily_bulletin/equities_greatest_upsides.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
+          - Ações do IBOVESPA, maiores baixas: api/daily_bulletin/indexes_ibov_greatest_downsides.md
+          - Ações do IBOVESPA, maiores altas: api/daily_bulletin/indexes_ibov_greatest_upsides.md
           - Composição das carteiras de índices: api/daily_bulletin/indexes_composition_portfolios_preview.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
           - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
@@ -57,6 +60,7 @@ nav:
           - Cadastro de instrumentos (derivativos): api/daily_bulletin/instruments_derivatives.md
           - Cadastro de instrumentos (ações): api/daily_bulletin/instruments_equities.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
+          - Ações mais negociadas à vista: api/daily_bulletin/stocks_most_traded.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
           - Mercado à vista, maiores baixas: api/daily_bulletin/equities_greatest_downsides.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md

@@ -1719,6 +1719,34 @@
   
   
     <li class="md-nav__item">
+      <a href="indexes_ochl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Valores de referência de ETFs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="tda/" class="md-nav__link">
         
   
@@ -1775,6 +1803,34 @@
   
   
     <li class="md-nav__item">
+      <a href="securities_fungible_custody/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custódia fungível
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="derivatives_summary_trades/" class="md-nav__link">
         
   
@@ -1783,6 +1839,62 @@
     
   
     Resumo das operações de derivativos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="operations_summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resumo das operações de ações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="stocks_monthly_volumes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Volume médio mensal de ações
   
 
     
@@ -1839,6 +1951,34 @@
     
   
     Posições em aberto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="stocks_forwards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mercado a termo de ações
   
 
     
@@ -5130,17 +5270,29 @@ fazem isso; quem chama não precisa saber.</p>
   informado pela B3 (tabela <code>SharesInvesVolumMonthly</code>). Uma página; layout inferido do <em>payload</em> ao vivo.</li>
 <li><strong><a href="tda/">TDA, valores nominais</a></strong> — <code>BdiTdaReader</code>: o valor nominal de cada tipo de TDA
   (tabela <code>TDA</code>). Publicada <strong>uma vez por mês</strong>, no quinto dia útil.</li>
+<li><strong><a href="indexes_ochl/">Valores de referência de ETFs</a></strong> — <code>BdiIndexesOchlReader</code>: os valores de
+  referência (IOPV) das cotas dos ETFs no pregão (tabela <code>IOPV</code>).</li>
 <li><strong><a href="debentures_business/">Negócios de renda fixa no Puma</a></strong> — <code>BdiDebenturesBusinessReader</code>:
   preços, ofertas, quantidade e volume por instrumento (tabela <code>DebenturesBusiness</code>).</li>
+<li><strong><a href="securities_fungible_custody/">Custódia fungível</a></strong> — <code>BdiSecuritiesFungibleCustodyReader</code>:
+  os prazos de subscrição e cessão de direitos de ativos em custódia fungível (tabela
+  <code>FugibleCustody</code>).</li>
 <li><strong><a href="derivatives_summary_trades/">Resumo das operações de derivativos</a></strong> —
   <code>BdiDerivativesSummaryTradesReader</code>: o resumo do pregão de derivativos por linha de contrato, com
   subtotais e totais (tabela <code>DerivativesOperation2</code>). Uma página, dez colunas; layout inferido do
   <em>payload</em> ao vivo.</li>
+<li><strong><a href="operations_summary/">Resumo das operações de ações</a></strong> — <code>BdiOperationsSummaryReader</code>: o
+  resumo das operações do mercado de ações, por tipo de negociação e por índice (tabela
+  <code>StocksOperationSummary</code>).</li>
 <li><strong><a href="trade/">Negócio a negócio de renda fixa</a></strong> — <code>BdiTradeReader</code>: cada negócio de balcão
   registrado (tabela <code>Trade</code>). <strong>Paginado e pesado</strong>: cerca de 32 mil linhas por pregão.</li>
+<li><strong><a href="stocks_monthly_volumes/">Volume médio mensal de ações</a></strong> — <code>BdiStocksMonthlyVolumesReader</code>:
+  o volume médio diário negociado em ações, mês a mês, em R$ milhões (tabela <code>AverageChart</code>).</li>
 <li><strong><a href="open_positions_equities/">Posições em aberto</a></strong> — <code>BdiOpenPositionsEquitiesReader</code>: as
   posições em aberto de futuros e opções (tabela <code>OpenPositionsEquities</code>). <strong>Paginado e
   pesado</strong>: cerca de 39 mil linhas por pregão; a API não envia data, e o <em>reader</em> carimba <code>RPT_DT</code>.</li>
+<li><strong><a href="stocks_forwards/">Mercado a termo de ações</a></strong> — <code>BdiStocksForwardsReader</code>: as operações do
+  mercado a termo de ações, por ativo e prazo (tabela <code>ForwardMarket</code>).</li>
 <li><strong><a href="instrument_registration/">Cadastro de instrumentos (Balcão)</a></strong> —
   <code>BdiInstrumentRegistrationReader</code>: o cadastro dos instrumentos de renda fixa de balcão (tabela
   <code>InstrumentRegistration</code>). <strong>Paginado de verdade e pesado</strong>: cerca de 270 mil linhas por pregão, e

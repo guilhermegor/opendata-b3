@@ -1,18 +1,7 @@
 """Data contracts for the ``market_data`` macro-section."""
 
-from opendata_b3._internal.config.contracts.market_data.theoretical_portfolio_ibov import (
-    THEORETICAL_PORTFOLIO_IBOV,
-)
-from opendata_b3._internal.config.contracts.market_data.theoretical_portfolio_ibra import (
-    THEORETICAL_PORTFOLIO_IBRA,
-)
-from opendata_b3._internal.config.contracts.market_data.theoretical_portfolio_ibxl import (
-    THEORETICAL_PORTFOLIO_IBXL,
-)
+from opendata_b3._internal.utils.discovery import discover_exports, is_contract_constant
 
 
-__all__ = [
-    "THEORETICAL_PORTFOLIO_IBOV",
-    "THEORETICAL_PORTFOLIO_IBRA",
-    "THEORETICAL_PORTFOLIO_IBXL",
-]
+# Contracts are found on disk (every public module of this section), never listed by hand.
+__all__ = discover_exports(__name__, __path__, globals(), is_contract_constant)

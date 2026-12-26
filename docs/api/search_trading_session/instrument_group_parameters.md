@@ -1,3 +1,11 @@
+---
+nav: Parâmetros de grupos de instrumentos
+nav_order: 32
+readme_order: 32
+readme: |
+  [`InstrumentGroupParametersReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instrument_group_parameters/) — parâmetros de grupos de instrumentos (`PG{aammdd}.zip`).
+---
+
 # **Parâmetros de grupos de instrumentos**
 
 Leitura do arquivo diário **parâmetros de grupos de instrumentos** da Pesquisa por Pregão (`PG{aammdd}.zip`),

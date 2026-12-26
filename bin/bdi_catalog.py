@@ -87,8 +87,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "CNLValidLotsSettle": (
         "Lotes válidos para a liquidação de contratos - café Conilon",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#190",
+        STATE_IMPLEMENTED,
+        "cnl_valid_lots_settle",
     ),
     "COEInventory": ("Estoque", "COE", STATE_IMPLEMENTED, "coe_inventory"),
     "COERegistration": ("Registro", "COE", STATE_IMPLEMENTED, "coe_registration"),
@@ -101,14 +101,14 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "ConsolidatedTradesDerivatives": (
         "Negócios consolidados do pregão",
         "Derivativos de bolsa",
-        STATE_ISSUE,
-        "#194",
+        STATE_IMPLEMENTED,
+        "consolidated_trades_derivatives",
     ),
     "ConsolidatedTradesDerivativesAfter": (
         "Negócios consolidados do pregão não regular",
         "Derivativos de bolsa",
-        STATE_ISSUE,
-        "#195",
+        STATE_IMPLEMENTED,
+        "consolidated_trades_derivatives",
     ),
     "ConsolidatedTradesEquities": (
         "Negócios consolidados do pregão",
@@ -129,7 +129,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         "#8",
     ),
     "DIover": ("DI over", "Renda fixa", STATE_IMPLEMENTED, "di_over"),
-    "DailyAverageDerivatives2": ("Derivativos", "Resumo", STATE_ISSUE, "#18"),
+    "DailyAverageDerivatives2": (
+        "Derivativos",
+        "Resumo",
+        STATE_IMPLEMENTED,
+        "derivatives_summary_volume",
+    ),
     "DailyAverageStocks": ("Ações", "Resumo de ações", STATE_IMPLEMENTED, "stocks_summary"),
     "DeadlineDepositSecurities": (
         "Prazo para depósito de títulos",
@@ -144,7 +149,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         "debentures_business",
     ),
     "DerivativesMtM": ("Derivativos - mark to market", "Resumo", STATE_ISSUE, "#13"),
-    "DerivativesOperation2": ("Derivativos - resumo das operações", "Resumo", STATE_ISSUE, "#17"),
+    "DerivativesOperation2": (
+        "Derivativos - resumo das operações",
+        "Resumo",
+        STATE_IMPLEMENTED,
+        "derivatives_summary_trades",
+    ),
     "DistrionCoffeLocation": (
         "Distribuição dos locais de formação de lotes café tipo 4/5",
         "Indicadores e informativos",
@@ -157,8 +167,18 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_IMPLEMENTED,
         "economic_indicators",
     ),
-    "EletronicTerm": ("Termo eletrônico", "Derivativos de balcão", STATE_ISSUE, "#198"),
-    "FlexibleOptions": ("Opções flexíveis", "Derivativos de balcão", STATE_ISSUE, "#199"),
+    "EletronicTerm": (
+        "Termo eletrônico",
+        "Derivativos de balcão",
+        STATE_IMPLEMENTED,
+        "eletronic_term",
+    ),
+    "FlexibleOptions": (
+        "Opções flexíveis",
+        "Derivativos de balcão",
+        STATE_IMPLEMENTED,
+        "flexible_options",
+    ),
     "Forward": ("Ações mais negociadas - a termo", "Maiores oscilações", STATE_ISSUE, "#12"),
     "ForwardMarket": ("Mercado a termo", "Resumo de ações", STATE_ISSUE, "#36"),
     "FugibleCustody": ("Custódia fungível", "Clearing e depositária", STATE_ISSUE, "#33"),
@@ -223,7 +243,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#201",
     ),
-    "InstrumentsEquities": ("Cadastro de instrumentos", "Resumo de ações", STATE_ISSUE, "#202"),
+    "InstrumentsEquities": (
+        "Cadastro de instrumentos",
+        "Resumo de ações",
+        STATE_IMPLEMENTED,
+        "instruments_equities",
+    ),
     "MarginScenarios": (
         "Cenários de margem para ativos líquidos",
         "Resumo de ações",

@@ -1,3 +1,9 @@
+---
+nav: Títulos públicos federais
+readme: |
+  [`WarrantiesBrSovereignBondsReader`](https://guilhermegor.github.io/opendata-b3/api/warranties/warranties_br_sovereign_bonds/) — os títulos públicos federais aceitos em garantia (`Títulos Públicos Federais`), com o layout inferido do conteúdo real.
+---
+
 # **Garantias: títulos públicos federais**
 
 Leitura da aba _Títulos Públicos Federais_ da planilha linkada na página _Garantias aceitas_ da B3:

@@ -50,7 +50,9 @@ from urllib.parse import unquote, urljoin
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import WARRANTIES_BR_SOVEREIGN_BONDS
+from opendata_b3._internal.config.contracts.warranties.warranties_br_sovereign_bonds import (
+    WARRANTIES_BR_SOVEREIGN_BONDS,
+)
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (

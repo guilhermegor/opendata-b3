@@ -32,6 +32,14 @@ bash bin/poe_exec.sh lint                # ruff + mypy + codespell + pydocstyle 
 
 A CI roda os mesmos gates em cada pull request; mantenha-os verdes localmente antes de dar push.
 
+### Execuções obsoletas são canceladas
+
+Um novo push em um pull request cancela a execução anterior de `tests.yaml`, `docs.yaml`,
+`assertion-weakening.yml`, `pr-body-template.yml` e `pr-title-conventional.yml`: só o resultado do
+último commit decide o merge, e as execuções obsoletas ocupavam as vagas de macOS. Push em `main`,
+tags, `workflow_dispatch` e a chamada de `tests.yaml` pelos workflows de release têm um grupo de
+`concurrency` próprio (o `run_id`) e nunca são cancelados.
+
 ## Idioma da documentação
 
 O `README.md`, o `CONTRIBUTING.md` e as páginas publicadas de `docs/` são escritos em português do

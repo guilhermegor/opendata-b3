@@ -71,7 +71,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_IMPLEMENTED,
         "btb_loan_balance",
     ),
-    "BTBTrade": ("Negócios", "Empréstimos de ativos", STATE_ISSUE, "#6"),
+    "BTBTrade": (
+        "Negócios",
+        "Empréstimos de ativos",
+        STATE_IMPLEMENTED,
+        "btb_loan_trades",
+    ),
     "CNLDistrionCoffeLocation": (
         "Distribuição dos locais de formação de lotes café Conilon",
         "Indicadores e informativos",
@@ -158,8 +163,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "DistrionCoffeLocation": (
         "Distribuição dos locais de formação de lotes café tipo 4/5",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#14",
+        STATE_IMPLEMENTED,
+        "derivatives_production_batch_formation_45_coffee",
     ),
     "EconomicIndicators": (
         "Indicadores econômicos",
@@ -179,7 +184,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_IMPLEMENTED,
         "flexible_options",
     ),
-    "Forward": ("Ações mais negociadas - a termo", "Maiores oscilações", STATE_ISSUE, "#12"),
+    "Forward": (
+        "Ações mais negociadas - a termo",
+        "Maiores oscilações",
+        STATE_IMPLEMENTED,
+        "derivatives_forwards_most_traded",
+    ),
     "ForwardMarket": ("Mercado a termo", "Resumo de ações", STATE_IMPLEMENTED, "stocks_forwards"),
     "FugibleCustody": (
         "Custódia fungível",
@@ -190,8 +200,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "HarvestCoffeApprov": (
         "Estatísticas de safras dos lotes de cafés certificados - aprovados - café Arábica 4/5",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#10",
+        STATE_IMPLEMENTED,
+        "derivatives_crop_statistics_coffee_45",
     ),
     "HistoricalExchange": (
         "Histórico de taxas de câmbio (Resolução BCB nº 120)",
@@ -245,8 +255,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "InstrumentsDerivatives": (
         "Cadastro de instrumentos",
         "Derivativos de bolsa",
-        STATE_ISSUE,
-        "#201",
+        STATE_IMPLEMENTED,
+        "instruments_derivatives",
     ),
     "InstrumentsEquities": (
         "Cadastro de instrumentos",
@@ -300,8 +310,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "OptionsSelling": (
         "Ações mais negociadas - opções de venda",
         "Maiores oscilações",
-        STATE_ISSUE,
-        "#16",
+        STATE_IMPLEMENTED,
+        "derivatives_puts_most_traded",
     ),
     "Previa": (
         "Prévia das carteiras teóricas de índices",

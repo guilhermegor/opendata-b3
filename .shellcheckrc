@@ -1,7 +1,5 @@
 # shellcheck configuration.
-# severity=warning is the level at which the project's scripts are clean while still
-# catching real bugs (unquoted expansions, undefined vars, bad test syntax, ...). The
-# info/style codes below sourcing/quoting are intentional in these scripts and add noise:
+# The severity level (warning) is set by the callers, bin/lint_shell.sh and
+# bin/lint_actions.sh: ShellCheck has no `severity` directive for this file.
 #   SC1091 — "not following sourced file": lib/common.sh is resolved at runtime, not lint time.
-severity=warning
 disable=SC1091

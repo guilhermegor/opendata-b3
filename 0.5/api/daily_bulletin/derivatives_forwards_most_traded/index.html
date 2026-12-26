@@ -4822,7 +4822,8 @@ geral, uma linha por ativo (ver o aviso sobre repetições): prazo do termo, pre
 <p>O ranking é curto (de cinco a sete linhas entre 27/11/2026 e 23/12/2026) e cabe em <strong>uma página</strong>. Pedir a página 2 não
 encerra a leitura: o endpoint devolve de novo a página 1. Por isso o <em>reader</em> lê só a primeira.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 7 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>), então uma coluna ausente ou acrescentada pela B3 vira <code>ContractError</code>.
+(<code>bool_full_column=True</code>): uma coluna ausente vira <code>ContractError</code>; uma coluna acrescentada pela
+B3 não gera erro e chega ao <code>DataFrame</code> com o valor como a fonte enviou, sem tipo declarado.
 A B3 não publica glossário para esta tabela: o <strong>layout foi inferido do <em>payload</em> ao vivo</strong>
 (09/12/2026), cujos rótulos de coluna (<code>friendlyNamePt</code>) descrevem quatro dos campos. <code>COD</code>,
 <code>CLOSING</code> e <code>TRAD_QTY</code> chegam sem rótulo e marcados como ocultos (<code>hideColumn</code>) pela fonte, mas
@@ -4876,7 +4877,8 @@ coluna, sempre nulo, que o <em>reader</em> descarta.</p>
 </table>
 <p><strong>Não há chave única.</strong> Em 19 pregões, o mesmo ativo veio com dois prazos em quatro deles e, em outros
 dois (30/11 e 07/12/2026), a B3 repetiu a mesma linha com dois valores de <code>COD</code> (<code>PN  ED  N2</code> e <code>PN      N2</code>).
-Somar o volume nesses dias conta o negócio em dobro. O <em>reader</em> entrega as linhas como a fonte as envia.</p>
+Somar o volume nesses dias conta o negócio em dobro. O <em>reader</em> entrega as linhas como a fonte as envia e registra <strong>um aviso</strong> (nível <code>warning</code>, no
+<code>cls_logger</code>) com os ativos das linhas iguais em todas as colunas da fonte, exceto <code>COD</code> e <code>PART</code>.</p>
 <p><strong><code>PART</code> não é a fatia de um total único.</strong> A B3 não diz qual é o denominador, e <code>VLM_TRADED_DAY / PART</code>
 dá um valor diferente em cada linha. Não some a coluna nem a use para comparar ativos. A ordem das
 linhas é a da fonte, que não é a do volume: ordene antes de pegar os maiores.</p>

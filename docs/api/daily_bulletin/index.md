@@ -82,6 +82,13 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiIndexesCompositionPortfoliosPreviewReader`: os ativos de todas as carteiras de índices, com
   quantidade teórica e participação (tabela `PreviaQuadrimestral`). Uma linha por índice e ativo.
   **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
+- **[Prévia das carteiras de índices](previa.md)** — `BdiPreviaReader`: os ativos das prévias das
+  novas carteiras dos índices (tabela `Previa`). Uma linha por prévia, índice e ativo.
+  **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
+- **[Evolução dos índices](indexes_closing_evolution.md)** — `BdiIndexesDayBehaviorReader`,
+  `BdiIndexesSharesBehaviorReader` e `BdiIndexesClosingEvolutionReader`: preços do pregão,
+  comportamento das ações e variação de cada índice (tabela `INDEXES`). Uma linha por índice.
+  **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
 - **[Liquidação de renda fixa](sale_off.md)** — `BdiSaleOffReader`: a quantidade e o volume
   liquidados por tipo de instrumento, operação e modalidade (tabela `SaleOff`).
 - **[TDA, valores nominais](tda.md)** — `BdiTdaReader`: o valor nominal de cada tipo de TDA

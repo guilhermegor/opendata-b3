@@ -197,8 +197,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "INDEXES": (
         "Evolução dos índices",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#23,#25,#29",
+        STATE_IMPLEMENTED,
+        "indexes_closing_evolution",
     ),
     "IOPV": (
         "Comportamento dos valores de referência das cotas dos ETFs (IOPV)",
@@ -301,8 +301,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "Previa": (
         "Prévia das carteiras teóricas de índices",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#208",
+        STATE_IMPLEMENTED,
+        "previa",
     ),
     "PreviaQuadrimestral": (
         "Composição das carteiras de índices",

@@ -45,7 +45,9 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiOtcRegistrationCcpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_registration_ccp/) — o registro diário de derivativos de balcão com CCP (`OTCRegistrationCCP`).
 - [`BdiOtcRegistrationWccpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_registration_wccp/) — o registro diário de derivativos de balcão sem CCP (`OTCRegistrationWCCP`).
 - [`BdiRegisterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/register/) — o registro de instrumentos de renda fixa de balcão (`Register`).
+- [`BdiIndexesDayBehaviorReader`, `BdiIndexesSharesBehaviorReader` e `BdiIndexesClosingEvolutionReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/indexes_closing_evolution/) — os preços do pregão, o comportamento das ações e a variação dos índices da B3 (`INDEXES`).
 - [`BdiIndexesCompositionPortfoliosPreviewReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/indexes_composition_portfolios_preview/) — a composição de todas as carteiras de índices da B3, em um único quadro (`PreviaQuadrimestral`).
+- [`BdiPreviaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/previa/) — as prévias das carteiras teóricas dos índices da B3, em um único quadro (`Previa`).
 - [`BdiStockReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stock/) — o estoque dos instrumentos de renda fixa de balcão registrados na B3 (`Stock`).
 - [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
 - [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).

@@ -45,10 +45,17 @@ Duas irregularidades do formato que os _readers_ absorvem:
   linha por série de derivativo de bolsa, no pregão regular e no não regular.
 - **[Quadro analítico das posições em aberto](analytical_framework.md)** — `BdiAnalyticalFrameworkReader`: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela `AnalyticalFramework2`). Uma página por pregão.
 - **[COE, estoque](coe_inventory.md)** — `BdiCoeInventoryReader`: o estoque de Certificados de Operações Estruturadas (COE) (tabela `COEInventory`). Uma página por pregão.
+- **[Prazo para depósito de títulos](securities_deadline_deposities.md)** —
+  `BdiSecuritiesDeadlineDepositiesReader`: os prazos para depositar títulos em custódia e ter
+  direito ao provento (tabela `DeadlineDepositSecurities`).
 - **[COE, registro](coe_registration.md)** — `BdiCoeRegistrationReader`: o registro diário de Certificados de Operações Estruturadas (COE) (tabela `COERegistration`). Uma página por pregão.
 - **[Derivativos de balcão, estoque com CCP](otc_inventory_ccp.md)** — `BdiOtcInventoryCcpReader`: o estoque de derivativos de balcão liquidados com CCP (tabela `OTCInventoryCCP`). Uma página por pregão.
+- **[Crédito de proventos](securities_earnings.md)** — `BdiSecuritiesEarningsReader`: os proventos
+  creditados no pregão, por emissor e tipo (tabela `ProventionCreditVariable`).
 - **[Derivativos de balcão, estoque sem CCP](otc_inventory_wccp.md)** — `BdiOtcInventoryWccpReader`: o estoque de derivativos de balcão sem CCP (tabela `OTCInventoryWCCP`). Uma página por pregão.
 - **[Derivativos de balcão, registro com CCP](otc_registration_ccp.md)** — `BdiOtcRegistrationCcpReader`: o registro diário de derivativos de balcão com CCP (tabela `OTCRegistrationCCP`). Uma página por pregão.
+- **[Swap](swap_flex.md)** — `BdiSwapFlexReader`: os negócios de swap de renda fixa do pregão, por
+  vencimento (tabela `SwapFlex`).
 - **[Derivativos de balcão, registro sem CCP](otc_registration_wccp.md)** — `BdiOtcRegistrationWccpReader`: o registro diário de derivativos de balcão sem CCP (tabela `OTCRegistrationWCCP`). Uma página por pregão.
 - **[Registro de renda fixa](register.md)** — `BdiRegisterReader`: o registro de instrumentos de renda fixa de balcão (tabela `Register`). Uma página por pregão.
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os

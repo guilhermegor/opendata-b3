@@ -18,10 +18,13 @@ nav:
           - Negócios consolidados de derivativos: api/daily_bulletin/consolidated_trades_derivatives.md
           - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
           - COE, estoque: api/daily_bulletin/coe_inventory.md
+          - Prazo para depósito de títulos: api/daily_bulletin/securities_deadline_deposities.md
           - COE, registro: api/daily_bulletin/coe_registration.md
           - Derivativos de balcão, estoque com CCP: api/daily_bulletin/otc_inventory_ccp.md
+          - Crédito de proventos: api/daily_bulletin/securities_earnings.md
           - Derivativos de balcão, estoque sem CCP: api/daily_bulletin/otc_inventory_wccp.md
           - Derivativos de balcão, registro com CCP: api/daily_bulletin/otc_registration_ccp.md
+          - Swap: api/daily_bulletin/swap_flex.md
           - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
           - Registro de renda fixa: api/daily_bulletin/register.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md

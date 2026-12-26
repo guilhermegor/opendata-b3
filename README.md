@@ -120,6 +120,15 @@ não passe por pregão pequeno.
 - [`DerivativesMarketDollarSwapReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_dollar_swap/) — marcação a mercado de cada série do swap cambial (`MM{aammdd}.ex_`, largura fixa).
 <!-- readers:search_trading_session:end -->
 
+### Readers de Garantias
+A lista de ativos que a câmara de _clearing_ da B3 aceita em garantia vem de HTML estático e de um ZIP
+com uma planilha, lidos com HTTP simples, sem navegador _headless_. É o retrato do momento: a fonte
+não traz data de referência.
+
+<!-- readers:warranties:start -->
+- [`WarrantiesBrSovereignBondsReader`](https://guilhermegor.github.io/opendata-b3/api/warranties/warranties_br_sovereign_bonds/) — os títulos públicos federais aceitos em garantia (`Títulos Públicos Federais`), com o layout inferido do conteúdo real.
+<!-- readers:warranties:end -->
+
 ### Fidelidade por construção
 - **Tipagem explícita** — toda coluna tipada na carga, nunca a inferência do pandas.
 - **Decimais exatos** — dinheiro e qualquer valor cuja parte fracionária importa é `decimal.Decimal`, nunca um `float` binário.

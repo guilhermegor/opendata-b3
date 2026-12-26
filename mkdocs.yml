@@ -107,6 +107,11 @@ nav:
           - Calendário de vencimentos de opções: api/market_files/options_settlement_calendar.md
           - Séries de atualização da Pesquisa por pregão: api/market_files/updates_search_by_trading_session_update_time_series.md
           # readers:market_files:end
+      - Garantias:
+          - Visão geral: api/warranties/index.md
+          # readers:warranties:start
+          - Títulos públicos federais: api/warranties/warranties_br_sovereign_bonds.md
+          # readers:warranties:end
       - Plataformas (PUMA):
           - Visão geral: api/platforms/index.md
           # readers:platforms:start

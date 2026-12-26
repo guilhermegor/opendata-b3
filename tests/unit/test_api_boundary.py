@@ -78,7 +78,14 @@ _PUBLIC_SURFACE: frozenset[str] = frozenset({"__version__"})
 # because its module exists and defines a `*Reader` class (#378), so adding one edits no list.
 # What the gate still forbids is anything else becoming public — see `_discovered_readers`.
 _SECTIONS: frozenset[str] = frozenset(
-    {"daily_bulletin", "market_data", "market_files", "platforms", "search_trading_session"}
+    {
+        "daily_bulletin",
+        "market_data",
+        "market_files",
+        "platforms",
+        "search_trading_session",
+        "warranties",
+    }
 )
 
 # Optional-extra modules that must never be imported at package-import time. The `Reader` port

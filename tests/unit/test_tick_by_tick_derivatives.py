@@ -31,6 +31,11 @@ def _zip(bytes_txt: bytes) -> bytes:
     return cls_buffer.getvalue()
 
 
+def _damage(bytes_zip: bytes) -> bytes:
+    int_start = 30 + int.from_bytes(bytes_zip[26:28], "little")
+    return bytes_zip[:int_start] + b"\xff" + bytes_zip[int_start + 1 :]
+
+
 def _serve(monkeypatch: pytest.MonkeyPatch, bytes_body: bytes) -> None:
     def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
         assert str_url == "https://drp.b3.com.br/rapinegocios/tickercsv/2026-12-22?type=1"
@@ -83,6 +88,11 @@ def test_added_column_flows_through_as_text(monkeypatch: pytest.MonkeyPatch) -> 
     [
         (b"", "not a complete ZIP"),
         (_zip(_TXT)[:-40], "not a complete ZIP"),
+        (_damage(_zip(_TXT)), "not a complete ZIP"),
+        (_zip(_TXT.replace(b";34;", b";3\xff;")), "line 2 is not UTF-8"),
+        (_zip(_TXT.replace(b";34;", b";;")), "QUANTIDADE_NEGOCIADA is empty"),
+        (_zip(_TXT.replace(b";395,000;", b";;")), "PRECO_NEGOCIO is empty"),
+        (_zip(_TXT.replace(b"\n2026-12-22;", b"\n2026-12-21;")), "got trades of"),
         (_zip(_TXT[:-30]), "line 7 is not 12 fields wide"),
         (_zip(_TXT[:-1]), "cut inside line 7"),
         (_zip(_TXT.replace(b";1\n", b";1\n\n", 2)), "line 2 is not|line 3 is not"),

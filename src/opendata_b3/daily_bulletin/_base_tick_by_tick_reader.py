@@ -9,9 +9,11 @@ Each is a ZIP with one ``;``-separated text file, a decimal comma in the price a
 trade. A session holds millions of rows (up to 10 million in the files measured), so the file is
 streamed in chunks and never held as a list of rows.
 
-The whole member is checked before the first row is returned: a ZIP that does not open or fails
-its CRC, a line of another width, a last line without its line break and a file with no trade all
-raise :class:`ContractError`. The file declares no record count, so trades B3 left out of a
+The whole member is checked before the first row is returned: a ZIP that does not open or is
+damaged, text that is not UTF-8, a line of another width, a last line without its line break and a
+file with no trade all raise :class:`ContractError`.
+
+The file declares no record count, so trades B3 left out of a
 well-formed file cannot be detected.
 """
 
@@ -23,6 +25,7 @@ from decimal import Decimal
 from pathlib import Path
 import re
 import zipfile
+import zlib
 
 import pandas as pd
 
@@ -154,7 +157,8 @@ class _BaseTickByTickReader(IngestionReader):
         ------
         ContractError
             If the body is not a ZIP holding one complete text file of trades, a contract column
-            is missing, or a price, quantity or date does not parse.
+            is missing, a price, quantity or date is empty or does not parse, or the reference
+            date is not the session asked for.
         ValueError
             If ``rows_per_chunk`` is not positive.
         OSError
@@ -211,9 +215,9 @@ class _BaseTickByTickReader(IngestionReader):
         Raises
         ------
         ContractError
-            If the archive does not open or fails its CRC, does not hold exactly one member, a
-            line has another number of ``;`` than the header, the last line has no line break
-            or there is no trade.
+            If the archive does not open or is damaged, does not hold exactly one member, the
+            text is not UTF-8, a line has another number of ``;`` than the header, the last line
+            has no line break or there is no trade.
         """
         try:
             with zipfile.ZipFile(path_zip) as cls_zip:
@@ -225,12 +229,15 @@ class _BaseTickByTickReader(IngestionReader):
                     int_separators = bytes_line.count(b";")
                     int_line = 1
                     for int_line, bytes_line in enumerate(file_member, start=2):
+                        bytes_line.decode("utf-8")
                         if bytes_line.count(b";") != int_separators:
                             raise ContractError(
                                 [f"line {int_line} is not {int_separators + 1} fields wide"]
                             )
-        except zipfile.BadZipFile as err:
+        except (zipfile.BadZipFile, zlib.error, EOFError) as err:
             raise ContractError([f"not a complete ZIP: {err}"]) from err
+        except UnicodeDecodeError as err:
+            raise ContractError([f"line {int_line} is not UTF-8: {err}"]) from err
         if int_line == 1:
             raise ContractError(["the file holds no trade"])
         if not bytes_line.endswith(b"\n"):
@@ -253,12 +260,16 @@ class _BaseTickByTickReader(IngestionReader):
         Raises
         ------
         ContractError
-            If a contract column is missing or a price, quantity or date does not parse.
+            If a contract column is missing, a price, quantity or date is empty or does not
+            parse, or the reference date is not :attr:`date_ref`.
         """
         df_raw.columns = [pascal_to_upper_snake(str_name) for str_name in df_raw.columns]
         list_problems = find_contract_problems(df_raw, self.cls_contract)
         if list_problems:
             raise ContractError(list_problems)
+        for str_col in (*_DATE_COLUMNS, _PRICE_COLUMN, _QUANTITY_COLUMN):
+            if df_raw[str_col].isna().any():
+                raise ContractError([f"{str_col} is empty on at least one trade"])
         set_typed = {*_DATE_COLUMNS, _PRICE_COLUMN}
         dict_dtypes = {str_col: "str" for str_col in df_raw.columns if str_col not in set_typed}
         dict_dtypes[_QUANTITY_COLUMN] = "Int64"
@@ -266,9 +277,13 @@ class _BaseTickByTickReader(IngestionReader):
             for str_col in _DATE_COLUMNS:
                 df_raw[str_col] = _map_distinct(df_raw[str_col], date.fromisoformat)
             df_raw[_PRICE_COLUMN] = _map_distinct(df_raw[_PRICE_COLUMN], _parse_price)
-            return apply_dtypes(df_raw, dict_dtypes, list_decimal_cols=[_PRICE_COLUMN])
+            df_typed = apply_dtypes(df_raw, dict_dtypes, list_decimal_cols=[_PRICE_COLUMN])
         except (TypeError, ValueError) as err:
             raise ContractError([f"a value does not parse: {err}"]) from err
+        set_other = set(df_typed[_DATE_COLUMNS[0]].unique()) - {self.date_ref}
+        if set_other:
+            raise ContractError([f"asked for {self.date_ref}, got trades of {set_other}"])
+        return df_typed
 
 
 @type_checker

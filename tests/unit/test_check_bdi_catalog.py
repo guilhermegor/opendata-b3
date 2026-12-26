@@ -173,6 +173,19 @@ def test_every_catalogued_table_declares_a_destination() -> None:
     assert list_bad == [], f"tables with no destination: {list_bad}"
 
 
+def test_every_implemented_table_names_an_existing_reader_module() -> None:
+    """An implemented entry points at its reader, not at the issue that tracked it."""
+    path_section = pathlib.Path(__file__).resolve().parents[2] / "src/opendata_b3/daily_bulletin"
+    list_bad = [
+        str_table
+        for str_table, tuple_meta in BDI_TABLES.items()
+        if tuple_meta[2] == STATE_IMPLEMENTED
+        and not (path_section / f"{tuple_meta[3]}.py").is_file()
+    ]
+
+    assert list_bad == [], f"implemented tables without a reader module: {list_bad}"
+
+
 def test_the_catalog_is_populated() -> None:
     """Guard the catalog itself, so the gate above can never pass over an empty mapping."""
     assert len(BDI_TABLES) >= 69

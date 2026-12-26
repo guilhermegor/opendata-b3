@@ -218,7 +218,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_IMPLEMENTED,
         "indexes_ibov_greatest_downsides",
     ),
-    "InCash": ("Ações mais negociadas - à vista", "Maiores oscilações", STATE_IMPLEMENTED, "stocks_most_traded"),
+    "InCash": (
+        "Ações mais negociadas - à vista",
+        "Maiores oscilações",
+        STATE_IMPLEMENTED,
+        "stocks_most_traded",
+    ),
     "InCashMarketBiggestHighs": (
         "Mercado à vista - maiores altas",
         "Maiores oscilações",

@@ -8,7 +8,7 @@ readme: |
 
 # **Ações mais negociadas à vista — BDI**
 
-Leitura de os ativos de maior volume do pregão no mercado à vista (tabela `InCash` da B3, "Ações mais negociadas - à vista"), publicada no Boletim Diário
+Leitura dos ativos de maior volume do pregão no mercado à vista (tabela `InCash` da B3, "Ações mais negociadas - à vista"), publicada no Boletim Diário
 do Pregão.
 
 > **Veja também:** [Visão geral da seção BDI](index.md) para a forma do _reader_, proveniência e

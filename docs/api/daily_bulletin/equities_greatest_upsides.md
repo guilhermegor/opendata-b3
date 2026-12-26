@@ -8,7 +8,7 @@ readme: |
 
 # **Mercado à vista, maiores altas — BDI**
 
-Leitura de as maiores altas do pregão no mercado à vista (tabela `InCashMarketBiggestHighs` da B3, "Mercado à vista - maiores altas"), publicada no Boletim Diário
+Leitura das maiores altas do pregão no mercado à vista (tabela `InCashMarketBiggestHighs` da B3, "Mercado à vista - maiores altas"), publicada no Boletim Diário
 do Pregão.
 
 > **Veja também:** [Visão geral da seção BDI](index.md) para a forma do _reader_, proveniência e

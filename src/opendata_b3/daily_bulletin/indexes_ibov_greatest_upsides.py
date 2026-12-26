@@ -1,7 +1,7 @@
 """BDI Indexes Ibov Greatest Upsides — the largest gains among IBOVESPA stocks.
 
-Reads B3's ``IbovespaStockBiggestHighs`` table from the Boletim Diário do Pregão. Everything but the
-declarations below is inherited from
+Reads B3's ``IbovespaStockBiggestHighs`` table from the Boletim Diário do Pregão. Everything but
+the declarations below is inherited from
 :class:`~opendata_b3.daily_bulletin._base_bdi_reader._BaseBdiReader`.
 
 Layout inferido do payload ao vivo (layout inferred from the live payload, 19 sessions from

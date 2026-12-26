@@ -8,7 +8,7 @@ readme: |
 
 # **Ações do IBOVESPA, maiores altas — BDI**
 
-Leitura de as maiores altas do pregão entre as ações do IBOVESPA (tabela `IbovespaStockBiggestHighs` da B3, "Ações do IBOVESPA - maiores altas"), publicada no Boletim Diário
+Leitura das maiores altas do pregão entre as ações do IBOVESPA (tabela `IbovespaStockBiggestHighs` da B3, "Ações do IBOVESPA - maiores altas"), publicada no Boletim Diário
 do Pregão.
 
 > **Veja também:** [Visão geral da seção BDI](index.md) para a forma do _reader_, proveniência e

@@ -8,7 +8,7 @@ readme: |
 
 # **Ações do IBOVESPA, maiores baixas — BDI**
 
-Leitura de as maiores baixas do pregão entre as ações do IBOVESPA (tabela `IbovespaStockBiggestLow` da B3, "Ações do IBOVESPA - maiores baixas"), publicada no Boletim Diário
+Leitura das maiores baixas do pregão entre as ações do IBOVESPA (tabela `IbovespaStockBiggestLow` da B3, "Ações do IBOVESPA - maiores baixas"), publicada no Boletim Diário
 do Pregão.
 
 > **Veja também:** [Visão geral da seção BDI](index.md) para a forma do _reader_, proveniência e

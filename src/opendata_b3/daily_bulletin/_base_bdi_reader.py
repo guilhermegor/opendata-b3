@@ -9,6 +9,11 @@ whose payload is a single ``table`` object::
     {"table": {"columns": [{"name": "TckrSymb"}, …],
                "values":  [[…], [—]]}}          # positional rows; [] ⇒ past the last page
 
+Some tables are a **tree**: the root has no rows and each node of ``children`` is a table of
+its own (one per index, say). Such a reader declares :attr:`tuple_child_cols`, one column name
+per level of nesting, and gets one frame whose leading columns say which child each row came from.
+This lives here rather than in a second base because only the payload-to-frame step differs.
+
 So a BDI reader is **not** a file reader: there is no filename in the path, no extension to
 dispatch a parser on, and the rows arrive as positional arrays that only mean something once
 zipped against ``columns``. :class:`_BaseBdiReader` factors that
@@ -26,8 +31,8 @@ Pagination is **declared, never assumed**
   assumption was **not** checked for every endpoint and was wrong for at least two:
   ``BTBLendingOpenPosition`` (2 974 rows over three pages on 2026-12-04) and ``BTBLoanBalance``
   (4 757 rows over five). A paginated dataset sets ``int_max_pages = None`` to read until
-  exhaustion. A single-page reader that receives a completely full page logs a warning, since
-  the table may continue.
+  exhaustion. A single-page reader that receives a completely full page raises, since the table
+  may continue and a partial table must never pass for a whole one.
 - A paginated dataset also needs a **sort** (:attr:`str_sort`): B3 sorts by ticker only, so
   rows tied on it shift between requests and a page boundary can repeat one row and lose another.
 - Some endpoints (three were reported) are actively hostile: the endpoint **echoes the same
@@ -83,6 +88,7 @@ from datetime import date
 from decimal import Decimal
 import json
 from pathlib import Path
+from typing import TypedDict
 
 import pandas as pd
 
@@ -130,6 +136,15 @@ _REQUIRED_ATTRS: tuple[str, ...] = (
 # never returns an empty `values`) from looping forever against a live endpoint.
 _DEFAULT_PAGE_SIZE: int = 1_000
 _MAX_PAGES: int = 500
+
+
+class _Table(TypedDict, total=False):
+    """The keys read from a ``table`` object of the payload, or from one of its ``children``."""
+
+    friendlyName: str
+    columns: list[dict[str, object]]
+    values: list[object]
+    children: list[_Table]
 
 
 @type_checker
@@ -221,6 +236,11 @@ class _BaseBdiReader(IngestionReader):
         this wrong towards ``None`` on an echoing endpoint and the dataset multiplies; get it
         wrong towards ``1`` on a paginated one and rows are silently dropped — so set it from
         the source's observed behaviour, never from the URL shape.
+    tuple_child_cols : tuple of str
+        For a table whose rows sit in nested ``children``: one published column name per level,
+        holding that child's ``friendlyName``. Empty (default) reads the root's own rows. Every
+        leaf must send the same header; an empty leaf contributes no rows. A reader that needs
+        only some of the leaves overrides :meth:`_list_leaves`.
     str_sort : str or None
         B3 field names to sort by, comma-separated (``"TckrSymb,Market"``), sent as
         ``?sort=…`` after the page size. ``None`` (default) leaves the URL unchanged. B3 sorts
@@ -251,6 +271,8 @@ class _BaseBdiReader(IngestionReader):
     # Pagination is DECLARED, never assumed — see the module docstring. One page by default,
     # which is what 32 of the 38 BDI datasets serve; a genuinely paginated dataset sets None.
     int_max_pages: int | None = 1
+    # Column per level of nested ``children``; empty means the rows are at the root.
+    tuple_child_cols: tuple[str, ...] = ()
     # Sort sent to B3 as ?sort=; see the class docstring for why a paginated reader needs one.
     str_sort: str | None = None
     # Renames are the exception, not a styling layer — see the class docstring.
@@ -383,15 +405,8 @@ class _BaseBdiReader(IngestionReader):
 
             if cls_page.df_rows.empty:
                 break
-            int_rows = len(cls_page.df_rows)
-            if self.int_max_pages == 1 and int_rows >= self.int_page_size:
-                self._cls_logger.log_message(
-                    f"{self.str_source_key}: the single page is full ({int_rows} rows); "
-                    "the table may have more pages and the data may be cut off",
-                    "warning",
-                )
             self._cls_logger.log_message(
-                f"{self.str_source_key}: page {int_page} fetched ({int_rows} rows)",
+                f"{self.str_source_key}: page {int_page} fetched ({len(cls_page.df_rows)} rows)",
                 "info",
             )
             list_frames.append(cls_page.df_rows)
@@ -553,19 +568,123 @@ class _BaseBdiReader(IngestionReader):
         ------
         ValueError
             When a row carries a **value** in a position no column names — that would be source
-            data silently thrown away, so it fails instead of guessing a name for it.
+            data silently thrown away, so it fails instead of guessing a name for it. Also when a
+            single-page table comes back full, or, for a table read from ``children``, when the
+            leaves send different headers.
         """
         # Decimal parsing here is load-bearing, not a nicety. Left to its default, json turns
         # a traded volume into a binary float that already holds a slightly different number,
         # so the source's exact value is gone BEFORE any dtype can be applied. Parsing to
         # Decimal keeps the source text exact; apply_dtypes then preserves it.
-        dict_payload: dict[str, dict[str, list[object]]] = json.loads(
+        dict_payload: dict[str, _Table] = json.loads(
             path_page.read_text(encoding="utf-8"), parse_float=Decimal
         )
-        dict_table = dict_payload.get("table") or {}
+        dict_table: _Table = dict_payload.get("table") or {}
+        if not self.tuple_child_cols:
+            return self._frame_from_node(dict_table)
+
+        list_leaves = self._list_leaves(dict_table)
+        set_headers = {
+            tuple(str(dict_col["name"]).strip() for dict_col in dict_leaf["columns"])
+            for _, dict_leaf in list_leaves
+            if dict_leaf.get("columns")
+        }
+        if len(set_headers) > 1:
+            raise ValueError(
+                f"{self.str_source_key}: children send different headers: {sorted(set_headers)}"
+            )
+
+        list_frames: list[pd.DataFrame] = []
+        for tuple_path, dict_leaf in list_leaves:
+            df_leaf = self._frame_from_node(dict_leaf)
+            if df_leaf.empty:
+                continue
+            for int_level, (str_col, str_value) in enumerate(
+                zip(self.tuple_child_cols, tuple_path, strict=True)
+            ):
+                df_leaf.insert(int_level, str_col, str_value)
+            list_frames.append(df_leaf)
+        return pd.concat(list_frames, ignore_index=True) if list_frames else pd.DataFrame()
+
+    def _list_leaves(
+        self, dict_node: _Table, tuple_path: tuple[str, ...] = ()
+    ) -> list[tuple[tuple[str, ...], _Table]]:
+        """List the leaf tables of a nested table, each with the names of the children above it.
+
+        Parameters
+        ----------
+        dict_node : _Table
+            The ``table`` object, or one of its descendants.
+        tuple_path : tuple of str, optional
+            ``friendlyName`` of every child walked to reach ``dict_node``.
+
+        Returns
+        -------
+        list[tuple[tuple[str, ...], _Table]]
+            ``(path, leaf)`` pairs, the path holding one name per :attr:`tuple_child_cols`.
+
+        Raises
+        ------
+        ValueError
+            When the tree is deeper or shallower than :attr:`tuple_child_cols` declares, a node
+            above the leaf level carries rows of its own, a leaf has no ``values``, or siblings
+            have a blank or repeated name: rows would be dropped or mislabelled in silence.
+        """
+        list_children = dict_node.get("children") or []
+        if len(tuple_path) == len(self.tuple_child_cols):
+            if list_children:
+                raise ValueError(f"{self.str_source_key}: {tuple_path} has undeclared children")
+            if "values" not in dict_node:
+                raise ValueError(f"{self.str_source_key}: {tuple_path} has no values list")
+            return [(tuple_path, dict_node)]
+        if dict_node.get("values"):
+            raise ValueError(
+                f"{self.str_source_key}: {tuple_path or 'the root'} has rows above the leaf level"
+            )
+        # A day without a session keeps the whole tree, only without rows, so no children means
+        # that the payload changed and not that there is no data.
+        if not list_children:
+            raise ValueError(f"{self.str_source_key}: {tuple_path or 'the root'} has no children")
+        list_names = [
+            (dict_child.get("friendlyName") or "").strip() for dict_child in list_children
+        ]
+        if "" in list_names:
+            raise ValueError(f"{self.str_source_key}: a child has no friendlyName")
+        if len(set(list_names)) != len(list_names):
+            raise ValueError(f"{self.str_source_key}: two children share the same friendlyName")
+        return [
+            tuple_leaf
+            for str_name, dict_child in zip(list_names, list_children, strict=True)
+            for tuple_leaf in self._list_leaves(dict_child, (*tuple_path, str_name))
+        ]
+
+    def _frame_from_node(self, dict_table: _Table) -> pd.DataFrame:
+        """Name the positional rows of one table object with its own header.
+
+        Parameters
+        ----------
+        dict_table : _Table
+            The root ``table`` object, or a leaf of its ``children``.
+
+        Returns
+        -------
+        pd.DataFrame
+            The rows under ``UPPER_SNAKE_CASE`` column names, or an empty frame.
+
+        Raises
+        ------
+        ValueError
+            When a single-page table comes back full, or a row holds an unnamed value.
+        """
         list_values: list[object] = dict_table.get("values") or []
         if not list_values:
             return pd.DataFrame()
+        # The page size applies to each table of the payload, so each leaf is checked on its own.
+        if self.int_max_pages == 1 and len(list_values) >= self.int_page_size:
+            raise ValueError(
+                f"{self.str_source_key}: the single page is full ({len(list_values)} rows); "
+                "the table may have more pages and the data would be cut off"
+            )
 
         dict_renames = self.dict_field_renames or {}
         # Some field names arrive padded, and a padded name becomes a column no consumer can

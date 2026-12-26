@@ -307,8 +307,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "PreviaQuadrimestral": (
         "Composição das carteiras de índices",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#24",
+        STATE_IMPLEMENTED,
+        "indexes_composition_portfolios_preview",
     ),
     "ProventionCreditVariable": (
         "Crédito de proventos",

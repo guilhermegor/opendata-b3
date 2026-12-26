@@ -24,6 +24,7 @@ nav:
           - Derivativos de balcão, registro com CCP: api/daily_bulletin/otc_registration_ccp.md
           - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
           - Registro de renda fixa: api/daily_bulletin/register.md
+          - Locais de formação de lotes, café Conilon: api/daily_bulletin/derivatives_production_batch_formation_conilon_coffee.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
           - Opções flexíveis: api/daily_bulletin/flexible_options.md
           - Termo eletrônico: api/daily_bulletin/eletronic_term.md

@@ -1,3 +1,11 @@
+---
+nav: Derivativos de balcão, estoque sem CCP
+nav_order: 9
+readme_order: 11
+readme: |
+  [`BdiOtcInventoryWccpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_inventory_wccp/) — o estoque de derivativos de balcão sem CCP (`OTCInventoryWCCP`).
+---
+
 # **Derivativos de balcão, estoque sem CCP — BDI**
 
 Leitura do estoque de derivativos de balcão sem CCP (tabela `OTCInventoryWCCP` da B3), publicado no Boletim Diário do Mercado.

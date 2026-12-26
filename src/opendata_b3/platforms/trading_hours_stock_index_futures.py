@@ -13,7 +13,9 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import TRADING_HOURS_STOCK_INDEX_FUTURES
+from opendata_b3._internal.config.contracts.platforms.trading_hours_stock_index_futures import (
+    TRADING_HOURS_STOCK_INDEX_FUTURES,
+)
 from opendata_b3.platforms._base_trading_hours_reader import _BaseTradingHoursReader
 from opendata_b3.platforms._derivatives_columns import DERIVATIVES_COLUMNS
 from opendata_b3.platforms.trading_hours_pmi_future import TradingHoursPmiFutureReader

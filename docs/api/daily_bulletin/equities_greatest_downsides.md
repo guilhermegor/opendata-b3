@@ -1,3 +1,11 @@
+---
+nav: Mercado à vista, maiores baixas
+nav_order: 31
+readme_order: 1
+readme: |
+  [`BdiEquitiesGreatestDownsidesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/equities_greatest_downsides/) — as maiores baixas do pregão no mercado à vista (`InCashMarketBiggestLow`).
+---
+
 # **Mercado à vista, maiores baixas — BDI**
 
 Leitura das **maiores baixas do pregão no mercado à vista** (tabela `InCashMarketBiggestLow` da

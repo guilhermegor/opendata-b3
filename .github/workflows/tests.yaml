@@ -14,6 +14,13 @@ on:
       - "v[0-9]+.[0-9]+.[0-9]+b[0-9]+"
       - "v[0-9]+.[0-9]+.[0-9]+rc[0-9]+"
 
+# A newer push to a PR cancels the older run. Every other event gets a group of its own
+# (run_id), so it is neither cancelled nor replaced while pending.
+# Called by the release workflows, `github.workflow` is the caller's name.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Lint is its OWN job so it emits a check run the PR gate can see. The gate maps its `lint`
   # axis to check-run NAME prefixes ("Ruff", "mypy", "lint"); while these were steps inside the

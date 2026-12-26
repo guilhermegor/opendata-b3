@@ -1,3 +1,11 @@
+---
+nav: Estatísticas de safra, café Arábica 4/5
+nav_order: 12
+readme_order: 14
+readme: |
+  [`BdiDerivativesCropStatisticsCoffee45Reader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_crop_statistics_coffee_45/) — as estatísticas de safra dos lotes de café Arábica 4/5 certificados e aprovados (`HarvestCoffeApprov`).
+---
+
 # **Estatísticas de safra, café Arábica 4/5 aprovado — BDI**
 
 Leitura das estatísticas de safra dos **lotes de café certificados e aprovados** (café Arábica 4/5;

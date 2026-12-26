@@ -1,3 +1,11 @@
+---
+nav: Derivativos de balcão, estoque com CCP
+nav_order: 8
+readme_order: 10
+readme: |
+  [`BdiOtcInventoryCcpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_inventory_ccp/) — o estoque de derivativos de balcão liquidados com CCP (`OTCInventoryCCP`).
+---
+
 # **Derivativos de balcão, estoque com CCP — BDI**
 
 Leitura do estoque de derivativos de balcão liquidados com CCP (tabela `OTCInventoryCCP` da B3), publicado no Boletim Diário do Mercado.

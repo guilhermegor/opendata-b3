@@ -30,7 +30,9 @@ import zipfile
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import SURFACE_SCENARIOS
+from opendata_b3._internal.config.contracts.search_trading_session.surface_scenarios import (
+    SURFACE_SCENARIOS,
+)
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.http_downloader import download_file

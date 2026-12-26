@@ -13,7 +13,9 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import TRADING_HOURS_REAL_DENOMINATED_INTEREST_RATES
+from opendata_b3._internal.config.contracts.platforms.trading_hours_real_denominated_interest_rates import (  # noqa: E501
+    TRADING_HOURS_REAL_DENOMINATED_INTEREST_RATES,
+)
 from opendata_b3.platforms._base_trading_hours_reader import _BaseTradingHoursReader
 from opendata_b3.platforms._derivatives_columns import DERIVATIVES_COLUMNS
 

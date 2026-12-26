@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Termo de ações"
+nav_order: 8
+readme_order: 8
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileEqtyFwdReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_eqty_fwd/) (termo de ações)
+---
+
 # **Termo de ações — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`EqtyFwdInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

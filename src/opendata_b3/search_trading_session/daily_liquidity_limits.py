@@ -8,7 +8,9 @@ declared here.
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import DAILY_LIQUIDITY_LIMITS
+from opendata_b3._internal.config.contracts.search_trading_session.daily_liquidity_limits import (
+    DAILY_LIQUIDITY_LIMITS,
+)
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 from opendata_b3.search_trading_session._base_pregao_terminated_text_reader import (
     _BasePregaoTerminatedTextReader,

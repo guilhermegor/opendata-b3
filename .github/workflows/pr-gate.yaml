@@ -1,7 +1,7 @@
 name: PR Quality Gate
 
 # Runs bin/pr_gate.py on every PR: labels risk/size/gate, publishes one sticky comment, and arms
-# native auto-merge for the low-risk classes.
+# native auto-merge for the `deps` class only.
 #
 # ⚠️ THE GATE ITSELF RUNS ON pull_request ONLY (plus a manual backfill below) — never on
 # workflow_run. `workflow_run` only fires from the workflow file on the DEFAULT branch, so it can

@@ -1,3 +1,8 @@
+---
+nav: "Horários — Balcão organizado"
+nav_order: 3
+---
+
 # **Horários de negociação — Balcão organizado**
 
 Leitura da tabela da página _Horário de negociação_ > _Balcão organizado_ da B3.

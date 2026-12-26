@@ -1,8 +1,8 @@
 """Data contract — BDI most traded equities in the forward market (``Forward``).
 
 The equities with the largest volume traded in the forward market (*mercado a termo*) in the
-session, published in the Boletim Diário do Pregão: one row per equity, with its forward
-maturity in days, the closing price, the quantity traded, the volume traded in BRL thousand and
+session, published in the Boletim Diário do Pregão: usually one row per asset, with
+the maturity in days, the closing price, the quantity traded, the volume traded in BRL thousand and
 a share in percent whose denominator B3 does not state.
 
 Layout: **inferred from the live payload** (session 2026-12-09); B3 publishes no glossary for this

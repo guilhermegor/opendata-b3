@@ -1,8 +1,8 @@
 """BDI most traded equities in the forward market — the *mercado a termo* ranking of the session.
 
-Reads B3's ``Forward`` table from the Boletim Diário do Pregão: one row per equity for a given
-trading session, with its forward maturity in days, closing price, quantity traded, the volume
-traded and a share in percent whose denominator B3 does not state.
+Reads B3's ``Forward`` table from the Boletim Diário do Pregão: usually one row per asset for a
+given trading session (no key is unique), with the maturity in days, closing price, quantity
+traded, the volume traded and a share in percent whose denominator B3 does not state.
 
 Everything but the declarations below is inherited from
 :class:`~opendata_b3.daily_bulletin._base_bdi_reader._BaseBdiReader`.
@@ -34,8 +34,9 @@ class BdiDerivativesForwardsMostTradedReader(_BaseBdiReader):
     """Reader for the BDI most traded equities in the forward market (``Forward``).
 
     A short ranking (five rows on 2026-12-09) served on one page. Asking for a second page does
-    not end the read: the endpoint echoes page 1, so ``int_max_pages`` stays at ``1``. The
-    ticker text identified one row in the sessions observed.
+    not end the read: the endpoint echoes page 1, so ``int_max_pages`` stays at ``1``. No
+    column set is a key: in 19 sessions (2026-11-27 to 2026-12-23) an asset came with two
+    maturities in 4, and as the same row under two ``COD`` values in 2.
 
     Attributes
     ----------

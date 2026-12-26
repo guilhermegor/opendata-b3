@@ -30,8 +30,9 @@ _AMOUNT_DECIMALS: int = 4
 class DerivativesMarketMarginScenariosReader(_BasePregaoTextReader):
     """Reader for B3's margin scenarios for liquid assets file.
 
-    ``VAL`` and the three always-zero amount columns are exact ``Decimal`` (four places);
-    ``VRTX_CD`` and ``SCNRO_ID`` are ``Int64``; the factor name is stripped of its padding.
+    ``VALOR`` and the three always-zero amount columns are exact ``Decimal`` (four places);
+    ``VERTICE_CODIGO_DA_DISTRIBUICAO`` and ``ID_DO_CENARIO`` are ``Int64``; the factor name is
+    stripped of its padding.
 
     Parameters
     ----------
@@ -52,25 +53,30 @@ class DerivativesMarketMarginScenariosReader(_BasePregaoTextReader):
     int_header_fields = 3
     str_header_date_format = "%Y%m%d"
     list_columns = (
-        "RCRD_TP",
-        "FPR_NM",
-        "VRTX_CD",
-        "SCNRO_ID",
-        "VAL",
-        "SCNRO_FACTR",
-        "SCNRO_SHOCK_POS",
-        "SCNRO_SHOCK_NEG",
-        "SHOCK_TP",
+        "TIPO_DE_REGISTRO",
+        "NOME_DO_FPR",
+        "VERTICE_CODIGO_DA_DISTRIBUICAO",
+        "ID_DO_CENARIO",
+        "VALOR",
+        "FATOR_CENARIO_OPCAO_COM_AJUSTE",
+        "CHOQUE_CENARIO_MAIS_OPCAO_COM_AJUSTE",
+        "CHOQUE_CENARIO_MENOS_OPCAO_COM_AJUSTE",
+        "TIPO_DE_CHOQUE",
     )
     dict_dtypes = {
-        "RCRD_TP": "string",
-        "FPR_NM": "string",
-        "VRTX_CD": "Int64",
-        "SCNRO_ID": "Int64",
-        "SHOCK_TP": "string",
+        "TIPO_DE_REGISTRO": "string",
+        "NOME_DO_FPR": "string",
+        "VERTICE_CODIGO_DA_DISTRIBUICAO": "Int64",
+        "ID_DO_CENARIO": "Int64",
+        "TIPO_DE_CHOQUE": "string",
     }
-    list_date_cols = ("DT_REF",)
-    list_decimal_cols = ("VAL", "SCNRO_FACTR", "SCNRO_SHOCK_POS", "SCNRO_SHOCK_NEG")
+    list_date_cols = ("DATA",)
+    list_decimal_cols = (
+        "VALOR",
+        "FATOR_CENARIO_OPCAO_COM_AJUSTE",
+        "CHOQUE_CENARIO_MAIS_OPCAO_COM_AJUSTE",
+        "CHOQUE_CENARIO_MENOS_OPCAO_COM_AJUSTE",
+    )
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

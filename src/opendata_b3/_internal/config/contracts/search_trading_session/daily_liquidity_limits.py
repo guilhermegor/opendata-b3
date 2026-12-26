@@ -8,10 +8,10 @@ The file is headerless: a first line holding only the session date
 (``dd/mm/aaaa``), then one record per instrument. Every record ends in a ``;`` that is a
 terminator, not a sixth column.
 
-Columns, in file order, after ``FILE_DATE`` (the first line's date, broadcast to every row):
-``CLEARING_HOUSE_ID`` (``BVMF`` in the observed file), ``INSTRUMENT_ORIGIN`` (``8`` in the
-observed file), ``INSTRUMENT_ID``, ``INSTRUMENT_SYMBOL`` and ``LIQUIDITY_LIMIT`` (an exact
-``Decimal``, 4 decimal places per the layout).
+Columns, in file order, after ``DATA`` (the first line's date, broadcast to every row):
+``IDENTIFICACAO_DA_CAMARA`` (``BVMF`` in the observed file), ``ORIGEM_DO_INSTRUMENTO`` (``8`` in
+the observed file), ``IDENTIFICACAO_DO_INSTRUMENTO``, ``SIMBOLO_DO_INSTRUMENTO`` and
+``LIMITE_DE_LIQUIDEZ`` (an exact ``Decimal``, 4 decimal places per the layout).
 
 This is a **full-column** contract: the file carries exactly these fields.
 """
@@ -25,12 +25,12 @@ DAILY_LIQUIDITY_LIMITS = FileContract(
     "Pesquisa por Pregão Daily Liquidity Limits",
     "daily_liquidity_limits",
     (
-        "FILE_DATE",
-        "CLEARING_HOUSE_ID",
-        "INSTRUMENT_ORIGIN",
-        "INSTRUMENT_ID",
-        "INSTRUMENT_SYMBOL",
-        "LIQUIDITY_LIMIT",
+        "DATA",
+        "IDENTIFICACAO_DA_CAMARA",
+        "ORIGEM_DO_INSTRUMENTO",
+        "IDENTIFICACAO_DO_INSTRUMENTO",
+        "SIMBOLO_DO_INSTRUMENTO",
+        "LIMITE_DE_LIQUIDEZ",
     ),
     (),
     bool_full_column=True,

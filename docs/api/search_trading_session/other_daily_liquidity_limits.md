@@ -40,10 +40,10 @@ planilha (sem acento e sem conectivos); as duas últimas não existem nela e lev
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
 | `DATA` | Data (primeira linha, repetida em toda linha) | `datetime.date` |
-| `IDENTIFICACAO_CAMARA` | Identificação da Câmara (`BVMF` nos arquivos observados) | texto |
-| `ORIGEM_INSTRUMENTO` | Origem do Instrumento (`8` nos arquivos observados) | texto |
-| `IDENTIFICACAO_INSTRUMENTO` | Identificação do Instrumento | texto |
-| `SIMBOLO_INSTRUMENTO` | Símbolo do Instrumento | texto |
+| `IDENTIFICACAO_DA_CAMARA` | Identificação da Câmara (`BVMF` nos arquivos observados) | texto |
+| `ORIGEM_DO_INSTRUMENTO` | Origem do Instrumento (`8` nos arquivos observados) | texto |
+| `IDENTIFICACAO_DO_INSTRUMENTO` | Identificação do Instrumento | texto |
+| `SIMBOLO_DO_INSTRUMENTO` | Símbolo do Instrumento | texto |
 | `INFERIDO_CAMPO_5` | **Fora do layout da B3** — quinto campo, sempre `0` | texto |
 | `INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL` | **Fora do layout da B3** — sexto campo, limite adicional (precisão `13.4` **presumida**, emprestada do `Limite de Liquidez` do `LD`; todo valor observado é inteiro) | `decimal.Decimal` |
 

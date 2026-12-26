@@ -10,12 +10,12 @@ risco``) with the columns ``Data`` (a date picker, no value) and ``Atualização
 refreshed the file, ``dd/mm/yy HH:MM``). One row is returned per file. The old stpstone reader
 walked fixed XPaths up to 99 rows per table; here the tables are parsed whole, and the reader
 fails with :class:`ContractError` when the header changes or
-the page no longer has exactly two such tables. ``DATA_ATUALIZACAO`` is naive B3 local time
+the page no longer has exactly two such tables. ``ATUALIZACAO`` is naive B3 local time
 (America/Sao_Paulo).
 
 Columns: ``INFERIDO_GRUPO`` (header of the table the file sits in; inferred),
 ``ARQUIVOS_CLEARING_B3`` (the file's name as published, Portuguese and English joined by a space,
-text) and ``DATA_ATUALIZACAO`` (``datetime``). Some rows carry B3's own discontinuation notice
+text) and ``ATUALIZACAO`` (``datetime``). Some rows carry B3's own discontinuation notice
 inside the name; it is kept verbatim. The page has no reference date; the provenance
 ``updated_at`` is when it was fetched.
 
@@ -90,7 +90,7 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         Returns
         -------
         pd.DataFrame
-            ``INFERIDO_GRUPO``, ``ARQUIVOS_CLEARING_B3`` and ``DATA_ATUALIZACAO``, provenance
+            ``INFERIDO_GRUPO``, ``ARQUIVOS_CLEARING_B3`` and ``ATUALIZACAO``, provenance
             appended.
 
         Raises
@@ -177,13 +177,11 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         if not list_records:
             raise ContractError(["both tables are present but list no file rows"])
         df_raw = pd.DataFrame(list_records, columns=list(_COLUMNS), dtype=object)
-        ser_ts = pd.to_datetime(
-            df_raw["DATA_ATUALIZACAO"], format="%d/%m/%y %H:%M", errors="coerce"
-        )
+        ser_ts = pd.to_datetime(df_raw["ATUALIZACAO"], format="%d/%m/%y %H:%M", errors="coerce")
         if ser_ts.isna().any():
-            str_bad = df_raw["DATA_ATUALIZACAO"][ser_ts.isna()].iloc[0]
-            raise ContractError([f"DATA_ATUALIZACAO is not dd/mm/yy HH:MM: {str_bad!r}"])
-        df_raw["DATA_ATUALIZACAO"] = ser_ts.dt.strftime("%Y-%m-%d %H:%M:%S")
+            str_bad = df_raw["ATUALIZACAO"][ser_ts.isna()].iloc[0]
+            raise ContractError([f"ATUALIZACAO is not dd/mm/yy HH:MM: {str_bad!r}"])
+        df_raw["ATUALIZACAO"] = ser_ts.dt.strftime("%Y-%m-%d %H:%M:%S")
         list_problems = find_contract_problems(
             df_raw, UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES
         )
@@ -192,5 +190,5 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         return apply_dtypes(
             df_raw,
             dict_dtypes={"INFERIDO_GRUPO": "str", "ARQUIVOS_CLEARING_B3": "str"},
-            list_datetime_cols=["DATA_ATUALIZACAO"],
+            list_datetime_cols=["ATUALIZACAO"],
         )

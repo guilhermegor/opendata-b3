@@ -29,22 +29,22 @@ O download é um ZIP com um `.ex_`, um executável autoextraível cujo final é 
 
 | Coluna | Posições | Tipo | Campo do documento |
 |---|---|---|---|
-| `IDENTIFICACAO_TRANSACAO` | 1–6 | `string` | Identificação da Transação |
-| `COMPLEMENTO_TRANSACAO` | 7–9 | `string` | Complemento da Transação (fixo `001`) |
-| `TIPO_REGISTRO` | 10–11 | `string` | Tipo de Registro (fixo `01`) |
-| `DATA_REFERENCIA` | 12–19 | `date` | Data de Referência |
-| `CODIGO_MERCADORIA` | 20–22 | `string` | Código da Mercadoria |
-| `TIPO_MERCADO` | 23 | `string` | Tipo de Mercado (`3` disponível, `4` futuro) |
+| `IDENTIFICACAO_DA_TRANSACAO` | 1–6 | `string` | Identificação da Transação |
+| `COMPLEMENTO_DA_TRANSACAO` | 7–9 | `string` | Complemento da Transação (fixo `001`) |
+| `TIPO_DE_REGISTRO` | 10–11 | `string` | Tipo de Registro (fixo `01`) |
+| `DATA_DE_REFERENCIA` | 12–19 | `date` | Data de Referência |
+| `CODIGO_DA_MERCADORIA` | 20–22 | `string` | Código da Mercadoria |
+| `TIPO_DE_MERCADO` | 23 | `string` | Tipo de Mercado (`3` disponível, `4` futuro) |
 | `SERIE_OPCOES` | 24–27 | `string` | Série (Opções) |
-| `INDICADOR_TIPO_OPCAO` | 28 | `string` | Indicador de Tipo de Opção (`C` compra, `V` venda) |
-| `TIPO_OPCAO` | 29 | `string` | Tipo de Opção (`A` americana, `E` europeia) |
-| `DATA_VENCIMENTO_CONTRATO` | 30–37 | `date` | Data de Vencimento do Contrato |
-| `PRECO_EXERCICIO_OPCOES` | 38–52 | `Decimal` | Preço de Exercício (Opções) |
-| `PRECO_REFERENCIA_OPCAO` | 53–67 | `Decimal` | Preço de Referência da Opção |
-| `NUMERO_CASAS_DECIMAIS` | 68 | `Int64` | Número de Casas Decimais |
+| `INDICADOR_DE_TIPO_DE_OPCAO` | 28 | `string` | Indicador de Tipo de Opção (`C` compra, `V` venda) |
+| `TIPO_DE_OPCAO` | 29 | `string` | Tipo de Opção (`A` americana, `E` europeia) |
+| `DATA_DE_VENCIMENTO_DO_CONTRATO` | 30–37 | `date` | Data de Vencimento do Contrato |
+| `PRECO_DE_EXERCICIO_OPCOES` | 38–52 | `Decimal` | Preço de Exercício (Opções) |
+| `PRECO_DE_REFERENCIA_DA_OPCAO` | 53–67 | `Decimal` | Preço de Referência da Opção |
+| `NUMERO_DE_CASAS_DECIMAIS` | 68 | `Int64` | Número de Casas Decimais |
 
 Os dois preços trazem a vírgula implícita: o número de casas decimais é o do próprio registro
-(`NUMERO_CASAS_DECIMAIS`), e o valor chega como `Decimal` exato.
+(`NUMERO_DE_CASAS_DECIMAIS`), e o valor chega como `Decimal` exato.
 
 ## Conferência com o arquivo real
 
@@ -63,5 +63,5 @@ from datetime import date
 from opendata_b3.search_trading_session import DerivativesMarketOptionReferencePremiumReader
 
 df = DerivativesMarketOptionReferencePremiumReader(date_ref=date(2026, 12, 4)).read()
-print(df[["CODIGO_MERCADORIA", "SERIE_OPCOES", "PRECO_REFERENCIA_OPCAO"]].head())
+print(df[["CODIGO_DA_MERCADORIA", "SERIE_OPCOES", "PRECO_DE_REFERENCIA_DA_OPCAO"]].head())
 ```

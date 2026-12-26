@@ -30,7 +30,7 @@ proveniência é o momento da coleta.
 |--------|------|--------|
 | `INFERIDO_GRUPO` | `str` | Inferida: cabeçalho da tabela em que o arquivo aparece |
 | `ARQUIVOS_CLEARING_B3` | `str` | Nome do arquivo como publicado (português e inglês, separados por espaço) |
-| `DATA_ATUALIZACAO` | `datetime` | Atualização (publicada como `dd/mm/aa HH:MM`, horário local da B3, America/Sao_Paulo, sem fuso) |
+| `ATUALIZACAO` | `datetime` | Atualização (publicada como `dd/mm/aa HH:MM`, horário local da B3, America/Sao_Paulo, sem fuso) |
 
 ## Exemplo
 
@@ -38,5 +38,5 @@ proveniência é o momento da coleta.
 from opendata_b3.market_files import UpdatesSearchByTradingSessionUpdateTimeSeriesReader
 
 df = UpdatesSearchByTradingSessionUpdateTimeSeriesReader().read()
-print(df[["ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO"]].head())
+print(df[["ARQUIVOS_CLEARING_B3", "ATUALIZACAO"]].head())
 ```

@@ -77,20 +77,20 @@ def test_read_strips_terminator_and_types_columns(monkeypatch: pytest.MonkeyPatc
     df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
 
     assert list(df_out.columns)[:6] == list(DAILY_LIQUIDITY_LIMITS.tuple_required)
-    assert df_out["FILE_DATE"].unique().tolist() == [date(2026, 12, 4)]
-    assert df_out["INSTRUMENT_ID"].tolist() == [
+    assert df_out["DATA"].unique().tolist() == [date(2026, 12, 4)]
+    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist() == [
         "10000001",
         "100000055906",
         "409606",
         "400000146475",
     ]
-    assert df_out["LIQUIDITY_LIMIT"].tolist() == [
+    assert df_out["LIMITE_DE_LIQUIDEZ"].tolist() == [
         Decimal("999999999"),
         Decimal("100"),
         Decimal("1066300"),
         Decimal("9999999999999"),
     ]
-    assert all(isinstance(v, Decimal) for v in df_out["LIQUIDITY_LIMIT"])
+    assert all(isinstance(v, Decimal) for v in df_out["LIMITE_DE_LIQUIDEZ"])
 
 
 def test_liquidity_limit_keeps_the_fractional_part_exactly(
@@ -102,12 +102,12 @@ def test_liquidity_limit_keeps_the_fractional_part_exactly(
         "04/12/2026\nBVMF;8;1;A;100.5000;\nBVMF;8;2;B;9999999999999.9999;\nBVMF;8;3;C;7;\n",
     )
     df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
-    assert df_out["LIQUIDITY_LIMIT"].tolist() == [
+    assert df_out["LIMITE_DE_LIQUIDEZ"].tolist() == [
         Decimal("100.5000"),
         Decimal("9999999999999.9999"),
         Decimal("7"),
     ]
-    assert str(df_out["LIQUIDITY_LIMIT"].iloc[0]) == "100.5000"
+    assert str(df_out["LIMITE_DE_LIQUIDEZ"].iloc[0]) == "100.5000"
 
 
 def test_build_url_uses_the_ld_file_code() -> None:
@@ -165,7 +165,7 @@ def test_date_line_padding_and_bom_are_tolerated(
     """Whitespace or a BOM around the date line does not make it an invalid date."""
     _patch_download(monkeypatch, f"{str_date_line}\nBVMF;8;1;A;1;\n")
     df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
-    assert df_out["FILE_DATE"].unique().tolist() == [date(2026, 12, 4)]
+    assert df_out["DATA"].unique().tolist() == [date(2026, 12, 4)]
 
 
 def test_date_line_without_records_reads_as_an_empty_frame(

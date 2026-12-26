@@ -44,7 +44,6 @@ class RiskFormulasReader(_BasePregaoTextReader):
         "ID_DA_FORMULA_DE_RISCO": "Int64",
         "NOME_DA_FORMULA_DE_RISCO": "string",
     }
-    str_header_date_col = "DATA"
     list_date_cols = ("DATA",)
 
     def build_url(self) -> str:

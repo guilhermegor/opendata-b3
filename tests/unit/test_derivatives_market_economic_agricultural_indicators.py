@@ -88,20 +88,20 @@ def test_read_applies_per_record_decimals_and_sign(_patch_download: None) -> Non
     df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
 
     assert len(df_out) == len(_LINES)
-    assert df_out["VALOR_INDICADOR_DATA"].tolist() == [
+    assert df_out["VALOR_DO_INDICADOR_NA_DATA"].tolist() == [
         Decimal("278413.00"),
         Decimal("170284"),
         Decimal("106.0468"),
         Decimal("-0.00000013401"),
     ]
-    assert [format(val, "f") for val in df_out["VALOR_INDICADOR_DATA"]] == [
+    assert [format(val, "f") for val in df_out["VALOR_DO_INDICADOR_NA_DATA"]] == [
         "278413.00",
         "170284",
         "106.0468",
         "-0.00000013401",
     ]
-    assert df_out["NUMERO_DECIMAIS_VALOR"].tolist() == [2, 0, 4, 11]
-    assert df_out["DATA_GERACAO_ARQUIVO"].iloc[3] == date(2026, 12, 7)
-    assert df_out["CODIGO_INDICADOR"].tolist()[3] == "E1TN4-AJ"
-    assert df_out["GRUPO_INDICADOR"].tolist() == ["BB", "BV", "DE", "RT"]
-    assert df_out["IDENTIFICACAO_TRANSACAO"].tolist()[0] == "000001"
+    assert df_out["NUMERO_DE_DECIMAIS_DO_VALOR"].tolist() == [2, 0, 4, 11]
+    assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[3] == date(2026, 12, 7)
+    assert df_out["CODIGO_DO_INDICADOR"].tolist()[3] == "E1TN4-AJ"
+    assert df_out["GRUPO_DO_INDICADOR"].tolist() == ["BB", "BV", "DE", "RT"]
+    assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist()[0] == "000001"

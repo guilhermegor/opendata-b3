@@ -65,15 +65,15 @@ def test_read_types_every_column_and_keeps_sign_and_scale(_patch_download: None)
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
 
     assert len(df_out) == len(_LINES)
-    assert df_out["THEORETICAL_RATE"].tolist() == [
+    assert df_out["TAXA_TEORICA"].tolist() == [
         Decimal("0.0716000"),
         Decimal("-177.1580000"),
         Decimal("7706.5900000"),
         Decimal("6.8220000"),
     ]
-    assert df_out["FILE_DATE"].iloc[0] == date(2026, 12, 4)
-    assert df_out["RATE_DESCRIPTION"].tolist()[2] == "IPCA SINTÉTICO"
-    assert df_out["VERTEX_CODE"].tolist()[1] == "00001"
-    assert df_out["CALENDAR_DAYS"].tolist() == [87, 3, 3, 12309]
-    assert df_out["DRAW_COUNT"].tolist() == [57, 1, 1, 8440]
+    assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 4)
+    assert df_out["DESCRICAO_DA_TAXA"].tolist()[2] == "IPCA SINTÉTICO"
+    assert df_out["CODIGO_DO_VERTICE"].tolist()[1] == "00001"
+    assert df_out["NUMERO_DE_DIAS_CORRIDOS_DA_TAXA_DE_JURO"].tolist() == [87, 3, 3, 12309]
+    assert df_out["NUMERO_DE_SAQUES_DA_TAXA_DE_JURO"].tolist() == [57, 1, 1, 8440]
     assert not df_out[list(df_out.columns[:12])].isna().any().any()

@@ -16,6 +16,7 @@ import zipfile
 import pytest
 
 from opendata_b3._internal.config.contracts.search_trading_session import TRADABLE_SECURITY_LIST
+from opendata_b3._internal.utils.text import pascal_to_upper_snake
 from opendata_b3.search_trading_session import TradableSecurityListReader
 
 
@@ -52,8 +53,9 @@ _ROW_SPOT = {
 
 def _csv(list_rows: list[dict[str, str]]) -> str:
     """Render ``list_rows`` as the quoted 71-column CSV B3 ships (blank for absent fields)."""
-    list_lines = [",".join(f'"{c}"' for c in _COLUMNS)]
-    list_lines += [",".join(f'"{d.get(c, "")}"' for c in _COLUMNS) for d in list_rows]
+    list_tags = [str_tag.strip('"') for str_tag in _REAL_HEADER.split(",")]
+    list_lines = [_REAL_HEADER]
+    list_lines += [",".join(f'"{d.get(c, "")}"' for c in list_tags) for d in list_rows]
     return "\n".join(list_lines) + "\n"
 
 
@@ -82,9 +84,9 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_contract_is_the_71_column_header() -> None:
-    """The contract carries every header column, ``OptPayoutType`` included."""
+    """The contract carries every header column, ``OPT_PAYOUT_TYPE`` included."""
     assert len(_COLUMNS) == 71
-    assert "OptPayoutType" in _COLUMNS
+    assert "OPT_PAYOUT_TYPE" in _COLUMNS
 
 
 def test_build_url_uses_two_digit_year_date() -> None:
@@ -100,17 +102,17 @@ def test_read_types_decimals_dates_and_keeps_all_columns(_patch_download: None) 
 
     assert len(df_out) == 2
     assert set(_COLUMNS) <= set(df_out.columns)
-    assert df_out["MinPriceIncrement"].tolist() == [Decimal("0.005"), Decimal("0.01")]
-    assert df_out["StrikePrice"].iloc[1] == Decimal("5500.25")
+    assert df_out["MIN_PRICE_INCREMENT"].tolist() == [Decimal("0.005"), Decimal("0.01")]
+    assert df_out["STRIKE_PRICE"].iloc[1] == Decimal("5500.25")
     # Decimal equality ignores the exponent, so pin the scales explicitly.
-    assert [d.as_tuple().exponent for d in df_out["MinPriceIncrement"]] == [-3, -2]
-    assert df_out["StrikePrice"].iloc[1].as_tuple().exponent == -2
-    assert df_out["MaturityDate"].tolist() == [date(2029, 1, 2), date(9999, 12, 31)]
-    assert df_out["ApplID"].iloc[0] == "MBO003/MBP103/TOB203"
-    assert df_out["MaxOrderQty"].iloc[0] == 50000
-    assert df_out["OptPayoutType"].iloc[0] == "0"
-    assert df_out["NoLegs"].dtype == "Int64"
-    assert df_out["PutOrCall"].dtype == "string"
+    assert [d.as_tuple().exponent for d in df_out["MIN_PRICE_INCREMENT"]] == [-3, -2]
+    assert df_out["STRIKE_PRICE"].iloc[1].as_tuple().exponent == -2
+    assert df_out["MATURITY_DATE"].tolist() == [date(2029, 1, 2), date(9999, 12, 31)]
+    assert df_out["APPL_ID"].iloc[0] == "MBO003/MBP103/TOB203"
+    assert df_out["MAX_ORDER_QTY"].iloc[0] == 50000
+    assert df_out["OPT_PAYOUT_TYPE"].iloc[0] == "0"
+    assert df_out["NO_LEGS"].dtype == "Int64"
+    assert df_out["PUT_OR_CALL"].dtype == "string"
 
 
 # Verbatim header and rows of the real SecurityList_261207-050002.csv (pure ASCII, no BOM, LF).
@@ -180,10 +182,10 @@ def _serve_members(monkeypatch: pytest.MonkeyPatch, dict_members: dict[str, str]
 
 
 def test_contract_equals_the_verbatim_real_header() -> None:
-    """The contract names are exactly the real file's header line, in order."""
+    """The contract names are the real file's header line in ``UPPER_SNAKE``, in order."""
     list_header = [str_col.strip('"') for str_col in _REAL_HEADER.split(",")]
 
-    assert tuple(list_header) == TRADABLE_SECURITY_LIST.tuple_required
+    assert tuple(map(pascal_to_upper_snake, list_header)) == TRADABLE_SECURITY_LIST.tuple_required
 
 
 def test_real_rows_read_with_lot_rules_legs_and_large_counts(
@@ -195,14 +197,14 @@ def test_real_rows_read_with_lot_rules_legs_and_large_counts(
 
     df_out = TradableSecurityListReader(date(2026, 12, 7)).read()
 
-    assert df_out["Symbol"].tolist() == ["PETR4", "WDOF27", "UD:ICF3W810015"]
-    assert df_out["NoLotTypeRules"].tolist() == [1, 1, 1]
-    assert df_out["MinLotSize"].tolist() == [100, 1, 1]
-    assert df_out["NoSharesIssued"].iloc[0] == 5446501379
-    assert df_out["NoLegs"].iloc[2] == 3
-    assert df_out["LegSymbol"].iloc[2] == "ICFU27C033000/ICFU27C036000/ICFU27P028000"
-    assert df_out["MaturityDate"].iloc[0] == date(9999, 12, 31)
-    assert df_out["ISINNumber"].iloc[0] == "BRPETRACNPR6"
+    assert df_out["SYMBOL"].tolist() == ["PETR4", "WDOF27", "UD:ICF3W810015"]
+    assert df_out["NO_LOT_TYPE_RULES"].tolist() == [1, 1, 1]
+    assert df_out["MIN_LOT_SIZE"].tolist() == [100, 1, 1]
+    assert df_out["NO_SHARES_ISSUED"].iloc[0] == 5446501379
+    assert df_out["NO_LEGS"].iloc[2] == 3
+    assert df_out["LEG_SYMBOL"].iloc[2] == "ICFU27C033000/ICFU27C036000/ICFU27P028000"
+    assert df_out["MATURITY_DATE"].iloc[0] == date(9999, 12, 31)
+    assert df_out["ISINNUMBER"].iloc[0] == "BRPETRACNPR6"
 
 
 @pytest.mark.parametrize(

@@ -72,8 +72,8 @@ fluxo; `updated_at` e `ingestion_run_id` são os mesmos em todos os blocos de um
 
 ### Nomes dos fatores
 
-`list_factors` traz `name` e `name_status`. A consulta ao `FP` tem _timeout_ de 300 s e 2 novas
-tentativas com _backoff_. Se falhar, `name` fica nulo e `name_status` diz por quê: `OK`,
+`list_factors` traz `NAME` e `NAME_STATUS`. A consulta ao `FP` tem _timeout_ de 300 s e 2 novas
+tentativas com _backoff_. Se falhar, `NAME` fica nulo e `NAME_STATUS` diz por quê: `OK`,
 `FP_TIMEOUT`, `FP_HTTP_ERROR`, `FP_PARSE_ERROR` ou `NOT_IN_FP`. Com `on_fp_error="raise"` o erro
 é propagado.
 
@@ -87,7 +87,7 @@ from opendata_b3.search_trading_session import SurfaceScenariosReader
 
 reader = SurfaceScenariosReader(date(2026, 12, 7))
 fatores = reader.list_factors()
-print(fatores[["ID_DO_FPR", "name", "COMPRESSED_BYTES"]].head(10))
+print(fatores[["ID_DO_FPR", "NAME", "COMPRESSED_BYTES"]].head(10))
 
 ids = fatores["ID_DO_FPR"].head(3).tolist()
 cenarios_dia0 = reader.read_day0(ids)                    # dia 0, só esses fatores
@@ -107,7 +107,7 @@ from opendata_b3.search_trading_session import SurfaceScenariosReader
 
 reader = SurfaceScenariosReader(date(2026, 12, 7))
 fatores = reader.list_factors()
-print(fatores[["ID_DO_FPR", "name", "COMPRESSED_BYTES"]].head(10))
+print(fatores[["ID_DO_FPR", "NAME", "COMPRESSED_BYTES"]].head(10))
 
 ids = fatores["ID_DO_FPR"].head(3).tolist()
 cenarios_dia0 = reader.read_day0(ids)

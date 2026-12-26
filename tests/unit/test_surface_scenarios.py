@@ -110,9 +110,9 @@ def test_list_factors_joins_names_and_status(
     """List factors joins names and status."""
     monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", lambda self: {10: "VLRAPT4"})
     df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
-    assert df_out["name"].iloc[0] == "VLRAPT4"
-    assert df_out["name"].isna().tolist() == [False, True]
-    assert df_out["name_status"].tolist() == ["OK", "NOT_IN_FP"]
+    assert df_out["NAME"].iloc[0] == "VLRAPT4"
+    assert df_out["NAME"].isna().tolist() == [False, True]
+    assert df_out["NAME_STATUS"].tolist() == ["OK", "NOT_IN_FP"]
     assert df_out["COMPRESSED_BYTES"].gt(0).all()
 
 
@@ -144,8 +144,8 @@ def test_list_factors_fp_failure_keeps_name_null(
 
     monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
     df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
-    assert df_out["name"].isna().all()
-    assert set(df_out["name_status"]) == {str_status}
+    assert df_out["NAME"].isna().all()
+    assert set(df_out["NAME_STATUS"]) == {str_status}
 
 
 def test_list_factors_on_fp_error_raise(

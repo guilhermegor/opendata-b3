@@ -39,7 +39,7 @@ Econômicos (BDI)_ (30/11/2023), conferido contra respostas **ao vivo**.
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
 | `RPT_DT` | `date` | Data do pregão. **Não consta do glossário** (ver abaixo). |
-| `ASST` | `str` | Ativo: mercadoria associada ao contrato (`DOL`, `BGI`, `DI1`…). |
+| `ASST` | `str` | Ativo: mercadoria associada ao contrato (`DOL`, `BGI`, `DI1`…); `TckrSymb` na fonte. |
 | `ASST_DESC` | `str` | Descrição do contrato. |
 | `SGMT` | `str` | Segmento do ativo. |
 | `INDC_SYMB` | `str` | Código identificador do indicador econômico. |

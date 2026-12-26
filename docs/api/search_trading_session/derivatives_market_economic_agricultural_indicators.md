@@ -32,23 +32,23 @@ Os nomes das colunas são os rótulos do layout da B3, em português, sem acento
 
 | Coluna | Tipo | Campo do documento |
 |---|---|---|
-| `IDENTIFICACAO_TRANSACAO` | `string` | Identificação da transação (sequência) |
-| `COMPLEMENTO_TRANSACAO` | `string` | Complemento da transação (fixo `001`) |
-| `TIPO_REGISTRO` | `string` | Tipo de registro (fixo `01`) |
-| `DATA_GERACAO_ARQUIVO` | `date` | Data de geração do arquivo |
-| `GRUPO_INDICADOR` | `string` | Grupo do indicador |
-| `CODIGO_INDICADOR` | `string` | Código do indicador |
-| `VALOR_INDICADOR_DATA` | `Decimal` | Valor do indicador na data, com sinal e escala aplicados |
-| `NUMERO_DECIMAIS_VALOR` | `Int64` | Número de decimais do valor |
+| `IDENTIFICACAO_DA_TRANSACAO` | `string` | Identificação da transação (sequência) |
+| `COMPLEMENTO_DA_TRANSACAO` | `string` | Complemento da transação (fixo `001`) |
+| `TIPO_DE_REGISTRO` | `string` | Tipo de registro (fixo `01`) |
+| `DATA_DE_GERACAO_DO_ARQUIVO` | `date` | Data de geração do arquivo |
+| `GRUPO_DO_INDICADOR` | `string` | Grupo do indicador |
+| `CODIGO_DO_INDICADOR` | `string` | Código do indicador |
+| `VALOR_DO_INDICADOR_NA_DATA` | `Decimal` | Valor do indicador na data, com sinal e escala aplicados |
+| `NUMERO_DE_DECIMAIS_DO_VALOR` | `Int64` | Número de decimais do valor |
 
 O campo de valor (25 posições) traz o sinal (`+`/`-`) na primeira posição e 24 dígitos. O _reader_
-divide os dígitos por `10 ** NUMERO_DECIMAIS_VALOR` do próprio registro (de `00` a `11`) e devolve
+divide os dígitos por `10 ** NUMERO_DE_DECIMAIS_DO_VALOR` do próprio registro (de `00` a `11`) e devolve
 um `Decimal` exato. O `Filler` (posições 74-109) não é emitido.
 
 ## Divergências
 
 - A "Tabela 1" do documento lista 6 grupos (`IA DE RT BV ME ID`), mas o arquivo real traz 29
-  (`RT` tem 4.986 dos registros). `GRUPO_INDICADOR` é, por isso, texto livre.
+  (`RT` tem 4.986 dos registros). `GRUPO_DO_INDICADOR` é, por isso, texto livre.
 - O documento não menciona o sinal; ele aparece no primeiro caractere do campo de valor.
 
 ---
@@ -61,5 +61,5 @@ from datetime import date
 from opendata_b3.search_trading_session import DerivativesMarketEconomicAgriculturalIndicatorsReader
 
 df = DerivativesMarketEconomicAgriculturalIndicatorsReader(date_ref=date(2026, 12, 7)).read()
-print(df[["GRUPO_INDICADOR", "CODIGO_INDICADOR", "VALOR_INDICADOR_DATA"]].head())
+print(df[["GRUPO_DO_INDICADOR", "CODIGO_DO_INDICADOR", "VALOR_DO_INDICADOR_NA_DATA"]].head())
 ```

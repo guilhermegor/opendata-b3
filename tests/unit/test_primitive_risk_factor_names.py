@@ -52,7 +52,7 @@ def test_name_factors_maps_documented_families_and_leaves_the_rest_unnamed() -> 
 def test_read_appends_names_and_keeps_raw_fpr_nm(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The enrichment adds columns without dropping rows or rewriting ``FPR_NM``."""
+    """The enrichment adds columns without dropping rows or rewriting ``NOME_DO_FPR``."""
     str_text = (
         "01;04/12/2026\n"
         "02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n"
@@ -73,7 +73,7 @@ def test_read_appends_names_and_keeps_raw_fpr_nm(
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
     df_out = PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
-    assert df_out["FPR_NM"].tolist() == ["VLRAPT4", "CFC"]
+    assert df_out["NOME_DO_FPR"].tolist() == ["VLRAPT4", "CFC"]
     assert df_out["INFERIDO_FPR_DESCR"].isna().tolist() == [True, False]
     assert df_out["INFERIDO_FPR_DESCR"].iloc[1] == "Curva de commodities"
 

@@ -38,7 +38,7 @@ colunas, na mesma ordem.
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
 | `RPT_DT` | `date` | Data de referência: o dia em que os negócios ocorreram. |
-| `NMBR_OPS` | `Int64` | Número de operações realizadas na data. |
+| `NMBR_OPS` | `Int64` | Número de operações realizadas na data (`TckrSymb` na fonte). |
 | `FINANCIAL_VOLUME` | `Decimal` | Volume financeiro liquidado na data, exato. |
 | `AVERAGE` | `Decimal` | Taxa média, exata. |
 | `DAILY_FACTOR` | `Decimal` | Fator diário de capitalização, exato (até oito casas). |

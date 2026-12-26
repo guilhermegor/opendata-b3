@@ -70,19 +70,19 @@ def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
     df_out = EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()
 
     assert len(df_out) == 4
-    assert df_out["DATA_GERACAO_ARQUIVO"].tolist() == [date(2026, 12, 4)] * 4
-    assert df_out["CODIGO_OPCAO"].tolist()[0] == "A1MDA315"
-    assert df_out["TIPO_OPCAO"].tolist() == ["C", "C", "V", "V"]
-    assert df_out["MODELO_OPCAO"].tolist() == ["E", "E", "E", "A"]
-    assert df_out["DATA_VENCIMENTO"].iloc[0] == date(2027, 1, 15)
-    assert df_out["PRECO_EXERCICIO"].tolist()[2] == Decimal("9.86")
-    assert df_out["PREMIO_REFERENCIA"].tolist() == [
+    assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].tolist() == [date(2026, 12, 4)] * 4
+    assert df_out["CODIGO_DA_OPCAO"].tolist()[0] == "A1MDA315"
+    assert df_out["TIPO_DE_OPCAO"].tolist() == ["C", "C", "V", "V"]
+    assert df_out["MODELO_DE_OPCAO"].tolist() == ["E", "E", "E", "A"]
+    assert df_out["DATA_DE_VENCIMENTO"].iloc[0] == date(2027, 1, 15)
+    assert df_out["PRECO_DE_EXERCICIO"].tolist()[2] == Decimal("9.86")
+    assert df_out["PREMIO_DE_REFERENCIA"].tolist() == [
         Decimal("28.13"),
         Decimal("32.74"),
         Decimal("0.17"),
         Decimal("0.2"),
     ]
-    assert df_out["VOLATILIDADE_POR_PRECO_EXERCICIO"].iloc[0] == Decimal("50.93663598411")
+    assert df_out["VOLATILIDADE_POR_PRECO_DE_EXERCICIO"].iloc[0] == Decimal("50.93663598411")
     assert not df_out.isna().any().any()
 
 

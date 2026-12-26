@@ -34,12 +34,12 @@ real de `04/12/2026` (100.153 registros).
 
 | Coluna | Campo | Tipo |
 |--------|-------|------|
-| `FILE_DATE` | Data da primeira linha, repetida em toda linha | `datetime.date` |
-| `CLEARING_HOUSE_ID` | Câmara (`BVMF` no arquivo observado) | texto |
-| `INSTRUMENT_ORIGIN` | Origem do instrumento (`8` no arquivo observado) | texto |
-| `INSTRUMENT_ID` | Identificação do instrumento | texto |
-| `INSTRUMENT_SYMBOL` | Símbolo do instrumento | texto |
-| `LIQUIDITY_LIMIT` | Limite de liquidez (planilha: numérico `13.4`, formato `9999999999999.9999`) | `decimal.Decimal` |
+| `DATA` | Data da primeira linha, repetida em toda linha | `datetime.date` |
+| `IDENTIFICACAO_DA_CAMARA` | Câmara (`BVMF` no arquivo observado) | texto |
+| `ORIGEM_DO_INSTRUMENTO` | Origem do instrumento (`8` no arquivo observado) | texto |
+| `IDENTIFICACAO_DO_INSTRUMENTO` | Identificação do instrumento | texto |
+| `SIMBOLO_DO_INSTRUMENTO` | Símbolo do instrumento | texto |
+| `LIMITE_DE_LIQUIDEZ` | Limite de liquidez (planilha: numérico `13.4`, formato `9999999999999.9999`) | `decimal.Decimal` |
 
 ---
 

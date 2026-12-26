@@ -68,20 +68,20 @@ def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
     df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
 
     assert len(df_out) == 3
-    assert df_out["CODIGO_MERCADORIA"].tolist() == ["BBC", "DOL", "IDI"]
-    assert df_out["IDENTIFICACAO_TRANSACAO"].tolist()[1] == "003001"
+    assert df_out["CODIGO_DA_MERCADORIA"].tolist() == ["BBC", "DOL", "IDI"]
+    assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist()[1] == "003001"
     assert df_out["SERIE_OPCOES"].tolist()[0] == "ZV90"
-    assert df_out["INDICADOR_TIPO_OPCAO"].tolist() == ["C", "V", "V"]
-    assert df_out["TIPO_OPCAO"].tolist() == ["E", "E", "E"]
-    assert df_out["DATA_REFERENCIA"].tolist() == [date(2026, 12, 4)] * 3
-    assert df_out["DATA_VENCIMENTO_CONTRATO"].iloc[1] == date(2030, 1, 2)
-    assert df_out["NUMERO_CASAS_DECIMAIS"].tolist() == [2, 3, 3]
-    assert df_out["PRECO_EXERCICIO_OPCOES"].tolist() == [
+    assert df_out["INDICADOR_DE_TIPO_DE_OPCAO"].tolist() == ["C", "V", "V"]
+    assert df_out["TIPO_DE_OPCAO"].tolist() == ["E", "E", "E"]
+    assert df_out["DATA_DE_REFERENCIA"].tolist() == [date(2026, 12, 4)] * 3
+    assert df_out["DATA_DE_VENCIMENTO_DO_CONTRATO"].iloc[1] == date(2030, 1, 2)
+    assert df_out["NUMERO_DE_CASAS_DECIMAIS"].tolist() == [2, 3, 3]
+    assert df_out["PRECO_DE_EXERCICIO_OPCOES"].tolist() == [
         Decimal("56000.00"),
         Decimal("9850.000"),
         Decimal("95000.000"),
     ]
-    assert df_out["PRECO_REFERENCIA_OPCAO"].tolist() == [
+    assert df_out["PRECO_DE_REFERENCIA_DA_OPCAO"].tolist() == [
         Decimal("0.00"),
         Decimal("2021.759"),
         Decimal("36691.755"),

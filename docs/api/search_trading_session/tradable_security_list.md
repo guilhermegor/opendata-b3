@@ -3,7 +3,7 @@ nav: "Lista de instrumentos negociáveis"
 nav_order: 29
 readme_order: 22
 readme: |
-  [`TradableSecurityListReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/tradable_security_list/) — lista de instrumentos negociáveis (`SecurityList{aammdd}.zip`), com as 71 colunas do cabeçalho do CSV.
+  [`TradableSecurityListReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/tradable_security_list/) — lista de instrumentos negociáveis (`SecurityList{aammdd}.zip`), com as 71 colunas do cabeçalho do CSV (tags FIX em `UPPER_SNAKE`).
 ---
 
 # **Lista de instrumentos negociáveis**
@@ -17,10 +17,12 @@ Leitura do `SecurityList{aammdd}.zip` da Pesquisa por Pregão.
 ## Descrição
 
 `TradableSecurityListReader` baixa o arquivo do pregão de `date_ref` (um ZIP com outro ZIP, que
-traz um CSV e um JSON) e lê só o CSV, com as 71 colunas do próprio cabeçalho (tags FIX). O layout
+traz um CSV e um JSON) e lê só o CSV, com as 71 colunas do próprio cabeçalho: cada tag FIX em
+`UPPER_SNAKE` (`Symbol` vira `SYMBOL`, `SecurityIDSource` vira `SECURITY_IDSOURCE`, `ISINNumber`
+vira `ISINNUMBER`). O layout
 é o "Security Definition Report v1.0.1" da B3, mais as especificações UMDF, que documentam
-`OptPayoutType`. Preços e multiplicadores (`StrikePrice`, `ContractMultiplier`,
-`MinPriceIncrement`, `PriceDivisor`) são devolvidos como `Decimal`; as quantidades e as contagens `No*`, como `Int64`; as demais colunas, como texto.
+`OptPayoutType`. Preços e multiplicadores (`STRIKE_PRICE`, `CONTRACT_MULTIPLIER`,
+`MIN_PRICE_INCREMENT`, `PRICE_DIVISOR`) são devolvidos como `Decimal`; as quantidades e as contagens `NO_*`, como `Int64`; as demais colunas, como texto.
 
 ---
 

@@ -25,9 +25,10 @@ from opendata_b3.search_trading_session._primitive_risk_factor_names import name
 class PrimitiveRiskFactorsReader(_BasePregaoTextReader):
     """Reader for B3's primitive risk factors file.
 
-    Codes are exact: ``FPR_ID``, ``VAR_FRMT``, ``FPR_GRP_ID`` (empty for some factors, so
-    nullable), ``BASE``, ``INTRPLTN_BASE`` and ``CAPTLZTN_CRIT`` are nullable ``Int64``;
-    ``INDCTR_INSTRM_ID`` is text because it may be an ISIN. No column is a decimal quantity.
+    Codes are exact: ``ID_DO_FPR``, ``FORMATO_DE_VARIACAO``, ``ID_DO_GRUPO_DE_FPR`` (empty for some
+    factors, so nullable), ``BASE``, ``BASE_DE_INTERPOLACAO`` and ``CRITERIO_DE_CAPITALIZACAO`` are
+    nullable ``Int64``; ``IDENTIFICACAO_DO_INSTRUMENTO_DO_INDICADOR`` is text because it may be an
+    ISIN. No column is a decimal quantity.
 
     Parameters
     ----------
@@ -46,41 +47,43 @@ class PrimitiveRiskFactorsReader(_BasePregaoTextReader):
     cls_contract = PRIMITIVE_RISK_FACTORS
     str_member = "FatoresPrimitivosRisco.txt"
     list_columns = (
-        "RCRD_TP",
-        "FPR_ID",
-        "FPR_NM",
-        "VAR_FRMT",
-        "FPR_GRP_ID",
-        "INDCTR_CHMBR_ID",
-        "INDCTR_INSTRM_ID",
-        "INDCTR_INSTRM_ORIGIN",
+        "TIPO",
+        "ID_DO_FPR",
+        "NOME_DO_FPR",
+        "FORMATO_DE_VARIACAO",
+        "ID_DO_GRUPO_DE_FPR",
+        "IDENTIFICACAO_DA_CAMARA_DO_INDICADOR",
+        "IDENTIFICACAO_DO_INSTRUMENTO_DO_INDICADOR",
+        "ORIGEM_DO_INSTRUMENTO_DO_INDICADO",
         "BASE",
-        "INTRPLTN_BASE",
-        "CAPTLZTN_CRIT",
+        "BASE_DE_INTERPOLACAO",
+        "CRITERIO_DE_CAPITALIZACAO",
     )
     dict_dtypes = {
-        "RCRD_TP": "string",
-        "FPR_ID": "Int64",
-        "FPR_NM": "string",
-        "VAR_FRMT": "Int64",
-        "FPR_GRP_ID": "Int64",
-        "INDCTR_CHMBR_ID": "string",
-        "INDCTR_INSTRM_ID": "string",
-        "INDCTR_INSTRM_ORIGIN": "string",
+        "TIPO": "string",
+        "ID_DO_FPR": "Int64",
+        "NOME_DO_FPR": "string",
+        "FORMATO_DE_VARIACAO": "Int64",
+        "ID_DO_GRUPO_DE_FPR": "Int64",
+        "IDENTIFICACAO_DA_CAMARA_DO_INDICADOR": "string",
+        "IDENTIFICACAO_DO_INSTRUMENTO_DO_INDICADOR": "string",
+        "ORIGEM_DO_INSTRUMENTO_DO_INDICADO": "string",
         "BASE": "Int64",
-        "INTRPLTN_BASE": "Int64",
-        "CAPTLZTN_CRIT": "Int64",
+        "BASE_DE_INTERPOLACAO": "Int64",
+        "CRITERIO_DE_CAPITALIZACAO": "Int64",
     }
-    list_date_cols = ("DT_REF",)
+    list_date_cols = ("DATA",)
 
     def read(self) -> pd.DataFrame:
         """Read the file and append a readable name for each factor.
 
-        ``FPR_NM`` is a 15-character mnemonic in B3's layout, not a description. Two columns are
+        ``NOME_DO_FPR`` is a 15-character mnemonic in B3's layout, not a description. Two columns
+        are
         appended (B3 publishes no layout for them, hence the ``INFERIDO_`` prefix):
         ``INFERIDO_FPR_DESCR`` and ``INFERIDO_FPR_DESCR_FONTE``. Names come only from B3's e-mail
         of 10/08/2026 (see :mod:`._primitive_risk_factor_names`); a factor that statement does not
-        cover gets ``<NA>``. Every row and every original column, ``FPR_NM`` included, is kept.
+        cover gets ``<NA>``. Every row and every original column, ``NOME_DO_FPR`` included, is
+        kept.
 
         Returns
         -------
@@ -88,7 +91,7 @@ class PrimitiveRiskFactorsReader(_BasePregaoTextReader):
             The base frame plus the two name columns.
         """
         df_out = super().read()
-        return pd.concat([df_out, name_factors(df_out["FPR_NM"])], axis=1)
+        return pd.concat([df_out, name_factors(df_out["NOME_DO_FPR"])], axis=1)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

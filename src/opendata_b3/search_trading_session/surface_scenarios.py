@@ -231,7 +231,7 @@ def _is_timeout(cls_err: BaseException | None) -> bool:
 
 @type_checker
 def _fp_status(cls_err: Exception) -> str:
-    """Map a name-lookup failure to its ``name_status`` code.
+    """Map a name-lookup failure to its ``NAME_STATUS`` code.
 
     Parameters
     ----------
@@ -304,7 +304,7 @@ class SurfaceScenariosReader(IngestionReader):
         Retry schedule for the range requests and the ``FP`` download.
     on_fp_error : {"null", "raise"}, optional
         What :meth:`list_factors` does when the ``FP`` name lookup fails: ``"null"`` (default)
-        leaves ``name`` null and records the reason in ``name_status``; ``"raise"`` re-raises.
+        leaves ``NAME`` null and records the reason in ``NAME_STATUS``; ``"raise"`` re-raises.
     """
 
     def __init__(
@@ -427,8 +427,8 @@ class SurfaceScenariosReader(IngestionReader):
         Returns
         -------
         pd.DataFrame
-            ``ID_DO_FPR``, ``MEMBER``, ``COMPRESSED_BYTES``, ``UNCOMPRESSED_BYTES``, ``name`` (from
-            the day's ``FP`` file; null when unavailable) and ``name_status`` (``OK``,
+            ``ID_DO_FPR``, ``MEMBER``, ``COMPRESSED_BYTES``, ``UNCOMPRESSED_BYTES``, ``NAME`` (from
+            the day's ``FP`` file; null when unavailable) and ``NAME_STATUS`` (``OK``,
             ``FP_TIMEOUT``, ``FP_HTTP_ERROR``, ``FP_PARSE_ERROR`` or ``NOT_IN_FP``).
 
         Raises
@@ -446,7 +446,7 @@ class SurfaceScenariosReader(IngestionReader):
             dict_names, str_failure = {}, _fp_status(cls_err)
 
         def _status(int_fpr: int) -> str:
-            """Return the ``name_status`` code of one factor.
+            """Return the ``NAME_STATUS`` code of one factor.
 
             Parameters
             ----------
@@ -472,8 +472,8 @@ class SurfaceScenariosReader(IngestionReader):
                 "UNCOMPRESSED_BYTES": pd.array(
                     [m.int_uncompressed_size for m in dict_members.values()], dtype="Int64"
                 ),
-                "name": pd.array([dict_names.get(i) for i in dict_members], dtype="string"),
-                "name_status": pd.array([_status(i) for i in dict_members], dtype="string"),
+                "NAME": pd.array([dict_names.get(i) for i in dict_members], dtype="string"),
+                "NAME_STATUS": pd.array([_status(i) for i in dict_members], dtype="string"),
             }
         )
 

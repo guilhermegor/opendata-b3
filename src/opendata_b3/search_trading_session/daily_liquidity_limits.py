@@ -20,7 +20,7 @@ from opendata_b3.search_trading_session._base_pregao_terminated_text_reader impo
 class DailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     """Reader for B3's daily liquidity limits file.
 
-    ``LIQUIDITY_LIMIT`` is an exact :class:`decimal.Decimal` (the layout declares ``13.4``),
+    ``LIMITE_DE_LIQUIDEZ`` is an exact :class:`decimal.Decimal` (the layout declares ``13.4``),
     parsed from the source text, never via ``float``; the identifiers stay text so no leading
     zero or symbol is lost. The trailing ``;`` of each line is a terminator, stripped
     by the base; a value after the last documented field raises ``ValueError``.
@@ -42,20 +42,20 @@ class DailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     cls_contract = DAILY_LIQUIDITY_LIMITS
     str_member = "LLD.txt"
     list_columns = (
-        "CLEARING_HOUSE_ID",
-        "INSTRUMENT_ORIGIN",
-        "INSTRUMENT_ID",
-        "INSTRUMENT_SYMBOL",
-        "LIQUIDITY_LIMIT",
+        "IDENTIFICACAO_DA_CAMARA",
+        "ORIGEM_DO_INSTRUMENTO",
+        "IDENTIFICACAO_DO_INSTRUMENTO",
+        "SIMBOLO_DO_INSTRUMENTO",
+        "LIMITE_DE_LIQUIDEZ",
     )
     dict_dtypes = {
-        "CLEARING_HOUSE_ID": "string",
-        "INSTRUMENT_ORIGIN": "string",
-        "INSTRUMENT_ID": "string",
-        "INSTRUMENT_SYMBOL": "string",
+        "IDENTIFICACAO_DA_CAMARA": "string",
+        "ORIGEM_DO_INSTRUMENTO": "string",
+        "IDENTIFICACAO_DO_INSTRUMENTO": "string",
+        "SIMBOLO_DO_INSTRUMENTO": "string",
     }
-    list_date_cols = ("FILE_DATE",)
-    list_decimal_cols = ("LIQUIDITY_LIMIT",)
+    list_date_cols = ("DATA",)
+    list_decimal_cols = ("LIMITE_DE_LIQUIDEZ",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

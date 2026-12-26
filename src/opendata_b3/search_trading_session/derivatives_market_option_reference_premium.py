@@ -2,8 +2,8 @@
 
 One record per derivatives option, fixed-width (68 characters), laid out as in B3's ``Premio.xls``
 document (``PS/PR/D105/0199``), with its Portuguese labels as column names. Prices carry the
-record's own ``NUMERO_CASAS_DECIMAIS`` (2 or 3 on ``RE261204``) as implied decimals and arrive as
-exact :class:`~decimal.Decimal`. The equities counterpart is ``PE{yymmdd}.ex_``
+record's own ``NUMERO_DE_CASAS_DECIMAIS`` (2 or 3 on ``RE261204``) as implied decimals and arrive
+as exact :class:`~decimal.Decimal`. The equities counterpart is ``PE{yymmdd}.ex_``
 (:class:`EquitiesOptionReferencePremiumsReader`).
 """
 
@@ -25,37 +25,37 @@ class DerivativesMarketOptionReferencePremiumReader(_BasePregaoFixedWidthReader)
     cls_contract = DERIVATIVES_MARKET_OPTION_REFERENCE_PREMIUM
     # (column, start, end), 1-based inclusive, straight from the layout document.
     tuple_fields = (
-        ("IDENTIFICACAO_TRANSACAO", 1, 6),
-        ("COMPLEMENTO_TRANSACAO", 7, 9),
-        ("TIPO_REGISTRO", 10, 11),
-        ("DATA_REFERENCIA", 12, 19),
-        ("CODIGO_MERCADORIA", 20, 22),
-        ("TIPO_MERCADO", 23, 23),
+        ("IDENTIFICACAO_DA_TRANSACAO", 1, 6),
+        ("COMPLEMENTO_DA_TRANSACAO", 7, 9),
+        ("TIPO_DE_REGISTRO", 10, 11),
+        ("DATA_DE_REFERENCIA", 12, 19),
+        ("CODIGO_DA_MERCADORIA", 20, 22),
+        ("TIPO_DE_MERCADO", 23, 23),
         ("SERIE_OPCOES", 24, 27),
-        ("INDICADOR_TIPO_OPCAO", 28, 28),
-        ("TIPO_OPCAO", 29, 29),
-        ("DATA_VENCIMENTO_CONTRATO", 30, 37),
-        ("PRECO_EXERCICIO_OPCOES", 38, 52),
-        ("PRECO_REFERENCIA_OPCAO", 53, 67),
-        ("NUMERO_CASAS_DECIMAIS", 68, 68),
+        ("INDICADOR_DE_TIPO_DE_OPCAO", 28, 28),
+        ("TIPO_DE_OPCAO", 29, 29),
+        ("DATA_DE_VENCIMENTO_DO_CONTRATO", 30, 37),
+        ("PRECO_DE_EXERCICIO_OPCOES", 38, 52),
+        ("PRECO_DE_REFERENCIA_DA_OPCAO", 53, 67),
+        ("NUMERO_DE_CASAS_DECIMAIS", 68, 68),
     )
     dict_implied_decimals = {
-        "PRECO_EXERCICIO_OPCOES": "NUMERO_CASAS_DECIMAIS",
-        "PRECO_REFERENCIA_OPCAO": "NUMERO_CASAS_DECIMAIS",
+        "PRECO_DE_EXERCICIO_OPCOES": "NUMERO_DE_CASAS_DECIMAIS",
+        "PRECO_DE_REFERENCIA_DA_OPCAO": "NUMERO_DE_CASAS_DECIMAIS",
     }
     dict_dtypes = {
-        "IDENTIFICACAO_TRANSACAO": "string",
-        "COMPLEMENTO_TRANSACAO": "string",
-        "TIPO_REGISTRO": "string",
-        "CODIGO_MERCADORIA": "string",
-        "TIPO_MERCADO": "string",
+        "IDENTIFICACAO_DA_TRANSACAO": "string",
+        "COMPLEMENTO_DA_TRANSACAO": "string",
+        "TIPO_DE_REGISTRO": "string",
+        "CODIGO_DA_MERCADORIA": "string",
+        "TIPO_DE_MERCADO": "string",
         "SERIE_OPCOES": "string",
-        "INDICADOR_TIPO_OPCAO": "string",
-        "TIPO_OPCAO": "string",
-        "NUMERO_CASAS_DECIMAIS": "Int64",
+        "INDICADOR_DE_TIPO_DE_OPCAO": "string",
+        "TIPO_DE_OPCAO": "string",
+        "NUMERO_DE_CASAS_DECIMAIS": "Int64",
     }
-    list_date_cols = ("DATA_REFERENCIA", "DATA_VENCIMENTO_CONTRATO")
-    list_decimal_cols = ("PRECO_EXERCICIO_OPCOES", "PRECO_REFERENCIA_OPCAO")
+    list_date_cols = ("DATA_DE_REFERENCIA", "DATA_DE_VENCIMENTO_DO_CONTRATO")
+    list_decimal_cols = ("PRECO_DE_EXERCICIO_OPCOES", "PRECO_DE_REFERENCIA_DA_OPCAO")
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

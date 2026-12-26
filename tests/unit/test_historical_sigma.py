@@ -130,3 +130,15 @@ def test_thousands_and_blank() -> None:
     )
     assert df_out["ANNUALIZED_VOLATILITY1"].iloc[0] == Decimal("1234.56")
     assert df_out["ANNUALIZED_VOLATILITY3"].isna().all()
+
+
+def test_raw_pages_carry_the_source_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A second read of this dateless table replaces its own pages."""
+    _install(monkeypatch, 121)
+    for _ in range(2):
+        HistoricalSigmaReader(path_raw=tmp_path).read()
+
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "historical_sigma_page_0001.json",
+        "historical_sigma_page_0002.json",
+    ]

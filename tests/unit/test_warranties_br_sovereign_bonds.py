@@ -227,7 +227,7 @@ def test_read_downloads_page_then_zip_and_stamps_provenance(
     assert df_out["VENCIMENTO"].tolist()[1] == datetime.date(2027, 5, 15)
     assert (df_out["url"] == _ZIP_URL).all()
     assert df_out["source_key"].iloc[0] == "warranties_br_sovereign_bonds"
-    assert (tmp_path / "page.html").exists()
+    assert (tmp_path / "warranties_br_sovereign_bonds_page.html").exists()
 
 
 def test_read_wrong_sheet_name_raises(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -269,3 +269,17 @@ def test_normalize_rejects_an_added_header_that_becomes_a_taken_name(
 
     with pytest.raises(ContractError, match="same name"):
         normalize_sheet(df_raw)
+
+
+def test_two_readers_sharing_a_zip_name_keep_both_downloads(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """B3 names the ZIP of two readers alike; page, ZIP and workbooks stay apart."""
+    _fake_downloads(monkeypatch)
+    WarrantiesBrSovereignBondsReader(path_raw=tmp_path).read()
+
+    assert sorted(p.name for p in tmp_path.iterdir() if p.name != "book.xlsx") == [
+        "warranties_br_sovereign_bonds_C\u00f3digos de T\u00edtulos.zip",
+        "warranties_br_sovereign_bonds_page.html",
+        "warranties_br_sovereign_bonds_workbook",
+    ]

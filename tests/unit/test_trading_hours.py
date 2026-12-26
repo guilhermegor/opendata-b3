@@ -289,3 +289,16 @@ def test_a_double_dash_cell_is_not_applicable(monkeypatch: pytest.MonkeyPatch) -
 
     df_di1 = df_out[df_out["CODIGO"] == "FUT DI1"].iloc[0]
     assert df_di1["CANCELAMENTO_DE_OFERTAS_INICIO_2"] is pd.NA
+
+
+def test_raw_pages_of_two_tables_are_kept_apart(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Two trading-hours tables in one directory keep their own page."""
+    for cls_reader, str_fixture, _ in _CASES[:2]:
+        _serve(monkeypatch, (_FIXTURES / str_fixture).read_text(encoding="utf-8"))
+        cls_reader(path_raw=tmp_path).read()
+
+    assert sorted(path.name for path in tmp_path.iterdir()) == sorted(
+        f"{cls_reader.str_source_key}_page.html" for cls_reader, _, _ in _CASES[:2]
+    )

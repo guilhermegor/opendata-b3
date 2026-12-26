@@ -60,6 +60,24 @@ df = BdiBtbLendingOpenPositionsReader(
 ).read()
 ```
 
+O nome do arquivo diz a tabela (`source_key`) e, quando o _reader_ tem data, o pregão:
+
+| _Reader_ | Nome |
+|----------|------|
+| Com data | `<source_key>_<AAAA-MM-DD>_page_0001.json` |
+| Sem data | `<source_key>_page_0001.json` |
+
+Tabelas diferentes e pregões diferentes podem ficar no mesmo diretório. Uma nova leitura da mesma
+tabela e do mesmo pregão substitui o arquivo. Um _reader_ sem data substitui o próprio arquivo a
+cada leitura: para guardar o histórico, use um diretório por coleta. Arquivos antigos com outro
+nome, como uma página a mais, ficam no diretório.
+
+Alguns arquivos têm outro nome. O detalhe está na página de cada seção.
+
+!!! warning "Pregão (`search_trading_session`)"
+    Os _readers_ que baixam da _Pesquisa por pregão_ ainda gravam o arquivo com o nome
+    `download`. Use um diretório por _reader_ e por pregão.
+
 ## O que todo _reader_ garante
 
 - As colunas são as da própria fonte, em _UPPER_SNAKE_CASE_ e **tipadas explicitamente** — nunca a

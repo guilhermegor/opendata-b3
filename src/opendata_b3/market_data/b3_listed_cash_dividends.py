@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
+from urllib.parse import quote
 
 import pandas as pd
 
@@ -146,9 +147,13 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
             list_rows: list[dict[str, object]] = []
             list_pages: list[Path] = []
             str_url = ""
-            for int_idx, str_name in enumerate(self.trading_names):
+            for str_name in self.trading_names:
                 list_name_rows, list_name_pages, str_name_url = self._read_pages(
-                    fn_download, path_dir, {"tradingName": str_name}, f"dividends_{int_idx}"
+                    fn_download,
+                    path_dir,
+                    {"tradingName": str_name},
+                    # quoted: B3 names hold spaces and slashes, invalid in a file name.
+                    f"{self.str_source_key}_{quote(str_name, safe='')}",
                 )
                 self._check_fields(list_name_rows)
                 list_rows.extend({**row, "tradingName": str_name} for row in list_name_rows)

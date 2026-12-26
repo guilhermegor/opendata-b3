@@ -13,7 +13,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from opendata_b3.daily_bulletin import BdiConsolidatedTradesReader
+from opendata_b3.daily_bulletin import (
+    BdiConsolidatedTradesAfterMktReader,
+    BdiConsolidatedTradesReader,
+)
 from opendata_b3.daily_bulletin._base_consolidated_trades_reader import (
     _BaseConsolidatedTradesReader,
 )
@@ -150,7 +153,7 @@ def test_read_keeps_raw_artifacts_when_path_raw_is_set(
     """path_raw retains the request JSON and the untouched CSV (bronze layer)."""
     BdiConsolidatedTradesReader(date(2026, 12, 7), path_raw=tmp_path).read()
 
-    assert (tmp_path / "request.json").exists()
+    assert (tmp_path / "bdi_consolidated_trades_2026-12-07_request.json").exists()
     str_raw = (tmp_path / "TradeInformationConsolidatedFile_20261207.csv").read_text()
     assert str_raw.startswith("Status do Arquivo: Final")
 
@@ -178,3 +181,23 @@ def test_subclass_missing_attributes_fails_at_definition() -> None:
 
         class _Incomplete(_BaseConsolidatedTradesReader):
             str_source_key = "x"
+
+
+def test_raw_files_of_other_sessions_and_tables_are_kept_apart(
+    dict_state: dict[str, object], tmp_path: Path
+) -> None:
+    """Two sessions and two files in one directory keep every request JSON and CSV."""
+    for cls_reader, int_day in (
+        (BdiConsolidatedTradesReader, 7),
+        (BdiConsolidatedTradesReader, 7),
+        (BdiConsolidatedTradesReader, 8),
+        (BdiConsolidatedTradesAfterMktReader, 7),
+    ):
+        cls_reader(date(2026, 12, int_day), path_raw=tmp_path).read()
+
+    assert sorted(path.name for path in tmp_path.glob("*.json")) == [
+        "bdi_consolidated_trades_2026-12-07_request.json",
+        "bdi_consolidated_trades_2026-12-08_request.json",
+        "bdi_consolidated_trades_after_mkt_2026-12-07_request.json",
+    ]
+    assert len([p for p in tmp_path.glob("*.csv") if "_table" not in p.name]) == 3

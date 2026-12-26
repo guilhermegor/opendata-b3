@@ -1,3 +1,8 @@
+---
+nav: Carteira teórica do IBrX 50
+nav_order: 3
+---
+
 # **Carteira teórica do IBrX 50**
 
 Leitura da carteira teórica vigente do **IBrX 50** (`index=IBXL`), do endpoint

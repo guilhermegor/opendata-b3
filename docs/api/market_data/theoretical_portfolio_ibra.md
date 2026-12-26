@@ -1,3 +1,8 @@
+---
+nav: Carteira teórica do IBrA
+nav_order: 2
+---
+
 # **Carteira teórica do IBrA**
 
 Leitura da carteira teórica vigente do **IBrA** (Índice Brasil Amplo, `index=IBRA`), do endpoint

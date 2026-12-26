@@ -1,3 +1,11 @@
+---
+nav: Opções de compra mais negociadas
+nav_order: 32
+readme_order: 2
+readme: |
+  [`BdiDerivativesCallsMostTradedReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_calls_most_traded/) — as opções de compra de maior volume no pregão (`OptionsPurshase`).
+---
+
 # **Opções de compra mais negociadas — BDI**
 
 Leitura do ranking das **opções de compra** de maior volume no pregão (tabela `OptionsPurshase` da

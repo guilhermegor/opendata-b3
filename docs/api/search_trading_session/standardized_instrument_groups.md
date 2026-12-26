@@ -1,3 +1,11 @@
+---
+nav: Agrupamento de instrumentos padronizados
+nav_order: 35
+readme_order: 35
+readme: |
+  [`StandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/standardized_instrument_groups/) — agrupamento de instrumentos padronizados (`AI{aammdd}.zip`).
+---
+
 # **Agrupamento de instrumentos padronizados**
 
 Leitura do arquivo diário **agrupamento de instrumentos padronizados** da Pesquisa por Pregão (`AI{aammdd}.zip`),

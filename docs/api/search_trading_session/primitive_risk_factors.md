@@ -1,3 +1,11 @@
+---
+nav: Fatores primitivos de risco
+nav_order: 31
+readme_order: 31
+readme: |
+  [`PrimitiveRiskFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/primitive_risk_factors/) — fatores primitivos de risco (`FP{aammdd}.zip`).
+---
+
 # **Fatores primitivos de risco (FPR)**
 
 Leitura do arquivo diário de **fatores primitivos de risco** da Pesquisa por Pregão
@@ -35,6 +43,27 @@ conferido contra o arquivo real de `04/12/2026` (3.642 registros).
 
 Nenhuma coluna é decimal. Os identificadores ficam exatos: `FPR_ID` como inteiro e o instrumento
 do indicador como texto, pois pode ser um ISIN.
+
+### Nome legível do fator (colunas `INFERIDO_`)
+
+No layout da B3, `FPR_NM` é `Alfanumérico(15)` — um mnemônico (`PRE`, `VLPETR4`), não uma
+descrição, e nenhum arquivo da B3 traz o nome descritivo. Por isso `read()` **acrescenta** duas
+colunas, sem layout oficial (prefixo `INFERIDO_`) e sem alterar nenhuma linha nem o `FPR_NM` cru:
+
+| Coluna | Conteúdo |
+|--------|----------|
+| `INFERIDO_FPR_DESCR` | Nome legível, ou `<NA>` quando a B3 não o declara |
+| `INFERIDO_FPR_DESCR_FONTE` | Fonte do nome (`e-mail B3 10/08/2026`, ou `leitura propria do e-mail B3 10/08/2026` para `CF` + uma letra); `<NA>` quando não há nome |
+
+A única fonte é a tabela de apoio do e-mail oficial da B3 de 10/08/2026: `CFX`/`CFB`/`CFC`…
+(curva de commodities), `CIPCA` (cupom IPCA), `CUPOM` (cupom cambial), `DESAGIOLFT` (choque curva
+LFT), `FWD*` (curva forward de moeda estrangeira), `GLD` (ouro), `PRE` (taxa pré), `SB_*` (choque
+de debêntures), `Y_GOV*` (curva de juros internacional) e `FCY*` (_convenience yield_ usada em
+futuros). Nada é nomeado por inferência própria de prefixo: as famílias `FWD*`, `SB_*`, `Y_GOV*` e `FCY*`
+são as do próprio e-mail. A única exceção é `CF` + uma letra, leitura nossa da lista aberta
+`CFX`/`CFB`/`CFC`…, marcada na coluna de fonte. Tickers, `VL`+ticker e os demais fatores
+ficam `<NA>` até haver fonte declarada. O cruzamento com `MP`/`MO`, `FR` e `MT`, que a B3 indica
+para ver como cada fator é aplicado, não faz parte desta leitura.
 
 ### Diferenças entre o documento e o arquivo real
 

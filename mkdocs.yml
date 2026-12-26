@@ -30,6 +30,7 @@ nav:
           - Lotes válidos para liquidação, café Conilon: api/daily_bulletin/cnl_valid_lots_settle.md
           - DI over: api/daily_bulletin/di_over.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
+          - Composição das carteiras de índices: api/daily_bulletin/indexes_composition_portfolios_preview.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
           - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
           - TDA, valores nominais: api/daily_bulletin/tda.md

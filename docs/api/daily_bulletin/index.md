@@ -78,6 +78,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Estoque de renda fixa](stock.md)** — `BdiStockReader`: o volume em estoque dos instrumentos de
   renda fixa de balcão registrados na B3 (tabela `Stock`). Uma linha por tipo de instrumento, com
   quantidades, volumes e número de instrumentos.
+- **[Composição das carteiras de índices](indexes_composition_portfolios_preview.md)** —
+  `BdiIndexesCompositionPortfoliosPreviewReader`: os ativos de todas as carteiras de índices, com
+  quantidade teórica e participação (tabela `PreviaQuadrimestral`). Uma linha por índice e ativo.
+  **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
 - **[Liquidação de renda fixa](sale_off.md)** — `BdiSaleOffReader`: a quantidade e o volume
   liquidados por tipo de instrumento, operação e modalidade (tabela `SaleOff`).
 - **[TDA, valores nominais](tda.md)** — `BdiTdaReader`: o valor nominal de cada tipo de TDA

@@ -34,7 +34,7 @@ devolve um `DataFrame` com **uma linha por vencimento e faixa de deságio**.
 O _reader_ é **paginado até a página vazia** e não usa `?sort=`. Medido em 19 pregões entre
 13/11/2026 e 10/12/2026: **de seis a oito linhas por pregão**, todas do vencimento `Z26`; a página
 2 vem vazia (não repete a página 1), e `?sort=TckrSymb` devolve as mesmas linhas na mesma ordem. O
-serviço só guarda os últimos 21 dias (`limitDate` `D-21`). Um pregão sem dados (feriado
+serviço só guarda os últimos 21 dias úteis (`limitDate` `D-21`). Um pregão sem dados (feriado
 20/11/2026, fim de semana 06/12/2026) devolve um `DataFrame` vazio, com as colunas do contrato.
 
 É um **contrato de coluna completa**: as 9 colunas da fonte são fixadas em ordem
@@ -88,7 +88,7 @@ print(df[["TCKR_SYMB", "BASE", "DES_AGIO", "TOTAL", "PERCE"]])
 ```
 
 `date_ref` é **obrigatório** — o endpoint do BDI é endereçado por data, então não existe um padrão
-"mais recente". Só há dados dentro da janela do serviço (os últimos 21 dias); para um feriado ou
+"mais recente". Só há dados dentro da janela do serviço (os últimos 21 dias úteis; antes dela a leitura também vem vazia); para um feriado ou
 fim de semana o resultado é um `DataFrame` vazio.
 
 ### Manter o artefato bruto (camada _bronze_)

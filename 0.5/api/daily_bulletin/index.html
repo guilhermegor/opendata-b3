@@ -767,6 +767,34 @@
   
   
     <li class="md-nav__item">
+      <a href="stocks_traded_strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Negociação de estratégias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="consolidated_trades_derivatives/" class="md-nav__link">
         
   
@@ -1447,6 +1475,62 @@
     
   
     Liquidação de renda fixa
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="shares_inves_volum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Participação dos investidores
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="shares_inves_volum_monthly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Participação dos investidores mensal
   
 
     
@@ -4611,6 +4695,9 @@ fazem isso; quem chama não precisa saber.</p>
   <code>BdiConsolidatedRecordsReader</code>: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela <code>ConsolidatedRecords</code>).
   <strong>Paginado e grande</strong> (230 páginas em 04/12/2026), com ordem <code>?sort=</code> obrigatória.</li>
+<li><strong><a href="stocks_traded_strategies/">Negociação de estratégias</a></strong> — <code>BdiStocksTradedStrategiesReader</code>:
+  os negócios com estratégias de opções do pregão (tabela <code>NegotiStrategi</code>). Uma página; layout
+  inferido do <em>payload</em> ao vivo.</li>
 <li><strong><a href="consolidated_trades_derivatives/">Negócios consolidados de derivativos</a></strong> —
   <code>BdiConsolidatedTradesDerivativesReader</code> e <code>BdiConsolidatedTradesDerivativesAfterReader</code>: uma
   linha por série de derivativo de bolsa, no pregão regular e no não regular.</li>
@@ -4680,6 +4767,12 @@ fazem isso; quem chama não precisa saber.</p>
   <strong>Layout inferido da resposta real</strong>: a B3 não publica documento de colunas para esta tabela.</li>
 <li><strong><a href="sale_off/">Liquidação de renda fixa</a></strong> — <code>BdiSaleOffReader</code>: a quantidade e o volume
   liquidados por tipo de instrumento, operação e modalidade (tabela <code>SaleOff</code>).</li>
+<li><strong><a href="shares_inves_volum/">Participação dos investidores</a></strong> — <code>BdiSharesInvesVolumReader</code>: a
+  participação de cada tipo de investidor no volume, acumulada no mês (tabela <code>SharesInvesVolum</code>).
+  Uma página; layout inferido do <em>payload</em> ao vivo.</li>
+<li><strong><a href="shares_inves_volum_monthly/">Participação dos investidores mensal</a></strong> —
+  <code>BdiSharesInvesVolumMonthlyReader</code>: a participação de cada tipo de investidor por mercado no mês
+  informado pela B3 (tabela <code>SharesInvesVolumMonthly</code>). Uma página; layout inferido do <em>payload</em> ao vivo.</li>
 <li><strong><a href="tda/">TDA, valores nominais</a></strong> — <code>BdiTdaReader</code>: o valor nominal de cada tipo de TDA
   (tabela <code>TDA</code>). Publicada <strong>uma vez por mês</strong>, no quinto dia útil.</li>
 <li><strong><a href="debentures_business/">Negócios de renda fixa no Puma</a></strong> — <code>BdiDebenturesBusinessReader</code>:

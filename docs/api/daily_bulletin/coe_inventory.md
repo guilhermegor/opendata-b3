@@ -1,3 +1,11 @@
+---
+nav: COE, estoque
+nav_order: 6
+readme_order: 8
+readme: |
+  [`BdiCoeInventoryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/coe_inventory/) — o estoque de Certificados de Operações Estruturadas (COE) (`COEInventory`).
+---
+
 # **COE, estoque — BDI**
 
 Leitura do estoque de Certificados de Operações Estruturadas (COE) (tabela `COEInventory` da B3), publicado no Boletim Diário do Mercado.

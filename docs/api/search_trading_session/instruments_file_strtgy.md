@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Estratégias"
+nav_order: 14
+readme_order: 14
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileStrtgyReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_strtgy/) (estratégias, com as duas pernas)
+---
+
 # **Estratégias (operações estruturadas) — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`StrtgyInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

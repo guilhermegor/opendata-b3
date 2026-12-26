@@ -103,6 +103,34 @@ def test_get_range_refuses_a_server_that_ignores_range(monkeypatch: pytest.Monke
         remote_zip._get_range("https://example.com/x.zip", "bytes=0-9", 5)
 
 
+def test_get_range_sends_a_package_user_agent(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Get range identifies the package, never urllib's default (the host answers it 403)."""
+    list_seen: list[str] = []
+
+    class _Resp:
+        status = 206
+        headers: dict[str, str] = {}
+
+        def __enter__(self) -> _Resp:
+            return self
+
+        def __exit__(self, *a: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b""
+
+    def fake_open(cls_request: object, **_k: object) -> _Resp:
+        list_seen.append(cls_request.get_header("User-agent"))
+        return _Resp()
+
+    monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
+    monkeypatch.setattr(remote_zip._OPENER, "open", fake_open)
+    remote_zip._get_range("https://example.com/x.zip", "bytes=0-9", 5)
+    assert list_seen[0].startswith("opendata-b3/")
+    assert not list_seen[0].startswith("Python-urllib")
+
+
 _URL = "https://example.com/x.zip"
 _NO_WAIT = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0)
 

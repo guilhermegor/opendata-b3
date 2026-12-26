@@ -1,3 +1,11 @@
+---
+nav: Metadados de layout
+nav_order: 22
+readme_order: 26
+readme: |
+  [`InstrumentsLayoutMetaReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_layout_meta/) — _snapshot_ tipado do layout autoritativo da B3, para o _datalake_ e para o job semanal de deriva de contrato.
+---
+
 # **Metadados de layout de instrumentos (BVBG.028 UP2DATA)**
 
 Leitura dos **metadados de layout** da família BVBG.028: a planilha autoritativa

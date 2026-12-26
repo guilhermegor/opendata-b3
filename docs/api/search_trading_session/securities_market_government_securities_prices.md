@@ -1,3 +1,11 @@
+---
+nav: "Títulos públicos — Preços referenciais"
+nav_order: 36
+readme_order: 36
+readme: |
+  [`SecuritiesMarketGovernmentSecuritiesPricesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/securities_market_government_securities_prices/) — preços referenciais (PU) dos títulos públicos: LTN, LFT, NTN-B, NTN-F e NTN-C (`PU{aammdd}.ex_`).
+---
+
 # **Mercado de títulos públicos — preços referenciais**
 
 Leitura do arquivo `PU{aammdd}.ex_` da Pesquisa por Pregão: o PU (preço unitário) de mercado, em

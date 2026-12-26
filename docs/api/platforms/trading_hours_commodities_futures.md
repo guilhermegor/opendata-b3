@@ -1,3 +1,8 @@
+---
+nav: "Horários — Commodities"
+nav_order: 4
+---
+
 # **Horários de negociação — Commodities**
 
 Leitura da tabela da página _Horário de negociação_ > _Derivativos_ > _Commodities_ da B3.

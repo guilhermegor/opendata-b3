@@ -106,6 +106,7 @@ class _TableCollector(HTMLParser):
     """Event-driven collector of every table on a page, spans still unexpanded."""
 
     def __init__(self) -> None:
+        """Start with no table, row, cell or heading open."""
         super().__init__(convert_charrefs=True)
         self.list_tables: list[tuple[str, list[list[tuple[HtmlCell, int, int]]]]] = []
         self._str_heading = ""
@@ -119,7 +120,15 @@ class _TableCollector(HTMLParser):
         self._int_depth = 0
 
     def handle_starttag(self, str_tag: str, list_attrs: list[tuple[str, str | None]]) -> None:
-        """Track headings, tables, rows and cells."""
+        """Track headings, tables, rows and cells.
+
+        Parameters
+        ----------
+        str_tag : str
+            Lower-cased name of the opening tag.
+        list_attrs : list of tuple
+            The tag's ``(name, value)`` attribute pairs; a bare attribute has value ``None``.
+        """
         dict_attrs = dict(list_attrs)
         if str_tag in ("h1", "h2", "h3"):
             self._bool_in_heading = True
@@ -145,7 +154,13 @@ class _TableCollector(HTMLParser):
             self._list_text.append(" ")
 
     def handle_endtag(self, str_tag: str) -> None:
-        """Close the cell, row, table or heading being collected."""
+        """Close the cell, row, table or heading being collected.
+
+        Parameters
+        ----------
+        str_tag : str
+            Lower-cased name of the closing tag.
+        """
         if str_tag in ("h1", "h2", "h3"):
             self._bool_in_heading = False
         elif str_tag == "sup" and self._int_sup_depth:
@@ -166,7 +181,13 @@ class _TableCollector(HTMLParser):
                 self._list_rows = None
 
     def handle_data(self, str_data: str) -> None:
-        """Route text to the open cell (or its ``<sup>``) or to the open heading."""
+        """Route text to the open cell (or its ``<sup>``) or to the open heading.
+
+        Parameters
+        ----------
+        str_data : str
+            A run of character data, with character references already converted.
+        """
         if self._list_text is not None:
             if self._int_sup_depth:
                 self._list_sup[-1] += str_data

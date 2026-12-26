@@ -30,7 +30,9 @@ import zipfile
 
 import pandas as pd
 
-from opendata_b3._internal.config.contracts import SURFACE_SCENARIOS
+from opendata_b3._internal.config.contracts.search_trading_session.surface_scenarios import (
+    SURFACE_SCENARIOS,
+)
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.http_downloader import download_file
@@ -85,7 +87,18 @@ _IDX_DAY = 4
 
 @type_checker
 def _fpr_id(str_member: str) -> int | None:
-    """Return the factor id in a member name, or ``None`` if it is not a factor member."""
+    """Return the factor id in a member name, or ``None`` if it is not a factor member.
+
+    Parameters
+    ----------
+    str_member : str
+        A ZIP member file name.
+
+    Returns
+    -------
+    int or None
+        The factor id, or ``None`` when the name is not a factor member.
+    """
     cls_match = _RE_MEMBER.search(str_member)
     return int(cls_match.group(1)) if cls_match else None
 
@@ -111,6 +124,13 @@ def _open_rows(chunks: Iterator[bytes]) -> tuple[str, Iterator[list[str]]]:
     """
 
     def _lines() -> Iterator[str]:
+        """Re-assemble the decoded chunks into complete lines.
+
+        Yields
+        ------
+        str
+            One line at a time, split on newlines across chunk boundaries.
+        """
         str_tail = ""
         for bytes_chunk in chunks:
             list_parts = (str_tail + bytes_chunk.decode("latin-1")).split("\n")
@@ -126,6 +146,18 @@ def _open_rows(chunks: Iterator[bytes]) -> tuple[str, Iterator[list[str]]]:
     str_iso = pd.to_datetime(list_head[1], format="%d/%m/%Y").date().isoformat()
 
     def _rows() -> Iterator[list[str]]:
+        """Yield the ``02`` body records' fields, skipping blank lines.
+
+        Yields
+        ------
+        list of str
+            The ``;``-separated fields of one body record.
+
+        Raises
+        ------
+        ValueError
+            If a record is not a ``02`` record or has the wrong number of fields.
+        """
         for str_line in iter_lines:
             if not str_line.strip():
                 continue
@@ -139,7 +171,25 @@ def _open_rows(chunks: Iterator[bytes]) -> tuple[str, Iterator[list[str]]]:
 
 @type_checker
 def _typed_frame(list_rows: list[list[str]], str_date: str) -> pd.DataFrame:
-    """Build the contract-validated, typed frame of body rows (decimal commas become exact)."""
+    """Build the contract-validated, typed frame of body rows (decimal commas become exact).
+
+    Parameters
+    ----------
+    list_rows : list of list of str
+        The body records' fields.
+    str_date : str
+        The session date (ISO), inserted as the ``DATA`` column.
+
+    Returns
+    -------
+    pd.DataFrame
+        The typed frame, validated against the surface-scenarios contract.
+
+    Raises
+    ------
+    ContractError
+        If the rows break the file contract.
+    """
     df_raw = pd.DataFrame(list_rows, columns=list(_COLUMNS), dtype="string")
     for str_col in _DECIMAL_COLS:
         df_raw[str_col] = df_raw[str_col].str.replace(",", ".", regex=False)
@@ -159,6 +209,16 @@ def _is_timeout(cls_err: BaseException | None) -> bool:
     ``download_file`` wraps a connect timeout as ``OSError`` raised from a ``URLError`` whose
     ``reason`` is the ``TimeoutError`` (``socket.timeout`` is that same class since 3.10); a
     read timeout surfaces as the bare ``TimeoutError``. Both are found by walking ``__cause__``.
+
+    Parameters
+    ----------
+    cls_err : BaseException or None
+        The error to inspect; ``None`` is never a timeout.
+
+    Returns
+    -------
+    bool
+        True when the error or any error in its ``__cause__`` chain is a timeout.
     """
     while cls_err is not None:
         if isinstance(cls_err, TimeoutError) or (
@@ -171,7 +231,18 @@ def _is_timeout(cls_err: BaseException | None) -> bool:
 
 @type_checker
 def _fp_status(cls_err: Exception) -> str:
-    """Map a name-lookup failure to its ``name_status`` code."""
+    """Map a name-lookup failure to its ``name_status`` code.
+
+    Parameters
+    ----------
+    cls_err : Exception
+        The failure raised by the ``FP`` name lookup.
+
+    Returns
+    -------
+    str
+        ``FP_TIMEOUT``, ``FP_HTTP_ERROR`` or ``FP_PARSE_ERROR``.
+    """
     if _is_timeout(cls_err):
         return "FP_TIMEOUT"
     return "FP_HTTP_ERROR" if isinstance(cls_err, OSError) else "FP_PARSE_ERROR"
@@ -246,6 +317,19 @@ class SurfaceScenariosReader(IngestionReader):
     ) -> None:
         """Initialize the reader.
 
+        Parameters
+        ----------
+        date_ref : datetime.date
+            Trading session; the URL is built for this date.
+        path_raw : pathlib.Path, optional
+            Directory in which to keep the downloaded ``FP`` zip used for factor names.
+        cls_logger : LogEmitter, optional
+            Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+        cls_retry_policy : RetryPolicy, optional
+            Retry schedule for the range requests and the ``FP`` download.
+        on_fp_error : str
+            ``"null"`` or ``"raise"``; see the class docstring.
+
         Raises
         ------
         ValueError
@@ -260,11 +344,23 @@ class SurfaceScenariosReader(IngestionReader):
         self._cls_retry_policy = cls_retry_policy
 
     def build_url(self) -> str:
-        """Return the ZIP URL for :attr:`date_ref` (``…/CenariosTipoSuperficie{yymmdd}.zip``)."""
+        """Return the ZIP URL for :attr:`date_ref` (``…/CenariosTipoSuperficie{yymmdd}.zip``).
+
+        Returns
+        -------
+        str
+            The archive URL for the session date.
+        """
         return f"{_URL_BASE}{self.date_ref:%y%m%d}.zip"
 
     def _members(self) -> dict[int, RemoteZipMember]:
-        """Return the factor members of the day's ZIP keyed by factor id."""
+        """Return the factor members of the day's ZIP keyed by factor id.
+
+        Returns
+        -------
+        dict[int, RemoteZipMember]
+            Factor members keyed by factor id.
+        """
         dict_members = {}
         for cls_member in list_members(self.build_url(), self._cls_retry_policy):
             int_fpr = _fpr_id(cls_member.str_name)
@@ -273,7 +369,23 @@ class SurfaceScenariosReader(IngestionReader):
         return dict_members
 
     def _pick(self, fpr_ids: Sequence[int] | None) -> list[RemoteZipMember]:
-        """Return the members of ``fpr_ids`` (all when ``None``); unknown ids raise."""
+        """Return the members of ``fpr_ids`` (all when ``None``); unknown ids raise.
+
+        Parameters
+        ----------
+        fpr_ids : sequence of int or None
+            Factor ids to select; ``None`` selects every factor.
+
+        Returns
+        -------
+        list of RemoteZipMember
+            The selected members, in the order requested.
+
+        Raises
+        ------
+        KeyError
+            If an id is not in the day's file.
+        """
         dict_members = self._members()
         if fpr_ids is None:
             return list(dict_members.values())
@@ -283,7 +395,13 @@ class SurfaceScenariosReader(IngestionReader):
         return [dict_members[i] for i in fpr_ids]
 
     def _fp_names(self) -> dict[int, str]:
-        """Download the day's ``FP`` file (300 s timeout, retried) and map factor id to name."""
+        """Download the day's ``FP`` file (300 s timeout, retried) and map factor id to name.
+
+        Returns
+        -------
+        dict[int, str]
+            Factor name keyed by factor id.
+        """
         cls_fp = PrimitiveRiskFactorsReader(self.date_ref)
         str_url = cls_fp.build_url()
         with raw_workspace(self.path_raw) as path_dir:
@@ -328,6 +446,18 @@ class SurfaceScenariosReader(IngestionReader):
             dict_names, str_failure = {}, _fp_status(cls_err)
 
         def _status(int_fpr: int) -> str:
+            """Return the ``name_status`` code of one factor.
+
+            Parameters
+            ----------
+            int_fpr : int
+                The factor id.
+
+            Returns
+            -------
+            str
+                The lookup failure code, ``OK`` or ``NOT_IN_FP``.
+            """
             if str_failure:
                 return str_failure
             return "OK" if int_fpr in dict_names else "NOT_IN_FP"
@@ -348,7 +478,18 @@ class SurfaceScenariosReader(IngestionReader):
         )
 
     def _day0_rows(self, cls_member: RemoteZipMember) -> tuple[str, list[list[str]]]:
-        """Read only the leading day-0 block of one member (stops at the first change)."""
+        """Read only the leading day-0 block of one member (stops at the first change).
+
+        Parameters
+        ----------
+        cls_member : RemoteZipMember
+            The factor member to read.
+
+        Returns
+        -------
+        tuple of (str, list of list of str)
+            The member's header date (ISO) and the day-0 rows of its first scenario.
+        """
         iter_chunks = iter_member(
             self.build_url(), cls_member, cls_retry_policy=self._cls_retry_policy
         )

@@ -17,7 +17,9 @@ supplies those common columns. Only the projection is declared here.
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE_OTC
+from opendata_b3._internal.config.contracts.search_trading_session.instruments_file_otc import (
+    INSTRUMENTS_FILE_OTC,
+)
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
     _BaseInstrumentsFileReader,
 )

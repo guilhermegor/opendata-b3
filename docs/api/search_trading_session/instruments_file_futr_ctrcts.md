@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Contratos futuros"
+nav_order: 12
+readme_order: 12
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileFutrCtrctsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_futr_ctrcts/) (contratos futuros)
+---
+
 # **Contratos futuros — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`FutrCtrctsInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Opções sobre disponível e futuros"
+nav_order: 6
+readme_order: 6
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileOptnOnSpotAndFuturesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_optn_on_spot_and_futures/) (opções sobre disponível e futuros)
+---
+
 # **Opções sobre disponível e futuros — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`OptnOnSpotAndFutrsInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

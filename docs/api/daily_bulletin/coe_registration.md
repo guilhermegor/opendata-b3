@@ -1,3 +1,11 @@
+---
+nav: COE, registro
+nav_order: 7
+readme_order: 9
+readme: |
+  [`BdiCoeRegistrationReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/coe_registration/) — o registro diário de Certificados de Operações Estruturadas (COE) (`COERegistration`).
+---
+
 # **COE, registro — BDI**
 
 Leitura do registro diário de Certificados de Operações Estruturadas (COE) (tabela `COERegistration` da B3), publicado no Boletim Diário do Mercado.

@@ -37,11 +37,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          virtualenvs-in-project: true
-          virtualenvs-create: true
-          version: 2.2.1
+        uses: ./.github/actions/install-poetry
 
       # Unconditional, and BEFORE the cache restore — a gate guarded by `cache-hit != 'true'`
       # is switched off by exactly the condition that makes it cheap, so on a warm cache it
@@ -156,6 +152,8 @@ jobs:
       run:
         shell: bash
     strategy:
+      # One leg's refused download must not cancel the other eleven.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
@@ -173,11 +171,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          virtualenvs-in-project: true
-          virtualenvs-create: true
-          version: 2.2.1
+        uses: ./.github/actions/install-poetry
 
       # Unconditional and BEFORE the cache restore, so it validates the same committed tree a
       # developer checks locally. Guarded by `cache-hit != 'true'` it was switched off by exactly

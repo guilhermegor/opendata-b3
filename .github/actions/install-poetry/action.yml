@@ -1,0 +1,29 @@
+name: Install Poetry
+description: >-
+  Install a pinned Poetry from PyPI with pipx, retrying a refused download. Virtual environments
+  are created in the project, from the `python` on PATH (the one setup-python activated).
+
+inputs:
+  version:
+    description: Poetry version to install.
+    default: "2.2.1"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Poetry
+      shell: bash
+      env:
+        POETRY_VERSION: ${{ inputs.version }}
+      run: |
+        # An index can answer 503 as well as the installer host, so the install has its own retry.
+        for int_attempt in 1 2 3; do
+          pipx install "poetry==${POETRY_VERSION}" && break
+          if [ "$int_attempt" -eq 3 ]; then
+            echo "::error::could not install poetry ${POETRY_VERSION} after 3 attempts" >&2
+            exit 1
+          fi
+          sleep $((int_attempt * 30))
+        done
+        poetry config virtualenvs.in-project true
+        poetry --version

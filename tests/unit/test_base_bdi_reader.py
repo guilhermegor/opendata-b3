@@ -622,6 +622,10 @@ def test_all_children_empty_is_an_empty_frame(monkeypatch: pytest.MonkeyPatch) -
         ([_leaf("AA", [["A", 1]]), _leaf("BB", [], "Other")], "different headers"),
         ([_leaf("AA", [["A", 1]]), _leaf("AA", [["B", 1]])], "same friendlyName"),
         ([{"friendlyName": "AA", "children": [_leaf("BB", [])]}], "undeclared children"),
+        ([], "the root has no children"),
+        ([{"friendlyName": "AA", "columns": [], "children": []}], "has no values list"),
+        ([_leaf("  ", [["A", 1]])], "has no friendlyName"),
+        ([{**_leaf("AA", [["A", 1]]), "friendlyName": None}], "has no friendlyName"),
     ],
 )
 def test_a_tree_that_does_not_fit_the_declaration_fails(
@@ -632,6 +636,17 @@ def test_a_tree_that_does_not_fit_the_declaration_fails(
 
     with pytest.raises(ValueError, match=str_match):
         _ChildReader(_DATE).read()
+
+
+def test_two_parents_with_one_name_fail(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Repeated names are refused at every level, even when the leaves below them differ."""
+    list_parents = [
+        {"friendlyName": "P1", "children": [_leaf(str_leaf, [["A", 1]])]} for str_leaf in "AB"
+    ]
+    _patch_bytes(monkeypatch, _tree(list_parents))
+
+    with pytest.raises(ValueError, match="same friendlyName"):
+        _TwoLevelReader(_DATE).read()
 
 
 def test_rows_above_the_leaf_level_fail(monkeypatch: pytest.MonkeyPatch) -> None:

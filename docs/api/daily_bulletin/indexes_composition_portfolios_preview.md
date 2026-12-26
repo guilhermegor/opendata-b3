@@ -51,8 +51,9 @@ pelo dono do repositório em 26/12/2026.
 | `QTY_THEORETICAL` | `Int64` | Quantidade teórica. |
 | `STOCK_PARTICIPATION` | `Decimal` | Participação (%), dentro do índice. |
 
-Uma coluna **ausente** vira `ContractError`. Filhos com cabeçalhos diferentes entre si, ou uma
-página cheia (1 000 linhas em um filho; o maior teve 217), fazem a leitura falhar.
+Uma coluna **ausente** vira `ContractError`. A leitura também falha se os filhos sumirem, vierem sem
+nome, com nome repetido ou com cabeçalhos diferentes entre si, e se um filho encher a página pedida (o
+maior teve 217 linhas). Um dia sem pregão mantém todos os filhos, sem linhas, e volta vazio.
 
 ### Diferença para os _readers_ `theoretical_portfolio_*`
 

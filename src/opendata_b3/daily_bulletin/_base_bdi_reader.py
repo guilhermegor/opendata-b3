@@ -584,8 +584,6 @@ class _BaseBdiReader(IngestionReader):
             return self._frame_from_node(dict_table)
 
         list_leaves = self._list_leaves(dict_table)
-        if len({tuple_path for tuple_path, _ in list_leaves}) != len(list_leaves):
-            raise ValueError(f"{self.str_source_key}: two children share the same friendlyName")
         set_headers = {
             tuple(str(dict_col["name"]).strip() for dict_col in dict_leaf["columns"])
             for _, dict_leaf in list_leaves
@@ -628,24 +626,36 @@ class _BaseBdiReader(IngestionReader):
         Raises
         ------
         ValueError
-            When the tree is deeper than :attr:`tuple_child_cols` declares, or a node above the
-            leaf level carries rows of its own: either way rows would be dropped in silence.
+            When the tree is deeper or shallower than :attr:`tuple_child_cols` declares, a node
+            above the leaf level carries rows of its own, a leaf has no ``values``, or siblings
+            have a blank or repeated name: rows would be dropped or mislabelled in silence.
         """
         list_children = dict_node.get("children") or []
         if len(tuple_path) == len(self.tuple_child_cols):
             if list_children:
                 raise ValueError(f"{self.str_source_key}: {tuple_path} has undeclared children")
+            if "values" not in dict_node:
+                raise ValueError(f"{self.str_source_key}: {tuple_path} has no values list")
             return [(tuple_path, dict_node)]
         if dict_node.get("values"):
             raise ValueError(
                 f"{self.str_source_key}: {tuple_path or 'the root'} has rows above the leaf level"
             )
+        # A day without a session keeps the whole tree, only without rows, so no children means
+        # that the payload changed and not that there is no data.
+        if not list_children:
+            raise ValueError(f"{self.str_source_key}: {tuple_path or 'the root'} has no children")
+        list_names = [
+            (dict_child.get("friendlyName") or "").strip() for dict_child in list_children
+        ]
+        if "" in list_names:
+            raise ValueError(f"{self.str_source_key}: a child has no friendlyName")
+        if len(set(list_names)) != len(list_names):
+            raise ValueError(f"{self.str_source_key}: two children share the same friendlyName")
         return [
             tuple_leaf
-            for dict_child in list_children
-            for tuple_leaf in self._list_leaves(
-                dict_child, (*tuple_path, str(dict_child["friendlyName"]).strip())
-            )
+            for str_name, dict_child in zip(list_names, list_children, strict=True)
+            for tuple_leaf in self._list_leaves(dict_child, (*tuple_path, str_name))
         ]
 
     def _frame_from_node(self, dict_table: _Table) -> pd.DataFrame:

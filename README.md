@@ -77,6 +77,7 @@ confere a contagem de registros que o próprio arquivo declara, para que um down
 não passe por pregão pequeno.
 
 <!-- readers:search_trading_session:start -->
+- [`EquitiesFeePublicInformationReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/equities_fee_public_information/) — tarifas públicas de renda variável do `TX` (BVBG.072, mensal).
 - [`FeeDailyUnitCostReader`, `FeeUnitCostReader`, `VariableFeesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fee_files/) — tarifação do `DI`, `UN` e `VA` (custo unitário diário, custo unitário e informações variáveis).
 - [`IndexReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/index_report/) — índices, IOPV de ETFs e preço de referência de BDRs do `IR{aammdd}.zip`, numa só tabela.
 - [`InstrumentsFileReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file/) — todos os tipos sob o layout de 52 colunas publicado pela B3.

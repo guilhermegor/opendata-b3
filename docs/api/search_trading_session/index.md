@@ -14,6 +14,8 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
 - **[Tarifação (BVBG.044, 043 e 024)](fee_files.md)** — `FeeDailyUnitCostReader`,
   `FeeUnitCostReader` e `VariableFeesReader`: custo unitário diário, custo unitário e informações
   variáveis de tarifação (`DI`, `UN`, `VA`).
+- **[Tarifas públicas de renda variável (BVBG.072)](equities_fee_public_information.md)** —
+  `EquitiesFeePublicInformationReader`: lê o `TX{aammdd}.zip`, mensal.
 - **[Índices, IOPV e BDR (BVBG.087.01)](index_report.md)** — `IndexReportReader`: lê o
   `IR{aammdd}.zip` do pregão e devolve, numa só tabela, os índices, o IOPV dos ETFs e o preço de
   referência dos BDRs; a coluna `BLK_NM` diz o bloco de cada linha.

@@ -8,7 +8,10 @@ readme: |
 
 # **Participação dos investidores mensal — BDI**
 
-Leitura da **participação dos investidores no mês anterior**, por tipo de mercado, (tabela `SharesInvesVolumMonthly` da B3, "Participação dos investidores mensal"), publicada no Boletim Diário do Pregão.
+Leitura da **participação dos investidores por tipo de mercado** no mês que a B3 informa no texto da
+tabela (`SharesInvesVolumMonthly`, "Participação dos investidores mensal"), publicada no Boletim
+Diário do Pregão. Em geral é o mês anterior ao do pregão, mas a troca pode atrasar: veja
+`REFERENCE_MONTH`.
 
 > **Veja também:** [Visão geral da seção BDI](index.md) para a forma do _reader_, proveniência e
 > `path_raw` · [Uso](../../usage.md) para instalação e o conceito geral.

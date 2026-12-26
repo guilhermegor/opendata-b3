@@ -88,7 +88,7 @@ Duas irregularidades do formato que os _readers_ absorvem:
   Uma página; layout inferido do _payload_ ao vivo.
 - **[Participação dos investidores mensal](shares_inves_volum_monthly.md)** —
   `BdiSharesInvesVolumMonthlyReader`: a participação de cada tipo de investidor por mercado no mês
-  anterior (tabela `SharesInvesVolumMonthly`). Uma página; layout inferido do _payload_ ao vivo.
+  informado pela B3 (tabela `SharesInvesVolumMonthly`). Uma página; layout inferido do _payload_ ao vivo.
 - **[TDA, valores nominais](tda.md)** — `BdiTdaReader`: o valor nominal de cada tipo de TDA
   (tabela `TDA`). Publicada **uma vez por mês**, no quinto dia útil.
 - **[Negócios de renda fixa no Puma](debentures_business.md)** — `BdiDebenturesBusinessReader`:

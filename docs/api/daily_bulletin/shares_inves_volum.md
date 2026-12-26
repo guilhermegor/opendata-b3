@@ -8,7 +8,7 @@ readme: |
 
 # **Participação dos investidores — BDI**
 
-Leitura da **participação dos investidores**, acumulada no mês, (tabela `SharesInvesVolum` da B3, "Participação dos investidores"), publicada no Boletim Diário do Pregão.
+Leitura da **participação dos investidores**, acumulada no mês (tabela `SharesInvesVolum` da B3, "Participação dos investidores"), publicada no Boletim Diário do Pregão.
 
 > **Veja também:** [Visão geral da seção BDI](index.md) para a forma do _reader_, proveniência e
 > `path_raw` · [Uso](../../usage.md) para instalação e o conceito geral.

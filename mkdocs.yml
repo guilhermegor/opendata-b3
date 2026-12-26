@@ -114,6 +114,7 @@ nav:
           - Calendário de vencimentos de opções: api/market_files/options_settlement_calendar.md
           - Séries de atualização da Pesquisa por pregão: api/market_files/updates_search_by_trading_session_update_time_series.md
           - Características de Debêntures: api/market_files/debentures_characteristics.md
+          - Sigma histórico: api/market_files/historical_sigma.md
           # readers:market_files:end
       - Plataformas (PUMA):
           - Visão geral: api/platforms/index.md

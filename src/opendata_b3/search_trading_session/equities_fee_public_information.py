@@ -1,0 +1,265 @@
+"""Pesquisa por Pregão public equities fees — ``TX{yymmdd}.zip`` (BVBG.072.01 and 072.02).
+
+One row per fee group, day-trade flag, fee type, volume tier and client category. The file is
+monthly: only the month's first business day has content, and any other date raises
+:class:`ValueError`. Two messages are served: ``BVBG.072.01`` (``bvmf.181.01``, seen 2023-01 to
+2025-07) and ``BVBG.072.02`` (``bvmf.181.02``, seen 2025-08 to 2026-12); B3's download page still
+names the file 072.01. ``MSG_DEF_IDR`` says which one a row came from.
+
+``INFERRED_FEE_GRP_MKT_NM`` and ``INFERRED_FEE_TP_NM`` are **not in the file**. They were matched
+by code against B3's public *Nova Tarifação de Equities* presentation (2025-07-01), which
+describes ``bvmf.181.02`` only, so they are null on 072.01 rows and on unknown codes.
+``CLNT_CTGY`` has no public code list and keeps the source code. B3's layout catalogue (v2.16) is
+behind a login and was not read.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+from xml.etree.ElementTree import Element, ElementTree, SubElement  # noqa: S405 - build only
+
+from defusedxml.ElementTree import parse
+
+from opendata_b3._internal.config.contracts.search_trading_session.equities_fee_public_information import (  # noqa: E501
+    EQUITIES_FEE_PUBLIC_INFORMATION,
+)
+from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3.search_trading_session._base_fee_file_reader import _BaseFeeFileReader
+
+
+_MSG_WITH_NAMES = "bvmf.181.02"
+_FEE_GRP_MKT_NAMES: dict[str, str] = {
+    "1": "Vista, fracionário, exercício de opções, ETF de renda fixa e leilão tipos 50 e 54",
+    "2": "Opções sobre ações",
+    "9": "Leilão de abertura e fechamento",
+    "10": "Exercício de opção de índice",
+    "12": "Blocos",
+}
+_FEE_TP_NAMES: dict[str, str] = {
+    "1": "Taxa de negociação",
+    "2": "Taxa de liquidação",
+    "3": "Taxa de registro",
+    "7": "CCP",
+    "8": "TTA",
+}
+_TIER_AMOUNTS: dict[str, str] = {
+    "TIER_INITL_VAL": "TierInitlVal",
+    "TIER_FNL_VAL": "TierFnlVal",
+    "FEE_COST_VAL": "CostInf/FeeCostVal",
+}
+
+_PATHS: dict[str, tuple[str, ...]] = {
+    "MSG_DEF_IDR": ("MsgDefIdr",),
+    "FEE_GRP_MKT": ("FeeGrpMkt",),
+    "INFERRED_FEE_GRP_MKT_NM": ("InferredFeeGrpMktNm",),
+    "DAY_TRAD_IND": ("DayTradInd",),
+    "FEE_TP": ("FeeTp",),
+    "INFERRED_FEE_TP_NM": ("InferredFeeTpNm",),
+    "CLNT_CTGY": ("ClntCtgy",),
+}
+for _str_col, _str_tag in _TIER_AMOUNTS.items():
+    _PATHS[_str_col] = (_str_tag,)
+    _PATHS[f"{_str_col}_CCY"] = (f"{_str_tag}/@Ccy",)
+
+
+@type_checker
+def _local_name(cls_elem: Element) -> str:
+    """Return an element's tag without its namespace.
+
+    Parameters
+    ----------
+    cls_elem : xml.etree.ElementTree.Element
+        Any element.
+
+    Returns
+    -------
+    str
+        The local name.
+    """
+    return cls_elem.tag.rpartition("}")[2]
+
+
+@type_checker
+def _children(cls_elem: Element, str_name: str) -> list[Element]:
+    """Return the direct children with a local name.
+
+    Parameters
+    ----------
+    cls_elem : xml.etree.ElementTree.Element
+        The parent element.
+    str_name : str
+        Local name wanted.
+
+    Returns
+    -------
+    list of xml.etree.ElementTree.Element
+        The matching children, in document order.
+    """
+    return [cls_child for cls_child in cls_elem if _local_name(cls_child) == str_name]
+
+
+@type_checker
+def _child_text(cls_elem: Element, str_name: str) -> str | None:
+    """Return the text of the first direct child with a local name.
+
+    Parameters
+    ----------
+    cls_elem : xml.etree.ElementTree.Element
+        The parent element.
+    str_name : str
+        Local name wanted.
+
+    Returns
+    -------
+    str or None
+        The text, or ``None`` when there is no such child.
+    """
+    return next((cls_child.text for cls_child in _children(cls_elem, str_name)), None)
+
+
+@type_checker
+def _add_text(cls_row: Element, str_tag: str, str_text: str | None) -> None:
+    """Append a text child, unless there is no text.
+
+    Parameters
+    ----------
+    cls_row : xml.etree.ElementTree.Element
+        The row being built.
+    str_tag : str
+        Tag of the new child.
+    str_text : str or None
+        Its text.
+    """
+    if str_text is not None:
+        SubElement(cls_row, str_tag).text = str_text
+
+
+@type_checker
+def _flatten_group(cls_rows: Element, cls_group: Element, str_msg: str) -> None:
+    """Append one ``Row`` per tier and client category of a fee group.
+
+    Parameters
+    ----------
+    cls_rows : xml.etree.ElementTree.Element
+        The flattened root to append to.
+    cls_group : xml.etree.ElementTree.Element
+        A ``FeeInstrmInf`` (072.02) or ``FeeInf`` (072.01) element.
+    str_msg : str
+        The message identifier, e.g. ``bvmf.181.02``.
+
+    Raises
+    ------
+    ValueError
+        If a tier does not hold exactly one price: a second one would be lost.
+    """
+    str_grp = _child_text(cls_group, "FeeGrpMkt")
+    for cls_fee in _children(cls_group, "Fee"):
+        str_day = _child_text(cls_fee, "DayTradInd")
+        for cls_tier in _children(cls_fee, "TierAndCost"):
+            list_costs = _children(cls_tier, "CostInf")
+            if len(list_costs) != 1:
+                raise ValueError(
+                    f"fee group {str_grp} has a tier with {len(list_costs)} prices, not one"
+                )
+            list_ctgy = [
+                cls_ctgy.text
+                for cls_cost in list_costs
+                for cls_dtls in _children(cls_cost, "ClntCtgyDtls")
+                for cls_ctgy in _children(cls_dtls, "ClntCtgy")
+            ]
+            for str_ctgy in list_ctgy or [None]:
+                cls_row = SubElement(cls_rows, "Row")
+                cls_row.extend(cls_tier)
+                _add_text(cls_row, "MsgDefIdr", str_msg)
+                _add_text(cls_row, "FeeGrpMkt", str_grp)
+                _add_text(cls_row, "DayTradInd", str_day)
+                _add_text(cls_row, "ClntCtgy", str_ctgy)
+                if str_msg == _MSG_WITH_NAMES:
+                    str_tp = _child_text(cls_tier, "FeeTp")
+                    _add_text(
+                        cls_row, "InferredFeeGrpMktNm", _FEE_GRP_MKT_NAMES.get(str_grp or "")
+                    )
+                    _add_text(cls_row, "InferredFeeTpNm", _FEE_TP_NAMES.get(str_tp or ""))
+
+
+@type_checker
+def _flatten(path_xml: Path, path_flat: Path) -> None:
+    """Rewrite the nested fee tree as one ``Row`` element per priced combination.
+
+    ``read_xml`` reads one record element with paths below it, while this file keeps the fee group
+    and day-trade flag on **ancestors** of the price, and 072.01 lists two client categories under
+    one price.
+
+    Parameters
+    ----------
+    path_xml : pathlib.Path
+        The source XML.
+    path_flat : pathlib.Path
+        Where to write the flattened XML.
+    """
+    cls_rows = Element("Rows")
+    for cls_doc in parse(str(path_xml)).iter():
+        if _local_name(cls_doc) not in ("EqtsFeeInf", "EqtsFeePblcInf"):
+            continue
+        str_msg = cls_doc.tag.partition("}")[0].removeprefix("{urn:").removesuffix(".xsd")
+        cls_rows.extend(
+            cls_child
+            for cls_child in cls_doc
+            if _local_name(cls_child) in ("RptParams", "VldtyPrd")
+        )
+        for cls_group in cls_doc.iter():
+            if _local_name(cls_group) in ("FeeInstrmInf", "FeeInf"):
+                _flatten_group(cls_rows, cls_group, str_msg)
+    ElementTree(cls_rows).write(path_flat, encoding="utf-8")
+
+
+class EquitiesFeePublicInformationReader(_BaseFeeFileReader):
+    """Reader for B3's monthly public equities fees (BVBG.072, ``TX{yymmdd}.zip``).
+
+    Parameters
+    ----------
+    date_ref : datetime.date
+        Session to read; only the first business day of a month has content.
+    path_raw : pathlib.Path, optional
+        Directory in which to **keep** the downloaded raw ``.zip``; ``None`` uses a temporary one.
+    cls_logger : LogEmitter, optional
+        Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download.
+    """
+
+    str_source_key = "equities_fee_public_information"
+    str_file_code = "TX"
+    cls_contract = EQUITIES_FEE_PUBLIC_INFORMATION
+    str_row_tag = "Row"
+    dict_scalars: Mapping[str, str] = {  # noqa: RUF012 - never mutated
+        "FRQCY": "RptParams/Frqcy",
+        "RPT_NB": "RptParams/RptNb",
+        "RPT_DT": "RptParams/RptDtAndTm/Dt",
+        "VLDTY_FR_DT": "VldtyPrd/FrDt",
+        "VLDTY_TO_DT": "VldtyPrd/ToDt",
+    }
+    dict_full_paths = _PATHS
+    list_date_cols = ("RPT_DT", "VLDTY_FR_DT", "VLDTY_TO_DT")
+    list_decimal_cols = tuple(_TIER_AMOUNTS)
+
+    def _locate_xml(self, path_download: Path, path_dir: Path) -> Path:
+        """Extract the session's XML and return its flattened copy.
+
+        Parameters
+        ----------
+        path_download : pathlib.Path
+            The downloaded ``TX{yymmdd}.zip``.
+        path_dir : pathlib.Path
+            The workspace directory to extract into.
+
+        Returns
+        -------
+        pathlib.Path
+            The flattened XML, one ``Row`` element per output row.
+        """
+        path_xml = super()._locate_xml(path_download, path_dir)
+        path_flat = path_dir / f"{path_xml.stem}.flat.xml"
+        _flatten(path_xml, path_flat)
+        return path_flat

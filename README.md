@@ -61,11 +61,16 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
 - [`BdiSharesInvesVolumReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/shares_inves_volum/) — a participação dos tipos de investidor no volume, acumulada no mês (`SharesInvesVolum`).
 - [`BdiSharesInvesVolumMonthlyReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/shares_inves_volum_monthly/) — a participação mensal dos tipos de investidor por mercado (`SharesInvesVolumMonthly`).
+- [`BdiIndexesOchlReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/indexes_ochl/) — os valores de referência (IOPV) das cotas dos ETFs no pregão (`IOPV`).
 - [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).
 - [`BdiDebenturesBusinessReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/debentures_business/) — os negócios de renda fixa realizados no Puma (`DebenturesBusiness`).
+- [`BdiSecuritiesFungibleCustodyReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/securities_fungible_custody/) — os prazos de subscrição e cessão de direitos de ativos em custódia fungível (`FugibleCustody`).
 - [`BdiDerivativesSummaryTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_trades/) — o resumo das operações com derivativos no pregão, por linha de contrato (`DerivativesOperation2`).
+- [`BdiOperationsSummaryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/operations_summary/) — o resumo das operações do mercado de ações, por tipo de negociação e por índice (`StocksOperationSummary`).
+- [`BdiStocksMonthlyVolumesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_monthly_volumes/) — o volume médio diário negociado em ações, mês a mês, em R$ milhões (`AverageChart`).
 - [`BdiTradeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/trade/) — o negócio a negócio de renda fixa de balcão (`Trade`).
 - [`BdiOpenPositionsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/open_positions_equities/) — as posições em aberto de futuros e opções (`OpenPositionsEquities`).
+- [`BdiStocksForwardsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_forwards/) — as operações do mercado a termo de ações, por ativo e prazo (`ForwardMarket`).
 - [`BdiDerivativesProductionBatchFormationConilonCoffeeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_production_batch_formation_conilon_coffee/) — os locais de formação dos lotes de café Conilon (`CNLDistrionCoffeLocation`).
 - [`BdiEconomicIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/economic_indicators/) — os indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (`EconomicIndicators`).
 - [`BdiDerivativesProductionBatchFormation45CoffeeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_production_batch_formation_45_coffee/) — os locais de formação dos lotes de café tipo 4/5 (`DistrionCoffeLocation`).
@@ -102,6 +107,7 @@ confere a contagem de registros que o próprio arquivo declara, para que um down
 não passe por pregão pequeno.
 
 <!-- readers:search_trading_session:start -->
+- [`EquitiesFeePublicInformationReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/equities_fee_public_information/) — tarifas públicas de renda variável do `TX` (BVBG.072, mensal).
 - [`FeeDailyUnitCostReader`, `FeeUnitCostReader`, `VariableFeesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fee_files/) — tarifação do `DI`, `UN` e `VA` (custo unitário diário, custo unitário e informações variáveis).
 - [`IndexReportReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/index_report/) — índices, IOPV de ETFs e preço de referência de BDRs do `IR{aammdd}.zip`, numa só tabela.
 - [`InstrumentsFileReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file/) — todos os tipos sob o layout de 52 colunas publicado pela B3.

@@ -7,7 +7,7 @@ Branch: `docs/396-added-column-flows-through`.
 - [x] Páginas do BDI: a coluna ausente vira `ContractError`; a acrescentada chega ao `DataFrame`
 - [x] Docstrings dos contratos e do `FileContract`: sem promessa de aviso de coluna nova
 - [x] Teste no _reader_ base do BDI: a coluna acrescentada chega com nome e valor
-- [ ] Passada final depois do merge dos PRs #400, #402, #404 e #411
+- [x] Passada final com a `main` em 52a8122b (#400, #402, #404): nenhuma frase errada nova; as páginas do #411, ainda aberto, também não a têm
 
 ## Decisões
 

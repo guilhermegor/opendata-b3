@@ -51,11 +51,16 @@ nav:
           - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
           - Participação dos investidores: api/daily_bulletin/shares_inves_volum.md
           - Participação dos investidores mensal: api/daily_bulletin/shares_inves_volum_monthly.md
+          - Valores de referência de ETFs: api/daily_bulletin/indexes_ochl.md
           - TDA, valores nominais: api/daily_bulletin/tda.md
           - Negócios de renda fixa no Puma: api/daily_bulletin/debentures_business.md
+          - Custódia fungível: api/daily_bulletin/securities_fungible_custody.md
           - Resumo das operações de derivativos: api/daily_bulletin/derivatives_summary_trades.md
+          - Resumo das operações de ações: api/daily_bulletin/operations_summary.md
+          - Volume médio mensal de ações: api/daily_bulletin/stocks_monthly_volumes.md
           - Negócio a negócio de renda fixa: api/daily_bulletin/trade.md
           - Posições em aberto: api/daily_bulletin/open_positions_equities.md
+          - Mercado a termo de ações: api/daily_bulletin/stocks_forwards.md
           - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
           - Negócio a negócio de renda variável: api/daily_bulletin/tick_by_tick_variable_income.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
@@ -75,6 +80,7 @@ nav:
       - Pesquisa por Pregão:
           - Visão geral: api/search_trading_session/index.md
           # readers:search_trading_session:start
+          - "Tarifas de renda variável (TX)": api/search_trading_session/equities_fee_public_information.md
           - "Tarifação (DI, UN, VA)": api/search_trading_session/fee_files.md
           - "Índices, IOPV e BDR": api/search_trading_session/index_report.md
           - Arquivo de instrumentos: api/search_trading_session/instruments_file.md

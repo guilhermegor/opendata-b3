@@ -56,7 +56,8 @@ Segundo o
 A página é HTML estático; o _reader_ acha o link pelo texto e falha se ele faltar ou houver dois.
 Não foi achado documento de layout; o contrato é o **layout inferido do arquivo baixado em
 26/12/2026**. Nenhuma planilha tem data: `MES_REFERENCIA` vem do **nome do arquivo**
-(`…_Dezembro_2026.xlsx`). A leitura falha com `ContractError` se o nome tiver outro formato, se um
+(`…_Dezembro_2026.xlsx`). A leitura falha com `ContractError` se o ZIP trouxer uma planilha que não seja `.xlsx`,
+se o nome tiver outro formato, se um
 mês se repetir, se faltar ou sobrar uma aba, se faltar uma coluna ou se um limite não for um número
 inteiro. Uma coluna nova aparece como texto.
 

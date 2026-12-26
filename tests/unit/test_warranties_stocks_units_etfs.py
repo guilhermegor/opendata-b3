@@ -43,6 +43,7 @@ def _serve(
     monkeypatch: pytest.MonkeyPatch,
     dict_books: dict[str, dict[str, list[list[object]]]],
     int_links: int = 1,
+    tuple_other: tuple[str, ...] = (),
 ) -> None:
     str_link = '<a href="../x/l{}.zip">Faça o download da planilha de limites do mês atual</a>'
 
@@ -52,6 +53,8 @@ def _serve(
             path_dest.write_text(str_page, encoding="utf-8")
             return path_dest
         with zipfile.ZipFile(path_dest, "w") as cls_zip:
+            for str_other in tuple_other:
+                cls_zip.writestr(str_other, b"")
             for str_name, dict_sheets in dict_books.items():
                 cls_wb = openpyxl.Workbook()
                 cls_wb.remove(cls_wb.active)
@@ -91,6 +94,14 @@ def test_both_months_and_all_sheets_with_their_labels(monkeypatch: pytest.Monkey
     assert df_out["PLANILHA"].tolist() == [_STOCKS, _ADR, _DEB] * 2
     assert df_out["CODIGO"].tolist()[1] == "PETR4 BZ"
     assert df_out["LIMITE_QUANTIDADE"].dtype == "int64"
+    assert df_out["LIMITE_QUANTIDADE"].tolist() == [
+        209000,
+        21398000,
+        5000,
+        342500,
+        23975000,
+        5000,
+    ]
 
 
 def test_latest_month_filter_counts_each_security_once(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -130,6 +141,17 @@ def test_repeated_month_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ContractError, match="repeats"):
         _read(monkeypatch, dict_books)
+
+
+@pytest.mark.parametrize("str_suffix", [".xls", ".XLSM", ".xlsb", ".ods"])
+def test_a_month_in_another_format_raises(
+    monkeypatch: pytest.MonkeyPatch, str_suffix: str
+) -> None:
+    """A month that is not ``.xlsx`` must not be left out in silence."""
+    _serve(monkeypatch, {_NOV: _SHEETS[_NOV]}, tuple_other=(_DEC.replace(".xlsx", str_suffix),))
+
+    with pytest.raises(ContractError, match="not .xlsx"):
+        WarrantiesStocksUnitsEtfsReader().read()
 
 
 @pytest.mark.parametrize("str_sheet", [_STOCKS, _ADR, _DEB])

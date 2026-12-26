@@ -140,3 +140,11 @@ def test_a_date_that_is_not_a_date_raises(monkeypatch: pytest.MonkeyPatch) -> No
 
     with pytest.raises(ContractError, match="Data de Vencimento"):
         _read(monkeypatch, [list_row])
+
+
+def test_a_whitespace_only_date_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A cell of spaces is a blank cell, not a broken date."""
+    list_row = [*_ROWS[0]]
+    list_row[5] = "   "
+
+    assert _read(monkeypatch, [list_row])["DATA_DE_VENCIMENTO"].isna().all()

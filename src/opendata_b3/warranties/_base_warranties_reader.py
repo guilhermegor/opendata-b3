@@ -26,6 +26,7 @@ DISTRIBUTION_NAME: str = "opendata-b3"
 _DAY_FIRST = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
 _ANCHOR = re.compile(r'<a\b[^>]*?\bhref="([^"]*)"[^>]*>(.*?)</a>', re.DOTALL | re.IGNORECASE)
 _TAG = re.compile(r"<[^>]+>")
+_OTHER_SPREADSHEETS = {".xls", ".xlsm", ".xlsb", ".ods"}
 
 
 @type_checker
@@ -229,6 +230,11 @@ class BaseWarrantiesReader(IngestionReader):
         -------
         tuple of (str, pathlib.Path, list of pathlib.Path)
             The ZIP URL, the downloaded ZIP and its ``.xlsx`` members, sorted.
+
+        Raises
+        ------
+        ContractError
+            If the ZIP holds a spreadsheet in another format, which would be left out unread.
         """
         from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
 
@@ -236,9 +242,13 @@ class BaseWarrantiesReader(IngestionReader):
         path_page = fn_download(str_page_url, path_dir / "page.html")
         str_zip_url = fn_find(path_page.read_text(encoding="utf-8"))
         path_zip = fn_download(str_zip_url, path_dir / url_filename(unquote(str_zip_url)))
-        list_xlsx = sorted(
-            path
-            for path in extract_all(path_zip, path_dir / "workbook")
-            if path.suffix.lower() == ".xlsx"
+        list_members = extract_all(path_zip, path_dir / "workbook")
+        list_other = sorted(
+            path.name for path in list_members if path.suffix.lower() in _OTHER_SPREADSHEETS
         )
+        if list_other:
+            raise ContractError(
+                [f"spreadsheets that are not .xlsx in {path_zip.name}: {list_other}"]
+            )
+        list_xlsx = sorted(path for path in list_members if path.suffix.lower() == ".xlsx")
         return str_zip_url, path_zip, list_xlsx

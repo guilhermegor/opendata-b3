@@ -212,8 +212,9 @@ class WarrantiesStocksUnitsEtfsReader(BaseWarrantiesReader):
         Raises
         ------
         ContractError
-            If the page has no limits link or more than one, the ZIP holds no ``.xlsx``, a file
-            name carries no month or repeats one, or a sheet violates the contract.
+            If the page has no limits link or more than one, the ZIP holds no ``.xlsx`` or a
+            spreadsheet in another format, a file name carries no month or repeats one, or a sheet
+            violates the contract.
         """
         with raw_workspace(self.path_raw) as path_dir:
             str_zip_url, path_zip, list_xlsx = self._download_workbooks(

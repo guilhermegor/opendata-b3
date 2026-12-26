@@ -95,8 +95,11 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     df_sheet = clean_sheet(df_raw, _SOURCE_COLUMNS, _COLUMNS)
     require_filled(df_sheet, ("IDENTIFICADOR_DO_INSTRUMENTO", "ISIN"))
     for str_col, str_label in zip(_DATE_COLUMNS, _SOURCE_COLUMNS[-2:], strict=True):
-        df_sheet[str_col] = df_sheet[str_col].map(
-            lambda v, label=str_label: parse_date(v, label), na_action="ignore"
+        # A whitespace-only cell is empty after the strip, and means no date.
+        df_sheet[str_col] = (
+            df_sheet[str_col]
+            .replace("", pd.NA)
+            .map(lambda v, label=str_label: parse_date(v, label), na_action="ignore")
         )
     return apply_dtypes(
         df_sheet,

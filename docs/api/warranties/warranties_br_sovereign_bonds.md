@@ -20,8 +20,9 @@ estático: o _reader_ acha o link _Títulos Nacionais e Títulos soberanos Inter
 em garantia_, baixa o ZIP, lê a aba e valida o cabeçalho. Não usa navegador _headless_.
 
 **Layout.** A B3 não publica documento de layout para essa planilha; o contrato é o **layout
-inferido do conteúdo real** (capturado em 10/12/2026, com 223 linhas). Se o cabeçalho mudar, ou se a
-planilha ganhar uma coluna, a leitura falha com `ContractError`.
+inferido do conteúdo real** (capturado em 10/12/2026, com 223 linhas). Se uma dessas
+colunas sumir ou mudar de nome, a leitura falha com `ContractError`. Uma coluna nova não quebra a
+leitura: aparece como texto, com o rótulo da B3 em `UPPER_SNAKE`.
 
 **Retrato do momento.** A lista não tem data de referência, nem na página nem na planilha. O
 _reader_ não recebe `date_ref` e não há histórico: cada leitura traz a lista de hoje. O `updated_at`

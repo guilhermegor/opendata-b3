@@ -67,6 +67,7 @@ from opendata_b3._internal.utils.tabular_reader import (
     read_table,
     resolve_sheet_name,
 )
+from opendata_b3._internal.utils.text import normalize_text
 from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3._internal.utils.zip_extractor import extract_all
 
@@ -184,8 +185,8 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     Raises
     ------
     ContractError
-        If the sheet has no row, a column outside the contract, a blank ``ID``, ``ISIN`` or
-        ``Vencimento``, or a ``Vencimento`` that is not a date.
+        If the sheet has no row, a blank ``ID``, ``ISIN`` or ``Vencimento``, or a
+        ``Vencimento`` that is not a date.
     """
     list_unnamed = [
         col
@@ -193,11 +194,16 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
         if str(col).startswith("Unnamed:") and df_raw[col].isna().all()
     ]
     df_sheet = df_raw.drop(columns=list_unnamed)
-    list_extra = [col for col in df_sheet.columns if col not in _SOURCE_COLUMNS]
-    if list_extra:
-        raise ContractError([f"column(s) outside the contract: {list_extra}"])
-    df_sheet = df_sheet[list(_SOURCE_COLUMNS)].rename(columns=_COLUMN_RENAMES)
-    for str_col in _COLUMNS:
+    # A column B3 adds flows through as text, per the contracts convention.
+    dict_extra = {
+        col: normalize_text(str(col)).upper().replace(" ", "_")
+        for col in df_sheet.columns
+        if col not in _SOURCE_COLUMNS
+    }
+    df_sheet = df_sheet[[*_SOURCE_COLUMNS, *dict_extra]].rename(
+        columns={**_COLUMN_RENAMES, **dict_extra}
+    )
+    for str_col in df_sheet.columns:
         df_sheet[str_col] = df_sheet[str_col].str.strip()
     if df_sheet.empty:
         raise ContractError(["the sheet has a header and no row"])
@@ -209,7 +215,7 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     df_sheet["VENCIMENTO"] = df_sheet["VENCIMENTO"].map(_parse_expiry)
     return apply_dtypes(
         df_sheet,
-        dict_dtypes=dict.fromkeys(_COLUMNS[:-1], "str"),
+        dict_dtypes=dict.fromkeys([*_COLUMNS[:-1], *dict_extra.values()], "str"),
         list_date_cols=["VENCIMENTO"],
     )
 

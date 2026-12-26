@@ -183,10 +183,12 @@ def test_normalize_keeps_repeated_entries() -> None:
     assert len(df_out) == 2
 
 
-def test_normalize_rejects_a_column_outside_the_contract() -> None:
-    """A column B3 adds is drift, reported instead of silently dropped."""
-    with pytest.raises(ContractError, match="outside the contract"):
-        normalize_sheet(_sheet().assign(Novo=["x"]))
+def test_normalize_keeps_a_column_b3_adds_as_text() -> None:
+    """An added column does not break the read and is not dropped."""
+    df_out = normalize_sheet(_sheet().assign(**{"Preço Unitário": [" 1,5 "]}).astype("string"))
+
+    assert df_out["PRECO_UNITARIO"].tolist() == ["1,5"]
+    assert df_out["PRECO_UNITARIO"].dtype == "string"
 
 
 def test_normalize_ignores_an_empty_unnamed_column() -> None:

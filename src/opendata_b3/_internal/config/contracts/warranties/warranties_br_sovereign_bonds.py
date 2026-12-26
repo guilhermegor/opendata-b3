@@ -8,7 +8,8 @@ is the layout inferred from the live payload on 2026-12-10 (223 rows), whose hea
 
 The names below are the worksheet's own header labels, because the contract validates the sheet
 **as read**; the reader renames them to ``UPPER_SNAKE`` after validation. A **full-column**
-contract: the header is complete, so a column B3 adds later is drift.
+contract: the header is complete, and a
+column B3 adds later flows through the read as text.
 """
 
 from __future__ import annotations

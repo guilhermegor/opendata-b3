@@ -506,27 +506,21 @@ def test_sorted_read_returns_every_page(monkeypatch: pytest.MonkeyPatch) -> None
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
 
 
-def test_single_page_reader_warns_when_the_page_is_full(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A single-page reader receiving a full page may be cut off, and says so."""
+def test_single_page_reader_raises_when_the_page_is_full(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A single-page reader receiving a full page may be cut off, so the read fails."""
     _patch_bytes(monkeypatch, _page([["PETR4", 1.5], ["VALE3", 2.5]]))
-    cls_logger = _RecordingLogger()
 
     class _TwoRowPage(_DefaultPagingReader):
         int_page_size = 2
 
-    _TwoRowPage(_DATE, cls_logger=cls_logger).read()
-
-    list_warnings = [
-        str_msg for str_lvl, str_msg in cls_logger.list_messages if str_lvl == "warning"
-    ]
-    assert len(list_warnings) == 1
-    assert "may be cut off" in list_warnings[0]
+    with pytest.raises(ValueError, match="single page is full"):
+        _TwoRowPage(_DATE).read()
 
 
 def test_single_page_reader_is_silent_when_the_page_is_not_full(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Fewer rows than the page size: nothing to warn about."""
+    """Fewer rows than the page size: the read succeeds without a warning."""
     _patch_bytes(monkeypatch, _page([["PETR4", 1.5]]))
     cls_logger = _RecordingLogger()
 
@@ -556,3 +550,124 @@ def test_a_column_of_whole_numbers_and_nulls_stays_exact(monkeypatch: pytest.Mon
     assert df_out["VLM_TRADED_DAY"].iloc[0] == Decimal("96")
     assert isinstance(df_out["VLM_TRADED_DAY"].iloc[0], Decimal)
     assert pd.isna(df_out["VLM_TRADED_DAY"].iloc[1])
+
+
+def _leaf(str_name: str, list_rows: list[list[object]], str_second: str = "VlmTradedDay") -> dict:
+    """Build one synthetic child table named ``str_name``."""
+    return {
+        "friendlyName": str_name,
+        "columns": [{"name": "TckrSymb"}, {"name": str_second}],
+        "values": list_rows,
+        "children": [],
+    }
+
+
+def _tree(list_children: list[dict]) -> bytes:
+    """Render a synthetic payload whose root has no rows, only ``children``."""
+    return json.dumps({"table": {"columns": [], "values": [], "children": list_children}}).encode(
+        "utf-8"
+    )
+
+
+class _ChildReader(_DefaultPagingReader):
+    """Adapter reading one level of child tables."""
+
+    tuple_child_cols = ("INDEX_CODE",)
+
+
+class _TwoLevelReader(_DefaultPagingReader):
+    """Adapter reading two levels of child tables."""
+
+    tuple_child_cols = ("PREVIEW", "INDEX_CODE")
+
+
+def test_child_rows_carry_the_child_name_and_an_empty_child_adds_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One frame over every child; a child with no rows is not an error."""
+    _patch_bytes(
+        monkeypatch,
+        _tree([_leaf("AA", [["PETR4", 1.5]]), _leaf("BB", []), _leaf("CC", [["PETR4", 2.5]])]),
+    )
+
+    df_out = _ChildReader(_DATE).read()
+
+    assert df_out["INDEX_CODE"].tolist() == ["AA", "CC"]
+    assert df_out["TCKR_SYMB"].tolist() == ["PETR4", "PETR4"]
+
+
+def test_two_levels_of_children_give_one_column_each(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each level of nesting becomes its own leading column."""
+    _patch_bytes(
+        monkeypatch,
+        _tree([{"friendlyName": "P1", "children": [_leaf("AA", [["PETR4", 1.5]])]}]),
+    )
+
+    df_out = _TwoLevelReader(_DATE).read()
+
+    assert df_out.iloc[0][["PREVIEW", "INDEX_CODE"]].tolist() == ["P1", "AA"]
+
+
+def test_all_children_empty_is_an_empty_frame(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A session without data yields the contract columns and no rows."""
+    _patch_bytes(monkeypatch, _tree([_leaf("AA", []), _leaf("BB", [])]))
+
+    assert _ChildReader(_DATE).read().empty
+
+
+@pytest.mark.parametrize(
+    ("list_children", "str_match"),
+    [
+        ([_leaf("AA", [["A", 1]]), _leaf("BB", [["B", 1]], "Other")], "different headers"),
+        ([_leaf("AA", [["A", 1]]), _leaf("BB", [], "Other")], "different headers"),
+        ([_leaf("AA", [["A", 1]]), _leaf("AA", [["B", 1]])], "same friendlyName"),
+        ([{"friendlyName": "AA", "children": [_leaf("BB", [])]}], "undeclared children"),
+        ([], "the root has no children"),
+        ([{"friendlyName": "AA", "columns": [], "children": []}], "has no values list"),
+        ([_leaf("  ", [["A", 1]])], "has no friendlyName"),
+        ([{**_leaf("AA", [["A", 1]]), "friendlyName": None}], "has no friendlyName"),
+    ],
+)
+def test_a_tree_that_does_not_fit_the_declaration_fails(
+    monkeypatch: pytest.MonkeyPatch, list_children: list[dict], str_match: str
+) -> None:
+    """Rows are never merged, mislabelled or dropped in silence."""
+    _patch_bytes(monkeypatch, _tree(list_children))
+
+    with pytest.raises(ValueError, match=str_match):
+        _ChildReader(_DATE).read()
+
+
+def test_two_parents_with_one_name_fail(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Repeated names are refused at every level, even when the leaves below them differ."""
+    list_parents = [
+        {"friendlyName": "P1", "children": [_leaf(str_leaf, [["A", 1]])]} for str_leaf in "AB"
+    ]
+    _patch_bytes(monkeypatch, _tree(list_parents))
+
+    with pytest.raises(ValueError, match="same friendlyName"):
+        _TwoLevelReader(_DATE).read()
+
+
+def test_rows_above_the_leaf_level_fail(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A root with rows of its own would be dropped, so it fails."""
+    _patch_bytes(monkeypatch, _page([["PETR4", 1.5]]))
+
+    with pytest.raises(ValueError, match="above the leaf level"):
+        _ChildReader(_DATE).read()
+
+
+def test_a_full_child_raises_but_a_full_total_does_not(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The page size applies to each child table, not to their sum."""
+    list_rows = [["PETR4", 1.5]]
+    _patch_bytes(monkeypatch, _tree([_leaf("AA", list_rows), _leaf("BB", list_rows)]))
+
+    class _Two(_ChildReader):
+        int_page_size = 2
+
+    class _One(_ChildReader):
+        int_page_size = 1
+
+    assert len(_Two(_DATE).read()) == 2
+    with pytest.raises(ValueError, match="single page is full"):
+        _One(_DATE).read()

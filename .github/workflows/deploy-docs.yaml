@@ -61,15 +61,12 @@ jobs:
           fetch-depth: 0
 
       - name: Set Up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.x"
 
       - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          virtualenvs-in-project: true
-          virtualenvs-create: true
+        uses: ./.github/actions/install-poetry
 
       - name: Install Docs Dependencies
         run: poetry install --with docs

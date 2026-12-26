@@ -32,10 +32,17 @@ Duas irregularidades do formato que os _readers_ absorvem:
   quantidade emprestada, o preço médio de empréstimo e o saldo financeiro. **Contrato de coluna
   completa** (as 10 colunas da fonte, em ordem), verificado contra uma resposta ao vivo e o glossário
   oficial da B3.
+- **[Renovações de empréstimo de ativos](btb_renewals.md)** —
+  `BdiBtbRenewalsReader`: as renovações de contratos de empréstimo (tabela `Renewals`), com
+  participantes doador e tomador. **Paginado de verdade**; layout inferido do payload ao vivo.
 - **[Empréstimos registrados de empréstimo de ativos](btb_loan_balance.md)** —
   `BdiBtbLoanBalanceReader`: o resumo diário dos contratos de empréstimo registrados ou renovados
   manualmente (tabela `BTBLoanBalance`), com taxas de doador e tomador. **Paginado de verdade**:
   lê até a primeira página vazia.
+- **[Negócios de empréstimo de ativos](btb_loan_trades.md)** —
+  `BdiBtbLoanTradesReader`: os negócios individuais de empréstimo de ativos (tabela `BTBTrade`),
+  com taxa, mercado e participantes doador e tomador. **Paginado de verdade**, com ordem `?sort=`;
+  layout inferido do payload ao vivo.
 - **[Negociação consolidada de renda fixa](consolidated_records.md)** —
   `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
@@ -43,21 +50,41 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Negócios consolidados de derivativos](consolidated_trades_derivatives.md)** —
   `BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`: uma
   linha por série de derivativo de bolsa, no pregão regular e no não regular.
+- **[Ações mais negociadas no mercado a termo](derivatives_forwards_most_traded.md)** —
+  `BdiDerivativesForwardsMostTradedReader`: o ranking das ações de maior volume no mercado a termo
+  (tabela `Forward`). Uma página, sete colunas; layout inferido do _payload_ ao vivo.
 - **[Quadro analítico das posições em aberto](analytical_framework.md)** — `BdiAnalyticalFrameworkReader`: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela `AnalyticalFramework2`). Uma página por pregão.
+- **[Ações custodiadas do programa de ADR](clearing_adr_custody.md)** —
+  `BdiClearingAdrCustodyReader`: a quantidade de ações em custódia para o programa de ADR, por
+  empresa e espécie (tabela `Custody`). Uma página por pregão; layout inferido do _payload_ ao vivo.
 - **[COE, estoque](coe_inventory.md)** — `BdiCoeInventoryReader`: o estoque de Certificados de Operações Estruturadas (COE) (tabela `COEInventory`). Uma página por pregão.
 - **[COE, registro](coe_registration.md)** — `BdiCoeRegistrationReader`: o registro diário de Certificados de Operações Estruturadas (COE) (tabela `COERegistration`). Uma página por pregão.
 - **[Derivativos de balcão, estoque com CCP](otc_inventory_ccp.md)** — `BdiOtcInventoryCcpReader`: o estoque de derivativos de balcão liquidados com CCP (tabela `OTCInventoryCCP`). Uma página por pregão.
 - **[Derivativos de balcão, estoque sem CCP](otc_inventory_wccp.md)** — `BdiOtcInventoryWccpReader`: o estoque de derivativos de balcão sem CCP (tabela `OTCInventoryWCCP`). Uma página por pregão.
 - **[Derivativos de balcão, registro com CCP](otc_registration_ccp.md)** — `BdiOtcRegistrationCcpReader`: o registro diário de derivativos de balcão com CCP (tabela `OTCRegistrationCCP`). Uma página por pregão.
 - **[Derivativos de balcão, registro sem CCP](otc_registration_wccp.md)** — `BdiOtcRegistrationWccpReader`: o registro diário de derivativos de balcão sem CCP (tabela `OTCRegistrationWCCP`). Uma página por pregão.
+- **[Estatísticas de safra, café Arábica 4/5](derivatives_crop_statistics_coffee_45.md)** —
+  `BdiDerivativesCropStatisticsCoffee45Reader`: os lotes de café certificados aprovados, por safra
+  (tabela `HarvestCoffeApprov`). Uma página, oito colunas; layout inferido do _payload_ ao vivo.
 - **[Registro de renda fixa](register.md)** — `BdiRegisterReader`: o registro de instrumentos de renda fixa de balcão (tabela `Register`). Uma página por pregão.
+- **[Locais de formação de lotes, café Conilon](derivatives_production_batch_formation_conilon_coffee.md)** —
+  `BdiDerivativesProductionBatchFormationConilonCoffeeReader`: os locais onde os lotes de café
+  Conilon são formados (tabela `CNLDistrionCoffeLocation`). Uma página, oito colunas; layout
+  inferido do _payload_ ao vivo.
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
+- **[Locais de formação de lotes, café 4/5](derivatives_production_batch_formation_45_coffee.md)** —
+  `BdiDerivativesProductionBatchFormation45CoffeeReader`: os locais onde os lotes de café tipo 4/5
+  são formados (tabela `DistrionCoffeLocation`). Uma página, oito colunas; layout inferido do
+  _payload_ ao vivo.
 - **[Opções flexíveis](flexible_options.md)** — `BdiFlexibleOptionsReader`: negócios, volume em R$,
   prêmio médio e preço de exercício médio de cada série de opção flexível de balcão (tabela
   `FlexibleOptions`). Cerca de 800 a 1 200 linhas por pregão, em duas páginas quando passa de mil.
   **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
+- **[Estatísticas de safra, café Conilon](derivatives_crop_statistics_coffee_conilon.md)** —
+  `BdiDerivativesCropStatisticsCoffeeConilonReader`: os lotes de café Conilon certificados aprovados, por safra
+  (tabela `CNLHarvestCoffeApprov`). Uma página, oito colunas; layout inferido do _payload_ ao vivo.
 - **[Termo eletrônico](eletronic_term.md)** — `BdiEletronicTermReader`: o número de negócios e o
   volume em R$ e US$ do termo eletrônico de câmbio, por vencimento (tabela `EletronicTerm`). Zero
   a cinco linhas por pregão. **Layout inferido da resposta real**: a B3 não publica documento de
@@ -66,6 +93,11 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiCnlValidLotsSettleReader`: os lotes de café Conilon aptos a liquidar um contrato futuro
   (tabela `CNLValidLotsSettle`). Uma linha por vencimento e faixa de deságio, em geral uma só por
   pregão. **Layout inferido da resposta real**: a B3 não publica documento para esta tabela.
+- **[Lotes válidos para liquidação, café Arábica](derivatives_valid_lots_settlement_arabica_coffee_contracts.md)** —
+  `BdiDerivativesValidLotsSettlementArabicaCoffeeContractsReader`: os lotes de café Arábica aptos
+  a liquidar um contrato futuro (tabela `ValidLotsSettle`). Uma linha por vencimento e faixa de
+  deságio, de seis a oito por pregão. Layout inferido do payload ao vivo: a B3 não publica
+  documento para esta tabela.
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.
@@ -90,6 +122,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Estoque de renda fixa](stock.md)** — `BdiStockReader`: o volume em estoque dos instrumentos de
   renda fixa de balcão registrados na B3 (tabela `Stock`). Uma linha por tipo de instrumento, com
   quantidades, volumes e número de instrumentos.
+- **[Composição das carteiras de índices](indexes_composition_portfolios_preview.md)** —
+  `BdiIndexesCompositionPortfoliosPreviewReader`: os ativos de todas as carteiras de índices, com
+  quantidade teórica e participação (tabela `PreviaQuadrimestral`). Uma linha por índice e ativo.
+  **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
 - **[Liquidação de renda fixa](sale_off.md)** — `BdiSaleOffReader`: a quantidade e o volume
   liquidados por tipo de instrumento, operação e modalidade (tabela `SaleOff`).
 - **[TDA, valores nominais](tda.md)** — `BdiTdaReader`: o valor nominal de cada tipo de TDA
@@ -109,6 +145,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
   `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e
   cada página repete a lista de _tickers_ da sessão inteira.
+- **[Cadastro de instrumentos (derivativos)](instruments_derivatives.md)** —
+  `BdiInstrumentsDerivativesReader`: o cadastro dos instrumentos derivativos de bolsa (tabela
+  `InstrumentsDerivatives`), uma linha por instrumento e pregão. **Paginado de verdade**: cerca de
+  9 500 linhas por pregão. **Contrato de coluna completa** (as 39 colunas da fonte, em ordem).
 - **[Cadastro de instrumentos (ações)](instruments_equities.md)** —
   `BdiInstrumentsEquitiesReader`: o cadastro dos instrumentos de ações e afins (tabela
   `InstrumentsEquities`), uma linha por instrumento e pregão. **Paginado de verdade e pesado**:
@@ -124,6 +164,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   negociações compromissadas de renda fixa registradas na NoMe (tabela `RepurchaseDealings`). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e
   volume financeiro. **Contrato de coluna completa** (as 6 colunas da fonte, em ordem).
+- **[Mercado à vista, maiores baixas](equities_greatest_downsides.md)** —
+  `BdiEquitiesGreatestDownsidesReader`: as dez maiores baixas do pregão no mercado à vista, com
+  preço e oscilação (tabela `InCashMarketBiggestLow`). Uma página, quatro colunas; layout inferido
+  do _payload_ ao vivo.
 - **[Negócios consolidados do pregão](consolidated_trades.md)** — `BdiConsolidatedTradesReader`: o
   `TradeInformationConsolidatedFile`, uma linha por instrumento com preços, quantidade de negócios
   e volume financeiro do dia. Vem de `arquivos.b3.com.br/api/download` (pedido do nome e da data,
@@ -134,6 +178,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiConsolidatedTradesAfterMktReader`: o `TradeInformationConsolidatedAfterHoursFile`, com o mesmo
   layout de 15 colunas do arquivo do pregão regular e o mesmo _download_ por _token_ (base privada
   compartilhada), uma linha por instrumento do arquivo do _after-market_ (inclusive os sem negócio).
+- **[Opções de venda mais negociadas](derivatives_puts_most_traded.md)** —
+  `BdiDerivativesPutsMostTradedReader`: o ranking das opções de venda de maior volume no pregão
+  (tabela `OptionsSelling`). Uma página, cinco colunas; layout inferido do _payload_ ao vivo.
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.

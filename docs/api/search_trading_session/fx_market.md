@@ -1,3 +1,11 @@
+---
+nav: "Câmbio"
+nav_order: 28
+readme_order: 21
+readme: |
+  [`FxMarketTradedRatesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/fx_market/) e `FxMarketNetSettledVolumeReader` — câmbio: taxas praticadas, parâmetros de abertura e operações contratadas (`CT{aammdd}`) e volume líquido compensado (`CV{aammdd}`), com as colunas nomeadas como nos layouts da B3.
+---
+
 # **Câmbio — taxas praticadas e volume líquido compensado**
 
 Leitura dos arquivos `CT{aammdd}` e `CV{aammdd}` da Pesquisa por Pregão.

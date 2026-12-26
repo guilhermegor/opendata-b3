@@ -16,7 +16,7 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import (
+from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades_derivatives import (
     BDI_CONSOLIDATED_TRADES_DERIVATIVES,
     BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER,
 )

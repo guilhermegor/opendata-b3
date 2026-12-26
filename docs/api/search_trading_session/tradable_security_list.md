@@ -1,3 +1,11 @@
+---
+nav: "Lista de instrumentos negociáveis"
+nav_order: 29
+readme_order: 22
+readme: |
+  [`TradableSecurityListReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/tradable_security_list/) — lista de instrumentos negociáveis (`SecurityList{aammdd}.zip`), com as 71 colunas do cabeçalho do CSV.
+---
+
 # **Lista de instrumentos negociáveis**
 
 Leitura do `SecurityList{aammdd}.zip` da Pesquisa por Pregão.

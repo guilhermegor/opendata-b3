@@ -1,3 +1,11 @@
+---
+nav: Negociações compromissadas de debêntures
+nav_order: 29
+readme_order: 26
+readme: |
+  [`BdiRepodebentureReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repodebenture/) — as negociações compromissadas com debêntures (`Repodebenture`).
+---
+
 # **Negociações compromissadas de debêntures — BDI**
 
 Leitura das operações compromissadas com **debêntures** (tabela `Repodebenture` da B3), publicada no

@@ -14,7 +14,9 @@ Usage::
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import THEORETICAL_PORTFOLIO_IBXL
+from opendata_b3._internal.config.contracts.market_data.theoretical_portfolio_ibxl import (
+    THEORETICAL_PORTFOLIO_IBXL,
+)
 from opendata_b3.market_data._base_theoretical_portfolio_reader import (
     _BaseTheoreticalPortfolioReader,
 )

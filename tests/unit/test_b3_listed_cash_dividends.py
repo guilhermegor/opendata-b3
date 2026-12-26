@@ -1,0 +1,104 @@
+"""Unit tests for ``B3ListedCashDividendsReader``; shapes copied from live PETROBRAS data."""
+
+from __future__ import annotations
+
+import base64
+from datetime import date
+from decimal import Decimal
+import json
+from pathlib import Path
+
+import pytest
+
+from opendata_b3.market_data import B3ListedCashDividendsReader
+
+
+_ROW = {
+    "typeStock": "ON",
+    "dateApproval": "06/08/2026",
+    "valueCash": "0,67407131",
+    "ratio": "1",
+    "corporateAction": "JRS CAP PROPRIO",
+    "lastDatePriorEx": "21/08/2026",
+    "dateClosingPricePriorExDate": "21/08/2026",
+    "closingPricePriorExDate": "49,34",
+    "quotedPerShares": "1",
+    "corporateActionPrice": None,
+    "lastDateTimePriorEx": "2026-08-21T00:00:00",
+}
+
+
+def _install(monkeypatch: pytest.MonkeyPatch, dict_rows: dict[str, int]) -> list[tuple[str, int]]:
+    """Serve ``dict_rows[name]`` rows per trading name, one row per page."""
+    list_requested: list[tuple[str, int]] = []
+
+    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+        dict_req = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))
+        str_name, int_page = dict_req["tradingName"], dict_req["pageNumber"]
+        list_requested.append((str_name, int_page))
+        int_total = dict_rows[str_name]
+        path_dest.write_text(
+            json.dumps(
+                {
+                    "page": {"totalRecords": int_total, "totalPages": int_total},
+                    "results": [_ROW] if int_page <= int_total else [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+    return list_requested
+
+
+def test_read_types_money_as_exact_decimal_and_dates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read types money as exact decimal and dates."""
+    _install(monkeypatch, {"PETROBRAS": 1})
+    df_out = B3ListedCashDividendsReader(["PETROBRAS"]).read()
+    row = df_out.iloc[0]
+    assert (row["VALUE_CASH"], row["CLOSING_PRICE_PRIOR_EX_DATE"], row["DATE_APPROVAL"]) == (
+        Decimal("0.67407131"),
+        Decimal("49.34"),
+        date(2026, 8, 6),
+    )
+
+
+def test_read_appends_trading_name_and_ends_by_total_pages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Read appends trading name and ends by total pages."""
+    list_requested = _install(monkeypatch, {"PETROBRAS": 2, "VALE": 1})
+    df_out = B3ListedCashDividendsReader(["PETROBRAS", "VALE"]).read()
+    assert (df_out["TRADING_NAME"].tolist(), list_requested) == (
+        ["PETROBRAS", "PETROBRAS", "VALE"],
+        [("PETROBRAS", 1), ("PETROBRAS", 2), ("VALE", 1)],
+    )
+
+
+def test_read_name_without_dividends_gives_typed_empty_frame(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Read name without dividends gives typed empty frame."""
+    _install(monkeypatch, {"1461 INVEST": 0})
+    df_out = B3ListedCashDividendsReader(["1461 INVEST"]).read()
+    assert (len(df_out), "VALUE_CASH" in df_out.columns, "url" in df_out.columns) == (
+        0,
+        True,
+        True,
+    )
+
+
+def test_init_blank_trading_names_fail_loudly() -> None:
+    """Init blank trading names fail loudly."""
+    with pytest.raises(ValueError, match="trading_names"):
+        B3ListedCashDividendsReader([])
+
+
+def test_init_bare_string_and_blank_names_fail_loudly() -> None:
+    """A bare string and a blank name are rejected, not iterated or sent."""
+    for bad in ("PETROBRAS", ["  "]):
+        with pytest.raises(ValueError, match="trading_names"):
+            B3ListedCashDividendsReader(bad)

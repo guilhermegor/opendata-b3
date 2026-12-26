@@ -1,3 +1,12 @@
+---
+nav: "Instrumentos — Renda fixa"
+nav_order: 9
+readme_order: 9
+readme_group: instruments_by_type
+readme: |
+  [`InstrumentsFileFxdIncmReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/instruments_file_fxd_incm/) (renda fixa)
+---
+
 # **Renda fixa — arquivo de instrumentos (BVBG.028.02)**
 
 Leitura do bloco **`FxdIncmInf`** do arquivo de instrumentos do pregão (`IN{aammdd}.zip`),

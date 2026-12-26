@@ -1,3 +1,11 @@
+---
+nav: Ações custodiadas do programa de ADR
+nav_order: 5
+readme_order: 7
+readme: |
+  [`BdiClearingAdrCustodyReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/clearing_adr_custody/) — as ações custodiadas do programa de ADR, por empresa e espécie (`Custody`).
+---
+
 # **Ações custodiadas do programa de ADR — BDI**
 
 Leitura da tabela de **ações em custódia para o programa de ADR** (tabela `Custody` da B3, grupo

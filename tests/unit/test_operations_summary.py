@@ -92,7 +92,7 @@ def test_read_returns_every_column_declared_and_keyed(_patch_download: None) -> 
     assert (df_out["source_key"] == "bdi_operations_summary").all()
 
 
-def test_names_and_nulls_are_published_as_served(_patch_download: None) -> None:
+def test_names_are_published_as_served(_patch_download: None) -> None:
     """The source quirk documented on the page survives the read."""
     df_out = BdiOperationsSummaryReader(_DATE).read()
 

@@ -1,6 +1,7 @@
 """Unit tests for the BDI ``IOPV`` reader.
 
-The rows are verbatim excerpts of B3's live answer for session 2026-12-22.
+The rows are verbatim excerpts of B3's live answers: ``AGRI`` and ``AUAU`` of 2026-12-22,
+``GENB`` of 2026-12-02 and ``FIND`` of 2026-12-11, the two shapes with no number.
 """
 
 from __future__ import annotations
@@ -31,7 +32,9 @@ _COLUMNS = [
 _RAW_ROWS = (
     "["
     '["AGRI",39.3,38.4,38.66,39.3,38.6,"-1.78",null],'
-    '["AUAU",5.39,5.29,5.42,5.48,5.4,"-2.87",null]'
+    '["AUAU",5.39,5.29,5.42,5.48,5.4,"-2.87",null],'
+    '["GENB",20.43,20.3,20.41,20.5,20.38,"=",null],'
+    '["FIND",159.39,159.18,159.96,161.39,159.42,"-",null]'
     "]"
 )
 
@@ -84,7 +87,7 @@ def test_read_returns_every_column_declared_and_keyed(_patch_download: None) -> 
         | set(BdiIndexesOchlReader.list_decimal_cols or ())
     )
 
-    assert len(df_out) == 2
+    assert len(df_out) == 4
     assert set_source == set_declared == set(BDI_INDEXES_OCHL.tuple_required)
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
     assert (df_out["source_key"] == "bdi_indexes_ochl").all()
@@ -94,5 +97,5 @@ def test_oscillation_stays_the_source_text(_patch_download: None) -> None:
     """The source quirk documented on the page survives the read."""
     df_out = BdiIndexesOchlReader(_DATE).read()
 
-    assert df_out["OSCILLATION"].iloc[0] == "-1.78"
+    assert df_out["OSCILLATION"].tolist() == ["-1.78", "-2.87", "=", "-"]
     assert df_out["CLOSING"].iloc[0] == Decimal("38.6")

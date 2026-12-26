@@ -50,11 +50,16 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiRegisterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/register/) — o registro de instrumentos de renda fixa de balcão (`Register`).
 - [`BdiStockReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stock/) — o estoque dos instrumentos de renda fixa de balcão registrados na B3 (`Stock`).
 - [`BdiSaleOffReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/sale_off/) — a liquidação de renda fixa de balcão (`SaleOff`).
+- [`BdiIndexesOchlReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/indexes_ochl/) — os valores de referência (IOPV) das cotas dos ETFs no pregão (`IOPV`).
 - [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).
 - [`BdiDebenturesBusinessReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/debentures_business/) — os negócios de renda fixa realizados no Puma (`DebenturesBusiness`).
+- [`BdiSecuritiesFungibleCustodyReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/securities_fungible_custody/) — os prazos de subscrição e cessão de direitos de ativos em custódia fungível (`FugibleCustody`).
 - [`BdiDerivativesSummaryTradesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_summary_trades/) — o resumo das operações com derivativos no pregão, por linha de contrato (`DerivativesOperation2`).
+- [`BdiOperationsSummaryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/operations_summary/) — o resumo das operações do mercado de ações, por tipo de negociação e por índice (`StocksOperationSummary`).
+- [`BdiStocksMonthlyVolumesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_monthly_volumes/) — o volume médio diário negociado em ações, mês a mês, em R$ milhões (`AverageChart`).
 - [`BdiTradeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/trade/) — o negócio a negócio de renda fixa de balcão (`Trade`).
 - [`BdiOpenPositionsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/open_positions_equities/) — as posições em aberto de futuros e opções (`OpenPositionsEquities`).
+- [`BdiStocksForwardsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/stocks_forwards/) — as operações do mercado a termo de ações, por ativo e prazo (`ForwardMarket`).
 - [`BdiEconomicIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/economic_indicators/) — os indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (`EconomicIndicators`).
 - [`BdiDerivativesProductionBatchFormation45CoffeeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_production_batch_formation_45_coffee/) — os locais de formação dos lotes de café tipo 4/5 (`DistrionCoffeLocation`).
 - [`BdiFlexibleOptionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/flexible_options/) — as opções flexíveis de balcão: negócios, volume em R$, prêmio médio e preço de exercício médio por série (`FlexibleOptions`).

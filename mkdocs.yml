@@ -36,11 +36,16 @@ nav:
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
           - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
+          - Valores de referência de ETFs: api/daily_bulletin/indexes_ochl.md
           - TDA, valores nominais: api/daily_bulletin/tda.md
           - Negócios de renda fixa no Puma: api/daily_bulletin/debentures_business.md
+          - Custódia fungível: api/daily_bulletin/securities_fungible_custody.md
           - Resumo das operações de derivativos: api/daily_bulletin/derivatives_summary_trades.md
+          - Resumo das operações de ações: api/daily_bulletin/operations_summary.md
+          - Volume médio mensal de ações: api/daily_bulletin/stocks_monthly_volumes.md
           - Negócio a negócio de renda fixa: api/daily_bulletin/trade.md
           - Posições em aberto: api/daily_bulletin/open_positions_equities.md
+          - Mercado a termo de ações: api/daily_bulletin/stocks_forwards.md
           - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
           - Cadastro de instrumentos (derivativos): api/daily_bulletin/instruments_derivatives.md

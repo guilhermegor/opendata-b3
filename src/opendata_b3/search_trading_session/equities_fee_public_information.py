@@ -147,14 +147,24 @@ def _flatten_group(cls_rows: Element, cls_group: Element, str_msg: str) -> None:
         A ``FeeInstrmInf`` (072.02) or ``FeeInf`` (072.01) element.
     str_msg : str
         The message identifier, e.g. ``bvmf.181.02``.
+
+    Raises
+    ------
+    ValueError
+        If a tier does not hold exactly one price: a second one would be lost.
     """
     str_grp = _child_text(cls_group, "FeeGrpMkt")
     for cls_fee in _children(cls_group, "Fee"):
         str_day = _child_text(cls_fee, "DayTradInd")
         for cls_tier in _children(cls_fee, "TierAndCost"):
+            list_costs = _children(cls_tier, "CostInf")
+            if len(list_costs) != 1:
+                raise ValueError(
+                    f"fee group {str_grp} has a tier with {len(list_costs)} prices, not one"
+                )
             list_ctgy = [
                 cls_ctgy.text
-                for cls_cost in _children(cls_tier, "CostInf")
+                for cls_cost in list_costs
                 for cls_dtls in _children(cls_cost, "ClntCtgyDtls")
                 for cls_ctgy in _children(cls_dtls, "ClntCtgy")
             ]

@@ -9,6 +9,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 import shutil
+from xml.etree.ElementTree import Element, SubElement  # noqa: S405 - build only
 import zipfile
 
 import pandas as pd
@@ -16,6 +17,7 @@ import pytest
 
 import opendata_b3._internal.utils.http_downloader as http_downloader
 from opendata_b3.search_trading_session import EquitiesFeePublicInformationReader
+from opendata_b3.search_trading_session.equities_fee_public_information import _flatten_group
 
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -77,10 +79,22 @@ def test_previous_message_has_one_row_per_category_and_no_inferred_name(
 
     assert len(df_out) == 80
     assert list(df_first["CLNT_CTGY"]) == ["1", "2"]
-    assert df_first["FEE_COST_VAL"].nunique() == 1
+    assert df_first["FEE_COST_VAL"].iloc[0] == df_first["FEE_COST_VAL"].iloc[1]
     assert (df_out["MSG_DEF_IDR"] == "bvmf.181.01").all()
     assert df_out["INFERRED_FEE_GRP_MKT_NM"].isna().all()
     assert df_out["INFERRED_FEE_TP_NM"].isna().all()
+
+
+@pytest.mark.parametrize("int_prices", [0, 2])
+def test_a_tier_without_exactly_one_price_fails(int_prices: int) -> None:
+    """Synthetic: every tier of the 48 real files has one price, and none may be dropped."""
+    cls_group = Element("FeeInstrmInf")
+    cls_tier = SubElement(SubElement(cls_group, "Fee"), "TierAndCost")
+    for _ in range(int_prices):
+        SubElement(cls_tier, "CostInf")
+
+    with pytest.raises(ValueError, match=f"{int_prices} prices"):
+        _flatten_group(Element("Rows"), cls_group, "bvmf.181.02")
 
 
 def test_an_empty_archive_is_an_explicit_error(

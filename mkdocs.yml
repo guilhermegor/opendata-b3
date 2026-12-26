@@ -76,6 +76,8 @@ nav:
           - "Instrumentos — Disponível (cash)": api/search_trading_session/instruments_file_csh.md
           - "Instrumentos — Fundos de investimento (FIC)": api/search_trading_session/instruments_file_fic.md
           - "Renda fixa — Preços e taxas": api/search_trading_session/fixed_income.md
+          - "Derivativos — Prêmio de referência de opções": api/search_trading_session/derivatives_market_option_reference_premium.md
+          - "Ações — Prêmio de referência de opções": api/search_trading_session/equities_option_reference_premiums.md
           - Metadados de layout: api/search_trading_session/instruments_layout_meta.md
           - "Derivativos — Indicadores econômicos e agropecuários": api/search_trading_session/derivatives_market_economic_agricultural_indicators.md
           - "Derivativos — Taxas de swap": api/search_trading_session/derivatives_market_swap_market_rates.md

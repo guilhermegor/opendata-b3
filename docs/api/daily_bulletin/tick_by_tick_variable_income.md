@@ -18,10 +18,15 @@ Leitura do _Negócio a negócio_ do Boletim Diário, classificação _Resumo de 
 
 !!! warning "O arquivo da B3 pode vir incompleto"
     Para o pregão de 23/12/2026 a B3 serve um arquivo com 3.759 negócios, todos a partir das 16:31,
-    enquanto o próprio boletim (`StocksOperationSummary`, `TOTAL GERAL`) conta 3.179.347 negócios
-    no dia. O arquivo é bem formado e não declara quantidade, então o _reader_ devolve o que a B3
-    envia. Nos pregões de 27/11, 08/12 e 22/12 o arquivo tinha de 98,9% a 99,8% desse total.
-    Confira o volume antes de usar uma sessão.
+    enquanto o próprio boletim conta 3.179.347 negócios no dia (medido em 26/12/2026). O arquivo é
+    bem formado e não declara quantidade, então o _reader_ devolve o que a B3 envia, sem erro.
+
+    Para conferir uma sessão, compare a quantidade de linhas lidas com `NMBR_TRADES_DAY` da linha
+    `TOTAL GERAL` (o `TCKR_SYMB` vem com espaços no fim) do `BdiOperationsSummaryReader`, outro
+    _reader_ (tabela `StocksOperationSummary`,
+    [PR #400](https://github.com/guilhermegor/opendata-b3/pull/400)). Os dois números não são
+    iguais: nos pregões de 27/11, 08/12 e 22/12 o arquivo tinha de 98,9% a 99,8% desse total. É o
+    que foi medido nesses três dias, não uma regra.
 
 ## Descrição
 

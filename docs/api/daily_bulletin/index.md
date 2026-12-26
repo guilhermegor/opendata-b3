@@ -64,6 +64,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiDerivativesCropStatisticsCoffee45Reader`: os lotes de café certificados aprovados, por safra
   (tabela `HarvestCoffeApprov`). Uma página, oito colunas; layout inferido do _payload_ ao vivo.
 - **[Registro de renda fixa](register.md)** — `BdiRegisterReader`: o registro de instrumentos de renda fixa de balcão (tabela `Register`). Uma página por pregão.
+- **[Locais de formação de lotes, café Conilon](derivatives_production_batch_formation_conilon_coffee.md)** —
+  `BdiDerivativesProductionBatchFormationConilonCoffeeReader`: os locais onde os lotes de café
+  Conilon são formados (tabela `CNLDistrionCoffeLocation`). Uma página, oito colunas; layout
+  inferido do _payload_ ao vivo.
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.

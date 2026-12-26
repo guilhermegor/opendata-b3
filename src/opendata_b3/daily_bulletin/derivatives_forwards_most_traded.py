@@ -24,6 +24,8 @@ References
 
 from __future__ import annotations
 
+import pandas as pd
+
 from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_forwards_most_traded import (  # noqa: E501
     BDI_DERIVATIVES_FORWARDS_MOST_TRADED,
 )
@@ -36,7 +38,8 @@ class BdiDerivativesForwardsMostTradedReader(_BaseBdiReader):
     A short ranking (five rows on 2026-12-09) served on one page. Asking for a second page does
     not end the read: the endpoint echoes page 1, so ``int_max_pages`` stays at ``1``. No
     column set is a key: in 19 sessions (2026-11-27 to 2026-12-23) an asset came with two
-    maturities in 4, and as the same row under two ``COD`` values in 2.
+    maturities in 4, and as the same row under two ``COD`` values in 2; :meth:`read` logs a
+    warning on the latter and returns the rows as served.
 
     Attributes
     ----------
@@ -68,3 +71,25 @@ class BdiDerivativesForwardsMostTradedReader(_BaseBdiReader):
         "TRAD_QTY": "Int64",
     }
     list_decimal_cols = ("CLOSING", "VLM_TRADED_DAY", "PART")
+
+    def read(self) -> pd.DataFrame:
+        """Read the table and warn when B3 repeats a row under two class codes.
+
+        Rows equal in every column but ``COD`` and ``PART`` are one trade served twice, so
+        summing ``VLM_TRADED_DAY`` counts it twice. Nothing is dropped or merged.
+
+        Returns
+        -------
+        pandas.DataFrame
+            The rows exactly as served, typed and provenance-stamped.
+        """
+        df_out = super().read()
+        series_repeated = df_out.drop(columns=["COD", "PART"]).duplicated(keep=False)
+        if series_repeated.any():
+            list_assets = sorted({str(name) for name in df_out.loc[series_repeated, "TCKR_SYMB"]})
+            self._cls_logger.log_message(
+                f"{self.str_source_key}: {self.date_ref} has rows that differ only in COD and "
+                f"PART, so their volume counts twice if summed: {', '.join(list_assets)}",
+                "warning",
+            )
+        return df_out

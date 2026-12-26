@@ -13,12 +13,11 @@ official *Posição em Aberto* glossary (v1, 05/09/2023). The source sends ten c
 ``TYPE``, ``MARKET``, ``STOCK_BALANCE``, ``AVG_PRIC``, ``BALANCE``.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's *complete* header, in
-order, and ``bool_full_column=True``. That is the honest shape for a fidelity ingestion reader
-— the reader already types every one of these ten columns (via ``list_date_cols`` /
+order, and ``bool_full_column=True``. That is the honest shape for a fidelity ingestion reader —
+the reader already types every one of these ten columns (via ``list_date_cols`` /
 ``dict_dtypes`` / ``list_decimal_cols``), so ``apply_dtypes`` already fails on a *missing*
-column; pinning them here upgrades that to a clean :class:`ContractError` and, with the
-full-column flag, additionally surfaces a B3-*added* column as drift instead of letting it slip
-through untyped.
+column; pinning them here upgrades that to a clean :class:`ContractError`. A column B3 adds
+flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

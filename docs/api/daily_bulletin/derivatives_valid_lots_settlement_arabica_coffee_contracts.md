@@ -38,8 +38,9 @@ serviço só guarda os últimos 21 dias úteis (`limitDate` `D-21`). Um pregão 
 20/11/2026, fim de semana 06/12/2026) devolve um `DataFrame` vazio, com as colunas do contrato.
 
 É um **contrato de coluna completa**: as 9 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado.
 
 | Coluna | Tipo | Rótulo da fonte | Observação |
 |--------|------|-----------------|-----------|

@@ -37,9 +37,9 @@ dela vem vazia, então não dá para recuperar histórico mais antigo por aqui. 
 05/12/2026) devolve um `DataFrame` vazio, com as colunas do contrato.
 
 É um **contrato de coluna completa**: as 8 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`). Uma coluna **ausente** vira `ContractError` na leitura; uma coluna
-**acrescentada** pela B3 passa adiante na leitura (com o nome em `UPPER_SNAKE_CASE` e o valor como a fonte enviou, sem tipo declarado)
-e é apontada como _drift_ pela verificação de contratos.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado.
 
 | Coluna | Tipo | Rótulo da fonte | Observação |
 |--------|------|-----------------|-----------|

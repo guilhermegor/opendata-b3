@@ -15,8 +15,9 @@ The source sends ten named columns, and each row carries an eleventh, unnamed va
 ``null`` on every row; the base trims it. Subtotal and total rows reuse the same columns, with
 empty ``TCKR_SYMB``, ``DERIVATIVES`` and ``TIPO``; ``ORDER_COL`` is the unique row position.
 
-This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in
-order, with ``bool_full_column=True``, so a column B3 adds is reported as drift.
+This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
+with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
+flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

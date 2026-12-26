@@ -15,8 +15,9 @@ base (``TckrSymb`` becomes ``TCKR_SYMB``, ``NonStandard`` becomes ``NON_STANDARD
 column traces straight back to the payload. No column is renamed and none needs an ``INFERIDO_``
 prefix: the source names every one it serves.
 
-This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in
-order, with ``bool_full_column=True``, so a column B3 adds is reported as drift.
+This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
+with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
+flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

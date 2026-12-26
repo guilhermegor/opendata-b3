@@ -9,7 +9,8 @@ names converted to ``UPPER_SNAKE_CASE`` by the BDI base. ``TCKR_SYMB`` holds the
 (the table labels it *Empresa*), ``TYPE`` the share class and ``QTY_STOCKS`` the quantity of
 shares. The rows carry a fourth position with no column name, always ``null``; the base trims it.
 
-This is a **full-column** contract: a column B3 adds is reported as drift.
+This is a **full-column** contract: a missing column raises ``ContractError`` on read; a column B3
+adds flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

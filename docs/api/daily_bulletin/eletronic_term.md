@@ -40,8 +40,9 @@ corridos e ainda estão dentro da janela). Um pregão sem dados (feriado 20/11/2
 `DataFrame` vazio, com as colunas do contrato.
 
 É um **contrato de coluna completa**: as 5 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado.
 
 | Coluna | Tipo | Rótulo da fonte | Observação |
 |--------|------|-----------------|-----------|

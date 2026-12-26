@@ -25,9 +25,10 @@ empresa e espécie de ação, com a quantidade de ações custodiada.
 O endpoint devolve o pregão inteiro em **uma página** (64 linhas em 09/12/2026, 65 em
 04/12/2026). `TCKR_SYMB` e `TYPE` identificam uma linha.
 
-A B3 **não publica glossário** para esta tabela: o layout foi **inferido do _payload_ ao vivo**.
-É um **contrato de coluna completa** (`bool_full_column=True`): uma coluna acrescentada ou
-removida pela B3 vira `ContractError`.
+A B3 **não publica glossário** para esta tabela: o layout foi **inferido do _payload_ ao vivo**. É
+um **contrato de coluna completa** (`bool_full_column=True`): uma coluna **ausente** vira
+`ContractError` na leitura; uma coluna **acrescentada** pela B3 não gera erro e chega ao
+`DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o valor como a fonte enviou, sem tipo declarado.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

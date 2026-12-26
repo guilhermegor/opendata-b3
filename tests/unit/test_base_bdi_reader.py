@@ -347,6 +347,37 @@ def test_read_raises_contract_error_when_a_required_column_is_missing(
         _SampleBdiReader(_DATE).read()
 
 
+def test_an_added_column_flows_through_with_its_name_and_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A column B3 adds does not break the read; it arrives untyped, as parsed.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+    """
+    dict_payload = {
+        "table": {
+            "columns": [{"name": "TckrSymb"}, {"name": "VlmTradedDay"}, {"name": "NewCol"}],
+            "values": [["PETR4", 1.5, 7], ["VALE3", 2.5, None]],
+        }
+    }
+
+    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+        path_dest.parent.mkdir(parents=True, exist_ok=True)
+        path_dest.write_bytes(json.dumps(dict_payload).encode("utf-8"))
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+    df_out = _DefaultPagingReader(_DATE).read()
+
+    assert df_out["NEW_COL"].tolist() == [7, None]
+    assert df_out["NEW_COL"].dtype == object
+
+
 def test_missing_required_attr_raises_at_subclass_definition() -> None:
     """An adapter omitting a required class attribute fails when the class is created."""
     with pytest.raises(NotImplementedError, match="str_endpoint"):

@@ -30,11 +30,13 @@ duplicada), então o _reader_ pede só a primeira página e não usa `?sort=`. U
 feriado ou fim de semana — devolve um `DataFrame` vazio, com as colunas do contrato.
 
 É um **contrato de coluna completa**: as 9 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`. O layout é o glossário oficial _Estoque (Balcão)_ (13/08/2026), conferido contra
-respostas **ao vivo** de 13 pregões, de 01/12/2025 a 07/12/2026: os dois trazem os mesmos oito
-campos, na mesma ordem e com o mesmo significado. A fonte envia, além deles, uma segunda coluna de
-data oculta (`DT_REF`), que o glossário não cita e que repete `RPT_DT` em todas as linhas lidas.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. O layout é o glossário oficial _Estoque (Balcão)_
+(13/08/2026), conferido contra respostas **ao vivo** de 13 pregões, de 01/12/2025 a 07/12/2026: os
+dois trazem os mesmos oito campos, na mesma ordem e com o mesmo significado. A fonte envia, além
+deles, uma segunda coluna de data oculta (`DT_REF`), que o glossário não cita e que repete `RPT_DT`
+em todas as linhas lidas.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

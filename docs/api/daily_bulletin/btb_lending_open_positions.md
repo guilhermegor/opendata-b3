@@ -29,10 +29,11 @@ _reader_ lê até a primeira página vazia. Ele pede à B3 a ordem `TckrSymb,Mar
 requisições, o que poderia repetir uma linha e perder outra na fronteira entre páginas.
 
 É um **contrato de coluna completa**: as 10 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então tanto uma coluna **ausente** quanto uma coluna **acrescentada** pela
-B3 viram `ContractError` (deriva de contrato), em vez de passar despercebidas. Os nomes foram
-confirmados contra uma resposta **ao vivo** e o glossário oficial _Posição em Aberto_ (v1,
-05/09/2023) — não copiados do `stpstone`, que havia perdido as duas colunas de data à esquerda.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. Os nomes foram confirmados contra uma resposta **ao
+vivo** e o glossário oficial _Posição em Aberto_ (v1, 05/09/2023) — não copiados do `stpstone`, que
+havia perdido as duas colunas de data à esquerda.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

@@ -14,8 +14,8 @@ columns in the same order — *Data referência*, *Número de operações*, *Vol
 *Média*, *Fator diário*, *Taxa SELIC* — and the source sends no hidden column.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's *complete* header, in
-order, and ``bool_full_column=True``, so a B3-*added* column surfaces as drift instead of
-slipping through untyped.
+order, with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column
+B3 adds flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

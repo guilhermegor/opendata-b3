@@ -31,9 +31,10 @@ abaixo do teto de 1 000 por página; a página 2 de 04/12/2026 vem vazia. Um pre
 contrato.
 
 É um **contrato de coluna completa**: as 7 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`. O layout é o glossário oficial _Indicadores Econômicos (BDI)_ (30/11/2023), conferido
-contra respostas **ao vivo**.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. O layout é o glossário oficial _Indicadores
+Econômicos (BDI)_ (30/11/2023), conferido contra respostas **ao vivo**.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

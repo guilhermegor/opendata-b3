@@ -24,11 +24,13 @@ aplica os **tipos declarados** — nunca a inferência do pandas — e devolve u
 quantidade emitida, preço unitário de emissão e o tipo de oferta.
 
 É um **contrato de coluna completa**: as 18 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`. O layout é o glossário oficial _Cadastro de instrumentos (Balcão)_ (versão de
-20/08/2025), conferido contra respostas **ao vivo** de sete pregões (12/11 a 07/12/2026): glossário
-e fonte trazem os mesmos 18 campos, na mesma ordem e com o mesmo significado. A fonte envia uma
-posição a mais por linha que o cabeçalho, sempre `null`; o _reader_ a descarta.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. O layout é o glossário oficial _Cadastro de
+instrumentos (Balcão)_ (versão de 20/08/2025), conferido contra respostas **ao vivo** de sete
+pregões (12/11 a 07/12/2026): glossário e fonte trazem os mesmos 18 campos, na mesma ordem e com o
+mesmo significado. A fonte envia uma posição a mais por linha que o cabeçalho, sempre `null`; o
+_reader_ a descarta.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

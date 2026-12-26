@@ -21,8 +21,9 @@ Column names are the API's PascalCase field names converted to ``UPPER_SNAKE_CAS
 base (``RptDt`` becomes ``RPT_DT``, ``CFICd`` becomes ``CFICD``), so each column traces straight
 back to the payload.
 
-This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in
-order, with ``bool_full_column=True``, so a column B3 adds is reported as drift.
+This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
+with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
+flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

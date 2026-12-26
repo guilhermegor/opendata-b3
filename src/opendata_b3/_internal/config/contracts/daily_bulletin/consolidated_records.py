@@ -12,8 +12,8 @@ Column names are confirmed against a **live** ``ConsolidatedRecords`` response a
 sends those 16 plus ``RPT_DT``, a hidden report date, so 17 columns.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in the
-source's order, and ``bool_full_column=True``, so a column B3 adds surfaces as drift instead of
-slipping through untyped.
+source's order, with ``bool_full_column=True``. A missing column raises ``ContractError`` on read;
+a column B3 adds flows through to the frame, untyped, and nothing reports it.
 """
 
 from __future__ import annotations

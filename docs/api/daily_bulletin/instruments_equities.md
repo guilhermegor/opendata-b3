@@ -25,15 +25,17 @@ bloco, termo e as opções sobre eles, com ativo, segmento, mercado, janela de n
 CFI, termos da opção, dias de liquidação, nome do emissor e valor de mercado.
 
 É um **contrato de coluna completa**: as 31 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna **ausente** ou **acrescentada** pela B3 vira
-`ContractError`. O layout é o glossário oficial _Cadastro de Instrumentos (Listados)_
-(`Glossario InstrumentsConsolidatedFile 2024.pdf`, versão de 02/02/2024), conferido contra
-respostas **ao vivo** de 18/11 e 09/12/2026. O glossário descreve os 52 campos do arquivo inteiro de
-instrumentos listados; a tabela serve **31** deles, na mesma ordem do glossário, e todos os 31 estão
-definidos nele, de modo que nenhuma coluna precisou de nome `INFERIDO_`. Doze deles só existem do
-lado de ações (`DstrbtnId`, `PricFctr`, `DaysToSttlm`, `SrsTpNm`, `PrtcnFlg`, `AutomtcExrcInd`,
-`SpcfctnCd`, `CrpnNm`, `CorpActnStartDt`, `CtdyTrtmntTpNm`, `MktCptlstn` e `CorpGovnLvlNm`); os
-outros 21 campos do glossário (`PureGoldWght` e os termos de derivativos) esta tabela não serve.
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. O layout é o glossário oficial _Cadastro de
+Instrumentos (Listados)_ (`Glossario InstrumentsConsolidatedFile 2024.pdf`, versão de 02/02/2024),
+conferido contra respostas **ao vivo** de 18/11 e 09/12/2026. O glossário descreve os 52 campos do
+arquivo inteiro de instrumentos listados; a tabela serve **31** deles, na mesma ordem do glossário,
+e todos os 31 estão definidos nele, de modo que nenhuma coluna precisou de nome `INFERIDO_`. Doze
+deles só existem do lado de ações (`DstrbtnId`, `PricFctr`, `DaysToSttlm`, `SrsTpNm`, `PrtcnFlg`,
+`AutomtcExrcInd`, `SpcfctnCd`, `CrpnNm`, `CorpActnStartDt`, `CtdyTrtmntTpNm`, `MktCptlstn` e
+`CorpGovnLvlNm`); os outros 21 campos do glossário (`PureGoldWght` e os termos de derivativos) esta
+tabela não serve.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

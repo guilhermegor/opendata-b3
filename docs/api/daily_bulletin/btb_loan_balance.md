@@ -32,9 +32,10 @@ entre páginas uma linha pode se repetir e outra sumir (em 04/12/2026, `SNCI11` 
 o _reader_ pede a ordem `TckrSymb,Market` (`?sort=`), única por linha.
 
 É um **contrato de coluna completa**: as 17 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna ausente ou acrescentada pela B3 vira `ContractError`.
-Os nomes foram confirmados contra uma resposta **ao vivo** e o glossário _Empréstimos de Ativos –
-Empréstimos Registrados (BDI)_ (versão 2, 22/02/2024).
+(`bool_full_column=True`): uma coluna **ausente** vira `ContractError` na leitura; uma coluna
+**acrescentada** pela B3 não gera erro e chega ao `DataFrame`, com o nome em `UPPER_SNAKE_CASE` e o
+valor como a fonte enviou, sem tipo declarado. Os nomes foram confirmados contra uma resposta **ao
+vivo** e o glossário _Empréstimos de Ativos – Empréstimos Registrados (BDI)_ (versão 2, 22/02/2024).
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|

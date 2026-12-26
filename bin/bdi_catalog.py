@@ -80,14 +80,14 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "CNLDistrionCoffeLocation": (
         "Distribuição dos locais de formação de lotes café Conilon",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#15",
+        STATE_IMPLEMENTED,
+        "derivatives_production_batch_formation_conilon_coffee",
     ),
     "CNLHarvestCoffeApprov": (
         "Estatísticas de safras dos lotes de cafés certificados - aprovados - café Conilon",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#11",
+        STATE_IMPLEMENTED,
+        "derivatives_crop_statistics_coffee_conilon",
     ),
     "CNLValidLotsSettle": (
         "Lotes válidos para a liquidação de contratos - café Conilon",
@@ -130,8 +130,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "Custody": (
         "Ações custodiadas - programa de ADR",
         "Clearing e depositária",
-        STATE_ISSUE,
-        "#8",
+        STATE_IMPLEMENTED,
+        "clearing_adr_custody",
     ),
     "DIover": ("DI over", "Renda fixa", STATE_IMPLEMENTED, "di_over"),
     "DailyAverageDerivatives2": (
@@ -243,8 +243,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "InCashMarketBiggestLow": (
         "Mercado à vista - maiores baixas",
         "Maiores oscilações",
-        STATE_ISSUE,
-        "#20",
+        STATE_IMPLEMENTED,
+        "equities_greatest_downsides",
     ),
     "InstrumentRegistration": (
         "Cadastro de instrumentos",

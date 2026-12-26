@@ -46,6 +46,12 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
   mercado de cada série do swap cambial.
 - **[Derivativos — indicadores econômicos e agropecuários](derivatives_market_economic_agricultural_indicators.md)** —
   `DerivativesMarketEconomicAgriculturalIndicatorsReader`: lê o `ID{aammdd}.ex_`, de largura fixa, com os indicadores do pregão e a escala decimal de cada registro.
+- **[Ações — prêmio de referência de opções](equities_option_reference_premiums.md)** —
+  `EquitiesOptionReferencePremiumsReader`: lê o `PE{aammdd}.ex_` com o prêmio teórico de cada
+  opção de ação ou BDR autorizada à negociação.
+- **[Derivativos — prêmio de referência de opções](derivatives_market_option_reference_premium.md)** —
+  `DerivativesMarketOptionReferencePremiumReader`: lê o `RE{aammdd}.ex_`, de largura fixa (layout
+  `Premio.xls`), com o prêmio de referência de cada opção de derivativos.
 - **[Derivativos — taxas de mercado para swaps](derivatives_market_swap_market_rates.md)** —
   `DerivativesMarketSwapMarketRatesReader`: lê o `TS{aammdd}.ex_`, de largura fixa, com as taxas
   teóricas dos vértices das curvas de swap.

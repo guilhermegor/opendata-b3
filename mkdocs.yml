@@ -19,6 +19,7 @@ nav:
           - Negócios consolidados de derivativos: api/daily_bulletin/consolidated_trades_derivatives.md
           - Ações mais negociadas a termo: api/daily_bulletin/derivatives_forwards_most_traded.md
           - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
+          - Ações custodiadas do programa de ADR: api/daily_bulletin/clearing_adr_custody.md
           - COE, estoque: api/daily_bulletin/coe_inventory.md
           - COE, registro: api/daily_bulletin/coe_registration.md
           - Derivativos de balcão, estoque com CCP: api/daily_bulletin/otc_inventory_ccp.md
@@ -27,9 +28,11 @@ nav:
           - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
           - Estatísticas de safra, café Arábica 4/5: api/daily_bulletin/derivatives_crop_statistics_coffee_45.md
           - Registro de renda fixa: api/daily_bulletin/register.md
+          - Locais de formação de lotes, café Conilon: api/daily_bulletin/derivatives_production_batch_formation_conilon_coffee.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
           - Locais de formação de lotes, café 4/5: api/daily_bulletin/derivatives_production_batch_formation_45_coffee.md
           - Opções flexíveis: api/daily_bulletin/flexible_options.md
+          - Estatísticas de safra, café Conilon: api/daily_bulletin/derivatives_crop_statistics_coffee_conilon.md
           - Termo eletrônico: api/daily_bulletin/eletronic_term.md
           - Lotes válidos para liquidação, café Conilon: api/daily_bulletin/cnl_valid_lots_settle.md
           - DI over: api/daily_bulletin/di_over.md
@@ -52,6 +55,7 @@ nav:
           - Cadastro de instrumentos (ações): api/daily_bulletin/instruments_equities.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
+          - Mercado à vista, maiores baixas: api/daily_bulletin/equities_greatest_downsides.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md
           - Resumo de derivativos: api/daily_bulletin/derivatives_summary_volume.md
           - Negócios consolidados do after-market: api/daily_bulletin/consolidated_trades_after_mkt.md
@@ -81,6 +85,8 @@ nav:
           - "Instrumentos — Disponível (cash)": api/search_trading_session/instruments_file_csh.md
           - "Instrumentos — Fundos de investimento (FIC)": api/search_trading_session/instruments_file_fic.md
           - "Renda fixa — Preços e taxas": api/search_trading_session/fixed_income.md
+          - "Derivativos — Prêmio de referência de opções": api/search_trading_session/derivatives_market_option_reference_premium.md
+          - "Ações — Prêmio de referência de opções": api/search_trading_session/equities_option_reference_premiums.md
           - Metadados de layout: api/search_trading_session/instruments_layout_meta.md
           - "Derivativos — Indicadores econômicos e agropecuários": api/search_trading_session/derivatives_market_economic_agricultural_indicators.md
           - "Derivativos — Taxas de swap": api/search_trading_session/derivatives_market_swap_market_rates.md
@@ -120,6 +126,11 @@ nav:
           - Séries de atualização da Pesquisa por pregão: api/market_files/updates_search_by_trading_session_update_time_series.md
           - Características de Debêntures: api/market_files/debentures_characteristics.md
           # readers:market_files:end
+      - Garantias:
+          - Visão geral: api/warranties/index.md
+          # readers:warranties:start
+          - Títulos públicos federais: api/warranties/warranties_br_sovereign_bonds.md
+          # readers:warranties:end
       - Plataformas (PUMA):
           - Visão geral: api/platforms/index.md
           # readers:platforms:start

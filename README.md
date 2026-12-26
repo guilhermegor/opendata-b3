@@ -117,6 +117,7 @@ não passe por pregão pequeno.
 - [`MappingOtcInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_otc_instrument_groups/) — grupos de instrumentos otc (`MO{aammdd}.zip`).
 - [`RiskFormulasReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/risk_formulas/) — fórmulas de risco (`FR{aammdd}.zip`).
 - [`StandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/standardized_instrument_groups/) — agrupamento de instrumentos padronizados (`AI{aammdd}.zip`).
+- [`SecuritiesMarketGovernmentSecuritiesPricesReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/securities_market_government_securities_prices/) — preços referenciais (PU) dos títulos públicos: LTN, LFT, NTN-B, NTN-F e NTN-C (`PU{aammdd}.ex_`).
 - [`SurfaceScenariosReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/surface_scenarios/) — superfície de volatilidade diária e cenários de estresse por fator de risco, lidos por _byte range_ do ZIP de 24 GB (`CenariosTipoSuperficie{aammdd}.zip`).
 - [`DailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/daily_liquidity_limits/) — limites diários de liquidez por instrumento e câmara (`LD{aammdd}.zip`).
 - [`OtherDailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/other_daily_liquidity_limits/) — limites de liquidez adicionais por instrumento e câmara (`LA{aammdd}.zip`).

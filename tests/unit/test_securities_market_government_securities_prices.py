@@ -98,3 +98,34 @@ def test_read_with_a_short_record_raises(monkeypatch: pytest.MonkeyPatch) -> Non
 
     with pytest.raises(ValueError, match="8 fields"):
         SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
+
+
+def test_each_price_lands_in_its_own_column(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The real rows repeat one price three times, so a synthetic row pins the order."""
+    _serve(
+        monkeypatch, [_HEADER, "02;100000;LTN;20240118;20270101;1.10000000;2.20000000;3.30000000"]
+    )
+
+    df_out = SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
+
+    assert [str(value) for value in df_out.iloc[0, 5:8]] == [
+        "1.10000000",
+        "2.20000000",
+        "3.30000000",
+    ]
+
+
+def test_header_of_another_session_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A stale file is not returned as the requested session."""
+    _serve(monkeypatch, [_HEADER, *_LINES])
+
+    with pytest.raises(ValueError, match="not for session 20261209"):
+        SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 9)).read()
+
+
+def test_header_without_price_records_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A truncated file is not an empty session."""
+    _serve(monkeypatch, [_HEADER])
+
+    with pytest.raises(ValueError, match="no price record"):
+        SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()

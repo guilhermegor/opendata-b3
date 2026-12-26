@@ -85,8 +85,8 @@ class SecuritiesMarketGovernmentSecuritiesPricesReader(_BasePregaoReader):
         ------
         ValueError
             If the archive layout is not the one described in the class docstring, the first
-            record is not the ``01`` header, or a price record is not ``02`` with the 8 fields
-            of the layout.
+            record is not the ``01`` header of :attr:`date_ref`, there is no price record, or a
+            price record is not ``02`` with the 8 fields of the layout.
         """
         with zipfile.ZipFile(path_download) as zip_outer:
             list_outer = zip_outer.namelist()
@@ -102,6 +102,11 @@ class SecuritiesMarketGovernmentSecuritiesPricesReader(_BasePregaoReader):
         list_lines = [str_line for str_line in str_text.splitlines() if str_line.strip()]
         if not list_lines or list_lines[0].split(";")[0] != _HEADER_RECORD_TYPE:
             raise ValueError(f"{list_inner[0]}: first record is not the '01' header")
+        str_session = f"{self.date_ref:%Y%m%d}"
+        if list_lines[0].split(";")[1:2] != [str_session]:
+            raise ValueError(f"header {list_lines[0]!r} is not for session {str_session}")
+        if len(list_lines) == 1:
+            raise ValueError(f"{list_inner[0]} has a header and no price record")
         path_csv = path_download.with_name(path_download.name + ".csv")
         with path_csv.open("w", encoding="utf-8", newline="") as file_csv:
             writer = csv.writer(file_csv, delimiter=self.str_csv_sep)

@@ -111,6 +111,8 @@ nav:
           - Visão geral: api/warranties/index.md
           # readers:warranties:start
           - Títulos públicos federais: api/warranties/warranties_br_sovereign_bonds.md
+          - Títulos internacionais: api/warranties/warranties_international_securities.md
+          - Limites de ações, units e ETFs: api/warranties/warranties_stocks_units_etfs.md
           # readers:warranties:end
       - Plataformas (PUMA):
           - Visão geral: api/platforms/index.md

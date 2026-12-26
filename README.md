@@ -121,12 +121,14 @@ não passe por pregão pequeno.
 <!-- readers:search_trading_session:end -->
 
 ### Readers de Garantias
-A lista de ativos que a câmara de _clearing_ da B3 aceita em garantia vem de HTML estático e de um ZIP
-com uma planilha, lidos com HTTP simples, sem navegador _headless_. É o retrato do momento: a fonte
-não traz data de referência.
+As listas de ativos que a câmara de _clearing_ da B3 aceita em garantia vêm de HTML estático e de ZIPs
+com planilhas, lidos com HTTP simples, sem navegador _headless_. É o retrato do momento: não há
+histórico, e só os limites de aceitação trazem o mês de referência, no nome do arquivo.
 
 <!-- readers:warranties:start -->
 - [`WarrantiesBrSovereignBondsReader`](https://guilhermegor.github.io/opendata-b3/api/warranties/warranties_br_sovereign_bonds/) — os títulos públicos federais aceitos em garantia (`Títulos Públicos Federais`), com o layout inferido do conteúdo real.
+- [`WarrantiesInternationalSecuritiesReader`](https://guilhermegor.github.io/opendata-b3/api/warranties/warranties_international_securities/) — os títulos internacionais aceitos em garantia (`Títulos Internacionais`), com ADRs e ações dos EUA.
+- [`WarrantiesStocksUnitsEtfsReader`](https://guilhermegor.github.io/opendata-b3/api/warranties/warranties_stocks_units_etfs/) — os limites de aceitação em garantia de ações, units, ETFs, BDRs, FIIs, ADRs e debêntures, do mês atual e do anterior.
 <!-- readers:warranties:end -->
 
 ### Fidelidade por construção

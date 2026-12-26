@@ -17,6 +17,7 @@ nav:
           - Negociação consolidada: api/daily_bulletin/consolidated_records.md
           - Negócios consolidados de derivativos: api/daily_bulletin/consolidated_trades_derivatives.md
           - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
+          - Ações custodiadas do programa de ADR: api/daily_bulletin/clearing_adr_custody.md
           - COE, estoque: api/daily_bulletin/coe_inventory.md
           - COE, registro: api/daily_bulletin/coe_registration.md
           - Derivativos de balcão, estoque com CCP: api/daily_bulletin/otc_inventory_ccp.md

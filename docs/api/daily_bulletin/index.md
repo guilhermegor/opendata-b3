@@ -44,6 +44,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`: uma
   linha por série de derivativo de bolsa, no pregão regular e no não regular.
 - **[Quadro analítico das posições em aberto](analytical_framework.md)** — `BdiAnalyticalFrameworkReader`: o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (tabela `AnalyticalFramework2`). Uma página por pregão.
+- **[Ações custodiadas do programa de ADR](clearing_adr_custody.md)** —
+  `BdiClearingAdrCustodyReader`: a quantidade de ações em custódia para o programa de ADR, por
+  empresa e espécie (tabela `Custody`). Uma página por pregão; layout inferido do _payload_ ao vivo.
 - **[COE, estoque](coe_inventory.md)** — `BdiCoeInventoryReader`: o estoque de Certificados de Operações Estruturadas (COE) (tabela `COEInventory`). Uma página por pregão.
 - **[COE, registro](coe_registration.md)** — `BdiCoeRegistrationReader`: o registro diário de Certificados de Operações Estruturadas (COE) (tabela `COERegistration`). Uma página por pregão.
 - **[Derivativos de balcão, estoque com CCP](otc_inventory_ccp.md)** — `BdiOtcInventoryCcpReader`: o estoque de derivativos de balcão liquidados com CCP (tabela `OTCInventoryCCP`). Uma página por pregão.

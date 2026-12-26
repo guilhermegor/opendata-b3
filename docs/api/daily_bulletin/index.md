@@ -122,6 +122,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.
+- **[Opções de compra mais negociadas](derivatives_calls_most_traded.md)** —
+  `BdiDerivativesCallsMostTradedReader`: o ranking das opções de compra de maior volume no pregão
+  (tabela `OptionsPurshase`). Uma página, cinco colunas; layout inferido do _payload_ ao vivo.
 - **[Resumo de derivativos](derivatives_summary_volume.md)** —
   `BdiDerivativesSummaryVolumeReader`: os contratos de derivativos negociados no pregão e as médias
   diárias do mês, trimestre, semestre e ano, com e sem minis (tabela `DailyAverageDerivatives2`).

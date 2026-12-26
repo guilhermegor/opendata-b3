@@ -43,6 +43,7 @@ nav:
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md
+          - Opções de compra mais negociadas: api/daily_bulletin/derivatives_calls_most_traded.md
           - Resumo de derivativos: api/daily_bulletin/derivatives_summary_volume.md
           - Negócios consolidados do after-market: api/daily_bulletin/consolidated_trades_after_mkt.md
           # readers:daily_bulletin:end

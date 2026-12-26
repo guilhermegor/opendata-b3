@@ -26,7 +26,8 @@ O ranking é curto (de cinco a sete linhas entre 27/11/2026 e 23/12/2026) e cabe
 encerra a leitura: o endpoint devolve de novo a página 1. Por isso o _reader_ lê só a primeira.
 
 É um **contrato de coluna completa**: as 7 colunas da fonte são fixadas em ordem
-(`bool_full_column=True`), então uma coluna ausente ou acrescentada pela B3 vira `ContractError`.
+(`bool_full_column=True`): uma coluna ausente vira `ContractError`; uma coluna acrescentada pela
+B3 não gera erro e chega ao `DataFrame` como texto.
 A B3 não publica glossário para esta tabela: o **layout foi inferido do _payload_ ao vivo**
 (09/12/2026), cujos rótulos de coluna (`friendlyNamePt`) descrevem quatro dos campos. `COD`,
 `CLOSING` e `TRAD_QTY` chegam sem rótulo e marcados como ocultos (`hideColumn`) pela fonte, mas
@@ -45,7 +46,8 @@ coluna, sempre nulo, que o _reader_ descarta.
 
 **Não há chave única.** Em 19 pregões, o mesmo ativo veio com dois prazos em quatro deles e, em outros
 dois (30/11 e 07/12/2026), a B3 repetiu a mesma linha com dois valores de `COD` (`PN  ED  N2` e `PN      N2`).
-Somar o volume nesses dias conta o negócio em dobro. O _reader_ entrega as linhas como a fonte as envia.
+Somar o volume nesses dias conta o negócio em dobro. O _reader_ entrega as linhas como a fonte as envia e registra **um aviso** (nível `warning`, no
+`cls_logger`) com os ativos das linhas iguais em todas as colunas da fonte, exceto `COD` e `PART`.
 
 **`PART` não é a fatia de um total único.** A B3 não diz qual é o denominador, e `VLM_TRADED_DAY / PART`
 dá um valor diferente em cada linha. Não some a coluna nem a use para comparar ativos. A ordem das

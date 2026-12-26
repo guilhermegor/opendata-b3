@@ -12,10 +12,13 @@ from datetime import date
 from decimal import Decimal
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_FORWARDS_MOST_TRADED
+from opendata_b3._internal.utils.retry import LogEmitter
 from opendata_b3.daily_bulletin import BdiDerivativesForwardsMostTradedReader
 
 
@@ -28,6 +31,24 @@ _RAW_ROWS = (
     '["TENDA       ON      NM","ON      NM",124,15.02,620000,9312.4,8.045679736008271,null],'
     '["VIBRA       ON      NM","ON      NM",120,33.88,3077000,104248.76000000001,'
     "39.929929915641054,null]]"
+)
+
+# Verbatim rows of the session 2026-11-30: one trade, two COD values.
+_NOV_PAIR = (
+    '[["NVIDIA CORP DRN ED","DRN '
+    'ED",91,18.01,114100,2054.9410000000003,5.2417884008089155,null],'
+    '["NVIDIA CORP DRN ED","DRN",91,18.01,114100,2054.9410000000003,5.254050131282181,null]]'
+)
+# Verbatim rows of the session 2026-12-07: one trade, two COD values.
+_DEC_PAIR = (
+    '[["PETROBRAS   PN  ED  N2","PN  ED  '
+    'N2",16,42.91,125500,5385.205,2.699678318808133,null],'
+    '["PETROBRAS   PN  ED  N2","PN      N2",16,42.91,125500,5385.205,2.699794471423268,null]]'
+)
+# Verbatim rows of the session 2026-12-08: one asset, two maturities.
+_TWO_MATURITIES = (
+    '[["VALE        ON      NM","ON      NM",64,59.86,43000,2573.98,1.147009240093041,null],'
+    '["VALE        ON      NM","ON      NM",20,58.98,43000,2536.14,1.1470092400930414,null]]'
 )
 
 
@@ -159,3 +180,96 @@ def test_decimals_come_from_source_text_not_a_float_round_trip(
     assert str(df_out["CLOSING"].iloc[0]) == "64.50"
     assert str(df_out["VLM_TRADED_DAY"].iloc[0]) == "1.10"
     assert df_out["PART"].iloc[0] == Decimal("0.123456789012345678")
+
+
+def _read_logging(
+    monkeypatch: pytest.MonkeyPatch, str_rows: str
+) -> tuple[pd.DataFrame, list[str]]:
+    """Read the given raw rows and collect the warnings the reader logs.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to swap the served rows.
+    str_rows : str
+        The raw ``values`` array to serve.
+
+    Returns
+    -------
+    tuple of (pandas.DataFrame, list of str)
+        The frame and the warning messages.
+    """
+    monkeypatch.setattr(f"{__name__}._RAW_ROWS", str_rows)
+    cls_logger = Mock(spec=LogEmitter)
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE, cls_logger=cls_logger).read()
+    list_warnings = [
+        cls_call.args[0]
+        for cls_call in cls_logger.log_message.call_args_list
+        if cls_call.args[1] == "warning"
+    ]
+    return df_out, list_warnings
+
+
+@pytest.mark.parametrize(
+    ("str_rows", "str_asset"),
+    [(_NOV_PAIR, "NVIDIA CORP DRN ED"), (_DEC_PAIR, "PETROBRAS   PN  ED  N2")],
+)
+def test_a_row_repeated_under_two_codes_warns_and_is_kept(
+    _patch_download: None, monkeypatch: pytest.MonkeyPatch, str_rows: str, str_asset: str
+) -> None:
+    """One warning names the asset; both rows come back as served.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Serves the rows at the download seam.
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to swap the served rows.
+    str_rows : str
+        The two real rows.
+    str_asset : str
+        The asset the warning must name.
+    """
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows)
+
+    assert len(df_out) == 2
+    assert df_out["COD"].nunique() == 2
+    assert len(list_warnings) == 1
+    assert str_asset in list_warnings[0]
+
+
+def test_one_asset_in_two_maturities_does_not_warn(
+    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Different terms are different trades."""
+    df_out, list_warnings = _read_logging(monkeypatch, _TWO_MATURITIES)
+
+    assert len(df_out) == 2
+    assert not df_out["TCKR_SYMB"].is_unique
+    assert list_warnings == []
+
+
+@pytest.mark.parametrize(("str_second", "int_warnings"), [("null", 1), ("18.01", 0)])
+def test_a_null_neither_hides_nor_invents_a_repetition(
+    _patch_download: None,
+    monkeypatch: pytest.MonkeyPatch,
+    str_second: str,
+    int_warnings: int,
+) -> None:
+    """Synthetic rows: two nulls are equal, a null and a price are not.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Serves the rows at the download seam.
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to swap the served rows.
+    str_second : str
+        The second row's closing price, as JSON.
+    int_warnings : int
+        Warnings expected.
+    """
+    str_rows = f'[["X","ON",30,null,100,1.1,0.5],["X","ON ED",30,{str_second},100,1.1,0.4]]'
+    _, list_warnings = _read_logging(monkeypatch, str_rows)
+
+    assert len(list_warnings) == int_warnings

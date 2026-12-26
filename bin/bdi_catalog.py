@@ -270,7 +270,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#37",
     ),
-    "NegotiStrategi": ("Negociação de estratégias", "Resumo de ações", STATE_ISSUE, "#42"),
+    "NegotiStrategi": ("Negociação de estratégias", "Resumo de ações", STATE_IMPLEMENTED, "stocks_traded_strategies"),
     "OTCInventoryCCP": (
         "Estoque com CCP",
         "Derivativos de balcão",
@@ -304,8 +304,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "OptionsPurshase": (
         "Ações mais negociadas - opções de compra",
         "Maiores oscilações",
-        STATE_ISSUE,
-        "#9",
+        STATE_IMPLEMENTED,
+        "derivatives_calls_most_traded",
     ),
     "OptionsSelling": (
         "Ações mais negociadas - opções de venda",
@@ -322,8 +322,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "PreviaQuadrimestral": (
         "Composição das carteiras de índices",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#24",
+        STATE_IMPLEMENTED,
+        "indexes_composition_portfolios_preview",
     ),
     "ProventionCreditVariable": (
         "Crédito de proventos",
@@ -332,7 +332,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         "#32",
     ),
     "Register": ("Registro", "Renda fixa", STATE_IMPLEMENTED, "register"),
-    "Renewals": ("Renovações", "Empréstimos de ativos", STATE_ISSUE, "#7"),
+    "Renewals": ("Renovações", "Empréstimos de ativos", STATE_IMPLEMENTED, "btb_renewals"),
     "Repodebenture": (
         "Debêntures negociações compromissadas",
         "Renda fixa",
@@ -349,14 +349,14 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "SharesInvesVolum": (
         "Participação dos investidores",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#213",
+        STATE_IMPLEMENTED,
+        "shares_inves_volum",
     ),
     "SharesInvesVolumMonthly": (
         "Participação dos investidores mensal",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#214",
+        STATE_IMPLEMENTED,
+        "shares_inves_volum_monthly",
     ),
     "Stock": ("Estoque", "Renda fixa", STATE_IMPLEMENTED, "stock"),
     "StocksOperationSummary": (
@@ -367,13 +367,23 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     ),
     "SwapFlex": ("Swap", "Derivativos de balcão", STATE_ISSUE, "#216"),
     "TDA": ("TDA - Valores nominais", "Renda fixa", STATE_IMPLEMENTED, "tda"),
-    "TickByTickDerivatives": ("Negócio a negócio", "Derivativos de bolsa", STATE_ISSUE, "#218"),
-    "TickByTickVariableIncome": ("Negócio a negócio", "Resumo de ações", STATE_ISSUE, "#219"),
+    "TickByTickDerivatives": (
+        "Negócio a negócio",
+        "Derivativos de bolsa",
+        STATE_IMPLEMENTED,
+        "tick_by_tick_derivatives",
+    ),
+    "TickByTickVariableIncome": (
+        "Negócio a negócio",
+        "Resumo de ações",
+        STATE_IMPLEMENTED,
+        "tick_by_tick_variable_income",
+    ),
     "Trade": ("Negócio a negócio", "Renda fixa", STATE_IMPLEMENTED, "trade"),
     "ValidLotsSettle": (
         "Lotes válidos para a liquidação de contratos - café Arábica",
         "Indicadores e informativos",
-        STATE_ISSUE,
-        "#19",
+        STATE_IMPLEMENTED,
+        "derivatives_valid_lots_settlement_arabica_coffee_contracts",
     ),
 }

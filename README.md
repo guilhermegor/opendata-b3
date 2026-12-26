@@ -46,10 +46,13 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiAnalyticalFrameworkReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/analytical_framework/) — o quadro analítico das posições em aberto dos derivativos de bolsa: por mercado e ativo, os contratos em aberto e o valor de referência em mil reais (`AnalyticalFramework2`).
 - [`BdiClearingAdrCustodyReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/clearing_adr_custody/) — as ações custodiadas do programa de ADR, por empresa e espécie (`Custody`).
 - [`BdiCoeInventoryReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/coe_inventory/) — o estoque de Certificados de Operações Estruturadas (COE) (`COEInventory`).
+- [`BdiSecuritiesDeadlineDepositiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/securities_deadline_deposities/) — os prazos para depositar títulos em custódia e ter direito ao provento (`DeadlineDepositSecurities`).
 - [`BdiCoeRegistrationReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/coe_registration/) — o registro diário de Certificados de Operações Estruturadas (COE) (`COERegistration`).
 - [`BdiOtcInventoryCcpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_inventory_ccp/) — o estoque de derivativos de balcão liquidados com CCP (`OTCInventoryCCP`).
+- [`BdiSecuritiesEarningsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/securities_earnings/) — os proventos creditados no pregão, por emissor e tipo (`ProventionCreditVariable`).
 - [`BdiOtcInventoryWccpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_inventory_wccp/) — o estoque de derivativos de balcão sem CCP (`OTCInventoryWCCP`).
 - [`BdiOtcRegistrationCcpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_registration_ccp/) — o registro diário de derivativos de balcão com CCP (`OTCRegistrationCCP`).
+- [`BdiSwapFlexReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/swap_flex/) — os negócios de swap de renda fixa do pregão, por vencimento (`SwapFlex`).
 - [`BdiOtcRegistrationWccpReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/otc_registration_wccp/) — o registro diário de derivativos de balcão sem CCP (`OTCRegistrationWCCP`).
 - [`BdiDerivativesCropStatisticsCoffee45Reader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_crop_statistics_coffee_45/) — as estatísticas de safra dos lotes de café Arábica 4/5 certificados e aprovados (`HarvestCoffeApprov`).
 - [`BdiRegisterReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/register/) — o registro de instrumentos de renda fixa de balcão (`Register`).

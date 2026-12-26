@@ -144,8 +144,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "DeadlineDepositSecurities": (
         "Prazo para depósito de títulos",
         "Clearing e depositária",
-        STATE_ISSUE,
-        "#31",
+        STATE_IMPLEMENTED,
+        "securities_deadline_deposities",
     ),
     "DebenturesBusiness": (
         "Negócios de VM de renda fixa realizados no Puma",
@@ -328,8 +328,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "ProventionCreditVariable": (
         "Crédito de proventos",
         "Clearing e depositária",
-        STATE_ISSUE,
-        "#32",
+        STATE_IMPLEMENTED,
+        "securities_earnings",
     ),
     "Register": ("Registro", "Renda fixa", STATE_IMPLEMENTED, "register"),
     "Renewals": ("Renovações", "Empréstimos de ativos", STATE_IMPLEMENTED, "btb_renewals"),
@@ -365,7 +365,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#30",
     ),
-    "SwapFlex": ("Swap", "Derivativos de balcão", STATE_ISSUE, "#216"),
+    "SwapFlex": ("Swap", "Derivativos de balcão", STATE_IMPLEMENTED, "swap_flex"),
     "TDA": ("TDA - Valores nominais", "Renda fixa", STATE_IMPLEMENTED, "tda"),
     "TickByTickDerivatives": (
         "Negócio a negócio",

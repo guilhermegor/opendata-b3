@@ -4027,6 +4027,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="warranties_international_securities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Títulos internacionais
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="warranties_stocks_units_etfs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limites de ações, units e ETFs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -4754,26 +4810,31 @@
 <h1 id="garantias"><strong>Garantias</strong><a class="headerlink" href="#garantias" title="Permanent link">&para;</a></h1>
 <p>A seção <code>opendata_b3.warranties</code> lê as listas de ativos que a câmara de <em>clearing</em> da B3 aceita em
 garantia, publicadas na página <em>Garantias aceitas</em> (Compensação e liquidação &gt; <em>Clearing</em> &gt;
-Administração de riscos &gt; Garantias). Hoje ela traz os <strong>títulos públicos federais</strong>.</p>
+Administração de riscos &gt; Garantias): os <strong>títulos públicos federais</strong>, os <strong>títulos
+internacionais</strong> e os <strong>limites de aceitação</strong> de ações, units, ETFs e outros ativos.</p>
 <blockquote>
 <p><strong>Veja também:</strong> <a href="../">Visão geral da API</a> · <a href="../../usage/">Uso</a> · <a href="../../examples/">Exemplos</a></p>
 </blockquote>
 <hr />
 <h2 id="como-a-secao-le-a-fonte">Como a seção lê a fonte<a class="headerlink" href="#como-a-secao-le-a-fonte" title="Permanent link">&para;</a></h2>
-<p>A página é HTML estático e a lista está num arquivo ZIP que ela linka, com uma planilha de duas
+<p>As páginas são HTML estático. Os títulos estão num arquivo ZIP linkado, com uma planilha de duas
 abas: os títulos públicos federais e os títulos internacionais. Tudo isso se lê com HTTP simples,
 <strong>sem navegador <em>headless</em></strong> e sem o extra opcional <code>scraping</code>. O <em>reader</em> acha o link pelo texto
 (<em>Títulos Nacionais e Títulos soberanos Internacionais para depósito em garantia</em>), não por XPath.</p>
 <p>A B3 não publica documento de layout dessa planilha. O contrato é o <strong>layout inferido do
 conteúdo real</strong>: a leitura falha com <code>ContractError</code> se faltar uma coluna, e uma coluna nova é mantida
 como texto.</p>
-<p>As listas são o retrato <strong>do momento</strong>: nem a página nem a planilha trazem data de referência, então
+<p>As listas de títulos são o retrato <strong>do momento</strong>: nem a página nem a planilha trazem data, então
 os <em>readers</em> desta seção não recebem <code>date_ref</code> e não há histórico. O <code>updated_at</code> da proveniência
 é o instante da coleta, e o <code>content_hash</code> identifica o ZIP lido.</p>
 <h2 id="padroes-implementados">Padrões implementados<a class="headerlink" href="#padroes-implementados" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong><a href="warranties_br_sovereign_bonds/">Títulos públicos federais</a></strong> —
   <code>WarrantiesBrSovereignBondsReader</code>.</li>
+<li><strong><a href="warranties_international_securities/">Títulos internacionais</a></strong> —
+  <code>WarrantiesInternationalSecuritiesReader</code>.</li>
+<li><strong><a href="warranties_stocks_units_etfs/">Limites de ações, units e ETFs</a></strong> —
+  <code>WarrantiesStocksUnitsEtfsReader</code>: mês atual e anterior, com o mês no nome do arquivo.</li>
 </ul>
 
 

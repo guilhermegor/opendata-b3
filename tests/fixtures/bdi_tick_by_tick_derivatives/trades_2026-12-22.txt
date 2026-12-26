@@ -1,0 +1,7 @@
+DataReferencia;CodigoInstrumento;AcaoAtualizacao;PrecoNegocio;QuantidadeNegociada;HoraFechamento;CodigoIdentificadorNegocio;TipoSessaoPregao;DataNegocio;CodigoParticipanteComprador;CodigoParticipanteVendedor;TipoDoCanal
+2026-12-22;DAPK35;0;7,330;34;090000129;10;1;2026-12-22;85;85;1
+2026-12-22;BGIZ26;0;395,000;5;090000793;30;1;2026-12-22;;;1
+2026-12-22;DIIN28F29;0;-0,020;5;090059951;10;1;2026-12-22;;114;1
+2026-12-22;DAPQ32;2;7,435;215;123509762;110;1;2026-12-22;;;1
+2026-12-22;ICFH27;0;353,700;5;163458942;10;1;2026-12-23;;;1
+2026-12-22;DAPQ32;0;7,435;215;120038715;110;1;2026-12-22;122;122;1

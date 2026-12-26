@@ -17,6 +17,7 @@ nav:
           - Empréstimos registrados de BTB: api/daily_bulletin/btb_loan_balance.md
           - Negócios de empréstimo de ativos: api/daily_bulletin/btb_loan_trades.md
           - Negociação consolidada: api/daily_bulletin/consolidated_records.md
+          - Negociação de estratégias: api/daily_bulletin/stocks_traded_strategies.md
           - Negócios consolidados de derivativos: api/daily_bulletin/consolidated_trades_derivatives.md
           - Ações mais negociadas a termo: api/daily_bulletin/derivatives_forwards_most_traded.md
           - Quadro analítico das posições em aberto: api/daily_bulletin/analytical_framework.md
@@ -38,25 +39,34 @@ nav:
           - Lotes válidos para liquidação, café Conilon: api/daily_bulletin/cnl_valid_lots_settle.md
           - Lotes válidos para liquidação, café Arábica: api/daily_bulletin/derivatives_valid_lots_settlement_arabica_coffee_contracts.md
           - DI over: api/daily_bulletin/di_over.md
+          - Mercado à vista, maiores altas: api/daily_bulletin/equities_greatest_upsides.md
           - Histórico de taxas de câmbio: api/daily_bulletin/historical_exchange.md
+          - Ações do IBOVESPA, maiores baixas: api/daily_bulletin/indexes_ibov_greatest_downsides.md
+          - Ações do IBOVESPA, maiores altas: api/daily_bulletin/indexes_ibov_greatest_upsides.md
           - Evolução dos índices: api/daily_bulletin/indexes_closing_evolution.md
           - Composição das carteiras de índices: api/daily_bulletin/indexes_composition_portfolios_preview.md
           - Prévia das carteiras de índices: api/daily_bulletin/previa.md
           - Estoque de renda fixa: api/daily_bulletin/stock.md
           - Liquidação de renda fixa: api/daily_bulletin/sale_off.md
+          - Participação dos investidores: api/daily_bulletin/shares_inves_volum.md
+          - Participação dos investidores mensal: api/daily_bulletin/shares_inves_volum_monthly.md
           - TDA, valores nominais: api/daily_bulletin/tda.md
           - Negócios de renda fixa no Puma: api/daily_bulletin/debentures_business.md
           - Resumo das operações de derivativos: api/daily_bulletin/derivatives_summary_trades.md
           - Negócio a negócio de renda fixa: api/daily_bulletin/trade.md
           - Posições em aberto: api/daily_bulletin/open_positions_equities.md
           - Negócios consolidados do pregão: api/daily_bulletin/consolidated_trades.md
+          - Negócio a negócio de renda variável: api/daily_bulletin/tick_by_tick_variable_income.md
           - Cadastro de instrumentos: api/daily_bulletin/instrument_registration.md
+          - Negócio a negócio de derivativos: api/daily_bulletin/tick_by_tick_derivatives.md
           - Cadastro de instrumentos (derivativos): api/daily_bulletin/instruments_derivatives.md
           - Cadastro de instrumentos (ações): api/daily_bulletin/instruments_equities.md
           - Negociações compromissadas de debêntures: api/daily_bulletin/repodebenture.md
+          - Ações mais negociadas à vista: api/daily_bulletin/stocks_most_traded.md
           - Negociações compromissadas: api/daily_bulletin/repurchase_dealings.md
           - Mercado à vista, maiores baixas: api/daily_bulletin/equities_greatest_downsides.md
           - Resumo de ações: api/daily_bulletin/stocks_summary.md
+          - Opções de compra mais negociadas: api/daily_bulletin/derivatives_calls_most_traded.md
           - Resumo de derivativos: api/daily_bulletin/derivatives_summary_volume.md
           - Negócios consolidados do after-market: api/daily_bulletin/consolidated_trades_after_mkt.md
           - Opções de venda mais negociadas: api/daily_bulletin/derivatives_puts_most_traded.md
@@ -125,6 +135,7 @@ nav:
           - Calendário de vencimentos de opções: api/market_files/options_settlement_calendar.md
           - Séries de atualização da Pesquisa por pregão: api/market_files/updates_search_by_trading_session_update_time_series.md
           - Características de Debêntures: api/market_files/debentures_characteristics.md
+          - Sigma histórico: api/market_files/historical_sigma.md
           # readers:market_files:end
       - Garantias:
           - Visão geral: api/warranties/index.md

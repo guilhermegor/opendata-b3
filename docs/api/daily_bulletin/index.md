@@ -47,6 +47,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiConsolidatedRecordsReader`: as negociações de renda fixa de balcão consolidadas por
   instrumento, data de liquidação e classificação do negócio (tabela `ConsolidatedRecords`).
   **Paginado e grande** (230 páginas em 04/12/2026), com ordem `?sort=` obrigatória.
+- **[Negociação de estratégias](stocks_traded_strategies.md)** — `BdiStocksTradedStrategiesReader`:
+  os negócios com estratégias de opções do pregão (tabela `NegotiStrategi`). Uma página; layout
+  inferido do _payload_ ao vivo.
 - **[Negócios consolidados de derivativos](consolidated_trades_derivatives.md)** —
   `BdiConsolidatedTradesDerivativesReader` e `BdiConsolidatedTradesDerivativesAfterReader`: uma
   linha por série de derivativo de bolsa, no pregão regular e no não regular.
@@ -101,12 +104,24 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.
+- **[Mercado à vista, maiores altas](equities_greatest_upsides.md)** —
+  `BdiEquitiesGreatestUpsidesReader`: as maiores altas do pregão no mercado à vista, com preço e
+  oscilação (tabela `InCashMarketBiggestHighs`). Uma página, sem coluna de data; layout inferido do
+  _payload_ ao vivo.
 - **[Histórico de taxas de câmbio (Res. BCB nº 120)](historical_exchange.md)** —
   `BdiHistoricalExchangeReader`: as taxas de câmbio oficiais determinadas pelo Banco Central
   (tabela `HistoricalExchange`), que a B3 usa para precificar contratos futuros e de opções
   referenciados em moeda. **Histórico de cinco anos completos mais o ano corrente**, ao contrário
   dos demais datasets da seção. O _reader_ desfaz uma troca de nomes da API, publicando o ativo em
   `ASST` e o instrumento em `TCKR_SYMB` como manda o glossário.
+- **[Ações do IBOVESPA, maiores altas](indexes_ibov_greatest_upsides.md)** —
+  `BdiIndexesIbovGreatestUpsidesReader`: as maiores altas entre as ações do IBOVESPA, com preço e
+  oscilação (pode trazer oscilações negativas) (tabela `IbovespaStockBiggestHighs`). Uma página,
+  sem coluna de data; layout inferido do _payload_ ao vivo.
+- **[Ações do IBOVESPA, maiores baixas](indexes_ibov_greatest_downsides.md)** —
+  `BdiIndexesIbovGreatestDownsidesReader`: as maiores baixas entre as ações do IBOVESPA, com preço
+  e oscilação (tabela `IbovespaStockBiggestLow`). Uma página, sem coluna de data; layout inferido
+  do _payload_ ao vivo.
 - **[Estoque de renda fixa](stock.md)** — `BdiStockReader`: o volume em estoque dos instrumentos de
   renda fixa de balcão registrados na B3 (tabela `Stock`). Uma linha por tipo de instrumento, com
   quantidades, volumes e número de instrumentos.
@@ -123,6 +138,12 @@ Duas irregularidades do formato que os _readers_ absorvem:
   **Layout inferido da resposta real**: a B3 não publica documento de colunas para esta tabela.
 - **[Liquidação de renda fixa](sale_off.md)** — `BdiSaleOffReader`: a quantidade e o volume
   liquidados por tipo de instrumento, operação e modalidade (tabela `SaleOff`).
+- **[Participação dos investidores](shares_inves_volum.md)** — `BdiSharesInvesVolumReader`: a
+  participação de cada tipo de investidor no volume, acumulada no mês (tabela `SharesInvesVolum`).
+  Uma página; layout inferido do _payload_ ao vivo.
+- **[Participação dos investidores mensal](shares_inves_volum_monthly.md)** —
+  `BdiSharesInvesVolumMonthlyReader`: a participação de cada tipo de investidor por mercado no mês
+  informado pela B3 (tabela `SharesInvesVolumMonthly`). Uma página; layout inferido do _payload_ ao vivo.
 - **[TDA, valores nominais](tda.md)** — `BdiTdaReader`: o valor nominal de cada tipo de TDA
   (tabela `TDA`). Publicada **uma vez por mês**, no quinto dia útil.
 - **[Negócios de renda fixa no Puma](debentures_business.md)** — `BdiDebenturesBusinessReader`:
@@ -140,6 +161,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
   `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e
   cada página repete a lista de _tickers_ da sessão inteira.
+- **[Negócio a negócio de derivativos](tick_by_tick_derivatives.md)** —
+  `BdiTickByTickDerivativesReader`: todos os negócios do pregão em derivativos de bolsa, lidos do
+  arquivo do `drp.b3.com.br` em blocos. **Pesado**: milhões de linhas por pregão.
 - **[Cadastro de instrumentos (derivativos)](instruments_derivatives.md)** —
   `BdiInstrumentsDerivativesReader`: o cadastro dos instrumentos derivativos de bolsa (tabela
   `InstrumentsDerivatives`), uma linha por instrumento e pregão. **Paginado de verdade**: cerca de
@@ -152,6 +176,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Negociações compromissadas de debêntures](repodebenture.md)** — `BdiRepodebentureReader`: as
   operações compromissadas com debêntures registradas na B3 (tabela `Repodebenture`), uma linha por
   instrumento e data de compromisso. **Paginado de verdade**: lê até a primeira página vazia.
+- **[Ações mais negociadas à vista](stocks_most_traded.md)** — `BdiStocksMostTradedReader`: os
+  ativos de maior volume no mercado à vista, com volume em R$ mil e participação (tabela `InCash`).
+  Uma página, sem coluna de data; layout inferido do _payload_ ao vivo.
 - **[Negociações compromissadas](repurchase_dealings.md)** — `BdiRepurchaseDealingsReader`: as
   negociações compromissadas de renda fixa registradas na NoMe (tabela `RepurchaseDealings`). Uma
   linha por data e tipo de instrumento, com prazo médio, financeiro médio, número de negociações e
@@ -166,6 +193,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
   depois _download_ por _token_) e não da API de tabelas do BDI; o arquivo é um CSV com uma linha de
   status antes do cabeçalho. O _download_ vive numa base privada que o arquivo do
   _after-market_ também usa.
+- **[Negócio a negócio de renda variável](tick_by_tick_variable_income.md)** —
+  `BdiTickByTickVariableIncomeReader`: todos os negócios do pregão em renda variável, lidos do
+  arquivo do `drp.b3.com.br` em blocos. **Pesado**: milhões de linhas por pregão; o arquivo da B3
+  já veio incompleto (23/12/2026).
 - **[Negócios consolidados do after-market](consolidated_trades_after_mkt.md)** —
   `BdiConsolidatedTradesAfterMktReader`: o `TradeInformationConsolidatedAfterHoursFile`, com o mesmo
   layout de 15 colunas do arquivo do pregão regular e o mesmo _download_ por _token_ (base privada
@@ -176,6 +207,9 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Resumo diário do mercado à vista de ações](stocks_summary.md)** — `BdiStocksSummaryReader`: o
   resumo por pregão do mercado à vista (tabela `DailyAverageStocks`). Uma linha por instrumento com a
   quantidade de negócios e o volume financeiro negociado do dia.
+- **[Opções de compra mais negociadas](derivatives_calls_most_traded.md)** —
+  `BdiDerivativesCallsMostTradedReader`: o ranking das opções de compra de maior volume no pregão
+  (tabela `OptionsPurshase`). Uma página, cinco colunas; layout inferido do _payload_ ao vivo.
 - **[Resumo de derivativos](derivatives_summary_volume.md)** —
   `BdiDerivativesSummaryVolumeReader`: os contratos de derivativos negociados no pregão e as médias
   diárias do mês, trimestre, semestre e ano, com e sem minis (tabela `DailyAverageDerivatives2`).

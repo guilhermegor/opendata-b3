@@ -1,0 +1,132 @@
+"""Unit tests for the historical-sigma reader.
+
+Row shapes are copied from the live ``GetListVolatilities`` response (2026-12-08): pt-BR
+numbers, fixed-width ``serie``, an Ibovespa row with empty ``code``/``serie``.
+"""
+
+from __future__ import annotations
+
+import base64
+from decimal import Decimal
+import json
+from pathlib import Path
+
+import pytest
+
+from opendata_b3._internal.utils.tabular_reader import ContractError
+from opendata_b3.market_files import HistoricalSigmaReader
+
+
+def _row(int_idx: int) -> dict[str, object]:
+    dict_row: dict[str, object] = {
+        "code": f"AAAA{int_idx}",
+        "tradingName": f"ASSET {int_idx}",
+        "serie": "ON      NM",
+    }
+    for months in (1, 3, 6, 12):
+        dict_row[f"standardDeviation{months}"] = "0,0174928556845"
+        dict_row[f"annualizedVolatility{months}"] = "27,77"
+    return dict_row
+
+
+def _install(
+    monkeypatch: pytest.MonkeyPatch, int_total: int, int_declared: int | None = None
+) -> list[int]:
+    """Serve ``int_total`` rows in pages of 120; return the requested pages."""
+    list_requested: list[int] = []
+    int_declared = int_total if int_declared is None else int_declared
+
+    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+        dict_req = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))
+        int_page = dict_req["pageNumber"]
+        list_requested.append(int_page)
+        list_all = [_row(idx) for idx in range(int_total)]
+        path_dest.write_text(
+            json.dumps(
+                {
+                    "page": {
+                        "pageNumber": int_page,
+                        "pageSize": 120,
+                        "totalRecords": int_declared,
+                        "totalPages": -(-int_total // 120),
+                    },
+                    "results": list_all[(int_page - 1) * 120 : int_page * 120],
+                }
+            ),
+            encoding="utf-8",
+        )
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+    return list_requested
+
+
+def test_pages_until_declared_total(monkeypatch: pytest.MonkeyPatch) -> None:
+    """447 rows come from four pages, not the first one only."""
+    list_requested = _install(monkeypatch, 447)
+    df_out = HistoricalSigmaReader().read()
+    assert list_requested == [1, 2, 3, 4]
+    assert len(df_out) == 447
+
+
+def test_values_are_exact_decimals_and_serie_is_trimmed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """pt-BR text becomes ``Decimal`` (scale kept) and padding collapses."""
+    _install(monkeypatch, 3)
+    df_out = HistoricalSigmaReader().read()
+    assert df_out["STANDARD_DEVIATION1"].iloc[0] == Decimal("0.0174928556845")
+    assert df_out["ANNUALIZED_VOLATILITY12"].iloc[0] == Decimal("27.77")
+    assert df_out["SERIE"].iloc[0] == "ON NM"
+    assert {"CODE", "TRADING_NAME", "STANDARD_DEVIATION6"} <= set(df_out.columns)
+
+
+def test_declared_total_mismatch_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A short read cannot pass as a complete snapshot."""
+    _install(monkeypatch, 5, int_declared=9)
+    with pytest.raises(ValueError, match="totalRecords"):
+        HistoricalSigmaReader().read()
+
+
+def test_added_key_flows_through_as_text() -> None:
+    """A key B3 adds does not break the read, and is null where a row lacks it."""
+    df_out = HistoricalSigmaReader._to_frame([_row(0), {**_row(1), "novoCampo": "x"}])
+    assert df_out["NOVO_CAMPO"].dtype == "string"
+    assert df_out["NOVO_CAMPO"].isna().tolist() == [True, False]
+    assert df_out["NOVO_CAMPO"].iloc[1] == "x"
+
+
+def test_missing_key_raises() -> None:
+    """A removed key fails loudly, even on one row, instead of reading as null."""
+    dict_row = _row(1)
+    del dict_row["annualizedVolatility12"]
+    with pytest.raises(ContractError, match="annualizedVolatility12"):
+        HistoricalSigmaReader._to_frame([_row(0), dict_row])
+
+
+def test_null_value_is_kept() -> None:
+    """A key that is present with a null value is data, not drift."""
+    df_out = HistoricalSigmaReader._to_frame([{**_row(0), "annualizedVolatility12": None}])
+    assert df_out["ANNUALIZED_VOLATILITY12"].isna().all()
+
+
+def test_json_number_raises() -> None:
+    """``27.77`` as a number would become 2777 if its dot were read as a thousands separator."""
+    with pytest.raises(ContractError, match="pt-BR text"):
+        HistoricalSigmaReader._to_frame([{**_row(0), "annualizedVolatility1": 27.77}])
+
+
+@pytest.mark.parametrize("str_value", ["27.77", "1,234.56", "-"])
+def test_non_br_text_raises(str_value: str) -> None:
+    """Dot-decimal text must not be read with its dot as a thousands separator."""
+    with pytest.raises(ContractError, match="pt-BR text"):
+        HistoricalSigmaReader._to_frame([{**_row(0), "annualizedVolatility1": str_value}])
+
+
+def test_thousands_and_blank() -> None:
+    """A thousands dot is dropped; a blank cell is missing, not an error."""
+    df_out = HistoricalSigmaReader._to_frame(
+        [{**_row(0), "annualizedVolatility1": "1.234,56", "annualizedVolatility3": " "}]
+    )
+    assert df_out["ANNUALIZED_VOLATILITY1"].iloc[0] == Decimal("1234.56")
+    assert df_out["ANNUALIZED_VOLATILITY3"].isna().all()

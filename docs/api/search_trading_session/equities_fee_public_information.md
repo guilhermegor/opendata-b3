@@ -26,10 +26,10 @@ volume e categoria do cliente.
 
 O primeiro dia útil de cada mês de 2023-01 a 2026-12 (48 arquivos):
 
-| Mensagem | Meses | Linhas em cada arquivo conferido pelo leitor |
+| Mensagem | Meses | Linhas por arquivo (leitor ao vivo) |
 |----------|-------|----------------------------------------------|
-| `bvmf.181.01` (`BVBG.072.01`) | 2023-01 a 2025-07 (31) | 80 em `TX250701` |
-| `bvmf.181.02` (`BVBG.072.02`) | 2025-08 a 2026-12 (17) | 47 em `TX261201` |
+| `bvmf.181.01` (`BVBG.072.01`) | 2023-01 a 2025-07 (31) | 80 nos 31 |
+| `bvmf.181.02` (`BVBG.072.02`) | 2025-08 a 2026-12 (17) | 47 nos 17 |
 
 O arquivo é **mensal**. Nas demais datas a B3 devolve um ZIP vazio de 22 bytes e o leitor levanta
 `ValueError`, em vez de devolver um _frame_ vazio.

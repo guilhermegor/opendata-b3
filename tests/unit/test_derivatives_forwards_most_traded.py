@@ -1,0 +1,161 @@
+"""Unit tests for the BDI most traded forward-market equities reader (``Forward``).
+
+The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's **declarations**
+are checked — endpoint, contract, dtypes, pagination mode — offline, against the rows of a live
+response (session 2026-12-09). The excerpt keeps the source's irregularities: each row carries an
+eighth value with no column, the names are padded with spaces and the share has 16 digits.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import json
+from pathlib import Path
+
+import pytest
+
+from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_FORWARDS_MOST_TRADED
+from opendata_b3.daily_bulletin import BdiDerivativesForwardsMostTradedReader
+
+
+_DATE = date(2026, 12, 9)
+_COLUMNS = ["TckrSymb", "Cod", "Term", "Closing", "TradQty", "VlmTradedDay", "Part"]
+_RAW_ROWS = (
+    '[["INVESTOUTIL CI","CI",47,122.03,50000,6101.5,0.6488451400006671,null],'
+    '["ENEVA       ON      NM","ON      NM",35,28.05,244000,6844.2,3.1663642832032544,null],'
+    '["XPETFACWI   CI","CI",181,19.4,300597,5831.5818,3.90081805097561,null],'
+    '["TENDA       ON      NM","ON      NM",124,15.02,620000,9312.4,8.045679736008271,null],'
+    '["VIBRA       ON      NM","ON      NM",120,33.88,3077000,104248.76000000001,'
+    "39.929929915641054,null]]"
+)
+
+
+@pytest.fixture
+def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve the live rows for every page number, as the real endpoint does.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam at its own module boundary.
+    """
+
+    def _fake_download(
+        str_url: str,
+        path_dest: Path,
+        int_timeout_s: int = 30,
+        bytes_payload: bytes | None = None,
+        str_content_type: str | None = None,
+    ) -> Path:
+        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
+        path_dest.parent.mkdir(parents=True, exist_ok=True)
+        path_dest.write_text(
+            f'{{"table": {{"columns": {str_columns}, "values": {_RAW_ROWS}}}}}',
+            encoding="utf-8",
+        )
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+
+
+def test_reader_targets_the_forward_endpoint() -> None:
+    """The URL names B3's Forward table for the requested session."""
+    str_url = BdiDerivativesForwardsMostTradedReader(_DATE).build_url(1)
+
+    assert "/Forward/" in str_url
+    assert "/2026-12-09/2026-12-09/" in str_url
+
+
+def test_reader_is_declared_single_page() -> None:
+    """The endpoint echoes page 1 for any page number, so the read stops after one page."""
+    assert BdiDerivativesForwardsMostTradedReader.int_max_pages == 1
+
+
+def test_read_returns_each_row_once_despite_the_echoing_endpoint(_patch_download: None) -> None:
+    """Five rows, five distinct tickers — the echoed pages are never requested."""
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
+
+    assert len(df_out) == 5
+    assert not df_out.duplicated(["TCKR_SYMB"]).any()
+
+
+def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+    """The frame carries the seven source columns, the eighth unnamed value dropped."""
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
+
+    for str_col in BDI_DERIVATIVES_FORWARDS_MOST_TRADED.output_columns:
+        assert str_col in df_out.columns
+    assert str(df_out["TCKR_SYMB"].dtype) == "string"
+    assert str(df_out["TERM"].dtype) == "Int64"
+    assert str(df_out["TRAD_QTY"].dtype) == "Int64"
+    assert df_out["TERM"].iloc[0] == 47
+    assert df_out["TRAD_QTY"].iloc[4] == 3077000
+
+
+def test_padded_text_is_kept_as_the_source_sends_it(_patch_download: None) -> None:
+    """The ticker and class keep B3's own padding — no data is rewritten."""
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
+
+    assert df_out["TCKR_SYMB"].iloc[1] == "ENEVA       ON      NM"
+    assert df_out["COD"].iloc[1] == "ON      NM"
+
+
+def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+    """No column reaches the frame with a pandas-inferred dtype."""
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
+    set_provenance = set(BDI_DERIVATIVES_FORWARDS_MOST_TRADED.PROVENANCE_COLUMNS)
+    set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
+    set_declared = set(BdiDerivativesForwardsMostTradedReader.dict_dtypes) | set(
+        BdiDerivativesForwardsMostTradedReader.list_decimal_cols
+    )
+
+    assert set_source_cols == set_declared
+
+
+def test_numbers_keep_the_source_text_exactly(_patch_download: None) -> None:
+    """Closing price, volume and share equal the source's printed digits — no float noise."""
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
+    sr_last = df_out.iloc[4]
+
+    assert sr_last["CLOSING"] == Decimal("33.88")
+    assert sr_last["VLM_TRADED_DAY"] == Decimal("104248.76000000001")
+    assert sr_last["PART"] == Decimal("39.929929915641054")
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PART"])
+
+
+def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+    """Provenance carries this dataset's key, so bronze rows are attributable."""
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
+
+    assert (df_out["source_key"] == "bdi_derivatives_forwards_most_traded").all()
+
+
+def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
+    import opendata_b3
+    from opendata_b3 import daily_bulletin
+
+    assert (
+        daily_bulletin.BdiDerivativesForwardsMostTradedReader
+        is BdiDerivativesForwardsMostTradedReader
+    )
+    assert "BdiDerivativesForwardsMostTradedReader" in daily_bulletin.__all__
+    assert not hasattr(opendata_b3, "BdiDerivativesForwardsMostTradedReader")
+
+
+def test_decimals_come_from_source_text_not_a_float_round_trip(
+    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["XXXX       ON      NM","ON      NM",30,64.50,100,1.10,0.123456789012345678,null]]',
+    )
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
+
+    assert str(df_out["CLOSING"].iloc[0]) == "64.50"
+    assert str(df_out["VLM_TRADED_DAY"].iloc[0]) == "1.10"
+    assert df_out["PART"].iloc[0] == Decimal("0.123456789012345678")

@@ -184,8 +184,8 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     Raises
     ------
     ContractError
-        If the sheet carries a column outside the contract, a blank ``Vencimento``, or a
-        ``Vencimento`` that is not a date.
+        If the sheet has no row, a column outside the contract, a blank ``ID``, ``ISIN`` or
+        ``Vencimento``, or a ``Vencimento`` that is not a date.
     """
     list_unnamed = [
         col
@@ -199,8 +199,11 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     df_sheet = df_sheet[list(_SOURCE_COLUMNS)].rename(columns=_COLUMN_RENAMES)
     for str_col in _COLUMNS:
         df_sheet[str_col] = df_sheet[str_col].str.strip()
-    # A stray tab / line break inside an identifier is never part of it.
-    df_sheet["ID"] = df_sheet["ID"].str.replace(r"\s+", "", regex=True)
+    if df_sheet.empty:
+        raise ContractError(["the sheet has a header and no row"])
+    for str_col in ("ID", "ISIN"):
+        if (df_sheet[str_col].fillna("") == "").any():
+            raise ContractError([f"{str_col} is blank on at least one row"])
     if df_sheet["VENCIMENTO"].isna().any():
         raise ContractError(["Vencimento is blank on at least one row"])
     df_sheet["VENCIMENTO"] = df_sheet["VENCIMENTO"].map(_parse_expiry)

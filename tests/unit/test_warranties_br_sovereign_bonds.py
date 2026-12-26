@@ -240,3 +240,19 @@ def test_read_zip_with_two_workbooks_raises(monkeypatch: pytest.MonkeyPatch) -> 
     _fake_downloads(monkeypatch, n_xlsx=2)
     with pytest.raises(ContractError, match="expected one .xlsx"):
         WarrantiesBrSovereignBondsReader().read()
+
+
+@pytest.mark.parametrize("str_col", ["ID", "ISIN"])
+def test_normalize_rejects_a_blank_identifier(str_col: str) -> None:
+    """A whitespace-only identifier is blank, not an empty string to pass along."""
+    df_sheet = _sheet()
+    df_sheet[str_col] = " \t"
+
+    with pytest.raises(ContractError, match=f"{str_col} is blank"):
+        normalize_sheet(df_sheet)
+
+
+def test_normalize_rejects_a_sheet_without_rows() -> None:
+    """An empty sheet is not the news that B3 accepts no bond."""
+    with pytest.raises(ContractError, match="no row"):
+        normalize_sheet(_sheet().iloc[0:0])

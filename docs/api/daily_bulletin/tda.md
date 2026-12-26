@@ -1,3 +1,11 @@
+---
+nav: TDA, valores nominais
+nav_order: 21
+readme_order: 17
+readme: |
+  [`BdiTdaReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/tda/) — os valores nominais dos TDA, publicados uma vez por mês (`TDA`).
+---
+
 # **TDA — valores nominais — BDI**
 
 Leitura dos **valores nominais dos TDA** (tabela `TDA` da B3), publicada no Boletim Diário do Mercado.

@@ -1,3 +1,11 @@
+---
+nav: Indicadores econômicos
+nav_order: 13
+readme_order: 22
+readme: |
+  [`BdiEconomicIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/economic_indicators/) — os indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (`EconomicIndicators`).
+---
+
 # **Indicadores econômicos — BDI**
 
 Leitura dos **indicadores econômicos** de cada pregão (tabela `EconomicIndicators` da B3), publicados

@@ -1,3 +1,11 @@
+---
+nav: Lotes válidos para liquidação, café Arábica
+nav_order: 16
+readme_order: 25
+readme: |
+  [`BdiDerivativesValidLotsSettlementArabicaCoffeeContractsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_valid_lots_settlement_arabica_coffee_contracts/) — os lotes de café Arábica aptos a liquidar um contrato futuro (`ValidLotsSettle`).
+---
+
 # **Lotes válidos para liquidação, café Arábica — BDI**
 
 Leitura dos **lotes de café Arábica aptos a liquidar um contrato futuro** (tabela

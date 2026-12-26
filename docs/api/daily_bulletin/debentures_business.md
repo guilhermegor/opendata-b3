@@ -1,3 +1,11 @@
+---
+nav: Negócios de renda fixa no Puma
+nav_order: 22
+readme_order: 18
+readme: |
+  [`BdiDebenturesBusinessReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/debentures_business/) — os negócios de renda fixa realizados no Puma (`DebenturesBusiness`).
+---
+
 # **Negócios de renda fixa no Puma — BDI**
 
 Leitura dos **negócios de valores mobiliários de renda fixa realizados no Puma** (tabela `DebenturesBusiness` da B3), publicada no Boletim Diário do Mercado.

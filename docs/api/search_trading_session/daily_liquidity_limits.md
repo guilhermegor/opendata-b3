@@ -1,3 +1,11 @@
+---
+nav: Limites diários de liquidez
+nav_order: 37
+readme_order: 37
+readme: |
+  [`DailyLiquidityLimitsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/daily_liquidity_limits/) — limites diários de liquidez por instrumento e câmara (`LD{aammdd}.zip`).
+---
+
 # **Limites diários de liquidez**
 
 Leitura do arquivo diário de **limites de liquidez** da Pesquisa por Pregão (`LD{aammdd}.zip`),

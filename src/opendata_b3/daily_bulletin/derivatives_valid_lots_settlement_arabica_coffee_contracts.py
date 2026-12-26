@@ -28,7 +28,7 @@ References
 
 from __future__ import annotations
 
-from opendata_b3._internal.config.contracts import (
+from opendata_b3._internal.config.contracts.daily_bulletin.derivatives_valid_lots_settlement_arabica_coffee_contracts import (  # noqa: E501
     BDI_DERIVATIVES_VALID_LOTS_SETTLEMENT_ARABICA_COFFEE_CONTRACTS,
 )
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader

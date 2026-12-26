@@ -23,6 +23,7 @@ nav:
           - Derivativos de balcão, estoque sem CCP: api/daily_bulletin/otc_inventory_wccp.md
           - Derivativos de balcão, registro com CCP: api/daily_bulletin/otc_registration_ccp.md
           - Derivativos de balcão, registro sem CCP: api/daily_bulletin/otc_registration_wccp.md
+          - Estatísticas de safra, café Arábica 4/5: api/daily_bulletin/derivatives_crop_statistics_coffee_45.md
           - Registro de renda fixa: api/daily_bulletin/register.md
           - Indicadores econômicos: api/daily_bulletin/economic_indicators.md
           - Locais de formação de lotes, café 4/5: api/daily_bulletin/derivatives_production_batch_formation_45_coffee.md

@@ -258,3 +258,14 @@ def test_normalize_rejects_a_sheet_without_rows() -> None:
     """An empty sheet is not the news that B3 accepts no bond."""
     with pytest.raises(ContractError, match="no row"):
         normalize_sheet(_sheet().iloc[0:0])
+
+
+@pytest.mark.parametrize("list_added", [["ATIVO"], ["Sub_Tipo"], ["Preço", "Preco"]])
+def test_normalize_rejects_an_added_header_that_becomes_a_taken_name(
+    list_added: list[str],
+) -> None:
+    """Two columns with one name would be unreadable; the read fails instead."""
+    df_raw = _sheet().assign(**dict.fromkeys(list_added, "x")).astype("string")
+
+    with pytest.raises(ContractError, match="same name"):
+        normalize_sheet(df_raw)

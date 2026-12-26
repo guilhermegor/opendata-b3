@@ -43,17 +43,11 @@ Usage::
 
 from __future__ import annotations
 
-from datetime import date, datetime
-from pathlib import Path
-import re
-from urllib.parse import unquote, urljoin
-
 import pandas as pd
 
 from opendata_b3._internal.config.contracts.warranties.warranties_br_sovereign_bonds import (
     WARRANTIES_BR_SOVEREIGN_BONDS,
 )
-from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
@@ -61,22 +55,26 @@ from opendata_b3._internal.utils.provenance import (
     stamp_provenance,
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
-from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
     read_table,
     resolve_sheet_name,
 )
-from opendata_b3._internal.utils.text import normalize_text
 from opendata_b3._internal.utils.typing import type_checker
-from opendata_b3._internal.utils.zip_extractor import extract_all
+from opendata_b3.warranties._base_warranties_reader import (
+    DISTRIBUTION_NAME,
+    BaseWarrantiesReader,
+    clean_sheet,
+    find_zip_url,
+    parse_date,
+    require_filled,
+)
 
 
 WARRANTIES_PAGE_URL: str = (
     "https://www.b3.com.br/pt_br/produtos-e-servicos/compensacao-e-liquidacao/clearing/"
     "administracao-de-riscos/garantias/garantias-aceitas/"
 )
-_DISTRIBUTION_NAME: str = "opendata-b3"
 _SOURCE_KEY: str = "warranties_br_sovereign_bonds"
 _SHEET: str = "Títulos Públicos Federais"
 # The page link's text; the same ZIP serves the national and the international bonds.
@@ -90,10 +88,6 @@ _COLUMNS: tuple[str, ...] = (
     "IDENTIFICADOR_DA_GARANTIA",
     "VENCIMENTO",
 )
-_COLUMN_RENAMES: dict[str, str] = dict(zip(_SOURCE_COLUMNS, _COLUMNS, strict=True))
-_DAY_FIRST = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
-_ANCHOR = re.compile(r'<a\b[^>]*?\bhref="([^"]*)"[^>]*>(.*?)</a>', re.DOTALL | re.IGNORECASE)
-_TAG = re.compile(r"<[^>]+>")
 
 
 @type_checker
@@ -121,51 +115,7 @@ def find_workbook_zip_url(str_html: str, str_page_url: str) -> str:
     ContractError
         If the page has no such link, or has more than one with different targets.
     """
-    set_urls = {
-        urljoin(str_page_url, str_href)
-        for str_href, str_inner in _ANCHOR.findall(str_html)
-        if _LINK_TEXT in " ".join(_TAG.sub(" ", str_inner).split())
-        and unquote(str_href).lower().endswith(".zip")
-    }
-    if len(set_urls) != 1:
-        raise ContractError(
-            [f"expected one '{_LINK_TEXT}' .zip link on the page, found {sorted(set_urls)}"]
-        )
-    return next(iter(set_urls))
-
-
-@type_checker
-def _parse_expiry(str_value: str) -> str:
-    """Return a ``Vencimento`` cell as ISO ``YYYY-MM-DD``.
-
-    The sheet holds real Excel dates (read as ``2027-01-01 00:00:00``) and ``dd/mm/yyyy`` text
-    side by side, so each cell is parsed by its own shape rather than by a column-wide format.
-
-    Parameters
-    ----------
-    str_value : str
-        The cell text.
-
-    Returns
-    -------
-    str
-        The date, ISO formatted.
-
-    Raises
-    ------
-    ContractError
-        If the cell is neither shape.
-    """
-    str_clean = str_value.strip()
-    cls_match = _DAY_FIRST.fullmatch(str_clean)
-    try:
-        if cls_match is not None:
-            return date(
-                int(cls_match.group(3)), int(cls_match.group(2)), int(cls_match.group(1))
-            ).isoformat()
-        return datetime.fromisoformat(str_clean).date().isoformat()
-    except ValueError as err:
-        raise ContractError([f"Vencimento is neither dd/mm/yyyy nor ISO: {str_value!r}"]) from err
+    return find_zip_url(str_html, str_page_url, _LINK_TEXT)
 
 
 @type_checker
@@ -188,39 +138,19 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
         If the sheet has no row, a blank ``ID``, ``ISIN`` or ``Vencimento``, or a
         ``Vencimento`` that is not a date.
     """
-    list_unnamed = [
-        col
-        for col in df_raw.columns
-        if str(col).startswith("Unnamed:") and df_raw[col].isna().all()
-    ]
-    df_sheet = df_raw.drop(columns=list_unnamed)
-    # A column B3 adds flows through as text, per the contracts convention.
-    dict_extra = {
-        col: normalize_text(str(col)).upper().replace(" ", "_")
-        for col in df_sheet.columns
-        if col not in _SOURCE_COLUMNS
-    }
-    df_sheet = df_sheet[[*_SOURCE_COLUMNS, *dict_extra]].rename(
-        columns={**_COLUMN_RENAMES, **dict_extra}
-    )
-    for str_col in df_sheet.columns:
-        df_sheet[str_col] = df_sheet[str_col].str.strip()
-    if df_sheet.empty:
-        raise ContractError(["the sheet has a header and no row"])
-    for str_col in ("ID", "ISIN"):
-        if (df_sheet[str_col].fillna("") == "").any():
-            raise ContractError([f"{str_col} is blank on at least one row"])
+    df_sheet = clean_sheet(df_raw, _SOURCE_COLUMNS, _COLUMNS)
+    require_filled(df_sheet, ("ID", "ISIN"))
     if df_sheet["VENCIMENTO"].isna().any():
         raise ContractError(["Vencimento is blank on at least one row"])
-    df_sheet["VENCIMENTO"] = df_sheet["VENCIMENTO"].map(_parse_expiry)
+    df_sheet["VENCIMENTO"] = df_sheet["VENCIMENTO"].map(lambda v: parse_date(v, "Vencimento"))
     return apply_dtypes(
         df_sheet,
-        dict_dtypes=dict.fromkeys([*_COLUMNS[:-1], *dict_extra.values()], "str"),
+        dict_dtypes=dict.fromkeys([c for c in df_sheet.columns if c != "VENCIMENTO"], "str"),
         list_date_cols=["VENCIMENTO"],
     )
 
 
-class WarrantiesBrSovereignBondsReader(IngestionReader):
+class WarrantiesBrSovereignBondsReader(BaseWarrantiesReader):
     """Reader for the Brazilian sovereign bonds B3 accepts as clearing collateral.
 
     Parameters
@@ -232,27 +162,6 @@ class WarrantiesBrSovereignBondsReader(IngestionReader):
     cls_retry_policy : RetryPolicy, optional
         Injected retry/backoff schedule for the downloads.
     """
-
-    def __init__(
-        self,
-        path_raw: Path | None = None,
-        cls_logger: LogEmitter | None = None,
-        cls_retry_policy: RetryPolicy | None = None,
-    ) -> None:
-        """Initialize the reader.
-
-        Parameters
-        ----------
-        path_raw : pathlib.Path, optional
-            Directory in which to keep the downloaded page and ZIP (bronze layer).
-        cls_logger : LogEmitter, optional
-            Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
-        cls_retry_policy : RetryPolicy, optional
-            Injected retry/backoff schedule for the downloads.
-        """
-        self.path_raw = path_raw
-        self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
-        self._cls_retry_policy = cls_retry_policy
 
     def read(self) -> pd.DataFrame:
         """Download the current collateral workbook and return its sovereign bonds.
@@ -269,20 +178,12 @@ class WarrantiesBrSovereignBondsReader(IngestionReader):
             If the page has no workbook link, the ZIP does not hold exactly one ``.xlsx``, or the
             sheet violates the contract.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
-
-        fn_download = downloader_for(self._cls_retry_policy)
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = fn_download(WARRANTIES_PAGE_URL, path_dir / "page.html")
-            str_zip_url = find_workbook_zip_url(
-                path_page.read_text(encoding="utf-8"), WARRANTIES_PAGE_URL
+            str_zip_url, path_zip, list_xlsx = self._download_workbooks(
+                WARRANTIES_PAGE_URL,
+                lambda str_html: find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL),
+                path_dir,
             )
-            path_zip = fn_download(str_zip_url, path_dir / url_filename(unquote(str_zip_url)))
-            list_xlsx = [
-                path
-                for path in extract_all(path_zip, path_dir / "workbook")
-                if path.suffix.lower() == ".xlsx"
-            ]
             if len(list_xlsx) != 1:
                 raise ContractError([f"expected one .xlsx in {path_zip.name}, found {list_xlsx}"])
             df_raw = read_table(
@@ -298,5 +199,5 @@ class WarrantiesBrSovereignBondsReader(IngestionReader):
                 str_zip_url,
                 WARRANTIES_BR_SOVEREIGN_BONDS,
                 hash_artifact(path_zip),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                resolve_package_version(DISTRIBUTION_NAME),
             )

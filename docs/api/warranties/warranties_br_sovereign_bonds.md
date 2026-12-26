@@ -65,8 +65,8 @@ df = WarrantiesBrSovereignBondsReader().read()
 print(df[["ATIVO", "SUB_TIPO", "VENCIMENTO"]].head())
 ```
 
-Para guardar a página e o ZIP brutos (camada _bronze_), passe `path_raw`. Os nomes dos arquivos são
-fixos: use um diretório por coleta, porque a B3 não publica os retratos anteriores.
+Para guardar a página e o ZIP brutos (camada _bronze_), passe `path_raw`. O nome `page.html` é fixo e o do
+ZIP vem da URL da B3: use um diretório por coleta, porque a B3 não publica os retratos anteriores.
 
 ```python
 from pathlib import Path

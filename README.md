@@ -53,6 +53,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiTradeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/trade/) — o negócio a negócio de renda fixa de balcão (`Trade`).
 - [`BdiOpenPositionsEquitiesReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/open_positions_equities/) — as posições em aberto de futuros e opções (`OpenPositionsEquities`).
 - [`BdiEconomicIndicatorsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/economic_indicators/) — os indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (`EconomicIndicators`).
+- [`BdiDerivativesProductionBatchFormation45CoffeeReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_production_batch_formation_45_coffee/) — os locais de formação dos lotes de café tipo 4/5 (`DistrionCoffeLocation`).
 - [`BdiFlexibleOptionsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/flexible_options/) — as opções flexíveis de balcão: negócios, volume em R$, prêmio médio e preço de exercício médio por série (`FlexibleOptions`).
 - [`BdiEletronicTermReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/eletronic_term/) — o termo eletrônico de câmbio: negócios e volume em R$ e US$ por vencimento (`EletronicTerm`).
 - [`BdiCnlValidLotsSettleReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/cnl_valid_lots_settle/) — os lotes de café Conilon aptos a liquidar um contrato futuro (`CNLValidLotsSettle`).

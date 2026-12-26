@@ -54,6 +54,10 @@ Duas irregularidades do formato que os _readers_ absorvem:
 - **[Indicadores econômicos](economic_indicators.md)** — `BdiEconomicIndicatorsReader`: os
   indicadores de mercado que a B3 usa para precificar contratos futuros e de opções (tabela
   `EconomicIndicators`). Uma página por pregão, uma linha por ativo e indicador.
+- **[Locais de formação de lotes, café 4/5](derivatives_production_batch_formation_45_coffee.md)** —
+  `BdiDerivativesProductionBatchFormation45CoffeeReader`: os locais onde os lotes de café tipo 4/5
+  são formados (tabela `DistrionCoffeLocation`). Uma página, oito colunas; layout inferido do
+  _payload_ ao vivo.
 - **[Opções flexíveis](flexible_options.md)** — `BdiFlexibleOptionsReader`: negócios, volume em R$,
   prêmio médio e preço de exercício médio de cada série de opção flexível de balcão (tabela
   `FlexibleOptions`). Cerca de 800 a 1 200 linhas por pregão, em duas páginas quando passa de mil.

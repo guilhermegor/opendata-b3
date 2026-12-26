@@ -66,6 +66,11 @@ Duas irregularidades do formato que os _readers_ absorvem:
   `BdiCnlValidLotsSettleReader`: os lotes de café Conilon aptos a liquidar um contrato futuro
   (tabela `CNLValidLotsSettle`). Uma linha por vencimento e faixa de deságio, em geral uma só por
   pregão. **Layout inferido da resposta real**: a B3 não publica documento para esta tabela.
+- **[Lotes válidos para liquidação, café Arábica](derivatives_valid_lots_settlement_arabica_coffee_contracts.md)** —
+  `BdiDerivativesValidLotsSettlementArabicaCoffeeContractsReader`: os lotes de café Arábica aptos
+  a liquidar um contrato futuro (tabela `ValidLotsSettle`). Uma linha por vencimento e faixa de
+  deságio, de seis a oito por pregão. Layout inferido do payload ao vivo: a B3 não publica
+  documento para esta tabela.
 - **[Taxas DI over](di_over.md)** — `BdiDiOverReader`: a taxa do depósito interfinanceiro de um
   dia (tabela `DIover`). Uma linha por pregão, com número de operações, volume financeiro, taxa
   média, fator diário e taxa SELIC.

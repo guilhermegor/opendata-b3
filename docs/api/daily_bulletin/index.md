@@ -82,17 +82,29 @@ Duas irregularidades do formato que os _readers_ absorvem:
   liquidados por tipo de instrumento, operação e modalidade (tabela `SaleOff`).
 - **[TDA, valores nominais](tda.md)** — `BdiTdaReader`: o valor nominal de cada tipo de TDA
   (tabela `TDA`). Publicada **uma vez por mês**, no quinto dia útil.
+- **[Valores de referência de ETFs](indexes_ochl.md)** — `BdiIndexesOchlReader`: os valores de
+  referência (IOPV) das cotas dos ETFs no pregão (tabela `IOPV`).
 - **[Negócios de renda fixa no Puma](debentures_business.md)** — `BdiDebenturesBusinessReader`:
   preços, ofertas, quantidade e volume por instrumento (tabela `DebenturesBusiness`).
+- **[Custódia fungível](securities_fungible_custody.md)** — `BdiSecuritiesFungibleCustodyReader`:
+  os prazos de subscrição e cessão de direitos de ativos em custódia fungível (tabela
+  `FugibleCustody`).
 - **[Resumo das operações de derivativos](derivatives_summary_trades.md)** —
   `BdiDerivativesSummaryTradesReader`: o resumo do pregão de derivativos por linha de contrato, com
   subtotais e totais (tabela `DerivativesOperation2`). Uma página, dez colunas; layout inferido do
   _payload_ ao vivo.
+- **[Resumo das operações de ações](operations_summary.md)** — `BdiOperationsSummaryReader`: o
+  resumo das operações do mercado de ações, por tipo de negociação e por índice (tabela
+  `StocksOperationSummary`).
 - **[Negócio a negócio de renda fixa](trade.md)** — `BdiTradeReader`: cada negócio de balcão
   registrado (tabela `Trade`). **Paginado e pesado**: cerca de 32 mil linhas por pregão.
+- **[Volume médio mensal de ações](stocks_monthly_volumes.md)** — `BdiStocksMonthlyVolumesReader`:
+  o volume médio diário negociado em ações, mês a mês, em R$ milhões (tabela `AverageChart`).
 - **[Posições em aberto](open_positions_equities.md)** — `BdiOpenPositionsEquitiesReader`: as
   posições em aberto de futuros e opções (tabela `OpenPositionsEquities`). **Paginado e
   pesado**: cerca de 39 mil linhas por pregão; a API não envia data, e o _reader_ carimba `RPT_DT`.
+- **[Mercado a termo de ações](stocks_forwards.md)** — `BdiStocksForwardsReader`: as operações do
+  mercado a termo de ações, por ativo e prazo (tabela `ForwardMarket`).
 - **[Cadastro de instrumentos (Balcão)](instrument_registration.md)** —
   `BdiInstrumentRegistrationReader`: o cadastro dos instrumentos de renda fixa de balcão (tabela
   `InstrumentRegistration`). **Paginado de verdade e pesado**: cerca de 270 mil linhas por pregão, e

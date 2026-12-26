@@ -56,7 +56,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "AverageChart": (
         "Médias diárias – volume em um ano (R$ em milhões)",
         "Resumo de ações",
-        STATE_ISSUE,
+        STATE_IMPLEMENTED,
         "#38",
     ),
     "BTBLendingOpenPosition": (
@@ -180,8 +180,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         "flexible_options",
     ),
     "Forward": ("Ações mais negociadas - a termo", "Maiores oscilações", STATE_ISSUE, "#12"),
-    "ForwardMarket": ("Mercado a termo", "Resumo de ações", STATE_ISSUE, "#36"),
-    "FugibleCustody": ("Custódia fungível", "Clearing e depositária", STATE_ISSUE, "#33"),
+    "ForwardMarket": ("Mercado a termo", "Resumo de ações", STATE_IMPLEMENTED, "#36"),
+    "FugibleCustody": ("Custódia fungível", "Clearing e depositária", STATE_IMPLEMENTED, "#33"),
     "HarvestCoffeApprov": (
         "Estatísticas de safras dos lotes de cafés certificados - aprovados - café Arábica 4/5",
         "Indicadores e informativos",
@@ -203,7 +203,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "IOPV": (
         "Comportamento dos valores de referência das cotas dos ETFs (IOPV)",
         "Resumo de ações",
-        STATE_ISSUE,
+        STATE_IMPLEMENTED,
         "#28",
     ),
     "IbovespaStockBiggestHighs": (
@@ -347,7 +347,7 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "StocksOperationSummary": (
         "Ações - resumo das operações",
         "Resumo de ações",
-        STATE_ISSUE,
+        STATE_IMPLEMENTED,
         "#30",
     ),
     "SwapFlex": ("Swap", "Derivativos de balcão", STATE_ISSUE, "#216"),

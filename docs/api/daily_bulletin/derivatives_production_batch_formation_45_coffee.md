@@ -41,7 +41,7 @@ nulo, que o _reader_ descarta.
 | `DES_AGIO` | "Deságio" | `Int64` | Lotes negociados a preço menor que o nominal. |
 | `NON_STANDARD` | "Fora do padrão" | `Int64` | Coluna oculta na tela da B3, mas enviada no _payload_. |
 | `TOTAL` | "Total" | `Int64` | Total do local. |
-| `PERCE` | "Participação (%)" | `Decimal` | Percentual em relação ao lote, com o texto exato da fonte (a B3 imprime ruído de ponto flutuante, como `14.000000000000002`). |
+| `PERCE` | "Participação (%)" | `Decimal` | Participação do local no total de lotes da tabela: `TOTAL` sobre a soma de `TOTAL` do pregão, arredondado (conferido em 19 pregões; a dica da B3 diz "percentual em relação ao lote"). Com o texto exato da fonte (a B3 imprime ruído de ponto flutuante, como `14.000000000000002`). |
 | `BATCH_QUANT` | "Quantidade por lote" | `Int64` | Grupo de cabeçalho; **nulo em todas as linhas** da amostra, mantido por ser coluna da fonte. O tipo inteiro é uma suposição. |
 
 ---

@@ -1,5 +1,1 @@
-# shellcheck configuration.
-# The severity level (warning) is set by the callers, bin/lint_shell.sh and
-# bin/lint_actions.sh: ShellCheck has no `severity` directive for this file.
-#   SC1091 — "not following sourced file": lib/common.sh is resolved at runtime, not lint time.
 disable=SC1091

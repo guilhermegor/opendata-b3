@@ -1,8 +1,5 @@
-# yaml-language-server: $schema=https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
 language: en-US
 
-# The conventions live in the AGENTS.md files; path_instructions below repeats only the rules that
-# are expensive to get wrong.
 knowledge_base:
   code_guidelines:
     enabled: true
@@ -12,11 +9,8 @@ knowledge_base:
 
 reviews:
   profile: assertive
-  # Finish a review whose PR merged first; its findings become follow-up issues.
   abort_on_close: false
-  # Keep generated text out of the PR description, which follows the repository template.
   high_level_summary_in_walkthrough: true
-  # bin/pr_gate.py owns every label.
   suggested_labels: false
   auto_apply_labels: false
   auto_review:
@@ -45,8 +39,6 @@ reviews:
       instructions: >-
         Every page outside `exclude_docs` is published and must be in mkdocs.yml `nav:`. Published
         pages are in pt-BR. Flag counts restated in prose that can be derived from the code.
-  # Off: this repository already runs the same tool. Everything else stays on, because a finding
-  # from a tool we do not run points at a missing gate.
   tools:
     ruff:
       enabled: false

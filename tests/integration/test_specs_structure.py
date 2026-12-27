@@ -99,7 +99,18 @@ def test_a_file_in_place_of_a_directory_is_refused(tmp_path: Path, *, str_name: 
     )
 
 
-@pytest.mark.parametrize("tuple_args", [("--root",), ("--root", "no-such-dir"), ("extra",)])
-def test_malformed_arguments_are_refused(tuple_args: tuple[str, ...]) -> None:
-    """A bad command line is an error of its own, not a clean result."""
-    assert _check(*tuple_args).returncode == 2
+@pytest.mark.parametrize(
+    ("tuple_args", "str_diagnostic"),
+    [
+        (("--root",), "--root needs an existing directory (got '')"),
+        (("--root", "no-such-dir"), "--root needs an existing directory (got 'no-such-dir')"),
+        (("extra",), "unexpected argument 'extra'"),
+    ],
+)
+def test_malformed_arguments_are_refused(
+    tuple_args: tuple[str, ...], *, str_diagnostic: str
+) -> None:
+    """A bad command line is an error of its own, and the message names the argument."""
+    cls_run = _check(*tuple_args)
+
+    assert (cls_run.returncode, str_diagnostic in cls_run.stdout) == (2, True)

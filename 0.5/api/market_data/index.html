@@ -4079,6 +4079,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="b3_monthly_trading_summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resumo mensal de negociação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -5211,6 +5239,8 @@ listados da B3 (<code>sistemaswebb3-listados.b3.com.br</code>). Hoje ela traz as
 <li><strong><a href="b3_industry_classification/">Classificação setorial</a></strong> — <code>B3IndustryClassificationReader</code>.</li>
 <li><strong><a href="b3_listed_cash_dividends/">Proventos em dinheiro</a></strong> — <code>B3ListedCashDividendsReader</code>.</li>
 <li><strong><a href="b3_isin_detail/">Detalhe de ISIN</a></strong> — <code>B3IsinDetailReader</code>.</li>
+<li><strong><a href="b3_monthly_trading_summary/">Resumo mensal de negociação</a></strong> — <code>B3MonthlyTradingSummaryReader</code>
+  (página do portal legado <code>bvmf.bmfbovespa.com.br</code>).</li>
 </ul>
 <p>As três carteiras compartilham a mesma base e a mesma forma de resposta; só o código do índice muda.</p>
 <h2 id="paginacao-pelo-total-declarado">Paginação pelo total declarado<a class="headerlink" href="#paginacao-pelo-total-declarado" title="Permanent link">&para;</a></h2>
@@ -5227,7 +5257,8 @@ paginam: começam na página 1 (a página 0 repete a 1), terminam em <code>total
 paginação. O idioma é fixo em <code>pt-br</code> e a verificação TLS fica ligada. O cadastro da CVM
 (<code>cad_cia_aberta</code>) vive no <code>opendata-cvm</code>: una por <code>CODE_CVM</code> ↔ <code>CD_CVM</code>.</p>
 <h2 id="artefato-bruto-path_raw">Artefato bruto — <code>path_raw</code><a class="headerlink" href="#artefato-bruto-path_raw" title="Permanent link">&para;</a></h2>
-<p>Estes <em>readers</em> não têm data. Os nomes dos arquivos:</p>
+<p>Só o resumo mensal recebe um mês, que entra no nome; os outros <em>readers</em> não têm data. Os nomes
+dos arquivos:</p>
 <table>
 <thead>
 <tr>
@@ -5255,6 +5286,10 @@ paginação. O idioma é fixo em <code>pt-br</code> e a verificação TLS fica l
 <tr>
 <td>Detalhe de ISIN</td>
 <td><code>b3_isin_detail_&lt;ISIN&gt;.json</code></td>
+</tr>
+<tr>
+<td>Resumo mensal de negociação</td>
+<td><code>b3_monthly_trading_summary_&lt;código&gt;_&lt;AAAAMM&gt;.html</code></td>
 </tr>
 </tbody>
 </table>

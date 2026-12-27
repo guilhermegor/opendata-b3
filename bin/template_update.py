@@ -668,10 +668,17 @@ def _take_lock(cls_lock: sqlite3.Connection) -> bool:
     -------
     bool
             ``False`` when another process holds it.
+
+    Raises
+    ------
+    sqlite3.OperationalError
+        When the lock fails for a reason other than a holder.
     """
     try:
         cls_lock.execute("BEGIN EXCLUSIVE")
-    except sqlite3.OperationalError:
+    except sqlite3.OperationalError as cls_error:
+        if not cls_error.sqlite_errorname.startswith("SQLITE_BUSY"):
+            raise
         return False
     return True
 

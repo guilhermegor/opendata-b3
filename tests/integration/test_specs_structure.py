@@ -71,6 +71,14 @@ def test_a_word_that_starts_with_pr_is_no_pr_body(path_feature: Path) -> None:
     assert _check("--root", str(path_feature.parents[2])).returncode == 0
 
 
+def test_the_status_lines_use_the_shared_helper(path_feature: Path) -> None:
+    """``bin/`` prints its status through ``print_status`` of ``lib/common.sh``."""
+    (path_feature / "pr_draft.md").write_bytes(b"body\n")
+    cls_run = _check("--root", str(path_feature.parents[2]))
+
+    assert cls_run.stdout.count("[\u2717]") == 2
+
+
 @pytest.mark.parametrize("str_name", ["pr.old.md", "pr_draft.md", "pr-1.md", "PR.md"])
 def test_a_malformed_pr_body_name_is_refused(path_feature: Path, *, str_name: str) -> None:
     """Only ``pr.md`` and ``pr-<N>-<slug>.md`` name a PR body."""

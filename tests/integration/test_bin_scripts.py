@@ -110,7 +110,7 @@ def _print_status(str_status: str) -> subprocess.CompletedProcess:
     """
     path_lib = Path(__file__).resolve().parents[2] / "bin" / "lib" / "common.sh"
     str_bash = shutil.which("bash") or "bash"
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [str_bash, "-c", f'source "{path_lib}"; print_status {str_status} "probe message"'],
         capture_output=True,
         encoding="utf-8",
@@ -168,7 +168,7 @@ def _run(
     """
     str_bash = shutil.which("bash") or "bash"
     dict_full_env = {**os.environ, **dict_env} if dict_env else None
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [str_bash, str(_bin_script(str_script)), *args],
         capture_output=True,
         encoding="utf-8",
@@ -219,6 +219,7 @@ def test_precommit_skips_gracefully_off_git_tree(tmp_path: Path) -> None:
     assert "skipping pre-commit hooks" in str_output
 
 
+@pytest.mark.skipif(_STR_GIT is None, reason="git not available -- integration guard only")
 def test_precommit_registers_safe_directory_for_shared_worktree(tmp_path: Path) -> None:
     """A dubious-ownership work tree self-heals: the script registers a git safe.directory.
 
@@ -238,7 +239,7 @@ def test_precommit_registers_safe_directory_for_shared_worktree(tmp_path: Path) 
     path_home = tmp_path / "home"
     path_home.mkdir()
     path_global_cfg = path_home / ".gitconfig"
-    subprocess.run(  # noqa: S603
+    subprocess.run(  # noqa: S603 - fixed argv
         [str(_STR_GIT), "init", "-q", str(path_repo)], check=True
     )
 
@@ -290,7 +291,7 @@ def _run_prune(tmp_path: Path, *, str_backend: str) -> list[str]:
         f'source "{path_lib}/pip_fallback.sh"; '
         f'pip_fallback_prune_unused_db_drivers "{path_req}"'
     )
-    subprocess.run([str_bash, "-c", str_script], check=True, capture_output=True)  # noqa: S603
+    subprocess.run([str_bash, "-c", str_script], check=True, capture_output=True)  # noqa: S603 - fixed argv
     return [line for line in path_req.read_text(encoding="utf-8").splitlines() if line]
 
 
@@ -366,7 +367,7 @@ def test_gate_reports_a_finding_under_cp1252_stdout(tmp_path: Path) -> None:
     dict_env = dict(os.environ)
     dict_env["PYTHONIOENCODING"] = "cp1252"
     str_python = shutil.which("python3") or shutil.which("python") or "python3"
-    cls_run = subprocess.run(  # noqa: S603
+    cls_run = subprocess.run(  # noqa: S603 - fixed argv
         [str_python, str(_bin_script("check_dtypes.py"))],
         cwd=tmp_path,
         env=dict_env,
@@ -443,7 +444,7 @@ def test_corporate_ca_bundle_is_a_union_not_a_replacement(tmp_path: Path) -> Non
         f'CA_BUNDLE_PEM="{path_bin}/ca_bundle.pem"; '
         f'build_union_ca_bundle "{path_corporate}"'
     )
-    cls_run = subprocess.run(  # noqa: S603
+    cls_run = subprocess.run(  # noqa: S603 - fixed argv
         [str_bash, "-c", str_script],
         env=dict_env,
         capture_output=True,
@@ -496,7 +497,7 @@ def test_bundle_construction_refuses_when_only_the_corporate_ca_is_available(
         f'CA_BUNDLE_PEM="{path_bin}/ca_bundle.pem"; '
         f'build_union_ca_bundle "{path_corporate}"'
     )
-    cls_run = subprocess.run(  # noqa: S603
+    cls_run = subprocess.run(  # noqa: S603 - fixed argv
         [str_bash, "-c", str_script],
         env=dict_env,
         capture_output=True,
@@ -560,14 +561,19 @@ def _init_repo_with_one_commit(path_repo: Path) -> str:
 
     path_repo.mkdir(parents=True, exist_ok=True)
     list_identity = ["-c", "user.email=t@t.invalid", "-c", "user.name=t"]
-    subprocess.run([str_git, "init", "-q", str(path_repo)], check=True)  # noqa: S603
+    dict_env = _clean_git_env()
+    subprocess.run(  # noqa: S603 - fixed argv
+        [str_git, "init", "-q", str(path_repo)], check=True, env=dict_env
+    )
     (path_repo / "seed.txt").write_text("seed\n", encoding="utf-8")
-    subprocess.run(  # noqa: S603
-        [str_git, "-C", str(path_repo), "add", "seed.txt"], check=True
+    subprocess.run(  # noqa: S603 - fixed argv
+        [str_git, "-C", str(path_repo), "add", "seed.txt"], check=True, env=dict_env
     )
     list_commit = [str_git, "-C", str(path_repo), *list_identity]
     list_commit += ["commit", "-q", "--no-verify", "-m", "seed"]
-    subprocess.run(list_commit, check=True, capture_output=True)  # noqa: S603
+    subprocess.run(  # noqa: S603 - fixed argv
+        list_commit, check=True, capture_output=True, env=dict_env
+    )
     return str_git
 
 
@@ -608,7 +614,7 @@ def test_clean_index_guard_blocks_a_populated_index(tmp_path: Path) -> None:
     path_repo = tmp_path / "repo"
     str_git = _init_repo_with_one_commit(path_repo)
     (path_repo / "left_behind.py").write_text("x = 1\n", encoding="utf-8")
-    subprocess.run(  # noqa: S603
+    subprocess.run(  # noqa: S603 - fixed argv
         [str_git, "-C", str(path_repo), "add", "left_behind.py"], check=True
     )
 
@@ -634,7 +640,7 @@ def test_clean_index_guard_is_inert_off_a_git_tree(tmp_path: Path) -> None:
     assert cls_result.returncode == 0
 
 
-def test_poe_exec_resolves_the_print_status_it_calls() -> None:
+def test_poe_exec_resolves_the_print_status_it_calls(tmp_path: Path) -> None:
     """``poe_exec.sh`` must source the lib defining ``print_status``, which it calls.
 
     Inherited from the ``tasks.sh`` test this replaces, because the DEFECT outlived the file.
@@ -648,15 +654,26 @@ def test_poe_exec_resolves_the_print_status_it_calls() -> None:
     through, and its unresolved-Poe path is nothing but ``print_status`` calls -- the branch that
     runs on the machine LEAST able to diagnose it. An unsourced lib would turn a readable
     "install poe like this" into ``command not found``.
+
+    The stub Poetry answers ``--version`` and fails everything else, so a machine with neither
+    tool never reaches the branch that installs Poetry from the network.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest throwaway dir that holds the stub.
     """
+    path_stub = _write(tmp_path / "poetry", str_text='#!/bin/bash\n[ "$1" = --version ]\n')
+    path_stub.chmod(0o755)
     str_bash = shutil.which("bash") or "bash"
     path_exec = Path(__file__).resolve().parents[2] / "bin" / "poe_exec.sh"
-    cls_result = subprocess.run(  # noqa: S603
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [str_bash, str(path_exec), "--version"],
         capture_output=True,
         encoding="utf-8",
         check=False,
         cwd=str(path_exec.parents[1]),
+        env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
     )
     str_output = cls_result.stdout + cls_result.stderr
     assert "print_status: command not found" not in str_output
@@ -793,7 +810,7 @@ def _run_url_hook(path_root: Path) -> subprocess.CompletedProcess:
     subprocess.CompletedProcess
         The completed run.
     """
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [shutil.which("bash") or "bash", str(_bin_script("test_urls_docstrings.sh")), "."],
         cwd=path_root,
         capture_output=True,
@@ -810,7 +827,7 @@ def test_check_urls_uses_the_seeded_cache_inside_a_git_work_tree(tmp_path: Path)
     Without the ``URL_CHECK_CACHE_DIR`` isolation in ``_run_url_hook`` the hook would look in
     the git common dir, miss the seed and fetch the URL live instead.
     """
-    subprocess.run([str(_STR_GIT), "init", "-q", str(tmp_path)], check=True)  # noqa: S603
+    subprocess.run([str(_STR_GIT), "init", "-q", str(tmp_path)], check=True)  # noqa: S603 - fixed argv
     (tmp_path / "module_under_test.py").write_text(
         DICT_DOCSTRING_SHAPES["one_line"], encoding="utf-8"
     )
@@ -878,7 +895,7 @@ def _run_url_hook_with_cache_override(
     subprocess.CompletedProcess
         The completed run.
     """
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [shutil.which("bash") or "bash", str(_bin_script("test_urls_docstrings.sh")), "."],
         cwd=path_root,
         capture_output=True,
@@ -1026,7 +1043,7 @@ def _run_complexity(
     dict_env.pop("NO_COLOR", None)
     dict_env.update(dict_extra)
 
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [
             shutil.which("bash") or "bash",
             str(_bin_script("check_complexity.sh")),
@@ -1255,7 +1272,7 @@ def _run_py_gate(str_gate: str, *, path_root: Path) -> subprocess.CompletedProce
         The completed run, stdout and stderr captured as text.
     """
     str_python = shutil.which("python3") or shutil.which("python") or "python3"
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [str_python, str(_bin_script(str_gate))],
         cwd=path_root,
         capture_output=True,
@@ -1416,7 +1433,7 @@ def _run_docs_code_refs_gate(path_root: Path) -> subprocess.CompletedProcess:
         The completed run, stdout and stderr captured as text.
     """
     str_python = shutil.which("python3") or shutil.which("python") or "python3"
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [str_python, str(_bin_script("check_docs_code_refs.py")), "--root", str(path_root)],
         capture_output=True,
         encoding="utf-8",
@@ -1684,7 +1701,7 @@ def _run_sh_gate(
     """
     dict_env = dict(os.environ)
     dict_env.update(dict_extra)
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(path_script)],
         capture_output=True,
         encoding="utf-8",
@@ -1803,7 +1820,7 @@ def test_unix_filenames_gate_fires_on_a_filename_with_a_space(tmp_path: Path) ->
     """The should-fail control for the argv path — the one pre-commit actually uses."""
     path_bad = _write(tmp_path / "bad name.py", str_text="x = 1\n")
 
-    cls_result = subprocess.run(  # noqa: S603
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(_bin_script("check_unix_filenames.sh")), path_bad.name],
         cwd=tmp_path,
         capture_output=True,
@@ -1820,7 +1837,7 @@ def test_unix_filenames_gate_accepts_a_conventional_filename(tmp_path: Path) -> 
     """The positive control, so the test above is proving the rule and not a crash."""
     path_ok = _write(tmp_path / "good_name.py", str_text="x = 1\n")
 
-    cls_result = subprocess.run(  # noqa: S603
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(_bin_script("check_unix_filenames.sh")), path_ok.name],
         cwd=tmp_path,
         capture_output=True,
@@ -2020,7 +2037,7 @@ def _run_template_drift(list_args: list[str]) -> subprocess.CompletedProcess:
         The completed run, stdout and stderr captured as text.
     """
     str_python = shutil.which("python3") or shutil.which("python") or "python3"
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [str_python, str(_bin_script("check_template_drift.py")), *list_args],
         capture_output=True,
         encoding="utf-8",
@@ -2177,7 +2194,7 @@ def _run_run_sh(path_script: Path, *, list_args: list[str]) -> subprocess.Comple
     subprocess.CompletedProcess
         The completed run.
     """
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(path_script), *list_args],
         capture_output=True,
         encoding="utf-8",
@@ -2329,7 +2346,7 @@ def _run_venv_sh(
         "HOME": str(path_script.parent),
         **dict_extra_env,
     }
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(path_script)],
         capture_output=True,
         encoding="utf-8",
@@ -2455,6 +2472,40 @@ def test_venv_sh_from_inside_the_project_venv_fails_instead_of_reporting_success
     assert cls_result.returncode != 0
 
 
+@pytest.mark.skipif(_STR_GIT is None, reason="git not available -- integration guard only")
+def test_venv_sh_never_trusts_a_folder_owned_by_someone_else(tmp_path: Path) -> None:
+    """Environment setup must not write ``safe.directory``: only ``poe precommit`` may.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest throwaway dir holding the project, a git repository and a fake home.
+    """
+    path_script = _materialise_gate_tree(tmp_path / "project", str_script="venv.sh")
+    shutil.copy(_bin_script("precommit.sh"), path_script.parent / "precommit.sh")
+    str_text = path_script.read_text(encoding="utf-8")
+    path_script.write_text(str_text.replace('\nmain "$@"\n', "\n"), encoding="utf-8")
+    path_config = tmp_path / "gitconfig"
+    subprocess.run(  # noqa: S603 - fixed argv
+        [str(_STR_GIT), "init", "-q", str(tmp_path / "project")], check=True
+    )
+
+    subprocess.run(  # noqa: S603 - fixed argv
+        [_STR_BASH, "-c", 'source "$1"; install_git_hooks', "_", path_script.as_posix()],
+        capture_output=True,
+        check=True,
+        cwd=tmp_path / "project",
+        env={
+            **os.environ,
+            "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1",
+            "GIT_CONFIG_GLOBAL": str(path_config),
+            "HOME": str(tmp_path),
+        },
+    )
+
+    assert not path_config.exists()
+
+
 def test_venv_sh_seeds_env_before_bootstrap_init() -> None:
     """``main`` must seed ``.env`` first: the pip fallback prunes DB drivers by it."""
     str_main = _bin_script("venv.sh").read_text(encoding="utf-8").split("\nmain() {", 1)[1]
@@ -2546,7 +2597,7 @@ def test_ensure_env_without_an_example_is_an_info_no_op(tmp_path: Path) -> None:
     """A library tier ships no ``.env.example``: ``ensure_env`` exits 0 and prints no failure."""
     path_script = _materialise_gate_tree(tmp_path, str_script="ensure_env.sh")
 
-    cls_result = subprocess.run(  # noqa: S603
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(path_script)],
         capture_output=True,
         encoding="utf-8",
@@ -2567,7 +2618,7 @@ def test_ensure_env_with_an_example_still_seeds_the_env_file(tmp_path: Path) -> 
     path_script = _materialise_gate_tree(tmp_path, str_script="ensure_env.sh")
     _write(tmp_path / ".env.example", str_text="KEY=value\n")
 
-    subprocess.run(  # noqa: S603
+    subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(path_script)],
         capture_output=True,
         encoding="utf-8",
@@ -2612,7 +2663,7 @@ def test_check_urls_scans_every_filename_passed_not_only_the_first(tmp_path: Pat
     (tmp_path / "first.py").write_text('"""No links here."""\n', encoding="utf-8")
     (tmp_path / "second.py").write_text(f'"""See {_URL_404} for details."""\n', encoding="utf-8")
 
-    cls_result = subprocess.run(  # noqa: S603
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(_bin_script("test_urls_docstrings.sh")), "first.py", "second.py"],
         cwd=tmp_path,
         env={
@@ -2650,7 +2701,7 @@ def _run_url_hook_with_stub_curl(
     subprocess.CompletedProcess
         The completed run.
     """
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(_bin_script("test_urls_docstrings.sh")), *list_args],
         cwd=path_root,
         env={**os.environ, "PATH": f"{path_stub_dir}{os.pathsep}{os.environ['PATH']}", **dict_env},
@@ -2666,7 +2717,7 @@ def test_check_urls_cache_defaults_to_the_git_common_dir(
 ) -> None:
     """With no override, a probed URL is cached under ``.git/url_check_cache``."""
     monkeypatch.delenv("URL_CHECK_CACHE_DIR", raising=False)
-    subprocess.run([str(_STR_GIT), "init", "-q", str(tmp_path)], check=True)  # noqa: S603
+    subprocess.run([str(_STR_GIT), "init", "-q", str(tmp_path)], check=True)  # noqa: S603 - fixed argv
     path_bin = tmp_path / "stubs"
     path_bin.mkdir()
     _stub_curl_returning_404(path_bin)
@@ -2819,7 +2870,7 @@ def _run_staged_poetry_exec(
     subprocess.CompletedProcess
         The finished run.
     """
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(path_script), "run", "python", "gate.py"],
         env=dict_env,
         capture_output=True,
@@ -2942,7 +2993,7 @@ def _run_track_mode(
     )
     (path_bin / "gh").chmod(0o755)
     (path_root / "report.txt").write_text(str_report, encoding="utf-8")
-    cls_result = subprocess.run(  # noqa: S603
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(_bin_script("test_urls_docstrings.sh")), "--track", "report.txt"],
         cwd=path_root,
         env={**os.environ, "PATH": f"{path_bin}{os.pathsep}{os.environ['PATH']}"},
@@ -3116,7 +3167,7 @@ def test_poetry_installs_from_the_wheelhouse_without_touching_pypi(tmp_path: Pat
         f'PROJECT_ROOT="{tmp_path}"; PYTHON="{path_stub}"; '
         'install_poetry_from_wheelhouse "poetry>=2.3.3"'
     )
-    cls_run = subprocess.run(  # noqa: S603
+    cls_run = subprocess.run(  # noqa: S603 - fixed argv
         [shutil.which("bash") or "bash", "-c", str_script],
         env=dict_env,
         capture_output=True,
@@ -3173,7 +3224,7 @@ def test_unparseable_dependency_never_reaches_the_success_message(tmp_path: Path
     dict_env.pop("FORCE_COLOR", None)
     dict_env.pop("CLICOLOR_FORCE", None)
     dict_env.pop("NO_COLOR", None)
-    cls_result = subprocess.run(  # noqa: S603
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, "-c", str_script],
         check=False,
         capture_output=True,
@@ -3238,7 +3289,7 @@ def _git_as_tester(path_repo: Path, *tuple_args: str) -> None:
     *tuple_args : str
         Arguments passed to git.
     """
-    subprocess.run(  # noqa: S603
+    subprocess.run(  # noqa: S603 - fixed argv
         [_STR_GIT, "-c", "user.name=t", "-c", "user.email=t@t", *tuple_args],
         cwd=path_repo,
         check=True,
@@ -3303,7 +3354,7 @@ def _run_merge(path_root: Path, *, path_repo: Path) -> subprocess.CompletedProce
         "GIT_COMMITTER_NAME": "t",
         "GIT_COMMITTER_EMAIL": "t@t",
     }
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(path_bin / "git_merge_to_main.sh"), "main"],
         cwd=path_repo,
         capture_output=True,
@@ -3342,7 +3393,7 @@ def test_merge_rejected_first_checkpoint_leaves_no_checkpoints_file(tmp_path: Pa
 
     cls_result = _run_merge(tmp_path, path_repo=path_repo)
 
-    cls_status = subprocess.run(  # noqa: S603
+    cls_status = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_GIT, "status", "--porcelain"],
         cwd=path_repo,
         capture_output=True,
@@ -3379,7 +3430,7 @@ def test_wire_corporate_ca_points_tls_at_the_union_bundle(tmp_path: Path) -> Non
     """
     tuple_tls = ("_CA_BUNDLE", "_CERT", "_CERT_FILE")
     dict_env = {k: v for k, v in os.environ.items() if not k.endswith(tuple_tls)}
-    cls_result = subprocess.run(  # noqa: S603
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [
             shutil.which("bash") or "bash",
             "-c",

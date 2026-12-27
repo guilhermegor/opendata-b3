@@ -482,6 +482,16 @@ def test_exempt_shapes_pass(*, tmp_path: Path, str_source: str) -> None:
     assert _run(tmp_path, str_dir="src", str_source=str_source).returncode == 0
 
 
+@pytest.mark.parametrize("str_name", ["setter", "getter", "deleter"])
+def test_a_decorator_that_only_shares_an_accessor_name_exempts_nothing(
+    *, tmp_path: Path, str_name: str
+) -> None:
+    """An ordinary function under ``@setter`` still documents what it returns."""
+    str_source = f'"""M."""\n\n\n@{str_name}\ndef f() -> int:\n    """Do."""\n    return 1\n'
+
+    assert _run(tmp_path, str_dir="src", str_source=str_source).returncode == 1
+
+
 def test_yield_inside_a_nested_function_does_not_make_the_outer_a_generator(
     *, tmp_path: Path
 ) -> None:

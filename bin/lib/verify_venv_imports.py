@@ -204,7 +204,8 @@ def check_requirement(str_req: str) -> str | None:
     Notes
     -----
     One importable top-level name proves the distribution is installed; ``top_level.txt``
-    can list names that never import on their own (pywin32's ``PyISAPI_loader``). An empty or
+    can list names that never import on their own (pywin32's ``PyISAPI_loader``). Each name that
+    fails beside one that works is still printed as a warning. An empty or
     missing ``top_level.txt`` falls back to the recorded files, then to the distribution
     name (:func:`top_level_imports`).
     """
@@ -225,6 +226,8 @@ def check_requirement(str_req: str) -> str | None:
         if (str_error := _import_error(str_module))
     ]
     if not list_modules or len(list_failures) < len(list_modules):
+        for str_failure in list_failures:
+            print(f"warning: {str_name}: {str_failure}", file=sys.stderr)
         return None
     return f"{str_name}: " + "; ".join(list_failures)
 

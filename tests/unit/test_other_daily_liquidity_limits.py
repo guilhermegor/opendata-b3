@@ -12,6 +12,7 @@ import io
 from pathlib import Path
 import zipfile
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import OTHER_DAILY_LIQUIDITY_LIMITS
@@ -70,46 +71,185 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
 
 
-def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Six fields, no terminator: the date is broadcast and the limit is an exact decimal."""
+@pytest.fixture
+def df_out_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
+
+    Six fields, no terminator: the date is broadcast and the limit is an exact decimal.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _patch_download(monkeypatch, str_text=_TEXT)
-    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    return OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_read_types_the_six_field_records_with_the_columns_in_order(
+    df_out_read_types_the_six_field_records: pd.DataFrame,
+) -> None:
+    """Read types the six field records with the columns in order."""
+    df_out = df_out_read_types_the_six_field_records
 
     assert list(df_out.columns) == list(OTHER_DAILY_LIQUIDITY_LIMITS.output_columns)
+
+
+def test_read_types_the_six_field_records_with_the_data_values(
+    df_out_read_types_the_six_field_records: pd.DataFrame,
+) -> None:
+    """Read types the six field records with the data values."""
+    df_out = df_out_read_types_the_six_field_records
+
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
+
+
+def test_read_types_the_six_field_records_with_the_simbolo_do_instrumento_values(
+    df_out_read_types_the_six_field_records: pd.DataFrame,
+) -> None:
+    """Read types the six field records with the simbolo do instrumento values."""
+    df_out = df_out_read_types_the_six_field_records
+
     assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]
+
+
+def test_read_types_the_six_field_with_the_identificacao_do_instrumento_values(
+    df_out_read_types_the_six_field_records: pd.DataFrame,
+) -> None:
+    """Read types the six field with the identificacao do instrumento values."""
+    df_out = df_out_read_types_the_six_field_records
+
     assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist()[-1] == "100000071820"
+
+
+def test_read_types_the_six_field_records_with_the_inferido_campo_5_values(
+    df_out_read_types_the_six_field_records: pd.DataFrame,
+) -> None:
+    """Read types the six field records with the inferido campo 5 values."""
+    df_out = df_out_read_types_the_six_field_records
+
     assert df_out["INFERIDO_CAMPO_5"].tolist() == ["0"] * 4
+
+
+def test_read_types_the_six_field_with_the_inferido_limite_liquidez_adicional_values(
+    df_out_read_types_the_six_field_records: pd.DataFrame,
+) -> None:
+    """Read types the six field with the inferido limite liquidez adicional values."""
+    df_out = df_out_read_types_the_six_field_records
+
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
         Decimal("0"),
         Decimal("15180"),
         Decimal("550"),
         Decimal("2290"),
     ]
+
+
+def test_read_types_the_six_field_with_decimal_values_in_inferido_limite_liquidez(
+    df_out_read_types_the_six_field_records: pd.DataFrame,
+) -> None:
+    """Read types the six field with decimal values in inferido limite liquidez."""
+    df_out = df_out_read_types_the_six_field_records
+
     assert all(isinstance(v, Decimal) for v in df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"])
 
 
-def test_limits_keep_the_fractional_part_exactly(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A ``13.4``-shaped value (``LD``'s precision, assumed here) reads exactly, not as float."""
+@pytest.fixture
+def df_out_limits_keep_the_fractional_part_exactly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> pd.DataFrame:
+    """Arrange the case below.
+
+    A ``13.4``-shaped value (``LD``'s precision, assumed here) reads exactly, not as float.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _patch_download(
         monkeypatch,
         str_text="07/12/2026\nBVMF;8;1;A;0;100.5000\nBVMF;8;2;B;0;9999999999999.9999\nBVMF;8;3;C;0;7\n",
     )
-    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    return OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_limits_keep_the_fractional_with_the_inferido_limite_liquidez_adicional(
+    df_out_limits_keep_the_fractional_part_exactly: pd.DataFrame,
+) -> None:
+    """Limits keep the fractional with the inferido limite liquidez adicional."""
+    df_out = df_out_limits_keep_the_fractional_part_exactly
+
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
         Decimal("100.5000"),
         Decimal("9999999999999.9999"),
         Decimal("7"),
     ]
+
+
+def test_limits_keep_the_fractional_with_inferido_limite_liquidez_adicional_of_the(
+    df_out_limits_keep_the_fractional_part_exactly: pd.DataFrame,
+) -> None:
+    """Limits keep the fractional with inferido limite liquidez adicional of the."""
+    df_out = df_out_limits_keep_the_fractional_part_exactly
+
     assert str(df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].iloc[0]) == "100.5000"
 
 
-def test_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Whitespace around a field is dropped from the output, not kept in the strings."""
+@pytest.fixture
+def df_out_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
+
+    Whitespace around a field is dropped from the output, not kept in the strings.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _patch_download(monkeypatch, str_text="07/12/2026\nBVMF; 8;409614; DDIF27 ;0; 15180 \n")
-    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    return OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_padded_fields_are_stripped_with_the_origem_do_instrumento_values(
+    df_out_padded_fields_are_stripped: pd.DataFrame,
+) -> None:
+    """Padded fields are stripped with the origem do instrumento values."""
+    df_out = df_out_padded_fields_are_stripped
+
     assert df_out["ORIGEM_DO_INSTRUMENTO"].tolist() == ["8"]
+
+
+def test_padded_fields_are_stripped_with_the_simbolo_do_instrumento_values(
+    df_out_padded_fields_are_stripped: pd.DataFrame,
+) -> None:
+    """Padded fields are stripped with the simbolo do instrumento values."""
+    df_out = df_out_padded_fields_are_stripped
+
     assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["DDIF27"]
+
+
+def test_padded_fields_are_stripped_with_the_inferido_limite_liquidez_adicional(
+    df_out_padded_fields_are_stripped: pd.DataFrame,
+) -> None:
+    """Padded fields are stripped with the inferido limite liquidez adicional."""
+    df_out = df_out_padded_fields_are_stripped
+
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("15180")]
 
 
@@ -173,11 +313,39 @@ def test_blank_lines_between_records_are_skipped(monkeypatch: pytest.MonkeyPatch
     assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["A", "B"]
 
 
-def test_crlf_line_endings_are_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
-    """CRLF line endings, including the date line, read like LF."""
+@pytest.fixture
+def df_out_crlf_line_endings_are_accepted(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange this case: cRLF line endings, including the date line, read like LF.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _patch_download(monkeypatch, str_text="07/12/2026\r\nBVMF;8;1;A;0;1\r\nBVMF;8;2;B;0;2\r\n")
-    df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+    return OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
+
+
+def test_crlf_line_endings_are_accepted_with_the_data_values(
+    df_out_crlf_line_endings_are_accepted: pd.DataFrame,
+) -> None:
+    """Crlf line endings are accepted with the data values."""
+    df_out = df_out_crlf_line_endings_are_accepted
+
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
+
+
+def test_crlf_line_endings_are_accepted_with_the_inferido_limite_liquidez_adicional(
+    df_out_crlf_line_endings_are_accepted: pd.DataFrame,
+) -> None:
+    """Crlf line endings are accepted with the inferido limite liquidez adicional."""
+    df_out = df_out_crlf_line_endings_are_accepted
+
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("1"), Decimal("2")]
 
 

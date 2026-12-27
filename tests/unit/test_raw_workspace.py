@@ -28,19 +28,48 @@ def test_default_workspace_is_removed_on_exit() -> None:
     assert not path_seen.exists()
 
 
-def test_given_path_keeps_the_artifact_after_exit(tmp_path: Path) -> None:
-    """With a path, the directory and everything written into it survive the block.
+@pytest.fixture
+def path_bronze_given_path_keeps_the_artifact_after(tmp_path: Path) -> Path:
+    """Arrange the case below.
+
+    With a path, the directory and everything written into it survive the block.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
         pytest-provided temporary directory standing in for a bronze-layer location.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    Path
+        path_bronze, as arranged.
     """
     path_bronze = tmp_path / "bronze" / "b3" / "bdi" / "20250102"
     with raw_workspace(path_bronze) as path_dir:
         (path_dir / "IN250102.zip").write_bytes(b"PK\x03\x04stub")
+    return path_bronze
+
+
+def test_given_path_keeps_the_artifact_after_exit_with_path_bronze_is_dir(
+    path_bronze_given_path_keeps_the_artifact_after: Path,
+) -> None:
+    """Given path keeps the artifact after exit with path bronze is dir."""
+    path_bronze = path_bronze_given_path_keeps_the_artifact_after
 
     assert path_bronze.is_dir()
+
+
+def test_given_path_keeps_the_artifact_after_checking_path_bronze_in250102_zip_read(
+    path_bronze_given_path_keeps_the_artifact_after: Path,
+) -> None:
+    """Given path keeps the artifact after checking path bronze in250102 zip read."""
+    path_bronze = path_bronze_given_path_keeps_the_artifact_after
+
     assert (path_bronze / "IN250102.zip").read_bytes() == b"PK\x03\x04stub"
 
 
@@ -60,8 +89,11 @@ def test_given_path_is_created_with_parents(tmp_path: Path) -> None:
         assert path_dir.is_dir()
 
 
-def test_existing_directory_is_reused_not_cleared(tmp_path: Path) -> None:
-    """Re-reading into an existing bronze directory must not wipe what is already there.
+@pytest.fixture
+def path_bronze_existing_directory_is_reused_not_cleared(tmp_path: Path) -> Path:
+    """Arrange the case below.
+
+    Re-reading into an existing bronze directory must not wipe what is already there.
 
     The failure this prevents is silent data loss: a second run of the same dataset for a
     different member would otherwise destroy the first run's artifact.
@@ -70,15 +102,40 @@ def test_existing_directory_is_reused_not_cleared(tmp_path: Path) -> None:
     ----------
     tmp_path : pathlib.Path
         pytest-provided temporary directory.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    Path
+        path_bronze, as arranged.
     """
     path_bronze = tmp_path / "bronze"
     path_bronze.mkdir()
     (path_bronze / "earlier.csv").write_bytes(b"kept")
-
     with raw_workspace(path_bronze) as path_dir:
         (path_dir / "later.csv").write_bytes(b"also kept")
+    return path_bronze
+
+
+def test_existing_directory_is_reused_not_checking_path_bronze_earlier_csv_read(
+    path_bronze_existing_directory_is_reused_not_cleared: Path,
+) -> None:
+    """Existing directory is reused not checking path bronze earlier csv read."""
+    path_bronze = path_bronze_existing_directory_is_reused_not_cleared
 
     assert (path_bronze / "earlier.csv").read_bytes() == b"kept"
+
+
+def test_existing_directory_is_reused_not_checking_path_bronze_later_csv_read(
+    path_bronze_existing_directory_is_reused_not_cleared: Path,
+) -> None:
+    """Existing directory is reused not checking path bronze later csv read."""
+    path_bronze = path_bronze_existing_directory_is_reused_not_cleared
+
     assert (path_bronze / "later.csv").read_bytes() == b"also kept"
 
 

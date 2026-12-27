@@ -12,6 +12,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts.daily_bulletin.stocks_most_traded import (  # noqa: E501
@@ -63,31 +64,95 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_its_table_and_reads_one_page() -> None:
-    """The URL names B3's table and session; the endpoint echoes page 1, so one page."""
-    str_url = BdiStocksMostTradedReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_its_table_and_reads() -> str:
+    """Arrange the case below.
+
+    The URL names B3's table and session; the endpoint echoes page 1, so one page.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiStocksMostTradedReader(_DATE).build_url(1)
+
+
+def test_reader_targets_its_table_and_reads_one_page_naming_incash_2026_12_01_2026(
+    str_url_reader_targets_its_table_and_reads: str,
+) -> None:
+    """Reader targets its table and reads one page naming incash 2026 12 01 2026."""
+    str_url = str_url_reader_targets_its_table_and_reads
 
     assert "/InCash/2026-12-01/2026-12-01/" in str_url
+
+
+@pytest.mark.usefixtures("str_url_reader_targets_its_table_and_reads")
+def test_reader_targets_its_table_and_reads_one_page_with_max_pages() -> None:
+    """Reader targets its table and reads one page with max pages."""
     assert BdiStocksMostTradedReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_every_row_with_the_contract_columns() -> None:
-    """All 6 rows survive, the fifth unnamed value dropped, tickers as text."""
-    df_out = BdiStocksMostTradedReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: all 6 rows survive, the fifth unnamed value dropped, tickers as text.
 
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiStocksMostTradedReader(_DATE).read()
+
+
+def test_read_returns_every_row_with_the_contract_columns_with_6_rows(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read returns every row with the contract columns with 6 rows."""
     assert len(df_out) == 6
+
+
+def test_read_returns_every_row_with_the_contract_columns_with_the_columns_in_order(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read returns every row with the contract columns with the columns in order."""
     assert list(df_out.columns[:4]) == list(BDI_STOCKS_MOST_TRADED.tuple_required)
+
+
+def test_read_returns_every_row_with_the_contract_columns_typing_tckr_symb(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read returns every row with the contract columns typing tckr symb."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_returns_every_row_with_the_contract_columns_typing_cod(df_out: pd.DataFrame) -> None:
+    """Read returns every row with the contract columns typing cod."""
     assert str(df_out["COD"].dtype) == "string"
+
+
+def test_read_returns_every_row_with_the_contract_columns_with_the_source_key(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read returns every row with the contract columns with the source key."""
     assert (df_out["source_key"] == "bdi_stocks_most_traded").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_numbers_are_exact_decimals_from_the_source_text() -> None:
-    """Both numeric columns hold Decimal values equal to the source's printed digits."""
-    df_out = BdiStocksMostTradedReader(_DATE).read()
-
+def test_numbers_are_exact_decimals_from_the_with_vlm_traded_day_of_the_second_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Numbers are exact decimals from the with vlm traded day of the second row."""
     assert df_out["VLM_TRADED_DAY"].iloc[1] == Decimal("2213302.964")
-    for str_col in ("VLM_TRADED_DAY", "PARTICIPATION"):
-        assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])
+
+
+@pytest.mark.parametrize("str_col", ["VLM_TRADED_DAY", "PARTICIPATION"])
+def test_numbers_are_exact_decimals_from_the_source_with_decimal_values_for_each_col(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Numbers are exact decimals from the source with decimal values for each col."""
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])

@@ -345,25 +345,76 @@ def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return _install_download(monkeypatch, dict_pages={1: _PAGE_ONE_JSON, 2: _PAGE_TWO_JSON})
 
 
-def test_fixture_rows_are_as_wide_as_the_header() -> None:
-    """Every excerpt row names a value for each of the 39 header positions."""
+def test_fixture_rows_are_as_wide_as_the_header_with_39_rows() -> None:
+    """Fixture rows are as wide as the header with 39 rows."""
     assert len(_COLUMNS) == 39
+
+
+def test_fixture_rows_are_as_wide_as_the_header_checking_len_list_row_for_list() -> None:
+    """Fixture rows are as wide as the header checking len list row for list."""
     assert {len(list_row) for list_row in _PAGE_ONE + _PAGE_TWO} == {39}
 
 
-def test_reader_is_paginated_and_sorted_by_the_unique_ticker() -> None:
-    """The table spans several pages, so the URL asks for the unique ticker order."""
-    str_url = BdiInstrumentsDerivativesReader(_DATE).build_url(2)
+@pytest.fixture
+def str_url_reader_is_paginated_and_sorted_by() -> str:
+    """Arrange the case below.
+
+    The table spans several pages, so the URL asks for the unique ticker order.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiInstrumentsDerivativesReader(_DATE).build_url(2)
+
+
+def test_reader_is_paginated_and_sorted_ending_in_instrumentsderivatives_2026_12_09(
+    str_url_reader_is_paginated_and_sorted_by: str,
+) -> None:
+    """Reader is paginated and sorted ending in instrumentsderivatives 2026 12 09."""
+    str_url = str_url_reader_is_paginated_and_sorted_by
 
     assert str_url.endswith("/InstrumentsDerivatives/2026-12-09/2026-12-09/2/1000?sort=TckrSymb")
+
+
+@pytest.mark.usefixtures("str_url_reader_is_paginated_and_sorted_by")
+def test_reader_is_paginated_and_sorted_by_the_unique_ticker_with_max_pages_unset() -> None:
+    """Reader is paginated and sorted by the unique ticker with max pages unset."""
     assert BdiInstrumentsDerivativesReader.int_max_pages is None
 
 
-def test_read_follows_the_pages_until_the_first_empty_one(patch_download: list[str]) -> None:
-    """Two pages of rows are joined, and the empty third page ends the read."""
-    df_out = BdiInstrumentsDerivativesReader(_DATE).read()
+@pytest.fixture
+def df_out_read_follows_the_pages_until_the(patch_download: list[str]) -> pd.DataFrame:
+    """Arrange this case: two pages of rows are joined, and the empty third page ends the read.
+
+    Parameters
+    ----------
+    patch_download : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiInstrumentsDerivativesReader(_DATE).read()
+
+
+def test_read_follows_the_pages_until_the_first_empty_one_with_8_rows(
+    df_out_read_follows_the_pages_until_the: pd.DataFrame,
+) -> None:
+    """Read follows the pages until the first empty one with 8 rows."""
+    df_out = df_out_read_follows_the_pages_until_the
 
     assert len(df_out) == 8
+
+
+@pytest.mark.usefixtures("df_out_read_follows_the_pages_until_the")
+def test_read_follows_the_pages_until_the_first_checking_str_url_split_0_rsplit(
+    patch_download: list[str],
+) -> None:
+    """Read follows the pages until the first checking str url split 0 rsplit."""
     assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in patch_download] == [
         "1",
         "2",
@@ -371,78 +422,254 @@ def test_read_follows_the_pages_until_the_first_empty_one(patch_download: list[s
     ]
 
 
-@pytest.mark.usefixtures("patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The 39 source columns arrive typed as declared, in the source order."""
-    df_out = BdiInstrumentsDerivativesReader(_DATE).read()
+def test_read_returns_the_contract_columns_in_order(
+    df_out_read_follows_the_pages_until_the: pd.DataFrame,
+) -> None:
+    """Read returns the contract columns in order."""
+    df_out = df_out_read_follows_the_pages_until_the
 
     assert list(df_out.columns[:39]) == list(BDI_INSTRUMENTS_DERIVATIVES.tuple_required)
+
+
+def test_read_returns_the_typed_rpt_dt_of_the_first_row(
+    df_out_read_follows_the_pages_until_the: pd.DataFrame,
+) -> None:
+    """Read returns the typed rpt dt of the first row."""
+    df_out = df_out_read_follows_the_pages_until_the
+
     assert df_out["RPT_DT"].iloc[0] == date(2026, 12, 9)
+
+
+def test_read_returns_the_typed_xprtn_dt_of_the_first_row(
+    df_out_read_follows_the_pages_until_the: pd.DataFrame,
+) -> None:
+    """Read returns the typed xprtn dt of the first row."""
+    df_out = df_out_read_follows_the_pages_until_the
+
     assert df_out["XPRTN_DT"].iloc[0] == date(2027, 1, 15)
-    for str_col in (
-        "BASE_CD",
-        "ALLCN_RND_LOT",
-        "WDRWL_DAYS",
-        "WRKG_DAYS",
-        "CLNR_DAYS",
-        "OPNG_FUTR_POS_DAY",
-    ):
-        assert str(df_out[str_col].dtype) == "Int64", str_col
-    for str_col in ("CTRCT_MLTPLR", "ASST_QTN_QTY", "EXRC_PRIC", "MTRTY_DT_TRGT_PT"):
-        assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-@pytest.mark.usefixtures("patch_download")
-def test_values_are_exact_not_approximate() -> None:
-    """Decimals equal the source text, whole numbers included."""
-    df_out = BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
+@pytest.mark.parametrize(
+    "str_col",
+    ["BASE_CD", "ALLCN_RND_LOT", "WDRWL_DAYS", "WRKG_DAYS", "CLNR_DAYS", "OPNG_FUTR_POS_DAY"],
+)
+def test_read_returns_the_contract_columns_typed_checking_str_df_out_for_each_col(
+    df_out_read_follows_the_pages_until_the: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read returns the contract columns typed checking str df out for each col."""
+    df_out = df_out_read_follows_the_pages_until_the
+
+    assert str(df_out[str_col].dtype) == "Int64", str_col
+
+
+@pytest.mark.parametrize(
+    "str_col", ["CTRCT_MLTPLR", "ASST_QTN_QTY", "EXRC_PRIC", "MTRTY_DT_TRGT_PT"]
+)
+def test_read_returns_decimals_for_each_col(
+    df_out_read_follows_the_pages_until_the: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read returns decimals for each col."""
+    df_out = df_out_read_follows_the_pages_until_the
+
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
+
+
+@pytest.fixture
+def df_out_values_are_exact_not_approximate(patch_download: None) -> pd.DataFrame:
+    """Arrange this case: decimals equal the source text, whole numbers included.
+
+    Parameters
+    ----------
+    patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
+
+
+def test_values_are_exact_not_approximate_with_ctrct_mltplr_in_dapf27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Values are exact not approximate with ctrct mltplr in dapf27."""
+    df_out = df_out_values_are_exact_not_approximate
 
     assert df_out.loc["DAPF27", "CTRCT_MLTPLR"] == Decimal("0.00025")
+
+
+def test_values_are_exact_not_approximate_with_exrc_pric_in_bdo0009z26c054000(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Values are exact not approximate with exrc pric in bdo0009z26c054000."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["BDO0009Z26C054000", "EXRC_PRIC"] == Decimal("5.4")
+
+
+def test_values_are_exact_not_approximate_with_exrc_pric_in_bgif27c033000(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Values are exact not approximate with exrc pric in bgif27c033000."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["BGIF27C033000", "EXRC_PRIC"] == Decimal("330")
+
+
+def test_values_are_exact_not_approximate_with_mtrty_dt_trgt_pt_in_dapf27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Values are exact not approximate with mtrty dt trgt pt in dapf27."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["DAPF27", "MTRTY_DT_TRGT_PT"] == Decimal("100000")
+
+
+def test_values_are_exact_not_approximate_with_base_cd_in_dapf27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Values are exact not approximate with base cd in dapf27."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["DAPF27", "BASE_CD"] == 252
 
 
-@pytest.mark.usefixtures("patch_download")
-def test_missing_values_stay_missing() -> None:
-    """A future has no option terms: they stay missing, never zero."""
-    ser_row = BdiInstrumentsDerivativesReader(_DATE).read().iloc[0]
+@pytest.fixture
+def ser_row_missing_values_stay_missing(patch_download: None) -> object:
+    """Arrange this case: a future has no option terms: they stay missing, never zero.
+
+    Parameters
+    ----------
+    patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    object
+        ser_row, as arranged.
+    """
+    return BdiInstrumentsDerivativesReader(_DATE).read().iloc[0]
+
+
+def test_missing_values_stay_missing_with_tckr_symb(
+    ser_row_missing_values_stay_missing: object,
+) -> None:
+    """Missing values stay missing with tckr symb."""
+    ser_row = ser_row_missing_values_stay_missing
 
     assert ser_row["TCKR_SYMB"] == "ABEVOF27"
-    for str_col in ("OPTN_TP", "EXRC_PRIC", "OPTN_STYLE", "OPNG_POS_LMT_DT", "BASE_CD"):
-        assert pd.isna(ser_row[str_col]), str_col
 
 
-@pytest.mark.usefixtures("patch_download")
-def test_option_terms_and_flag_spelling_are_kept_as_sent() -> None:
-    """The premium flag arrives as ``True`` or ``true``; the reader does not normalise it."""
-    df_out = BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
+@pytest.mark.parametrize(
+    "str_col", ["OPTN_TP", "EXRC_PRIC", "OPTN_STYLE", "OPNG_POS_LMT_DT", "BASE_CD"]
+)
+def test_missing_values_stay_missing_with_missing_value_for_each_col(
+    ser_row_missing_values_stay_missing: object, *, str_col: str
+) -> None:
+    """Missing values stay missing with missing value for each col."""
+    ser_row = ser_row_missing_values_stay_missing
+
+    assert pd.isna(ser_row[str_col]), str_col
+
+
+def test_option_terms_and_flag_spelling_are_with_prm_upfrnt_ind_in_bgif27c033000(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Option terms and flag spelling are with prm upfrnt ind in bgif27c033000."""
+    df_out = df_out_values_are_exact_not_approximate
 
     assert df_out.loc["BGIF27C033000", "PRM_UPFRNT_IND"] == "True"
+
+
+def test_option_terms_and_flag_spelling_are_with_prm_upfrnt_ind_in_bdo0009z26c054000(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Option terms and flag spelling are with prm upfrnt ind in bdo0009z26c054000."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["BDO0009Z26C054000", "PRM_UPFRNT_IND"] == "true"
+
+
+def test_option_terms_and_flag_spelling_are_kept_as_with_reqrd_convs_ind_in_dapf27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Option terms and flag spelling are kept as with reqrd convs ind in dapf27."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["DAPF27", "REQRD_CONVS_IND"] == "true"
+
+
+def test_option_terms_and_flag_spelling_are_kept_as_with_optn_style_in_bgif27c033000(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Option terms and flag spelling are kept as with optn style in bgif27c033000."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["BGIF27C033000", "OPTN_STYLE"] == "AMER"
+
+
+def test_option_terms_and_flag_spelling_with_opng_pos_lmt_dt_in_bdo0009z26c054000(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Option terms and flag spelling with opng pos lmt dt in bdo0009z26c054000."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["BDO0009Z26C054000", "OPNG_POS_LMT_DT"] == date(2026, 12, 8)
 
 
-@pytest.mark.usefixtures("patch_download")
-def test_a_strategy_keeps_both_legs_and_a_numeric_looking_category() -> None:
-    """Leg sides and underlyings arrive, and the category ``61`` stays text."""
-    df_out = BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
+def test_a_strategy_keeps_both_legs_and_a_numeric_with_sd_tp_cd1_in_af1z26f27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """A strategy keeps both legs and a numeric with sd tp cd1 in af1z26f27."""
+    df_out = df_out_values_are_exact_not_approximate
 
     assert df_out.loc["AF1Z26F27", "SD_TP_CD1"] == "BUYI"
+
+
+def test_a_strategy_keeps_both_legs_and_a_with_undrlyg_tckr_symb2_in_af1z26f27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """A strategy keeps both legs and a with undrlyg tckr symb2 in af1z26f27."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["AF1Z26F27", "UNDRLYG_TCKR_SYMB2"] == "AFSZ26"
+
+
+def test_a_strategy_keeps_both_legs_and_a_numeric_with_opng_futr_pos_day_in_frp0(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """A strategy keeps both legs and a numeric with opng futr pos day in frp0."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["FRP0", "OPNG_FUTR_POS_DAY"] == 0
+
+
+def test_a_strategy_keeps_both_legs_and_a_numeric_with_scty_ctgy_nm_in_ditf27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """A strategy keeps both legs and a numeric with scty ctgy nm in ditf27."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["DITF27", "SCTY_CTGY_NM"] == "61"
 
 
-@pytest.mark.usefixtures("patch_download")
-def test_delivery_notice_window_is_read_as_dates() -> None:
-    """A physical-delivery contract carries its notice window."""
-    df_out = BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
+def test_delivery_notice_window_is_read_as_dates_with_dlvry_ntce_start_dt_in_cnlf27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Delivery notice window is read as dates with dlvry ntce start dt in cnlf27."""
+    df_out = df_out_values_are_exact_not_approximate
 
     assert df_out.loc["CNLF27", "DLVRY_NTCE_START_DT"] == date(2027, 1, 5)
+
+
+def test_delivery_notice_window_is_read_as_dates_with_dlvry_tp_nm_in_cnlf27(
+    df_out_values_are_exact_not_approximate: pd.DataFrame,
+) -> None:
+    """Delivery notice window is read as dates with dlvry tp nm in cnlf27."""
+    df_out = df_out_values_are_exact_not_approximate
+
     assert df_out.loc["CNLF27", "DLVRY_TP_NM"] == "Physical Delivery"
 
 
@@ -461,18 +688,41 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-def test_an_added_source_column_flows_through_without_raising(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A 40th column B3 adds is not a read error: ``bool_full_column`` never gates the read."""
+@pytest.fixture
+def df_out_an_added_source_column_flows_through(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
+
+    A 40th column B3 adds is not a read error: ``bool_full_column`` never gates the read.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     list_rows = [[*list_row, "x"] for list_row in _PAGE_ONE]
     _install_download(
         monkeypatch, dict_pages={1: json.dumps(list_rows)}, list_columns=[*_COLUMNS, "NewField"]
     )
+    return BdiInstrumentsDerivativesReader(_DATE).read()
 
-    df_out = BdiInstrumentsDerivativesReader(_DATE).read()
+
+def test_an_added_source_column_flows_through_without_raising_with_new_field(
+    df_out_an_added_source_column_flows_through: pd.DataFrame,
+) -> None:
+    """An added source column flows through without raising with new field."""
+    df_out = df_out_an_added_source_column_flows_through
 
     assert "NEW_FIELD" in df_out.columns
+
+
+@pytest.mark.usefixtures("df_out_an_added_source_column_flows_through")
+def test_an_added_source_column_flows_with_bdi_instruments_derivatives_bool_full() -> None:
+    """An added source column flows with bdi instruments derivatives bool full."""
     assert BDI_INSTRUMENTS_DERIVATIVES.bool_full_column
 
 
@@ -487,24 +737,57 @@ def test_a_missing_source_column_raises_contract_error(monkeypatch: pytest.Monke
         BdiInstrumentsDerivativesReader(_DATE).read()
 
 
-def test_a_session_without_data_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A holiday, or a session B3 did not publish, returns no rows and honours the contract."""
-    _install_download(monkeypatch, dict_pages={})
+@pytest.fixture
+def df_out_a_session_without_data_is_an(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
 
-    df_out = BdiInstrumentsDerivativesReader(date(2026, 11, 20)).read()
+    A holiday, or a session B3 did not publish, returns no rows and honours the contract.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _install_download(monkeypatch, dict_pages={})
+    return BdiInstrumentsDerivativesReader(date(2026, 11, 20)).read()
+
+
+def test_a_session_without_data_has_no_rows(
+    df_out_a_session_without_data_is_an: pd.DataFrame,
+) -> None:
+    """A session without data has no rows."""
+    df_out = df_out_a_session_without_data_is_an
 
     assert df_out.empty
+
+
+def test_a_session_without_data_keeps_the_contract_columns(
+    df_out_a_session_without_data_is_an: pd.DataFrame,
+) -> None:
+    """A session without data keeps the contract columns."""
+    df_out = df_out_a_session_without_data_is_an
+
     assert list(df_out.columns[:39]) == list(BDI_INSTRUMENTS_DERIVATIVES.tuple_required)
 
 
-@pytest.mark.usefixtures("patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
-    """Provenance carries this dataset's key and the first page's URL."""
-    df_out = BdiInstrumentsDerivativesReader(_DATE).read()
+def test_read_stamps_this_readers_source_key(
+    df_out_read_follows_the_pages_until_the: pd.DataFrame,
+) -> None:
+    """Read stamps this readers source key."""
+    df_out = df_out_read_follows_the_pages_until_the
 
     assert (df_out["source_key"] == "bdi_instruments_derivatives").all()
+
+
+def test_read_stamps_the_page_url(df_out_read_follows_the_pages_until_the: pd.DataFrame) -> None:
+    """Read stamps the page url."""
+    df_out = df_out_read_follows_the_pages_until_the
+
     assert (
         df_out["url"]
         .iloc[0]
@@ -512,8 +795,16 @@ def test_read_stamps_this_readers_source_key() -> None:
     )
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+def test_the_section_exports_the_reader_class() -> None:
+    """The section exports the reader class."""
     assert daily_bulletin.BdiInstrumentsDerivativesReader is BdiInstrumentsDerivativesReader
+
+
+def test_the_section_lists_the_reader_in_all() -> None:
+    """The section lists the reader in all."""
     assert "BdiInstrumentsDerivativesReader" in daily_bulletin.__all__
+
+
+def test_the_package_root_does_not_export_the_reader() -> None:
+    """The package root does not export the reader."""
     assert not hasattr(opendata_b3, "BdiInstrumentsDerivativesReader")

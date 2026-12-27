@@ -157,62 +157,196 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_download(monkeypatch, dict_pages={1: _ROWS})
 
 
-def test_reader_targets_the_endpoint_sorted_on_every_column() -> None:
-    """The URL names ``FlexibleOptions`` and sorts on all eight fields."""
-    str_url = BdiFlexibleOptionsReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_the_endpoint_sorted_on() -> str:
+    """Arrange this case: the URL names ``FlexibleOptions`` and sorts on all eight fields.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiFlexibleOptionsReader(_DATE).build_url(1)
+
+
+def test_reader_targets_the_endpoint_sorted_naming_flexibleoptions_2026_12_09_2026(
+    str_url_reader_targets_the_endpoint_sorted_on: str,
+) -> None:
+    """Reader targets the endpoint sorted naming flexibleoptions 2026 12 09 2026."""
+    str_url = str_url_reader_targets_the_endpoint_sorted_on
 
     assert "/FlexibleOptions/2026-12-09/2026-12-09/1/1000" in str_url
+
+
+def test_reader_targets_the_endpoint_ending_in_sort_bdiflexibleoptionsreader_str(
+    str_url_reader_targets_the_endpoint_sorted_on: str,
+) -> None:
+    """Reader targets the endpoint ending in sort bdiflexibleoptionsreader str."""
+    str_url = str_url_reader_targets_the_endpoint_sorted_on
+
     assert str_url.endswith("?sort=" + BdiFlexibleOptionsReader.str_sort)
+
+
+@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_sorted_on")
+def test_reader_targets_the_endpoint_checking_bdiflexibleoptionsreader_str_sort() -> None:
+    """Reader targets the endpoint checking bdiflexibleoptionsreader str sort."""
     assert BdiFlexibleOptionsReader.str_sort.split(",") == _COLUMNS
+
+
+@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_sorted_on")
+def test_reader_targets_the_endpoint_sorted_on_every_column_with_max_pages_unset() -> None:
+    """Reader targets the endpoint sorted on every column with max pages unset."""
     assert BdiFlexibleOptionsReader.int_max_pages is None
 
 
-def test_read_paginates_until_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A session over the page cap costs three requests: two pages, then the empty one."""
+@pytest.fixture
+def arranged_read_paginates_until_the_first_empty(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange the case below.
+
+    A session over the page cap costs three requests: two pages, then the empty one.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        list_urls, df_out, as arranged.
+    """
     list_urls: list[str] = []
     _install_download(monkeypatch, dict_pages={1: _ROWS[:4], 2: _ROWS[4:]}, list_urls=list_urls)
-
     df_out = BdiFlexibleOptionsReader(_DATE).read()
+    return list_urls, df_out
+
+
+def test_read_paginates_until_the_first_empty_page_counting_out(
+    arranged_read_paginates_until_the_first_empty: tuple,
+) -> None:
+    """Read paginates until the first empty page counting out."""
+    _, df_out = arranged_read_paginates_until_the_first_empty
 
     assert len(df_out) == len(_ROWS)
+
+
+def test_read_paginates_until_the_first_empty_checking_requested_page_str_url_for(
+    arranged_read_paginates_until_the_first_empty: tuple,
+) -> None:
+    """Read paginates until the first empty checking requested page str url for."""
+    list_urls, _ = arranged_read_paginates_until_the_first_empty
+
     assert [_requested_page(str_url) for str_url in list_urls] == [1, 2, 3]
+
+
+def test_read_paginates_until_the_first_empty_page_with_tckr_symb(
+    arranged_read_paginates_until_the_first_empty: tuple,
+) -> None:
+    """Read paginates until the first empty page with tckr symb."""
+    _, df_out = arranged_read_paginates_until_the_first_empty
+
     assert list(df_out["TCKR_SYMB"]) == [list_row[0] for list_row in _ROWS]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The eight source columns arrive typed as declared, in the source order."""
-    df_out = BdiFlexibleOptionsReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: the eight source columns arrive typed as declared, in the source order.
 
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiFlexibleOptionsReader(_DATE).read()
+
+
+def test_read_returns_the_contract_columns_in_order(df_out: pd.DataFrame) -> None:
+    """Read returns the contract columns in order."""
     assert list(df_out.columns[:8]) == list(BDI_FLEXIBLE_OPTIONS.tuple_required)
+
+
+def test_read_returns_the_typed_tckr_symb_of_the_third_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed tckr symb of the third row."""
     assert df_out["TCKR_SYMB"].iloc[2] == "FBC"
+
+
+def test_read_returns_the_typed_option_type_of_the_first_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed option type of the first row."""
     assert df_out["OPTION_TYPE"].iloc[0] == "Compra"
+
+
+def test_read_returns_the_typed_option_neg_of_the_fourth_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed option neg of the fourth row."""
     assert df_out["OPTION_NEG"].iloc[3] == "Opção Flexível de Compra de Dólar"
+
+
+def test_read_returns_the_typed_due_date_of_the_first_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed due date of the first row."""
     assert df_out["DUE_DATE"].iloc[0] == date(2027, 1, 11)
+
+
+def test_read_types_nmbr_businesses(df_out: pd.DataFrame) -> None:
+    """Read types nmbr businesses."""
     assert df_out["NMBR_BUSINESSES"].dtype.name == "Int64"
+
+
+def test_read_returns_the_typed_national_vol_of_the_first_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed national vol of the first row."""
     assert df_out["NATIONAL_VOL"].iloc[0] == Decimal("466072")
+
+
+def test_read_returns_the_typed_avrg_premium_of_the_fourth_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed avrg premium of the fourth row."""
     assert df_out["AVRG_PREMIUM"].iloc[3] == Decimal("0.5909")
+
+
+def test_read_returns_the_typed_avrg_price_of_the_fifth_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed avrg price of the fifth row."""
     assert df_out["AVRG_PRICE"].iloc[4] == Decimal("791.4593137")
-    for str_col in ("NATIONAL_VOL", "AVRG_PREMIUM", "AVRG_PRICE"):
-        assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_fractional_prices_stay_exact() -> None:
-    """A price equals its source text, never a binary float (``9.3`` is not ``9.3000000…``)."""
-    df_out = BdiFlexibleOptionsReader(_DATE).read()
+@pytest.mark.parametrize("str_col", ["NATIONAL_VOL", "AVRG_PREMIUM", "AVRG_PRICE"])
+def test_read_returns_decimals_for_each_col(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns decimals for each col."""
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])
 
+
+def test_fractional_prices_stay_exact_with_avrg_premium_of_the_second_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Fractional prices stay exact with avrg premium of the second row."""
     assert df_out["AVRG_PREMIUM"].iloc[1] == Decimal("9.3")
+
+
+def test_fractional_prices_stay_exact_with_avrg_price_of_the_row_5_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Fractional prices stay exact with avrg price of the row 5 row."""
     assert df_out["AVRG_PRICE"].iloc[5] == Decimal("150092.1052632")
+
+
+def test_fractional_prices_stay_exact_with_avrg_premium_of_the_row_5_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Fractional prices stay exact with avrg premium of the row 5 row."""
     assert df_out["AVRG_PREMIUM"].iloc[5] == Decimal("27932.7092")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
-    """The ninth position is dropped: it is always null, and no column names it."""
-    df_out = BdiFlexibleOptionsReader(_DATE).read()
-
+def test_the_unnamed_null_tail_is_trimmed_not_published_with_not_str_col_for_str(
+    df_out: pd.DataFrame,
+) -> None:
+    """The unnamed null tail is trimmed not published with not str col for str."""
     assert not [str_col for str_col in df_out.columns if str_col.startswith("Unnamed")]
+
+
+@pytest.mark.usefixtures("df_out")
+def test_the_unnamed_null_tail_is_checking_bdi_flexible_options_tuple_required() -> None:
+    """The unnamed null tail is checking bdi flexible options tuple required."""
     assert BDI_FLEXIBLE_OPTIONS.tuple_required[-1] == "AVRG_PRICE"
 
 
@@ -231,13 +365,23 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
         BdiFlexibleOptionsReader(_DATE).read()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_field_names_are_kept_as_the_source_sends_them() -> None:
-    """No column is renamed: they follow the source's own identifiers."""
-    df_out = BdiFlexibleOptionsReader(_DATE).read()
-
+@pytest.mark.usefixtures("df_out")
+def test_field_names_are_kept_as_the_source_sends_them_with_field_renames_unset() -> None:
+    """Field names are kept as the source sends them with field renames unset."""
     assert BdiFlexibleOptionsReader.dict_field_renames is None
+
+
+def test_field_names_are_kept_as_the_source_checking_option_neg_avrg_premium_avrg(
+    df_out: pd.DataFrame,
+) -> None:
+    """Field names are kept as the source checking option neg avrg premium avrg."""
     assert {"OPTION_NEG", "AVRG_PREMIUM", "AVRG_PRICE"} <= set(df_out.columns)
+
+
+def test_field_names_are_kept_as_the_source_sends_them_with_not_str_col_for_str(
+    df_out: pd.DataFrame,
+) -> None:
+    """Field names are kept as the source sends them with not str col for str."""
     assert not [str_col for str_col in df_out.columns if str_col.startswith("INFERIDO_")]
 
 
@@ -256,39 +400,87 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-def test_a_session_without_data_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds."""
-    _install_download(monkeypatch, dict_pages={})
+@pytest.fixture
+def df_out_a_session_without_data_is_an(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
 
-    df_out = BdiFlexibleOptionsReader(date(2026, 11, 20)).read()
+    A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _install_download(monkeypatch, dict_pages={})
+    return BdiFlexibleOptionsReader(date(2026, 11, 20)).read()
+
+
+def test_a_session_without_data_is_still_a_frame(
+    df_out_a_session_without_data_is_an: pd.DataFrame,
+) -> None:
+    """A session without data is still a frame."""
+    df_out = df_out_a_session_without_data_is_an
 
     assert isinstance(df_out, pd.DataFrame)
+
+
+def test_a_session_without_data_has_no_rows(
+    df_out_a_session_without_data_is_an: pd.DataFrame,
+) -> None:
+    """A session without data has no rows."""
+    df_out = df_out_a_session_without_data_is_an
+
     assert df_out.empty
+
+
+def test_a_session_without_data_keeps_the_contract_columns(
+    df_out_a_session_without_data_is_an: pd.DataFrame,
+) -> None:
+    """A session without data keeps the contract columns."""
+    df_out = df_out_a_session_without_data_is_an
+
     assert list(df_out.columns[:8]) == list(BDI_FLEXIBLE_OPTIONS.tuple_required)
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_the_contract_is_full_column() -> None:
-    """The contract pins the complete header, so the drift job flags a column B3 adds."""
+def test_the_contract_is_full_column_with_full_column_set() -> None:
+    """The contract is full column with full column set."""
     assert BDI_FLEXIBLE_OPTIONS.bool_full_column is True
-    assert len(BDI_FLEXIBLE_OPTIONS.tuple_required) == len(_COLUMNS)
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
-    """Provenance carries this dataset's key and the first page URL."""
-    df_out = BdiFlexibleOptionsReader(_DATE).read()
+def test_the_contract_is_full_column_counting_bdi_flexible_options_tuple() -> None:
+    """The contract is full column counting bdi flexible options tuple."""
+    assert len(BDI_FLEXIBLE_OPTIONS.tuple_required) == len(_COLUMNS)
 
+
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Read stamps this readers source key."""
     assert (df_out["source_key"] == "bdi_flexible_options").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Read stamps the page url."""
     assert "/FlexibleOptions/2026-12-09/2026-12-09/1/1000" in df_out["url"].iloc[0]
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+def test_the_section_exports_the_reader_class() -> None:
+    """The section exports the reader class."""
     assert daily_bulletin.BdiFlexibleOptionsReader is BdiFlexibleOptionsReader
+
+
+def test_the_section_lists_the_reader_in_all() -> None:
+    """The section lists the reader in all."""
     assert "BdiFlexibleOptionsReader" in daily_bulletin.__all__
+
+
+def test_the_package_root_does_not_export_the_reader() -> None:
+    """The package root does not export the reader."""
     assert not hasattr(opendata_b3, "BdiFlexibleOptionsReader")
 
 

@@ -1149,13 +1149,42 @@ def test_a_root_read_error_does_not_fall_through_to_dot_github(
     assert cls_gate.base_opted_out("o/r", str_number="1") is False
 
 
-def test_gh_api_text_reads_a_404_as_empty(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A confirmed 404 is ``""`` so the caller can tell absence from a failed read."""
+@pytest.fixture
+def str_actual_gh_api_text_reads_a_404(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange the case below.
+
+    A confirmed 404 is ``""`` so the caller can tell absence from a failed read.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_done = subprocess.CompletedProcess([], 1, "", "gh: Not Found (HTTP 404)\n")
     monkeypatch.setattr(subprocess, "run", Mock(return_value=cls_done))
+    return _load_gate()._gh_api_text(["x"])
 
-    str_actual = _load_gate()._gh_api_text(["x"])
+
+def test_gh_api_text_reads_a_404_as_empty_with_isinstance_str_actual_str(
+    str_actual_gh_api_text_reads_a_404: str,
+) -> None:
+    """Gh api text reads a 404 as empty with isinstance str actual str."""
+    str_actual = str_actual_gh_api_text_reads_a_404
+
     assert isinstance(str_actual, str)
+
+
+def test_gh_api_text_reads_a_404_as_empty_with_not_str_actual(
+    str_actual_gh_api_text_reads_a_404: str,
+) -> None:
+    """Gh api text reads a 404 as empty with not str actual."""
+    str_actual = str_actual_gh_api_text_reads_a_404
+
     assert not str_actual
 
 
@@ -1790,41 +1819,123 @@ def test_fetch_head_push_time_ignores_runs_of_another_pr(
     assert str_time == "2026-01-01T11:00:00Z"
 
 
-def test_fetch_head_push_time_is_empty_when_no_run_belongs_to_this_pr(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Runs exist for the sha but none for this PR -> fail closed, no check-run fallback."""
+@pytest.fixture
+def str_actual_fetch_head_push_time_is_empty(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange the case below.
+
+    Runs exist for the sha but none for this PR -> fail closed, no check-run fallback.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_gate = _stub_rest(
         monkeypatch,
         list_runs=[{"created_at": "2026-01-01T09:00:00Z", "pull_requests": [{"number": 7}]}],
         list_checks=[{"started_at": "2026-01-01T09:00:00Z"}],
     )
-    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+
+
+def test_fetch_head_push_time_is_empty_when_no_run_with_isinstance_str_actual_str(
+    str_actual_fetch_head_push_time_is_empty: str,
+) -> None:
+    """Fetch head push time is empty when no run with isinstance str actual str."""
+    str_actual = str_actual_fetch_head_push_time_is_empty
+
     assert isinstance(str_actual, str)
+
+
+def test_fetch_head_push_time_is_empty_when_no_run_belongs_to_with_not_str_actual(
+    str_actual_fetch_head_push_time_is_empty: str,
+) -> None:
+    """Fetch head push time is empty when no run belongs to with not str actual."""
+    str_actual = str_actual_fetch_head_push_time_is_empty
+
     assert not str_actual
 
 
-def test_fetch_head_push_time_has_no_repository_wide_check_run_fallback(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Thread 4653332749 (a): no run lists this PR -> empty, whatever the check-runs say."""
+@pytest.fixture
+def str_actual_fetch_head_push_time_has_no(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange the case below.
+
+    Thread 4653332749 (a): no run lists this PR -> empty, whatever the check-runs say.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_gate = _stub_rest(
         monkeypatch,
         list_runs=[],
         list_checks=[{"started_at": "2026-01-01T11:15:00Z"}],
     )
-    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+
+
+def test_fetch_head_push_time_has_no_repository_wide_with_isinstance_str_actual_str(
+    str_actual_fetch_head_push_time_has_no: str,
+) -> None:
+    """Fetch head push time has no repository wide with isinstance str actual str."""
+    str_actual = str_actual_fetch_head_push_time_has_no
+
     assert isinstance(str_actual, str)
+
+
+def test_fetch_head_push_time_has_no_repository_wide_check_with_not_str_actual(
+    str_actual_fetch_head_push_time_has_no: str,
+) -> None:
+    """Fetch head push time has no repository wide check with not str actual."""
+    str_actual = str_actual_fetch_head_push_time_has_no
+
     assert not str_actual
 
 
-def test_fetch_head_push_time_is_empty_when_neither_source_is_readable(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Runs endpoint returns ``[]`` and check-runs is unreadable -> fail closed."""
+@pytest.fixture
+def str_actual_fetch_head_push_time_is_empty_2(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange this case: runs endpoint returns ``[]`` and check-runs is unreadable -> fail closed.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_gate = _stub_rest(monkeypatch, list_runs=[], list_checks=None)
-    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+
+
+def test_fetch_head_push_time_is_empty_when_neither_with_isinstance_str_actual_str(
+    str_actual_fetch_head_push_time_is_empty_2: str,
+) -> None:
+    """Fetch head push time is empty when neither with isinstance str actual str."""
+    str_actual = str_actual_fetch_head_push_time_is_empty_2
+
     assert isinstance(str_actual, str)
+
+
+def test_fetch_head_push_time_is_empty_when_neither_source_with_not_str_actual(
+    str_actual_fetch_head_push_time_is_empty_2: str,
+) -> None:
+    """Fetch head push time is empty when neither source with not str actual."""
+    str_actual = str_actual_fetch_head_push_time_is_empty_2
+
     assert not str_actual
 
 
@@ -3940,18 +4051,46 @@ def _covers(dict_repo: dict, *, str_head_key: str) -> bool:
     )
 
 
-def test_review_covers_head_carry_forward_notice_leaves_stdout_empty(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """``--json`` prints the verdict on stdout, so the notice must not share that stream."""
+@pytest.fixture
+def str_actual_review_covers_head_carry_forward_notice(capsys: pytest.CaptureFixture[str]) -> str:
+    """Arrange the case below.
+
+    ``--json`` prints the verdict on stdout, so the notice must not share that stream.
+
+    Parameters
+    ----------
+    capsys : pytest.CaptureFixture[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     _load_gate().review_covers_head(
         lambda str_oid: "same",
         str_review_oid="a" * 40,
         str_head_oid="b" * 40,
         str_head_digest="same",
     )
-    str_actual = capsys.readouterr().out
+    return capsys.readouterr().out
+
+
+def test_review_covers_head_carry_forward_notice_with_isinstance_str_actual_str(
+    str_actual_review_covers_head_carry_forward_notice: str,
+) -> None:
+    """Review covers head carry forward notice with isinstance str actual str."""
+    str_actual = str_actual_review_covers_head_carry_forward_notice
+
     assert isinstance(str_actual, str)
+
+
+def test_review_covers_head_carry_forward_notice_leaves_stdout_with_not_str_actual(
+    str_actual_review_covers_head_carry_forward_notice: str,
+) -> None:
+    """Review covers head carry forward notice leaves stdout with not str actual."""
+    str_actual = str_actual_review_covers_head_carry_forward_notice
+
     assert not str_actual
 
 
@@ -4364,10 +4503,24 @@ def test_find_missing_review_problem_failing_head_compare_reports_the_reason(
     assert "compare failed: 502" in capsys.readouterr().err
 
 
-def test_find_missing_review_problem_failing_head_compare_leaves_stdout_empty(
+@pytest.fixture
+def str_actual_find_missing_review_problem_failing_head(
     capsys: pytest.CaptureFixture[str], *, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The failure line is a diagnostic: stdout stays clean for ``--json``."""
+) -> str:
+    """Arrange this case: the failure line is a diagnostic: stdout stays clean for ``--json``.
+
+    Parameters
+    ----------
+    capsys : pytest.CaptureFixture[str]
+        Input of the arrangement.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_gate = _load_gate()
     _failing_compare(cls_gate, monkeypatch=monkeypatch)
     cls_gate.find_missing_review_problem(
@@ -4376,8 +4529,24 @@ def test_find_missing_review_problem_failing_head_compare_leaves_stdout_empty(
         str_head_oid=_HEAD,
         fn_fingerprint=cls_gate._compare_fingerprint(_PR_PLAIN, str_repo_full="o/r"),
     )
-    str_actual = capsys.readouterr().out
+    return capsys.readouterr().out
+
+
+def test_find_missing_review_problem_failing_head_with_isinstance_str_actual_str(
+    str_actual_find_missing_review_problem_failing_head: str,
+) -> None:
+    """Find missing review problem failing head with isinstance str actual str."""
+    str_actual = str_actual_find_missing_review_problem_failing_head
+
     assert isinstance(str_actual, str)
+
+
+def test_find_missing_review_problem_failing_head_compare_leaves_with_not_str_actual(
+    str_actual_find_missing_review_problem_failing_head: str,
+) -> None:
+    """Find missing review problem failing head compare leaves with not str actual."""
+    str_actual = str_actual_find_missing_review_problem_failing_head
+
     assert not str_actual
 
 

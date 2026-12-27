@@ -55,15 +55,23 @@ def test_classify_path_maps_each_class(str_path: str, *, str_expected: str) -> N
     assert gate.classify_path(str_path) == str_expected
 
 
-def test_classify_risk_returns_the_most_dangerous_class() -> None:
-    """A mixed PR collapses to its most dangerous class — docs never masks src."""
+def test_classify_risk_returns_the_most_dangerous_checking_gate_classify_risk_docs_a() -> None:
+    """Classify risk returns the most dangerous checking gate classify risk docs a."""
     assert gate.classify_risk(["docs/a.md", "src/x.py"]) == "src"
+
+
+def test_classify_risk_returns_the_most_dangerous_checking_gate_classify_risk_docs_a_2() -> None:
+    """Classify risk returns the most dangerous checking gate classify risk docs a 2."""
     assert gate.classify_risk(["docs/a.md", "tests/test_x.py"]) == "tests"
 
 
-def test_classify_risk_treats_an_unknown_path_as_unsafe() -> None:
-    """An unmatched path outranks the safe classes: unknown is unsafe (default-deny)."""
+def test_classify_risk_treats_an_unknown_path_as_checking_gate_classify_risk_docs_a() -> None:
+    """Classify risk treats an unknown path as checking gate classify risk docs a."""
     assert gate.classify_risk(["docs/a.md", "weird.bin"]) == "other"
+
+
+def test_classify_risk_treats_an_unknown_path_checking_gate_classify_risk_weird_bin() -> None:
+    """Classify risk treats an unknown path checking gate classify risk weird bin."""
     assert gate.classify_risk(["weird.bin"]) not in gate.AUTO_MERGEABLE
 
 
@@ -86,16 +94,28 @@ def test_classify_size_buckets(int_lines: int, *, str_bucket: str) -> None:
     assert gate.classify_size(int_lines) == str_bucket
 
 
-def test_is_lockfile_only_is_narrow() -> None:
-    """Only a lockfile-ONLY diff qualifies — a hand-edited sibling must not."""
+def test_is_lockfile_only_is_narrow_checking_gate_is_lockfile_only_gate() -> None:
+    """Is lockfile only is narrow checking gate is lockfile only gate."""
     assert gate.is_lockfile_only([gate.LOCKFILE]) is True
+
+
+def test_is_lockfile_only_is_narrow_checking_gate_is_lockfile_only_gate_2() -> None:
+    """Is lockfile only is narrow checking gate is lockfile only gate 2."""
     assert gate.is_lockfile_only([gate.LOCKFILE, "pyproject.toml"]) is False
+
+
+def test_is_lockfile_only_is_narrow_checking_gate_is_lockfile_only_pyproject() -> None:
+    """Is lockfile only is narrow checking gate is lockfile only pyproject."""
     assert gate.is_lockfile_only(["pyproject.toml"]) is False
 
 
-def test_auto_merge_allows_safe_classes_without_a_label() -> None:
-    """Consent is opt-OUT, but only `deps` qualifies: the review gate is not a required check."""
+def test_auto_merge_allows_safe_classes_without_a_label_checking_frozenset_deps() -> None:
+    """Auto merge allows safe classes without a label checking frozenset deps."""
     assert frozenset({"deps"}) == gate.AUTO_MERGEABLE
+
+
+def test_auto_merge_allows_safe_classes_without_checking_gate_is_auto_mergeable_deps() -> None:
+    """Auto merge allows safe classes without checking gate is auto mergeable deps."""
     assert gate.is_auto_mergeable("deps", str_size="M", list_labels=[]) is True
 
 
@@ -110,36 +130,72 @@ def test_block_label_is_the_opt_out() -> None:
     assert gate.is_auto_mergeable("deps", str_size="S", list_labels=[gate.BLOCK_LABEL]) is False
 
 
-def test_xl_veto_applies_to_handwritten_but_is_waived_for_a_lockfile() -> None:
-    """A huge hand-written diff is vetoed; a regenerated lockfile is exempt.
-
-    The regression this guards: a lockfile's diff size tracks how many dependency hashes moved,
-    not how much risk arrived — so without the exemption, whether the weekly bump self-merges
-    depends on how many packages happened to move that week.
-    """
+def test_xl_veto_applies_to_handwritten_but_is_checking_gate_is_auto_mergeable_deps() -> None:
+    """Xl veto applies to handwritten but is checking gate is auto mergeable deps."""
     assert gate.is_auto_mergeable("deps", str_size="XL", list_labels=[]) is False
+
+
+def test_xl_veto_applies_to_handwritten_but_is_checking_gate_is_auto_mergeable_deps_2() -> None:
+    """Xl veto applies to handwritten but is checking gate is auto mergeable deps 2."""
     assert (
         gate.is_auto_mergeable("deps", str_size="XL", list_labels=[], bool_lockfile_only=True)
         is True
     )
 
 
-def test_gate_state_lets_red_outrank_pending() -> None:
-    """For DISPLAY, a known failure outranks a still-deciding axis."""
+def test_gate_state_lets_red_outrank_pending_checking_gate_gate_state_a_failure() -> None:
+    """Gate state lets red outrank pending checking gate gate state a failure."""
     assert gate.gate_state({"a": "failure", "b": "pending"}) == "failure"
+
+
+def test_gate_state_lets_red_outrank_pending_checking_gate_gate_state_a_pending() -> None:
+    """Gate state lets red outrank pending checking gate gate state a pending."""
     assert gate.gate_state({"a": "pending", "b": "success"}) == "pending"
+
+
+def test_gate_state_lets_red_outrank_pending_checking_gate_gate_state_a_success() -> None:
+    """Gate state lets red outrank pending checking gate gate state a success."""
     assert gate.gate_state({"a": "success"}) == "success"
 
 
-def test_terminality_is_separate_from_display_state() -> None:
-    """A red-with-pending set is NOT terminal — conflating the two freezes the sticky comment.
+@pytest.fixture
+def dict_axes_terminality_is_separate_from_display_state() -> dict:
+    """Arrange the case below.
+
+    A red-with-pending set is NOT terminal — conflating the two freezes the sticky comment.
 
     Breaking the poll loop on ``gate_state() != 'pending'`` would stop on the first transient red
     while other checks still run, and nothing re-renders the comment afterwards.
+
+    Returns
+    -------
+    dict
+        dict_axes, as arranged.
     """
-    dict_axes = {"a": "failure", "b": "pending"}
+    return {"a": "failure", "b": "pending"}
+
+
+def test_terminality_is_separate_from_display_checking_gate_gate_state_dict_axes(
+    dict_axes_terminality_is_separate_from_display_state: dict,
+) -> None:
+    """Terminality is separate from display checking gate gate state dict axes."""
+    dict_axes = dict_axes_terminality_is_separate_from_display_state
+
     assert gate.gate_state(dict_axes) == "failure"
+
+
+def test_terminality_is_separate_from_display_checking_gate_axes_are_terminal_dict(
+    dict_axes_terminality_is_separate_from_display_state: dict,
+) -> None:
+    """Terminality is separate from display checking gate axes are terminal dict."""
+    dict_axes = dict_axes_terminality_is_separate_from_display_state
+
     assert gate.axes_are_terminal(dict_axes) is False
+
+
+@pytest.mark.usefixtures("dict_axes_terminality_is_separate_from_display_state")
+def test_terminality_is_separate_from_display_checking_gate_axes_are_terminal_a() -> None:
+    """Terminality is separate from display checking gate axes are terminal a."""
     assert gate.axes_are_terminal({"a": "failure", "b": "success"}) is True
 
 
@@ -159,30 +215,97 @@ def test_collect_axes_matches_the_analysis_not_the_umbrella() -> None:
     assert dict_axes["code scanning"] == "success"
 
 
-def test_failing_axis_names_its_checks() -> None:
-    """A failing axis reports WHICH checks failed — a bare count teaches the reader nothing."""
+@pytest.fixture
+def arranged_failing_axis_names_its_checks() -> tuple:
+    """Arrange the case below.
+
+    A failing axis reports WHICH checks failed — a bare count teaches the reader nothing.
+
+    Returns
+    -------
+    tuple
+        dict_axes, dict_failing, as arranged.
+    """
     list_runs = [
         {"name": "Run Automated Tests (ubuntu)", "status": "completed", "conclusion": "failure"}
     ]
     dict_axes, dict_failing = gate.collect_axes(
         list_runs, dict_axis_rules={"tests": ("Run Automated Tests",)}
     )
+    return dict_axes, dict_failing
+
+
+def test_failing_axis_names_its_checks_with_tests(
+    arranged_failing_axis_names_its_checks: tuple,
+) -> None:
+    """Failing axis names its checks with tests."""
+    dict_axes, _ = arranged_failing_axis_names_its_checks
+
     assert dict_axes["tests"] == "failure"
+
+
+def test_failing_axis_names_its_checks_with_tests_2(
+    arranged_failing_axis_names_its_checks: tuple,
+) -> None:
+    """Failing axis names its checks with tests 2."""
+    _, dict_failing = arranged_failing_axis_names_its_checks
+
     assert dict_failing["tests"] == ["Run Automated Tests (ubuntu)"]
 
 
-def test_render_comment_carries_the_sticky_marker_and_the_failing_names() -> None:
-    """The rendered body carries the hidden marker (so it updates in place) and names failures."""
-    str_body = gate.render_comment(
+@pytest.fixture
+def str_body_render_comment_carries_the_sticky_marker() -> str:
+    """Arrange the case below.
+
+    The rendered body carries the hidden marker (so it updates in place) and names failures.
+
+    Returns
+    -------
+    str
+        str_body, as arranged.
+    """
+    return gate.render_comment(
         "deps",
         str_size="L",
         dict_axes={"tests": "failure"},
         bool_eligible=False,
         dict_failing={"tests": ["Run Automated Tests (ubuntu)"]},
     )
+
+
+def test_render_comment_carries_the_sticky_marker_and_checking_gate_comment_marker(
+    str_body_render_comment_carries_the_sticky_marker: str,
+) -> None:
+    """Render comment carries the sticky marker and checking gate comment marker."""
+    str_body = str_body_render_comment_carries_the_sticky_marker
+
     assert gate.COMMENT_MARKER in str_body
+
+
+def test_render_comment_carries_the_sticky_marker_naming_run_automated_tests_ubuntu(
+    str_body_render_comment_carries_the_sticky_marker: str,
+) -> None:
+    """Render comment carries the sticky marker naming run automated tests ubuntu."""
+    str_body = str_body_render_comment_carries_the_sticky_marker
+
     assert "Run Automated Tests (ubuntu)" in str_body
+
+
+def test_render_comment_carries_the_sticky_marker_and_the_failing_naming_risk(
+    str_body_render_comment_carries_the_sticky_marker: str,
+) -> None:
+    """Render comment carries the sticky marker and the failing naming risk."""
+    str_body = str_body_render_comment_carries_the_sticky_marker
+
     assert "risk:" in str_body
+
+
+def test_render_comment_carries_the_sticky_marker_and_the_failing_naming_deps(
+    str_body_render_comment_carries_the_sticky_marker: str,
+) -> None:
+    """Render comment carries the sticky marker and the failing naming deps."""
+    str_body = str_body_render_comment_carries_the_sticky_marker
+
     assert "deps" in str_body
 
 
@@ -219,8 +342,17 @@ def test_an_unfinished_sentinel_does_not_resolve_the_axis() -> None:
     assert dict_axes["code scanning"] == "pending"
 
 
-def test_real_analyses_still_win_over_the_sentinel() -> None:
-    """When the analyses DO exist they carry the conclusion — the sentinel is only a fallback."""
+@pytest.fixture
+def arranged_real_analyses_still_win_over_the() -> tuple:
+    """Arrange the case below.
+
+    When the analyses DO exist they carry the conclusion — the sentinel is only a fallback.
+
+    Returns
+    -------
+    tuple
+        dict_axes, dict_failing, as arranged.
+    """
     list_runs = [
         {"name": "CodeQL", "status": "completed", "conclusion": "neutral"},
         {"name": "Analyze (python)", "status": "completed", "conclusion": "failure"},
@@ -230,22 +362,47 @@ def test_real_analyses_still_win_over_the_sentinel() -> None:
         dict_axis_rules={"code scanning": ("Analyze",)},
         dict_absence_sentinels={"code scanning": ("CodeQL",)},
     )
+    return dict_axes, dict_failing
+
+
+def test_real_analyses_still_win_over_the_sentinel_with_code_scanning(
+    arranged_real_analyses_still_win_over_the: tuple,
+) -> None:
+    """Real analyses still win over the sentinel with code scanning."""
+    dict_axes, _ = arranged_real_analyses_still_win_over_the
+
     assert dict_axes["code scanning"] == "failure"
+
+
+def test_real_analyses_still_win_over_the_sentinel_with_code_scanning_2(
+    arranged_real_analyses_still_win_over_the: tuple,
+) -> None:
+    """Real analyses still win over the sentinel with code scanning 2."""
+    _, dict_failing = arranged_real_analyses_still_win_over_the
+
     assert dict_failing["code scanning"] == ["Analyze (python)"]
 
 
-def test_graphql_success_requires_an_empty_errors_key() -> None:
-    """GraphQL answers HTTP 200 even when the mutation failed — the body decides.
-
-    This is what let 'eligible' and 'auto-merge actually enabled' diverge silently: the caller
-    discarded the response, and a rejected mutation looked exactly like a successful one.
-    """
+def test_graphql_success_requires_an_checking_gate_graphql_succeeded_data() -> None:
+    """Graphql success requires an checking gate graphql succeeded data."""
     assert gate.graphql_succeeded({"data": {"enablePullRequestAutoMerge": {}}}) is True
+
+
+def test_graphql_success_requires_an_checking_gate_graphql_succeeded_errors_message() -> None:
+    """Graphql success requires an checking gate graphql succeeded errors message."""
     assert (
         gate.graphql_succeeded({"errors": [{"message": "Pull request is in clean status"}]})
         is False
     )
+
+
+def test_graphql_success_requires_an_empty_checking_gate_graphql_succeeded_none() -> None:
+    """Graphql success requires an empty checking gate graphql succeeded none."""
     assert gate.graphql_succeeded(None) is False
+
+
+def test_graphql_success_requires_an_empty_errors_checking_gate_graphql_succeeded() -> None:
+    """Graphql success requires an empty errors checking gate graphql succeeded."""
     assert gate.graphql_succeeded({}) is False
 
 

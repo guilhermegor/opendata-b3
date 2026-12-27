@@ -12,6 +12,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts.daily_bulletin.shares_inves_volum import (  # noqa: E501
@@ -87,15 +88,66 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     return _install
 
 
-def test_read_names_columns_after_b3_labels(serve: Callable[..., None]) -> None:
-    """``Sales`` is the purchase share and ``Partmil`` the sales volume."""
+@pytest.fixture
+def df_out_read_names_columns_after_b3_labels(serve: Callable[..., None]) -> pd.DataFrame:
+    """Arrange this case: ``Sales`` is the purchase share and ``Partmil`` the sales volume.
+
+    Parameters
+    ----------
+    serve : Callable[..., None]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     serve(_RAW_ROWS)
-    df_out = BdiSharesInvesVolumReader(date(2026, 12, 22)).read()
+    return BdiSharesInvesVolumReader(date(2026, 12, 22)).read()
+
+
+def test_read_names_columns_after_b3_labels_with_the_columns_in_order(
+    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
+) -> None:
+    """Read names columns after b3 labels with the columns in order."""
+    df_out = df_out_read_names_columns_after_b3_labels
 
     assert list(df_out.columns[:6]) == list(BDI_SHARES_INVES_VOLUM.tuple_required)
+
+
+def test_read_names_columns_after_b3_labels_with_purchase_vlm_of_the_first_row(
+    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
+) -> None:
+    """Read names columns after b3 labels with purchase vlm of the first row."""
+    df_out = df_out_read_names_columns_after_b3_labels
+
     assert df_out["PURCHASE_VLM"].iloc[0] == Decimal("130686266")
+
+
+def test_read_names_columns_after_b3_with_purchase_participation_of_the_first_row(
+    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
+) -> None:
+    """Read names columns after b3 with purchase participation of the first row."""
+    df_out = df_out_read_names_columns_after_b3_labels
+
     assert df_out["PURCHASE_PARTICIPATION"].iloc[0] == Decimal("13.69")
+
+
+def test_read_names_columns_after_b3_labels_with_sales_vlm_of_the_first_row(
+    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
+) -> None:
+    """Read names columns after b3 labels with sales vlm of the first row."""
+    df_out = df_out_read_names_columns_after_b3_labels
+
     assert df_out["SALES_VLM"].iloc[0] == Decimal("121412612")
+
+
+def test_read_names_columns_after_b3_with_sales_participation_of_the_first_row(
+    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
+) -> None:
+    """Read names columns after b3 with sales participation of the first row."""
+    df_out = df_out_read_names_columns_after_b3_labels
+
     assert df_out["SALES_PARTICIPATION"].iloc[0] == Decimal("12.72")
 
 
@@ -118,12 +170,39 @@ def test_shares_are_over_purchases_plus_sales(serve: Callable[..., None]) -> Non
         assert abs(cls_row.PURCHASE_PARTICIPATION - decimal_share) <= Decimal("0.01")
 
 
-def test_a_whole_number_share_is_still_a_decimal(serve: Callable[..., None]) -> None:
-    """The source sends ``31`` without a fractional part."""
+@pytest.fixture
+def df_out_a_whole_number_share_is_still(serve: Callable[..., None]) -> pd.DataFrame:
+    """Arrange this case: the source sends ``31`` without a fractional part.
+
+    Parameters
+    ----------
+    serve : Callable[..., None]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     serve(_WHOLE_SHARE_ROW)
-    df_out = BdiSharesInvesVolumReader(date(2026, 12, 2)).read()
+    return BdiSharesInvesVolumReader(date(2026, 12, 2)).read()
+
+
+def test_a_whole_number_share_is_still_with_purchase_participation_of_the_first_row(
+    df_out_a_whole_number_share_is_still: pd.DataFrame,
+) -> None:
+    """A whole number share is still with purchase participation of the first row."""
+    df_out = df_out_a_whole_number_share_is_still
 
     assert df_out["PURCHASE_PARTICIPATION"].iloc[0] == Decimal("31")
+
+
+def test_a_whole_number_share_is_still_with_decimal_purchase_participation_of_the(
+    df_out_a_whole_number_share_is_still: pd.DataFrame,
+) -> None:
+    """A whole number share is still with decimal purchase participation of the."""
+    df_out = df_out_a_whole_number_share_is_still
+
     assert isinstance(df_out["PURCHASE_PARTICIPATION"].iloc[0], Decimal)
 
 

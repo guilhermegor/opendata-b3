@@ -893,17 +893,46 @@ def test_a_merge_new_to_a_resumed_plan_keeps_the_stamp(
     assert drift.read_commit(path_project) == str_before
 
 
-def test_a_resolution_that_restores_the_original_text_is_accepted(tmp_path: Path) -> None:
-    """Keeping the project's own text is a valid resolution, and is not merged again."""
+@pytest.fixture
+def arranged_a_resolution_that_restores_the_original(tmp_path: Path) -> tuple:
+    """Arrange the case below.
+
+    Keeping the project's own text is a valid resolution, and is not merged again.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        path_project, str_head, as arranged.
+    """
     path_project, path_bx, str_head = _scenario(
         tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
     )
     _update(path_project, "--apply", path_bx=path_bx)
     (path_project / "a.txt").write_text("mine\n", encoding="utf-8")
-
     _update(path_project, "--apply", path_bx=path_bx)
+    return path_project, str_head
+
+
+def test_a_resolution_that_restores_the_checking_drift_read_commit_path_project(
+    arranged_a_resolution_that_restores_the_original: tuple,
+) -> None:
+    """A resolution that restores the checking drift read commit path project."""
+    path_project, str_head = arranged_a_resolution_that_restores_the_original
 
     assert drift.read_commit(path_project) == str_head
+
+
+def test_a_resolution_that_restores_the_original_checking_path_project_a_txt_read(
+    arranged_a_resolution_that_restores_the_original: tuple,
+) -> None:
+    """A resolution that restores the original checking path project a txt read."""
+    path_project, _ = arranged_a_resolution_that_restores_the_original
+
     assert (path_project / "a.txt").read_text(encoding="utf-8") == "mine\n"
 
 

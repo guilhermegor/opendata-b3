@@ -70,18 +70,78 @@ def test_current_message_values_tiers_and_inferred_names(
         assert df_out[str_col].notna().all(), str_col
 
 
-def test_previous_message_has_one_row_per_category_and_no_inferred_name(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """072.01: a price shared by categories 1 and 2 becomes two rows; names stay null."""
+@pytest.fixture
+def arranged_previous_message_has_one_row_per(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange the case below.
+
+    072.01: a price shared by categories 1 and 2 becomes two rows; names stay null.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        df_out, df_first, as arranged.
+    """
     df_out = _read(monkeypatch, date_ref=date(2025, 7, 1))
     df_first = df_out.iloc[:2]
+    return df_out, df_first
+
+
+def test_previous_message_has_one_row_per_category_and_no_with_80_rows(
+    arranged_previous_message_has_one_row_per: tuple,
+) -> None:
+    """Previous message has one row per category and no with 80 rows."""
+    df_out, _ = arranged_previous_message_has_one_row_per
 
     assert len(df_out) == 80
+
+
+def test_previous_message_has_one_row_per_category_and_no_with_clnt_ctgy(
+    arranged_previous_message_has_one_row_per: tuple,
+) -> None:
+    """Previous message has one row per category and no with clnt ctgy."""
+    _, df_first = arranged_previous_message_has_one_row_per
+
     assert list(df_first["CLNT_CTGY"]) == ["1", "2"]
+
+
+def test_previous_message_has_one_row_per_with_fee_cost_val_of_the_first_row(
+    arranged_previous_message_has_one_row_per: tuple,
+) -> None:
+    """Previous message has one row per with fee cost val of the first row."""
+    _, df_first = arranged_previous_message_has_one_row_per
+
     assert df_first["FEE_COST_VAL"].iloc[0] == df_first["FEE_COST_VAL"].iloc[1]
+
+
+def test_previous_message_has_one_row_per_category_and_no_with_msg_def_idr(
+    arranged_previous_message_has_one_row_per: tuple,
+) -> None:
+    """Previous message has one row per category and no with msg def idr."""
+    df_out, _ = arranged_previous_message_has_one_row_per
+
     assert (df_out["MSG_DEF_IDR"] == "bvmf.181.01").all()
+
+
+def test_previous_message_has_one_row_per_category_and_no_with_inferred_fee_grp_mkt(
+    arranged_previous_message_has_one_row_per: tuple,
+) -> None:
+    """Previous message has one row per category and no with inferred fee grp mkt."""
+    df_out, _ = arranged_previous_message_has_one_row_per
+
     assert df_out["INFERRED_FEE_GRP_MKT_NM"].isna().all()
+
+
+def test_previous_message_has_one_row_per_category_and_no_with_inferred_fee_tp_nm(
+    arranged_previous_message_has_one_row_per: tuple,
+) -> None:
+    """Previous message has one row per category and no with inferred fee tp nm."""
+    df_out, _ = arranged_previous_message_has_one_row_per
+
     assert df_out["INFERRED_FEE_TP_NM"].isna().all()
 
 

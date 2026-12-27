@@ -11,6 +11,7 @@ import hashlib
 import logging
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
@@ -37,16 +38,65 @@ _ROW_A = ("Arquivo de Índices", "09/12/26 18:27")
 _ROW_B = ("Cenários do Tipo Spot", "01/04/22 02:20")
 
 
-def test_reads_both_tables_with_datetimes() -> None:
-    """Both tables are read; the group comes from the header, the stamp is a datetime."""
+@pytest.fixture
+def df_out_reads_both_tables_with_datetimes() -> pd.DataFrame:
+    """Arrange the case below.
+
+    Both tables are read; the group comes from the header, the stamp is a datetime.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     str_html = _table("Arquivos - Clearing B3", list_rows=[_ROW_A]) + _table(
         "Cenários de risco", list_rows=[_ROW_B]
     )
-    df_out = Reader._to_frame(str_html)
+    return Reader._to_frame(str_html)
+
+
+def test_reads_both_tables_with_datetimes_with_the_columns_in_order(
+    df_out_reads_both_tables_with_datetimes: pd.DataFrame,
+) -> None:
+    """Reads both tables with datetimes with the columns in order."""
+    df_out = df_out_reads_both_tables_with_datetimes
+
     assert list(df_out.columns) == ["INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "ATUALIZACAO"]
+
+
+def test_reads_both_tables_with_datetimes_with_the_inferido_grupo_values(
+    df_out_reads_both_tables_with_datetimes: pd.DataFrame,
+) -> None:
+    """Reads both tables with datetimes with the inferido grupo values."""
+    df_out = df_out_reads_both_tables_with_datetimes
+
     assert df_out["INFERIDO_GRUPO"].tolist() == ["Arquivos - Clearing B3", "Cenários de risco"]
+
+
+def test_reads_both_tables_with_datetimes_with_the_arquivos_clearing_b3_values(
+    df_out_reads_both_tables_with_datetimes: pd.DataFrame,
+) -> None:
+    """Reads both tables with datetimes with the arquivos clearing b3 values."""
+    df_out = df_out_reads_both_tables_with_datetimes
+
     assert df_out["ARQUIVOS_CLEARING_B3"].tolist() == [_ROW_A[0], _ROW_B[0]]
+
+
+def test_reads_both_tables_with_datetimes_with_atualizacao_of_the_first_row(
+    df_out_reads_both_tables_with_datetimes: pd.DataFrame,
+) -> None:
+    """Reads both tables with datetimes with atualizacao of the first row."""
+    df_out = df_out_reads_both_tables_with_datetimes
+
     assert df_out["ATUALIZACAO"].iloc[0] == datetime.datetime(2026, 12, 9, 18, 27)
+
+
+def test_reads_both_tables_with_datetimes_with_atualizacao_of_the_second_row(
+    df_out_reads_both_tables_with_datetimes: pd.DataFrame,
+) -> None:
+    """Reads both tables with datetimes with atualizacao of the second row."""
+    df_out = df_out_reads_both_tables_with_datetimes
+
     assert df_out["ATUALIZACAO"].iloc[1] == datetime.datetime(2022, 4, 1, 2, 20)
 
 

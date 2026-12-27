@@ -25,6 +25,7 @@ from pathlib import Path
 import shutil
 import zipfile
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE
@@ -48,37 +49,80 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(http_downloader, "download_file", _fake_download)
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_flattens_real_records_types_and_stamps_provenance() -> None:
-    """The reader flattens each <Instrm> into a typed, provenance-stamped row from real B3 XML."""
-    df_out = InstrumentsFileReader(_SESSION).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
 
+    The reader flattens each <Instrm> into a typed, provenance-stamped row from real B3 XML.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return InstrumentsFileReader(_SESSION).read()
+
+
+def test_read_flattens_real_records_types_and_stamps_provenance_with_50_rows(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read flattens real records types and stamps provenance with 50 rows."""
     assert len(df_out) == 50
-    # The per-record report date resolves for every row and is the session date.
+
+
+def test_read_flattens_real_records_types_and_stamps_provenance_with_rpt_dt(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read flattens real records types and stamps provenance with rpt dt."""
     assert (df_out["RPT_DT"] == _SESSION).all()
-    # The common attribute block is present on every instrument type, so these never go null.
-    for str_col in ("ASST", "ASST_DESC", "SGMT_NM", "MKT_NM"):
-        assert df_out[str_col].notna().all(), str_col
-    # A known real ticker from the sample resolves via the wildcard.
+
+
+@pytest.mark.parametrize("str_col", ["ASST", "ASST_DESC", "SGMT_NM", "MKT_NM"])
+def test_read_flattens_real_records_types_and_stamps_with_df_out_notna_for_each_col(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read flattens real records types and stamps with df out notna for each col."""
+    assert df_out[str_col].notna().all(), str_col
+
+
+def test_read_flattens_real_records_types_and_stamps_provenance_with_tckr_symb(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read flattens real records types and stamps provenance with tckr symb."""
     assert "AZPL15L" in set(df_out["TCKR_SYMB"])
-    # Provenance travels with the data.
-    for str_col in INSTRUMENTS_FILE.PROVENANCE_COLUMNS:
-        assert str_col in df_out.columns
+
+
+@pytest.mark.parametrize("str_col", INSTRUMENTS_FILE.PROVENANCE_COLUMNS)
+def test_read_flattens_real_records_types_and_stamps_checking_col_for_each_col(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read flattens real records types and stamps checking col for each col."""
+    assert str_col in df_out.columns
+
+
+def test_read_flattens_real_records_types_and_stamps_provenance_with_the_source_key(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read flattens real records types and stamps provenance with the source key."""
     assert (df_out["source_key"] == "instruments_file").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_wildcard_resolves_ticker_isin_for_every_type_that_carries_them() -> None:
-    """TCKR_SYMB / ISIN are null only for the instrument types that genuinely lack them.
-
-    The 50-record sample over-samples exotic types. Five sub-blocks (CshInf, FICInf, IntlBdInf,
-    NtlBdInf, OTCInf) carry no ``TckrSymb`` and four (BTCInf, CshInf, FICInf, OTCInf) no ``ISIN`` —
-    so those rows are legitimately null, never a wildcard miss. This pins that the wildcard
-    resolves the field for **every** type that has it (36 tickers, 39 ISINs in this sample).
-    """
-    df_out = InstrumentsFileReader(_SESSION).read()
-
+def test_wildcard_resolves_ticker_isin_for_every_type_that_carries_with_tckr_symb(
+    df_out: pd.DataFrame,
+) -> None:
+    """Wildcard resolves ticker isin for every type that carries with tckr symb."""
     assert int(df_out["TCKR_SYMB"].notna().sum()) == 36
+
+
+def test_wildcard_resolves_ticker_isin_for_every_type_that_carries_with_isin(
+    df_out: pd.DataFrame,
+) -> None:
+    """Wildcard resolves ticker isin for every type that carries with isin."""
     assert int(df_out["ISIN"].notna().sum()) == 39
 
 
@@ -153,20 +197,15 @@ def test_read_raises_when_archive_holds_no_xml(monkeypatch: pytest.MonkeyPatch) 
         InstrumentsFileReader(date(2025, 1, 2)).read()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_takes_the_latest_snapshot_of_the_session() -> None:
-    """Of the archive's intraday snapshots, the one with the greatest CreDtAndTm is read.
-
-    The snapshots are cumulative — measured on a real ``IN260729``, the post-close file held all
-    183,164 instruments of the pre-open one plus 10 more, and removed none. Reading the earlier
-    snapshot therefore drops the session's late registrations without any error. The fixture
-    mirrors that: 40 records early, all 50 late, and the *late* one written first in the archive
-    so a reader that took the first member (or the last) would land on the wrong count here.
-    """
-    df_out = InstrumentsFileReader(_SESSION).read()
-
+def test_read_takes_the_latest_snapshot_of_the_session_with_50_rows(df_out: pd.DataFrame) -> None:
+    """Read takes the latest snapshot of the session with 50 rows."""
     assert len(df_out) == 50
-    # These tickers are absent from the early snapshot, so they land only when the late one wins.
+
+
+def test_read_takes_the_latest_snapshot_of_the_session_with_tckr_symb(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read takes the latest snapshot of the session with tckr symb."""
     assert {"CMIG3 BZ", "GFSA3 BZ", "OTCGOVSPEC"} <= set(df_out["TCKR_SYMB"])
 
 

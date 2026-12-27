@@ -12,6 +12,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts.daily_bulletin.indexes_composition_portfolios_preview import (  # noqa: E501
@@ -95,41 +96,172 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_a_single_page_of_the_endpoint() -> None:
-    """Page 2 echoes page 1, so one page of ``PreviaQuadrimestral`` is read."""
-    str_url = BdiIndexesCompositionPortfoliosPreviewReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_a_single_page_of() -> str:
+    """Arrange this case: page 2 echoes page 1, so one page of ``PreviaQuadrimestral`` is read.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiIndexesCompositionPortfoliosPreviewReader(_DATE).build_url(1)
+
+
+def test_reader_targets_a_single_page_ending_in_previaquadrimestral_2026_12_22_2026(
+    str_url_reader_targets_a_single_page_of: str,
+) -> None:
+    """Reader targets a single page ending in previaquadrimestral 2026 12 22 2026."""
+    str_url = str_url_reader_targets_a_single_page_of
 
     assert str_url.endswith("/PreviaQuadrimestral/2026-12-22/2026-12-22/1/1000")
+
+
+@pytest.mark.usefixtures("str_url_reader_targets_a_single_page_of")
+def test_reader_targets_a_single_page_of_the_endpoint_with_max_pages() -> None:
+    """Reader targets a single page of the endpoint with max pages."""
     assert BdiIndexesCompositionPortfoliosPreviewReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_gives_one_typed_frame_with_the_index_of_each_row() -> None:
-    """The filled children are stacked under B3's index code; the empty one adds nothing."""
-    df_out = BdiIndexesCompositionPortfoliosPreviewReader(_DATE).read()
+@pytest.fixture
+def arranged_read_gives_one_typed_frame_with(_patch_download: None) -> tuple:
+    """Arrange the case below.
 
+    The filled children are stacked under B3's index code; the empty one adds nothing.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, tuple_cols, as arranged.
+    """
+    df_out = BdiIndexesCompositionPortfoliosPreviewReader(_DATE).read()
     tuple_cols = BDI_INDEXES_COMPOSITION_PORTFOLIOS_PREVIEW.tuple_required
+    return df_out, tuple_cols
+
+
+def test_read_gives_one_typed_frame_with_the_index_of_each_with_the_columns_in_order(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with the index of each with the columns in order."""
+    df_out, tuple_cols = arranged_read_gives_one_typed_frame_with
+
     assert list(df_out.columns[:6]) == list(tuple_cols)
+
+
+def test_read_gives_one_typed_frame_with_the_index_of_with_the_index_code_values(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with the index of with the index code values."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+
     assert df_out["INDEX_CODE"].tolist() == ["IBOVESPA", "IBOVESPA", "IBXX", "IBXX"]
+
+
+def test_read_gives_one_typed_frame_with_the_index_with_tckr_symb_of_the_first_row(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with the index with tckr symb of the first row."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+
     assert df_out["TCKR_SYMB"].iloc[0] == "ABEV3"
+
+
+def test_read_gives_one_typed_frame_with_the_index_with_code_type_of_the_first_row(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with the index with code type of the first row."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+
     assert df_out["CODE_TYPE"].iloc[0] == "ON"
+
+
+def test_read_gives_one_typed_frame_with_the_index_of_each_typing_qty_theoretical(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with the index of each typing qty theoretical."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+
     assert df_out["QTY_THEORETICAL"].dtype.name == "Int64"
+
+
+def test_read_gives_one_typed_frame_with_the_with_qty_theoretical_of_the_first_row(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with the with qty theoretical of the first row."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+
     assert df_out["QTY_THEORETICAL"].iloc[0] == 4043349180
+
+
+def test_read_gives_one_typed_frame_with_with_stock_participation_of_the_first_row(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with with stock participation of the first row."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+
     assert df_out["STOCK_PARTICIPATION"].iloc[0] == Decimal("2.4498")
+
+
+def test_read_gives_one_typed_frame_with_with_stock_participation_of_the_third_row(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with with stock participation of the third row."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+
     assert df_out["STOCK_PARTICIPATION"].iloc[2] == Decimal("2.292")
+
+
+def test_read_gives_one_typed_frame_with_the_index_of_each_row_with_the_source_key(
+    arranged_read_gives_one_typed_frame_with: tuple,
+) -> None:
+    """Read gives one typed frame with the index of each row with the source key."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+
     assert (df_out["source_key"] == "bdi_indexes_composition_portfolios_preview").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_a_session_with_every_child_empty_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """2026-12-24 (holiday) sent the 34 children, all without rows."""
-    monkeypatch.setattr(f"{__name__}._CHILDREN", [{**d, "values": []} for d in _CHILDREN])
+@pytest.fixture
+def df_out_a_session_with_every_child_empty(
+    _patch_download: None, *, monkeypatch: pytest.MonkeyPatch
+) -> pd.DataFrame:
+    """Arrange this case: 2026-12-24 (holiday) sent the 34 children, all without rows.
 
-    df_out = BdiIndexesCompositionPortfoliosPreviewReader(date(2026, 12, 24)).read()
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    monkeypatch.setattr(f"{__name__}._CHILDREN", [{**d, "values": []} for d in _CHILDREN])
+    return BdiIndexesCompositionPortfoliosPreviewReader(date(2026, 12, 24)).read()
+
+
+def test_a_session_with_every_child_empty_is_an_empty_contract_frame_with_no_rows(
+    df_out_a_session_with_every_child_empty: pd.DataFrame,
+) -> None:
+    """A session with every child empty is an empty contract frame with no rows."""
+    df_out = df_out_a_session_with_every_child_empty
 
     assert df_out.empty
+
+
+def test_a_session_with_every_child_empty_is_an_empty_with_the_columns_in_order(
+    df_out_a_session_with_every_child_empty: pd.DataFrame,
+) -> None:
+    """A session with every child empty is an empty with the columns in order."""
+    df_out = df_out_a_session_with_every_child_empty
+
     assert list(df_out.columns[:6]) == list(
         BDI_INDEXES_COMPOSITION_PORTFOLIOS_PREVIEW.tuple_required
     )

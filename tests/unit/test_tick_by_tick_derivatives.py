@@ -64,13 +64,57 @@ def test_read_types_every_trade(monkeypatch: pytest.MonkeyPatch) -> None:
     assert df_out["CODIGO_PARTICIPANTE_COMPRADOR"].isna().sum() == 4
 
 
-def test_chunks_share_the_run_and_keep_the_order(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``iter_trades`` yields bounded frames of one run."""
+@pytest.fixture
+def list_frames_chunks_share_the_run_and_keep(monkeypatch: pytest.MonkeyPatch) -> list:
+    """Arrange this case: ``iter_trades`` yields bounded frames of one run.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_frames, as arranged.
+    """
     _serve(monkeypatch, bytes_body=_zip(_TXT))
-    list_frames = list(BdiTickByTickDerivativesReader(_DATE).iter_trades(rows_per_chunk=4))
+    return list(BdiTickByTickDerivativesReader(_DATE).iter_trades(rows_per_chunk=4))
+
+
+def test_chunks_share_the_run_and_keep_the_order_checking_len_df_for_df_in(
+    list_frames_chunks_share_the_run_and_keep: list,
+) -> None:
+    """Chunks share the run and keep the order checking len df for df in."""
+    list_frames = list_frames_chunks_share_the_run_and_keep
+
     assert [len(df) for df in list_frames] == [4, 2]
+
+
+def test_chunks_share_the_run_and_keep_the_with_ingestion_run_id_of_the_first_row(
+    list_frames_chunks_share_the_run_and_keep: list,
+) -> None:
+    """Chunks share the run and keep the with ingestion run id of the first row."""
+    list_frames = list_frames_chunks_share_the_run_and_keep
+
     assert len({df["ingestion_run_id"].iloc[0] for df in list_frames}) == 1
+
+
+def test_chunks_share_the_run_and_keep_the_order_with_updated_at_of_the_first_row(
+    list_frames_chunks_share_the_run_and_keep: list,
+) -> None:
+    """Chunks share the run and keep the order with updated at of the first row."""
+    list_frames = list_frames_chunks_share_the_run_and_keep
+
     assert len({df["updated_at"].iloc[0] for df in list_frames}) == 1
+
+
+def test_chunks_share_the_run_and_keep_the_order_typing_ingestion_run_id(
+    list_frames_chunks_share_the_run_and_keep: list,
+) -> None:
+    """Chunks share the run and keep the order typing ingestion run id."""
+    list_frames = list_frames_chunks_share_the_run_and_keep
+
     assert str(list_frames[1]["ingestion_run_id"].dtype) == "string"
 
 

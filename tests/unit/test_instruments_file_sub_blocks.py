@@ -80,24 +80,82 @@ _SUB_BLOCK_READERS: tuple[tuple[type[_BaseInstrumentsFileReader], str, str], ...
 _IDS = [cls_reader.__name__ for cls_reader, _, _ in _SUB_BLOCK_READERS]
 
 
+@pytest.fixture
+def cls_r_every_reader_declares_its_own_sub(
+    cls_reader: type[_BaseInstrumentsFileReader],
+) -> object:
+    """Arrange the case below.
+
+    Each per-type reader names the sub-block it projects and its own provenance source key.
+
+    Parameters
+    ----------
+    cls_reader : type[_BaseInstrumentsFileReader]
+        Input of the arrangement.
+
+    Returns
+    -------
+    object
+        cls_r, as arranged.
+    """
+    return cls_reader(_DATE_REF)
+
+
 @pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
-def test_every_reader_declares_its_own_sub_block_and_source_key(
-    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
+def test_every_reader_declares_its_own_sub_block_and_source_checking_r_str_sub_block(
+    cls_r_every_reader_declares_its_own_sub: object,
+    *,
+    str_block: str,
+    cls_reader: type[_BaseInstrumentsFileReader],
+    str_key: str,
 ) -> None:
-    """Each per-type reader names the sub-block it projects and its own provenance source key."""
-    cls_r = cls_reader(_DATE_REF)
+    """Every reader declares its own sub block and source checking r str sub block."""
+    cls_r = cls_r_every_reader_declares_its_own_sub
 
     assert cls_r.str_sub_block == str_block
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_every_reader_declares_its_own_sub_block_and_checking_r_str_source_key(
+    cls_r_every_reader_declares_its_own_sub: object,
+    *,
+    str_key: str,
+    cls_reader: type[_BaseInstrumentsFileReader],
+    str_block: str,
+) -> None:
+    """Every reader declares its own sub block and checking r str source key."""
+    cls_r = cls_r_every_reader_declares_its_own_sub
+
     assert cls_r.str_source_key == str_key
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_every_reader_declares_its_own_sub_block_checking_r_cls_contract_str_source(
+    cls_r_every_reader_declares_its_own_sub: object,
+    *,
+    str_key: str,
+    cls_reader: type[_BaseInstrumentsFileReader],
+    str_block: str,
+) -> None:
+    """Every reader declares its own sub block checking r cls contract str source."""
+    cls_r = cls_r_every_reader_declares_its_own_sub
+
     assert cls_r.cls_contract.str_source_key == str_key
 
 
 @pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
-def test_every_reader_shares_the_one_instruments_file_url(
+def test_every_reader_shares_the_one_instruments_checking_reader_date_ref_build_url(
     cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
 ) -> None:
-    """The whole family reads one download — the same ``IN{yymmdd}.zip`` for the session."""
+    """Every reader shares the one instruments checking reader date ref build url."""
     assert cls_reader(_DATE_REF).build_url() == InstrumentsFileReader(_DATE_REF).build_url()
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_every_reader_shares_the_one_instruments_file_url_checking_in260729_zip(
+    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
+) -> None:
+    """Every reader shares the one instruments file url checking in260729 zip."""
     assert "IN260729.zip" in cls_reader(_DATE_REF).build_url()
 
 
@@ -122,26 +180,103 @@ def test_sub_block_paths_are_prefixed_and_common_columns_inherited(
         assert str_path.startswith(f"InstrmInf/{str_block}/")
 
 
-@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
-def test_every_mapped_column_is_explicitly_typed(
-    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
-) -> None:
-    """No column reaches a datalake on pandas' inference — dates, decimals, then text.
+@pytest.fixture
+def arranged_every_mapped_column_is_explicitly_typed(
+    cls_reader: type[_BaseInstrumentsFileReader],
+) -> tuple:
+    """Arrange the case below.
+
+    No column reaches a datalake on pandas' inference — dates, decimals, then text.
 
     The three sets must partition the mapped columns exactly: a column missing from all of them
     would be inferred, and one in two of them would be coerced twice. A self-joined column is
     mapped too — it lands in the frame like any other and must be typed like any other.
+
+    Parameters
+    ----------
+    cls_reader : type[_BaseInstrumentsFileReader]
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        set_cols, set_dates, set_decimals, set_text, as arranged.
     """
     cls_r = cls_reader(_DATE_REF)
     set_cols = set(cls_r.dict_paths) | set(cls_r.dict_joins)
     set_dates = set(cls_r.list_all_date_cols)
     set_decimals = set(cls_r.list_decimal_cols)
     set_text = set(cls_r.dict_dtypes)
+    return set_cols, set_dates, set_decimals, set_text
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_every_mapped_column_is_explicitly_typed_checking_dates(
+    arranged_every_mapped_column_is_explicitly_typed: tuple,
+    *,
+    cls_reader: type[_BaseInstrumentsFileReader],
+    str_key: str,
+    str_block: str,
+) -> None:
+    """Every mapped column is explicitly typed checking dates."""
+    set_cols, set_dates, _, _ = arranged_every_mapped_column_is_explicitly_typed
 
     assert set_dates <= set_cols
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_every_mapped_column_is_explicitly_typed_checking_decimals(
+    arranged_every_mapped_column_is_explicitly_typed: tuple,
+    *,
+    cls_reader: type[_BaseInstrumentsFileReader],
+    str_key: str,
+    str_block: str,
+) -> None:
+    """Every mapped column is explicitly typed checking decimals."""
+    set_cols, _, set_decimals, _ = arranged_every_mapped_column_is_explicitly_typed
+
     assert set_decimals <= set_cols
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_every_mapped_column_is_explicitly_typed_with_not_set_dates_set_decimals(
+    arranged_every_mapped_column_is_explicitly_typed: tuple,
+    *,
+    cls_reader: type[_BaseInstrumentsFileReader],
+    str_key: str,
+    str_block: str,
+) -> None:
+    """Every mapped column is explicitly typed with not set dates set decimals."""
+    _, set_dates, set_decimals, _ = arranged_every_mapped_column_is_explicitly_typed
+
     assert not (set_dates & set_decimals)
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_every_mapped_column_is_explicitly_typed_with_not_set_text_set_dates(
+    arranged_every_mapped_column_is_explicitly_typed: tuple,
+    *,
+    cls_reader: type[_BaseInstrumentsFileReader],
+    str_key: str,
+    str_block: str,
+) -> None:
+    """Every mapped column is explicitly typed with not set text set dates."""
+    _, set_dates, set_decimals, set_text = arranged_every_mapped_column_is_explicitly_typed
+
     assert not (set_text & (set_dates | set_decimals))
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_every_mapped_column_is_explicitly_checking_text_set_dates_set_decimals(
+    arranged_every_mapped_column_is_explicitly_typed: tuple,
+    *,
+    cls_reader: type[_BaseInstrumentsFileReader],
+    str_key: str,
+    str_block: str,
+) -> None:
+    """Every mapped column is explicitly checking text set dates set decimals."""
+    set_cols, set_dates, set_decimals, set_text = arranged_every_mapped_column_is_explicitly_typed
+
     assert set_text | set_dates | set_decimals == set_cols
 
 
@@ -213,16 +348,47 @@ def test_one_column_name_resolves_to_exactly_one_source_path() -> None:
     assert not dict_clashes, f"one column name, several paths: {dict_clashes}"
 
 
-def test_currency_attribute_columns_accompany_their_amount() -> None:
-    """A monetary column mapped from an ISO-20022 amount carries its ``Ccy`` attribute.
+@pytest.fixture
+def cls_r_currency_attribute_columns_accompany_their_amount() -> object:
+    """Arrange the case below.
+
+    A monetary column mapped from an ISO-20022 amount carries its ``Ccy`` attribute.
 
     B3 puts the currency in an attribute of the amount element, so without the companion column
     the unit of every price is lost — the frame would say ``2.5`` with no way back to ``USD``.
+
+    Returns
+    -------
+    object
+        cls_r, as arranged.
     """
-    cls_r = InstrumentsFileAdrReader(_DATE_REF)
+    return InstrumentsFileAdrReader(_DATE_REF)
+
+
+def test_currency_attribute_columns_accompany_their_amount_with_ppsn_ccy(
+    cls_r_currency_attribute_columns_accompany_their_amount: object,
+) -> None:
+    """Currency attribute columns accompany their amount with ppsn ccy."""
+    cls_r = cls_r_currency_attribute_columns_accompany_their_amount
 
     assert cls_r.dict_own_paths["PPSN_CCY"] == "Ppsn/@Ccy"
+
+
+def test_currency_attribute_columns_accompany_their_amount_naming_ppsn(
+    cls_r_currency_attribute_columns_accompany_their_amount: object,
+) -> None:
+    """Currency attribute columns accompany their amount naming ppsn."""
+    cls_r = cls_r_currency_attribute_columns_accompany_their_amount
+
     assert "PPSN" in cls_r.list_decimal_cols
+
+
+def test_currency_attribute_columns_accompany_their_amount_with_ppsn_ccy_2(
+    cls_r_currency_attribute_columns_accompany_their_amount: object,
+) -> None:
+    """Currency attribute columns accompany their amount with ppsn ccy 2."""
+    cls_r = cls_r_currency_attribute_columns_accompany_their_amount
+
     assert cls_r.dict_dtypes["PPSN_CCY"] == "str"
 
 

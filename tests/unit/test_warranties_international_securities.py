@@ -79,9 +79,30 @@ def _read(monkeypatch: pytest.MonkeyPatch, *, rows: list[list[object]] = _ROWS) 
     return WarrantiesInternationalSecuritiesReader().read()
 
 
-def test_columns_and_every_row_kept(monkeypatch: pytest.MonkeyPatch) -> None:
-    """All rows come back, under B3's header labels, though ``CODIGO_TITULO`` repeats."""
-    df_out = _read(monkeypatch)
+@pytest.fixture
+def df_out_columns_and_every_row_kept(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
+
+    All rows come back, under B3's header labels, though ``CODIGO_TITULO`` repeats.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return _read(monkeypatch)
+
+
+def test_columns_and_every_row_kept_with_the_columns_in_order(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Columns and every row kept with the columns in order."""
+    df_out = df_out_columns_and_every_row_kept
 
     assert list(df_out.columns[:7]) == [
         "IDENTIFICADOR_DO_INSTRUMENTO",
@@ -92,33 +113,112 @@ def test_columns_and_every_row_kept(monkeypatch: pytest.MonkeyPatch) -> None:
         "DATA_DE_VENCIMENTO",
         "PROXIMO_PAGAMENTO_DE_COUPON",
     ]
+
+
+def test_columns_and_every_row_kept_counting_out(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Columns and every row kept counting out."""
+    df_out = df_out_columns_and_every_row_kept
+
     assert len(df_out) == len(_ROWS)
+
+
+def test_columns_and_every_row_kept_with_codigo_titulo(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Columns and every row kept with codigo titulo."""
+    df_out = df_out_columns_and_every_row_kept
+
     assert df_out["CODIGO_TITULO"].duplicated().sum() == 1
+
+
+def test_columns_and_every_row_kept_with_the_source_key(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Columns and every row kept with the source key."""
+    df_out = df_out_columns_and_every_row_kept
+
     assert df_out["source_key"].iloc[0] == "warranties_international_securities"
 
 
-def test_identifiers_are_text_with_leading_zeros(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``02079K305`` keeps its zero; the instrument id is text too."""
-    df_out = _read(monkeypatch)
+def test_identifiers_are_text_with_leading_zeros_with_the_cusip_values(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Identifiers are text with leading zeros with the cusip values."""
+    df_out = df_out_columns_and_every_row_kept
 
     assert df_out["CUSIP"].tolist()[-1] == "02079K305"
+
+
+def test_identifiers_are_text_with_with_the_identificador_do_instrumento_values(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Identifiers are text with with the identificador do instrumento values."""
+    df_out = df_out_columns_and_every_row_kept
+
     assert df_out["IDENTIFICADOR_DO_INSTRUMENTO"].tolist()[0] == "219773"
 
 
-def test_dates_are_cut_to_the_day_and_may_be_past(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A time of day is dropped; past maturities and coupons are kept."""
-    df_out = _read(monkeypatch)
+def test_dates_are_cut_to_the_day_and_may_be_past_with_the_data_de_vencimento_values(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Dates are cut to the day and may be past with the data de vencimento values."""
+    df_out = df_out_columns_and_every_row_kept
 
     assert df_out["DATA_DE_VENCIMENTO"].tolist()[4] == date(2028, 2, 15)
+
+
+def test_dates_are_cut_to_the_day_and_may_be_past_with_the_data_de_vencimento_values_2(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Dates are cut to the day and may be past with the data de vencimento values 2."""
+    df_out = df_out_columns_and_every_row_kept
+
     assert df_out["DATA_DE_VENCIMENTO"].tolist()[0] == date(2026, 12, 22)
+
+
+def test_dates_are_cut_to_the_day_and_with_the_proximo_pagamento_de_coupon_values(
+    df_out_columns_and_every_row_kept: pd.DataFrame,
+) -> None:
+    """Dates are cut to the day and with the proximo pagamento de coupon values."""
+    df_out = df_out_columns_and_every_row_kept
+
     assert df_out["PROXIMO_PAGAMENTO_DE_COUPON"].tolist()[3] == date(2026, 12, 15)
 
 
-def test_adrs_and_us_stocks_have_no_maturity(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The stock rows carry neither date."""
-    df_stocks = _read(monkeypatch).iloc[-2:]
+@pytest.fixture
+def df_stocks_adrs_and_us_stocks_have_no(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange this case: the stock rows carry neither date.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_stocks, as arranged.
+    """
+    return _read(monkeypatch).iloc[-2:]
+
+
+def test_adrs_and_us_stocks_have_no_maturity_with_data_de_vencimento(
+    df_stocks_adrs_and_us_stocks_have_no: pd.DataFrame,
+) -> None:
+    """Adrs and us stocks have no maturity with data de vencimento."""
+    df_stocks = df_stocks_adrs_and_us_stocks_have_no
 
     assert df_stocks["DATA_DE_VENCIMENTO"].isna().all()
+
+
+def test_adrs_and_us_stocks_have_no_maturity_with_proximo_pagamento_de_coupon(
+    df_stocks_adrs_and_us_stocks_have_no: pd.DataFrame,
+) -> None:
+    """Adrs and us stocks have no maturity with proximo pagamento de coupon."""
+    df_stocks = df_stocks_adrs_and_us_stocks_have_no
+
     assert df_stocks["PROXIMO_PAGAMENTO_DE_COUPON"].isna().all()
 
 
@@ -163,13 +263,42 @@ def test_a_whitespace_only_date_is_missing(monkeypatch: pytest.MonkeyPatch) -> N
     assert _read(monkeypatch, rows=[list_row])["DATA_DE_VENCIMENTO"].isna().all()
 
 
-def test_raw_files_carry_the_source_key(
+@pytest.fixture
+def list_names_raw_files_carry_the_source_key(
     monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
-) -> None:
-    """Page, ZIP and workbook folder are named after the reader."""
+) -> list:
+    """Arrange this case: page, ZIP and workbook folder are named after the reader.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_names, as arranged.
+    """
     _serve(monkeypatch, rows=_ROWS)
     WarrantiesInternationalSecuritiesReader(path_raw=tmp_path).read()
+    return [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
 
-    list_names = [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
+
+def test_raw_files_carry_the_source_key_with_3_rows(
+    list_names_raw_files_carry_the_source_key: list,
+) -> None:
+    """Raw files carry the source key with 3 rows."""
+    list_names = list_names_raw_files_carry_the_source_key
+
     assert len(list_names) == 3
+
+
+def test_raw_files_carry_the_source_key_with_all_name_startswith_warranties(
+    list_names_raw_files_carry_the_source_key: list,
+) -> None:
+    """Raw files carry the source key with all name startswith warranties."""
+    list_names = list_names_raw_files_carry_the_source_key
+
     assert all(name.startswith("warranties_international_securities_") for name in list_names)

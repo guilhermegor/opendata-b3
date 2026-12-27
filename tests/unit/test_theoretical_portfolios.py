@@ -80,29 +80,141 @@ def _install(
     return list_requested
 
 
-def test_ibra_pages_until_declared_total_is_reached(monkeypatch: pytest.MonkeyPatch) -> None:
-    """IBRA's 148 rows come from two pages, not the first one only."""
+@pytest.fixture
+def arranged_ibra_pages_until_declared_total_is(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange this case: iBRA's 148 rows come from two pages, not the first one only.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        list_requested, df_out, as arranged.
+    """
     list_requested = _install(monkeypatch, int_total=148)
     df_out = IbraTheoreticalPortfolioReader().read()
+    return list_requested, df_out
+
+
+def test_ibra_pages_until_declared_total_is_reached_checking_requested(
+    arranged_ibra_pages_until_declared_total_is: tuple,
+) -> None:
+    """Ibra pages until declared total is reached checking requested."""
+    list_requested, _ = arranged_ibra_pages_until_declared_total_is
+
     assert list_requested == [1, 2]
+
+
+def test_ibra_pages_until_declared_total_is_reached_with_148_rows(
+    arranged_ibra_pages_until_declared_total_is: tuple,
+) -> None:
+    """Ibra pages until declared total is reached with 148 rows."""
+    _, df_out = arranged_ibra_pages_until_declared_total_is
+
     assert len(df_out) == 148
+
+
+def test_ibra_pages_until_declared_total_is_reached_with_inferido_indice(
+    arranged_ibra_pages_until_declared_total_is: tuple,
+) -> None:
+    """Ibra pages until declared total is reached with inferido indice."""
+    _, df_out = arranged_ibra_pages_until_declared_total_is
+
     assert df_out["INFERIDO_INDICE"].eq("IBRA").all()
 
 
-def test_reader_types_weights_as_decimal_and_counts_as_int(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Weights are exact Decimal, counts Int64, the date a date."""
+@pytest.fixture
+def arranged_reader_types_weights_as_decimal_and(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange this case: weights are exact Decimal, counts Int64, the date a date.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        df_out, row, as arranged.
+    """
     _install(monkeypatch, int_total=76)
     df_out = IbovTheoreticalPortfolioReader().read()
     row = df_out.iloc[0]
+    return df_out, row
+
+
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_part(
+    arranged_reader_types_weights_as_decimal_and: tuple,
+) -> None:
+    """Reader types weights as decimal and counts as int with part."""
+    _, row = arranged_reader_types_weights_as_decimal_and
+
     assert row["PART"] == Decimal("0.567")
+
+
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_reductor(
+    arranged_reader_types_weights_as_decimal_and: tuple,
+) -> None:
+    """Reader types weights as decimal and counts as int with reductor."""
+    _, row = arranged_reader_types_weights_as_decimal_and
+
     assert row["REDUCTOR"] == Decimal("387524523.57429261")
+
+
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_theorical_qty(
+    arranged_reader_types_weights_as_decimal_and: tuple,
+) -> None:
+    """Reader types weights as decimal and counts as int with theorical qty."""
+    _, row = arranged_reader_types_weights_as_decimal_and
+
     assert row["THEORICAL_QTY"] == 478975645
+
+
+def test_reader_types_weights_as_decimal_and_counts_as_int_typing_theorical_qty(
+    arranged_reader_types_weights_as_decimal_and: tuple,
+) -> None:
+    """Reader types weights as decimal and counts as int typing theorical qty."""
+    df_out, _ = arranged_reader_types_weights_as_decimal_and
+
     assert str(df_out["THEORICAL_QTY"].dtype) == "Int64"
+
+
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_header_theorical_qty(
+    arranged_reader_types_weights_as_decimal_and: tuple,
+) -> None:
+    """Reader types weights as decimal and counts as int with header theorical qty."""
+    _, row = arranged_reader_types_weights_as_decimal_and
+
     assert row["HEADER_THEORICAL_QTY"] == 107227765143
+
+
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_date(
+    arranged_reader_types_weights_as_decimal_and: tuple,
+) -> None:
+    """Reader types weights as decimal and counts as int with date."""
+    _, row = arranged_reader_types_weights_as_decimal_and
+
     assert row["DATE"] == date(2026, 12, 8)
+
+
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_type(
+    arranged_reader_types_weights_as_decimal_and: tuple,
+) -> None:
+    """Reader types weights as decimal and counts as int with type."""
+    _, row = arranged_reader_types_weights_as_decimal_and
+
     assert row["TYPE"] == "ON NM"
+
+
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_part_acum(
+    arranged_reader_types_weights_as_decimal_and: tuple,
+) -> None:
+    """Reader types weights as decimal and counts as int with part acum."""
+    df_out, _ = arranged_reader_types_weights_as_decimal_and
+
     assert df_out["PART_ACUM"].isna().all()
 
 

@@ -13,6 +13,7 @@ import io
 from pathlib import Path
 import zipfile
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts.search_trading_session import TRADABLE_SECURITY_LIST
@@ -83,9 +84,13 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
 
 
-def test_contract_is_the_71_column_header() -> None:
-    """The contract carries every header column, ``OPT_PAYOUT_TYPE`` included."""
+def test_contract_is_the_71_column_header_with_71_rows() -> None:
+    """Contract is the 71 column header with 71 rows."""
     assert len(_COLUMNS) == 71
+
+
+def test_contract_is_the_71_column_header_naming_opt_payout_type() -> None:
+    """Contract is the 71 column header naming opt payout type."""
     assert "OPT_PAYOUT_TYPE" in _COLUMNS
 
 
@@ -96,23 +101,104 @@ def test_build_url_uses_two_digit_year_date() -> None:
     assert str_url.endswith("?filelist=SecurityList261207.zip")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_types_decimals_dates_and_keeps_all_columns() -> None:
-    """Prices are Decimal, sentinels survive as dates, ids keep text, all 71 columns arrive."""
-    df_out = TradableSecurityListReader(date(2026, 12, 7)).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
 
+    Prices are Decimal, sentinels survive as dates, ids keep text, all 71 columns arrive.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return TradableSecurityListReader(date(2026, 12, 7)).read()
+
+
+def test_read_types_decimals_dates_and_keeps_all_columns_with_2_rows(df_out: pd.DataFrame) -> None:
+    """Read types decimals dates and keeps all columns with 2 rows."""
     assert len(df_out) == 2
+
+
+def test_read_types_decimals_dates_and_keeps_all_columns_checking_set_columns(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all columns checking set columns."""
     assert set(_COLUMNS) <= set(df_out.columns)
+
+
+def test_read_types_decimals_dates_and_keeps_all_with_the_min_price_increment_values(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all with the min price increment values."""
     assert df_out["MIN_PRICE_INCREMENT"].tolist() == [Decimal("0.005"), Decimal("0.01")]
+
+
+def test_read_types_decimals_dates_and_keeps_all_with_strike_price_of_the_second_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all with strike price of the second row."""
     assert df_out["STRIKE_PRICE"].iloc[1] == Decimal("5500.25")
-    # Decimal equality ignores the exponent, so pin the scales explicitly.
+
+
+def test_read_types_decimals_dates_and_keeps_all_columns_with_min_price_increment(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all columns with min price increment."""
     assert [d.as_tuple().exponent for d in df_out["MIN_PRICE_INCREMENT"]] == [-3, -2]
+
+
+def test_read_types_decimals_dates_and_keeps_all_with_strike_price_of_the_second_row_2(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all with strike price of the second row 2."""
     assert df_out["STRIKE_PRICE"].iloc[1].as_tuple().exponent == -2
+
+
+def test_read_types_decimals_dates_and_keeps_all_with_the_maturity_date_values(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all with the maturity date values."""
     assert df_out["MATURITY_DATE"].tolist() == [date(2029, 1, 2), date(9999, 12, 31)]
+
+
+def test_read_types_decimals_dates_and_keeps_all_with_appl_id_of_the_first_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all with appl id of the first row."""
     assert df_out["APPL_ID"].iloc[0] == "MBO003/MBP103/TOB203"
+
+
+def test_read_types_decimals_dates_and_keeps_all_with_max_order_qty_of_the_first_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all with max order qty of the first row."""
     assert df_out["MAX_ORDER_QTY"].iloc[0] == 50000
+
+
+def test_read_types_decimals_dates_and_keeps_with_opt_payout_type_of_the_first_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps with opt payout type of the first row."""
     assert df_out["OPT_PAYOUT_TYPE"].iloc[0] == "0"
+
+
+def test_read_types_decimals_dates_and_keeps_all_columns_typing_no_legs(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all columns typing no legs."""
     assert df_out["NO_LEGS"].dtype == "Int64"
+
+
+def test_read_types_decimals_dates_and_keeps_all_columns_typing_put_or_call(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read types decimals dates and keeps all columns typing put or call."""
     assert df_out["PUT_OR_CALL"].dtype == "string"
 
 
@@ -189,22 +275,96 @@ def test_contract_equals_the_verbatim_real_header() -> None:
     assert tuple(map(pascal_to_upper_snake, list_header)) == TRADABLE_SECURITY_LIST.tuple_required
 
 
-def test_real_rows_read_with_lot_rules_legs_and_large_counts(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Real equity, future and multi-leg rows parse: lots, NoLegs, a 10-digit share count."""
+@pytest.fixture
+def df_out_real_rows_read_with_lot_rules(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
+
+    Real equity, future and multi-leg rows parse: lots, NoLegs, a 10-digit share count.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     str_csv = "\n".join([_REAL_HEADER, _REAL_EQUITY, _REAL_FUTURE, _REAL_MULTILEG]) + "\n"
     _serve_members(monkeypatch, dict_members={"SecurityList_261207-050002.csv": str_csv})
+    return TradableSecurityListReader(date(2026, 12, 7)).read()
 
-    df_out = TradableSecurityListReader(date(2026, 12, 7)).read()
+
+def test_real_rows_read_with_lot_rules_legs_and_large_counts_with_the_symbol_values(
+    df_out_real_rows_read_with_lot_rules: pd.DataFrame,
+) -> None:
+    """Real rows read with lot rules legs and large counts with the symbol values."""
+    df_out = df_out_real_rows_read_with_lot_rules
 
     assert df_out["SYMBOL"].tolist() == ["PETR4", "WDOF27", "UD:ICF3W810015"]
+
+
+def test_real_rows_read_with_lot_rules_legs_and_with_the_no_lot_type_rules_values(
+    df_out_real_rows_read_with_lot_rules: pd.DataFrame,
+) -> None:
+    """Real rows read with lot rules legs and with the no lot type rules values."""
+    df_out = df_out_real_rows_read_with_lot_rules
+
     assert df_out["NO_LOT_TYPE_RULES"].tolist() == [1, 1, 1]
+
+
+def test_real_rows_read_with_lot_rules_legs_and_large_with_the_min_lot_size_values(
+    df_out_real_rows_read_with_lot_rules: pd.DataFrame,
+) -> None:
+    """Real rows read with lot rules legs and large with the min lot size values."""
+    df_out = df_out_real_rows_read_with_lot_rules
+
     assert df_out["MIN_LOT_SIZE"].tolist() == [100, 1, 1]
+
+
+def test_real_rows_read_with_lot_rules_legs_with_no_shares_issued_of_the_first_row(
+    df_out_real_rows_read_with_lot_rules: pd.DataFrame,
+) -> None:
+    """Real rows read with lot rules legs with no shares issued of the first row."""
+    df_out = df_out_real_rows_read_with_lot_rules
+
     assert df_out["NO_SHARES_ISSUED"].iloc[0] == 5446501379
+
+
+def test_real_rows_read_with_lot_rules_legs_and_large_with_no_legs_of_the_third_row(
+    df_out_real_rows_read_with_lot_rules: pd.DataFrame,
+) -> None:
+    """Real rows read with lot rules legs and large with no legs of the third row."""
+    df_out = df_out_real_rows_read_with_lot_rules
+
     assert df_out["NO_LEGS"].iloc[2] == 3
+
+
+def test_real_rows_read_with_lot_rules_legs_and_with_leg_symbol_of_the_third_row(
+    df_out_real_rows_read_with_lot_rules: pd.DataFrame,
+) -> None:
+    """Real rows read with lot rules legs and with leg symbol of the third row."""
+    df_out = df_out_real_rows_read_with_lot_rules
+
     assert df_out["LEG_SYMBOL"].iloc[2] == "ICFU27C033000/ICFU27C036000/ICFU27P028000"
+
+
+def test_real_rows_read_with_lot_rules_legs_and_with_maturity_date_of_the_first_row(
+    df_out_real_rows_read_with_lot_rules: pd.DataFrame,
+) -> None:
+    """Real rows read with lot rules legs and with maturity date of the first row."""
+    df_out = df_out_real_rows_read_with_lot_rules
+
     assert df_out["MATURITY_DATE"].iloc[0] == date(9999, 12, 31)
+
+
+def test_real_rows_read_with_lot_rules_legs_and_with_isinnumber_of_the_first_row(
+    df_out_real_rows_read_with_lot_rules: pd.DataFrame,
+) -> None:
+    """Real rows read with lot rules legs and with isinnumber of the first row."""
+    df_out = df_out_real_rows_read_with_lot_rules
+
     assert df_out["ISINNUMBER"].iloc[0] == "BRPETRACNPR6"
 
 

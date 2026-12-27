@@ -13,6 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import openpyxl
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils import http_downloader
@@ -74,19 +75,64 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(http_downloader, "download_file", _fake)
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_parses_layout_rows_with_canonical_names_and_provenance() -> None:
-    """Each field row becomes a layout row; the canonical column matches the library convention."""
-    df_out = InstrumentsLayoutMetaReader().read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
 
-    # Trailing blank row is dropped — only the three real fields remain.
+    Each field row becomes a layout row; the canonical column matches the library convention.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return InstrumentsLayoutMetaReader().read()
+
+
+def test_read_parses_layout_rows_with_canonical_names_and_provenance_with_campo(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read parses layout rows with canonical names and provenance with campo."""
     assert list(df_out["CAMPO"]) == ["ReportDate", "TickerSymbol", "CFICode"]
-    # The canonical column derives from the tag abbreviation, matching the instruments contract.
+
+
+def test_read_parses_layout_rows_with_canonical_names_and_with_canonical_column(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read parses layout rows with canonical names and with canonical column."""
     assert list(df_out["CANONICAL_COLUMN"]) == ["RPT_DT", "TCKR_SYMB", "CFICD"]
+
+
+def test_read_parses_layout_rows_with_canonical_names_and_provenance_with_coluna(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read parses layout rows with canonical names and provenance with coluna."""
     assert list(df_out["COLUNA"]) == [1, 2, 16]
+
+
+def test_read_parses_layout_rows_with_canonical_names_and_with_campo_no_bvbg_028(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read parses layout rows with canonical names and with campo no bvbg 028."""
     assert list(df_out["CAMPO_NO_BVBG_028"]) == ["<RptParams>", "<EqtyInf>", "<EqtyInf>"]
-    # Provenance travels with the snapshot.
+
+
+def test_read_parses_layout_rows_with_canonical_names_and_with_the_source_key(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read parses layout rows with canonical names and with the source key."""
     assert (df_out["source_key"] == "instruments_layout_meta").all()
+
+
+def test_read_parses_layout_rows_with_canonical_names_and_with_content_hash(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read parses layout rows with canonical names and with content hash."""
     assert "content_hash" in df_out.columns
 
 

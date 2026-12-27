@@ -65,14 +65,74 @@ def test_build_url_uses_yymmdd() -> None:
     )
 
 
-def test_read_day0_returns_only_first_scenario_day0_as_decimal(ranges: list[str]) -> None:
-    """Read day0 returns only first scenario day0 as decimal."""
-    df_out = SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
+@pytest.fixture
+def df_out_read_day0_returns_only_first_scenario(ranges: list[str]) -> pd.DataFrame:
+    """Arrange this case: read day0 returns only first scenario day0 as decimal.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
+
+
+def test_read_day0_returns_only_first_scenario_day0_as_decimal_with_2_rows(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first scenario day0 as decimal with 2 rows."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+
     assert len(df_out) == 2
+
+
+def test_read_day0_returns_only_first_scenario_day0_as_with_dia_do_holding_period(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first scenario day0 as with dia do holding period."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+
     assert set(df_out["DIA_DO_HOLDING_PERIOD"]) == {0}
+
+
+def test_read_day0_returns_only_first_scenario_with_valor_em_phi1_of_the_first_row(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first scenario with valor em phi1 of the first row."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+
     assert df_out["VALOR_EM_PHI1"].iloc[0] == Decimal("0.3000")
+
+
+def test_read_day0_returns_only_first_with_delta_preco_de_exercicio_of_the_second(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first with delta preco de exercicio of the second."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+
     assert df_out["DELTA_PRECO_DE_EXERCICIO"].iloc[1] == Decimal("0.50")
+
+
+def test_read_day0_returns_only_first_scenario_day0_as_with_data_of_the_first_row(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first scenario day0 as with data of the first row."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+
     assert df_out["DATA"].iloc[0] == date(2026, 12, 7)
+
+
+def test_read_day0_returns_only_first_scenario_day0_as_decimal_with_the_url(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first scenario day0 as decimal with the url."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+
     assert {"url", "content_hash"} <= set(df_out.columns)
 
 
@@ -88,32 +148,132 @@ def test_read_day0_unknown_factor_raises(ranges: list[str]) -> None:
         SurfaceScenariosReader(date(2026, 12, 7)).read_day0([999])
 
 
-def test_iter_scenarios_streams_every_row_in_chunks(ranges: list[str]) -> None:
-    """Iter scenarios streams every row in chunks."""
-    list_frames = list(
-        SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([20], rows_per_chunk=3)
-    )
+@pytest.fixture
+def list_frames_iter_scenarios_streams_every_row_in(ranges: list[str]) -> list:
+    """Arrange this case: iter scenarios streams every row in chunks.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_frames, as arranged.
+    """
+    return list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([20], rows_per_chunk=3))
+
+
+def test_iter_scenarios_streams_every_row_in_chunks_checking_len_f_for_f_in(
+    list_frames_iter_scenarios_streams_every_row_in: list,
+) -> None:
+    """Iter scenarios streams every row in chunks checking len f for f in."""
+    list_frames = list_frames_iter_scenarios_streams_every_row_in
+
     assert [len(f) for f in list_frames] == [3, 3, 2]
+
+
+def test_iter_scenarios_streams_every_row_in_chunks_checking_sum_len_f_for_f(
+    list_frames_iter_scenarios_streams_every_row_in: list,
+) -> None:
+    """Iter scenarios streams every row in chunks checking sum len f for f."""
+    list_frames = list_frames_iter_scenarios_streams_every_row_in
+
     assert sum(len(f) for f in list_frames) == 8
 
 
-def test_iter_scenarios_filters_days(ranges: list[str]) -> None:
-    """Iter scenarios filters days."""
+@pytest.fixture
+def df_out_iter_scenarios_filters_days(ranges: list[str]) -> pd.DataFrame:
+    """Arrange this case: iter scenarios filters days.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     list_frames = list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([10], days=[1]))
-    df_out = list_frames[0]
+    return list_frames[0]
+
+
+def test_iter_scenarios_filters_days_with_dia_do_holding_period(
+    df_out_iter_scenarios_filters_days: pd.DataFrame,
+) -> None:
+    """Iter scenarios filters days with dia do holding period."""
+    df_out = df_out_iter_scenarios_filters_days
+
     assert set(df_out["DIA_DO_HOLDING_PERIOD"]) == {1}
+
+
+def test_iter_scenarios_filters_days_with_id_do_cenario(
+    df_out_iter_scenarios_filters_days: pd.DataFrame,
+) -> None:
+    """Iter scenarios filters days with id do cenario."""
+    df_out = df_out_iter_scenarios_filters_days
+
     assert set(df_out["ID_DO_CENARIO"]) == {1, 2}
 
 
-def test_list_factors_joins_names_and_status(
+@pytest.fixture
+def df_out_list_factors_joins_names_and_status(
     ranges: list[str], *, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """List factors joins names and status."""
+) -> pd.DataFrame:
+    """Arrange this case: list factors joins names and status.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", lambda self: {10: "VLRAPT4"})
-    df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+    return SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+
+
+def test_list_factors_joins_names_and_status_with_name_of_the_first_row(
+    df_out_list_factors_joins_names_and_status: pd.DataFrame,
+) -> None:
+    """List factors joins names and status with name of the first row."""
+    df_out = df_out_list_factors_joins_names_and_status
+
     assert df_out["NAME"].iloc[0] == "VLRAPT4"
+
+
+def test_list_factors_joins_names_and_status_with_the_name_values(
+    df_out_list_factors_joins_names_and_status: pd.DataFrame,
+) -> None:
+    """List factors joins names and status with the name values."""
+    df_out = df_out_list_factors_joins_names_and_status
+
     assert df_out["NAME"].isna().tolist() == [False, True]
+
+
+def test_list_factors_joins_names_and_status_with_the_name_status_values(
+    df_out_list_factors_joins_names_and_status: pd.DataFrame,
+) -> None:
+    """List factors joins names and status with the name status values."""
+    df_out = df_out_list_factors_joins_names_and_status
+
     assert df_out["NAME_STATUS"].tolist() == ["OK", "NOT_IN_FP"]
+
+
+def test_list_factors_joins_names_and_status_with_compressed_bytes(
+    df_out_list_factors_joins_names_and_status: pd.DataFrame,
+) -> None:
+    """List factors joins names and status with compressed bytes."""
+    df_out = df_out_list_factors_joins_names_and_status
+
     assert df_out["COMPRESSED_BYTES"].gt(0).all()
 
 
@@ -123,6 +283,34 @@ def _wrapped_timeout() -> OSError:
         raise OSError("Failed to download") from error.URLError(TimeoutError("timed out"))
     except OSError as cls_err:
         return cls_err
+
+
+@pytest.fixture
+def df_out_list_factors_fp_failure_keeps_name(
+    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch, cls_err: Exception
+) -> pd.DataFrame:
+    """Arrange this case: list factors fp failure keeps name null.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    cls_err : Exception
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+
+    def boom(self: object) -> dict[int, str]:
+        raise cls_err
+
+    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
+    return SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
 
 
 @pytest.mark.parametrize(
@@ -135,17 +323,31 @@ def _wrapped_timeout() -> OSError:
         (zipfile.BadZipFile("bad"), "FP_PARSE_ERROR"),
     ],
 )
-def test_list_factors_fp_failure_keeps_name_null(
-    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch, cls_err: Exception, str_status: str
+def test_list_factors_fp_failure_keeps_name_null_with_name(
+    df_out_list_factors_fp_failure_keeps_name: pd.DataFrame, *, str_status: str, cls_err: Exception
 ) -> None:
-    """List factors fp failure keeps name null."""
+    """List factors fp failure keeps name null with name."""
+    df_out = df_out_list_factors_fp_failure_keeps_name
 
-    def boom(self: object) -> dict[int, str]:
-        raise cls_err
-
-    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
-    df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
     assert df_out["NAME"].isna().all()
+
+
+@pytest.mark.parametrize(
+    ("cls_err", "str_status"),
+    [
+        (TimeoutError("x"), "FP_TIMEOUT"),
+        (_wrapped_timeout(), "FP_TIMEOUT"),
+        (OSError("Failed: <urlopen error timed out>"), "FP_HTTP_ERROR"),
+        (OSError("status 500"), "FP_HTTP_ERROR"),
+        (zipfile.BadZipFile("bad"), "FP_PARSE_ERROR"),
+    ],
+)
+def test_list_factors_fp_failure_keeps_name_null_with_name_status(
+    df_out_list_factors_fp_failure_keeps_name: pd.DataFrame, *, str_status: str, cls_err: Exception
+) -> None:
+    """List factors fp failure keeps name null with name status."""
+    df_out = df_out_list_factors_fp_failure_keeps_name
+
     assert set(df_out["NAME_STATUS"]) == {str_status}
 
 

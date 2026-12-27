@@ -44,35 +44,143 @@ def test_build_url_is_date_addressed() -> None:
     assert IndexReportReader(_SESSION).build_url().endswith("filelist=IR261204.zip")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stacks_the_three_blocks_and_stamps_provenance() -> None:
-    """Each block occurrence is one row, labelled with its block, dated and stamped."""
-    df_out = IndexReportReader(_SESSION).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
 
+    Each block occurrence is one row, labelled with its block, dated and stamped.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return IndexReportReader(_SESSION).read()
+
+
+def test_read_stacks_the_three_blocks_and_stamps_provenance_with_blk_nm(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read stacks the three blocks and stamps provenance with blk nm."""
     assert df_out["BLK_NM"].value_counts().to_dict() == {"IndxInf": 3, "IOPVInf": 2, "BDRInf": 2}
+
+
+def test_read_stacks_the_three_blocks_and_stamps_provenance_with_trad_dt(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read stacks the three blocks and stamps provenance with trad dt."""
     assert (df_out["TRAD_DT"] == _SESSION).all()
+
+
+def test_read_stacks_the_three_blocks_and_stamps_provenance_with_the_source_key(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read stacks the three blocks and stamps provenance with the source key."""
     assert (df_out["source_key"] == "index_report").all()
-    for str_col in INDEX_REPORT.PROVENANCE_COLUMNS:
-        assert str_col in df_out.columns
-    # Identity resolves for every row whichever way the block nests it.
-    for str_col in INDEX_REPORT.tuple_required:
-        assert df_out[str_col].notna().all(), str_col
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_each_block_fills_only_the_columns_it_declares() -> None:
-    """A column outside a block's catalog table stays null on that block's rows."""
+@pytest.mark.parametrize("str_col", INDEX_REPORT.PROVENANCE_COLUMNS)
+def test_read_stacks_the_three_blocks_and_stamps_checking_col_for_each_col(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read stacks the three blocks and stamps checking col for each col."""
+    assert str_col in df_out.columns
+
+
+@pytest.mark.parametrize("str_col", INDEX_REPORT.tuple_required)
+def test_read_stacks_the_three_blocks_and_stamps_with_df_out_notna_for_each_col(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read stacks the three blocks and stamps with df out notna for each col."""
+    assert df_out[str_col].notna().all(), str_col
+
+
+@pytest.fixture
+def arranged_each_block_fills_only_the_columns(_patch_download: None) -> tuple:
+    """Arrange this case: a column outside a block's catalog table stays null on that block's rows.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_idx, df_iopv, df_bdr, as arranged.
+    """
     df_out = IndexReportReader(_SESSION).read()
     df_idx, df_iopv, df_bdr = (
         df_out[df_out["BLK_NM"] == str_blk] for str_blk in ("IndxInf", "IOPVInf", "BDRInf")
     )
+    return df_idx, df_iopv, df_bdr
+
+
+def test_each_block_fills_only_the_columns_it_declares_with_asst_desc(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares with asst desc."""
+    df_idx, _, _ = arranged_each_block_fills_only_the_columns
 
     assert df_idx["ASST_DESC"].notna().all()
+
+
+def test_each_block_fills_only_the_columns_it_declares_with_oscn_val(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares with oscn val."""
+    df_idx, _, _ = arranged_each_block_fills_only_the_columns
+
     assert df_idx["OSCN_VAL"].notna().all()
+
+
+def test_each_block_fills_only_the_columns_it_declares_with_asst_desc_2(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares with asst desc 2."""
+    _, df_iopv, _ = arranged_each_block_fills_only_the_columns
+
     assert df_iopv["ASST_DESC"].isna().all()
+
+
+def test_each_block_fills_only_the_columns_it_declares_with_clsg_pric(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares with clsg pric."""
+    _, df_iopv, _ = arranged_each_block_fills_only_the_columns
+
     assert df_iopv["CLSG_PRIC"].notna().all()
+
+
+def test_each_block_fills_only_the_columns_it_declares_with_ref_pric(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares with ref pric."""
+    _, _, df_bdr = arranged_each_block_fills_only_the_columns
+
     assert df_bdr["REF_PRIC"].notna().all()
+
+
+def test_each_block_fills_only_the_columns_it_declares_with_clsg_pric_2(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares with clsg pric 2."""
+    _, _, df_bdr = arranged_each_block_fills_only_the_columns
+
     assert df_bdr["CLSG_PRIC"].isna().all()
+
+
+def test_each_block_fills_only_the_columns_it_declares_with_ref_pric_2(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares with ref pric 2."""
+    df_idx, _, _ = arranged_each_block_fills_only_the_columns
+
     assert df_idx["REF_PRIC"].isna().all()
 
 
@@ -92,12 +200,40 @@ def test_amounts_are_exact_decimals_with_their_currency() -> None:
         assert df_out.loc[~series_present, str_col].isna().all(), str_col
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_optional_amounts_missing_in_the_file_read_as_null() -> None:
-    """``SttlmVal`` and ``TradAvrgPric`` are ``[0..1]``: records without them keep a null."""
-    df_idx = IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
+@pytest.fixture
+def df_idx_optional_amounts_missing_in_the_file(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
+
+    ``SttlmVal`` and ``TradAvrgPric`` are ``[0..1]``: records without them keep a null.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_idx, as arranged.
+    """
+    return IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
+
+
+def test_optional_amounts_missing_in_the_file_read_as_null_with_sttlm_val(
+    df_idx_optional_amounts_missing_in_the_file: pd.DataFrame,
+) -> None:
+    """Optional amounts missing in the file read as null with sttlm val."""
+    df_idx = df_idx_optional_amounts_missing_in_the_file
 
     assert df_idx["STTLM_VAL"].isna().sum() == 1
+
+
+def test_optional_amounts_missing_in_the_file_read_as_null_with_trad_avrg_pric(
+    df_idx_optional_amounts_missing_in_the_file: pd.DataFrame,
+) -> None:
+    """Optional amounts missing in the file read as null with trad avrg pric."""
+    df_idx = df_idx_optional_amounts_missing_in_the_file
+
     assert df_idx["TRAD_AVRG_PRIC"].isna().sum() == 1
 
 

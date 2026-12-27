@@ -10,6 +10,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import opendata_b3
@@ -73,34 +74,119 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_download(monkeypatch, list_rows=_ROWS)
 
 
-def test_reader_targets_the_endpoint_in_one_page() -> None:
-    """A single, unsorted page, so the URL has no ``?sort=``."""
-    str_url = BdiOtcRegistrationCcpReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_the_endpoint_in_one() -> str:
+    """Arrange this case: a single, unsorted page, so the URL has no ``?sort=``.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiOtcRegistrationCcpReader(_DATE).build_url(1)
+
+
+def test_reader_targets_the_endpoint_in_ending_in_otcregistrationccp_2026_12_07_2026(
+    str_url_reader_targets_the_endpoint_in_one: str,
+) -> None:
+    """Reader targets the endpoint in ending in otcregistrationccp 2026 12 07 2026."""
+    str_url = str_url_reader_targets_the_endpoint_in_one
 
     assert str_url.endswith("/OTCRegistrationCCP/2026-12-07/2026-12-07/1/1000")
+
+
+@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_in_one")
+def test_reader_targets_the_endpoint_in_one_page_with_max_pages() -> None:
+    """Reader targets the endpoint in one page with max pages."""
     assert BdiOtcRegistrationCcpReader.int_max_pages == 1
+
+
+@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_in_one")
+def test_reader_targets_the_endpoint_in_one_page_with_sort_unset() -> None:
+    """Reader targets the endpoint in one page with sort unset."""
     assert BdiOtcRegistrationCcpReader.str_sort is None
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The source columns arrive typed as declared, in the source order."""
+@pytest.fixture
+def arranged_read_returns_the_contract_columns_typed(_patch_download: None) -> tuple:
+    """Arrange this case: the source columns arrive typed as declared, in the source order.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, int_n, as arranged.
+    """
     df_out = BdiOtcRegistrationCcpReader(_DATE).read()
     int_n = len(BDI_OTC_REGISTRATION_CCP.tuple_required)
+    return df_out, int_n
+
+
+def test_read_returns_all_3_rows(arranged_read_returns_the_contract_columns_typed: tuple) -> None:
+    """Read returns all 3 rows."""
+    df_out, _ = arranged_read_returns_the_contract_columns_typed
 
     assert len(df_out) == 3
+
+
+def test_read_returns_the_contract_columns_in_order(
+    arranged_read_returns_the_contract_columns_typed: tuple,
+) -> None:
+    """Read returns the contract columns in order."""
+    df_out, int_n = arranged_read_returns_the_contract_columns_typed
+
     assert list(df_out.columns[:int_n]) == list(BDI_OTC_REGISTRATION_CCP.tuple_required)
-    for str_col in BdiOtcRegistrationCcpReader.list_decimal_cols:
-        assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_values_are_exact_and_the_first_row_is_untouched() -> None:
-    """Decimals equal the source text, never a binary float."""
-    df_out = BdiOtcRegistrationCcpReader(_DATE).read()
+@pytest.mark.parametrize("str_col", BdiOtcRegistrationCcpReader.list_decimal_cols)
+def test_read_returns_decimals_for_each_col(
+    arranged_read_returns_the_contract_columns_typed: tuple, *, str_col: str
+) -> None:
+    """Read returns decimals for each col."""
+    df_out, _ = arranged_read_returns_the_contract_columns_typed
 
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
+
+
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: decimals equal the source text, never a binary float.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiOtcRegistrationCcpReader(_DATE).read()
+
+
+def test_values_are_exact_and_the_first_row_is_with_tckr_symb_of_the_first_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Values are exact and the first row is with tckr symb of the first row."""
     assert str(df_out["TCKR_SYMB"].iloc[0]) == "Opção"
+
+
+def test_values_are_exact_and_the_first_row_is_with_financial_vol_of_the_first_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Values are exact and the first row is with financial vol of the first row."""
     assert str(df_out["FINANCIAL_VOL"].iloc[0]) == "450928911.14"
+
+
+def test_values_are_exact_and_the_first_row_is_with_financial_vol_of_the_second_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Values are exact and the first row is with financial vol of the second row."""
     assert df_out["FINANCIAL_VOL"].iloc[1] == Decimal("4610000")
 
 
@@ -119,31 +205,62 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-def test_a_session_without_data_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A holiday or weekend returns no rows, and the read still honours the contract."""
-    _install_download(monkeypatch, list_rows=[])
+@pytest.fixture
+def df_empty(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
 
-    df_out = BdiOtcRegistrationCcpReader(date(2026, 11, 20)).read()
+    A holiday or weekend returns no rows, and the read still honours the contract.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _install_download(monkeypatch, list_rows=[])
+    return BdiOtcRegistrationCcpReader(date(2026, 11, 20)).read()
+
+
+def test_a_session_without_data_has_no_rows(df_empty: pd.DataFrame) -> None:
+    """A session without data has no rows."""
+    df_out = df_empty
 
     assert df_out.empty
+
+
+def test_a_session_without_data_keeps_the_contract_columns(df_empty: pd.DataFrame) -> None:
+    """A session without data keeps the contract columns."""
+    df_out = df_empty
+
     assert list(df_out.columns[: len(BDI_OTC_REGISTRATION_CCP.tuple_required)]) == list(
         BDI_OTC_REGISTRATION_CCP.tuple_required
     )
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
-    """Provenance carries this dataset's key and the page URL."""
-    df_out = BdiOtcRegistrationCcpReader(_DATE).read()
-
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Read stamps this readers source key."""
     assert (df_out["source_key"] == "bdi_otc_registration_ccp").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Read stamps the page url."""
     assert df_out["url"].iloc[0].endswith("/OTCRegistrationCCP/2026-12-07/2026-12-07/1/1000")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+def test_the_section_exports_the_reader_class() -> None:
+    """The section exports the reader class."""
     assert daily_bulletin.BdiOtcRegistrationCcpReader is BdiOtcRegistrationCcpReader
+
+
+def test_the_section_lists_the_reader_in_all() -> None:
+    """The section lists the reader in all."""
     assert "BdiOtcRegistrationCcpReader" in daily_bulletin.__all__
+
+
+def test_the_package_root_does_not_export_the_reader() -> None:
+    """The package root does not export the reader."""
     assert not hasattr(opendata_b3, "BdiOtcRegistrationCcpReader")

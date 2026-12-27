@@ -12,6 +12,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts.daily_bulletin.shares_inves_volum_monthly import (  # noqa: E501
@@ -123,15 +124,66 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     return _install
 
 
-def test_read_returns_the_contract_columns_typed(serve: Callable[..., None]) -> None:
-    """Every source column arrives; the header groups are null."""
+@pytest.fixture
+def df_out_read_returns_the_contract_columns_typed(serve: Callable[..., None]) -> pd.DataFrame:
+    """Arrange this case: every source column arrives; the header groups are null.
+
+    Parameters
+    ----------
+    serve : Callable[..., None]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     serve(_RAW_ROWS)
-    df_out = BdiSharesInvesVolumMonthlyReader(date(2026, 12, 22)).read()
+    return BdiSharesInvesVolumMonthlyReader(date(2026, 12, 22)).read()
+
+
+def test_read_returns_the_contract_columns_in_order(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the contract columns in order."""
+    df_out = df_out_read_returns_the_contract_columns_typed
 
     assert list(df_out.columns[:20]) == list(BDI_SHARES_INVES_VOLUM_MONTHLY.tuple_required)
+
+
+def test_read_returns_the_typed_vista_rs_of_the_first_row(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the typed vista rs of the first row."""
+    df_out = df_out_read_returns_the_contract_columns_typed
+
     assert df_out["VISTA_RS"].iloc[0] == Decimal("307946308527")
+
+
+def test_read_returns_the_typed_block_part_of_the_third_row(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the typed block part of the third row."""
+    df_out = df_out_read_returns_the_contract_columns_typed
+
     assert df_out["BLOCK_PART"].iloc[2] == Decimal("0")
+
+
+def test_read_returns_the_typed_general_total(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the typed general total."""
+    df_out = df_out_read_returns_the_contract_columns_typed
+
     assert df_out["GENERAL_TOTAL"].isna().all()
+
+
+def test_read_returns_the_typed_reference_month(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the typed reference month."""
+    df_out = df_out_read_returns_the_contract_columns_typed
+
     assert (df_out["REFERENCE_MONTH"] == date(2026, 11, 1)).all()
 
 

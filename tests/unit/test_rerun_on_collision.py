@@ -263,12 +263,42 @@ def test_a_failed_head_read_still_attempts_the_update(monkeypatch: pytest.Monkey
     assert mock_call.call_count == 1
 
 
-def test_a_failed_head_read_yields_no_review_head(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Without a valid old head the update reports the empty head, so no review is queued."""
+@pytest.fixture
+def str_actual_a_failed_head_read_yields_no(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange the case below.
+
+    Without a valid old head the update reports the empty head, so no review is queued.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     monkeypatch.setattr(cls_module, "_pull", mock.Mock(side_effect=ConnectionResetError("x")))
     monkeypatch.setattr(cls_module, "_call", mock.Mock(return_value=None))
-    str_actual = cls_module._update_one("o/r", int_num=1, str_token="", bool_track_head=True)
+    return cls_module._update_one("o/r", int_num=1, str_token="", bool_track_head=True)
+
+
+def test_a_failed_head_read_yields_no_review_head_with_isinstance_str_actual_str(
+    str_actual_a_failed_head_read_yields_no: str,
+) -> None:
+    """A failed head read yields no review head with isinstance str actual str."""
+    str_actual = str_actual_a_failed_head_read_yields_no
+
     assert isinstance(str_actual, str)
+
+
+def test_a_failed_head_read_yields_no_review_head_with_not_str_actual(
+    str_actual_a_failed_head_read_yields_no: str,
+) -> None:
+    """A failed head read yields no review head with not str actual."""
+    str_actual = str_actual_a_failed_head_read_yields_no
+
     assert not str_actual
 
 

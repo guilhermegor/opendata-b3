@@ -50,21 +50,79 @@ def server(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return list_ranges
 
 
-def test_list_members_reads_only_the_tail(server: list[str]) -> None:
-    """List members reads only the tail."""
-    list_found = list_members("https://example.com/x.zip")
+@pytest.fixture
+def list_found_list_members_reads_only_the_tail(server: list[str]) -> list:
+    """Arrange this case: list members reads only the tail.
+
+    Parameters
+    ----------
+    server : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_found, as arranged.
+    """
+    return list_members("https://example.com/x.zip")
+
+
+def test_list_members_reads_only_the_tail_checking_m_str_name_for_m(
+    list_found_list_members_reads_only_the_tail: list,
+) -> None:
+    """List members reads only the tail checking m str name for m."""
+    list_found = list_found_list_members_reads_only_the_tail
+
     assert [m.str_name for m in list_found] == ["a.txt", "big.txt"]
+
+
+def test_list_members_reads_only_the_tail_checking_found_1_int_uncompressed_size(
+    list_found_list_members_reads_only_the_tail: list,
+) -> None:
+    """List members reads only the tail checking found 1 int uncompressed size."""
+    list_found = list_found_list_members_reads_only_the_tail
+
     assert list_found[1].int_uncompressed_size == len(BIG)
+
+
+@pytest.mark.usefixtures("list_found_list_members_reads_only_the_tail")
+def test_list_members_reads_only_the_tail_checking_server(server: list[str]) -> None:
+    """List members reads only the tail checking server."""
     assert server == ["bytes=-65536"]
 
 
-def test_iter_member_roundtrips_a_member(server: list[str]) -> None:
-    """Iter member roundtrips a member."""
+@pytest.fixture
+def bytes_out_iter_member_roundtrips_a_member(server: list[str]) -> bytes:
+    """Arrange this case: iter member roundtrips a member.
+
+    Parameters
+    ----------
+    server : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    bytes
+        bytes_out, as arranged.
+    """
     cls_big = list_members("https://example.com/x.zip")[1]
-    bytes_out = b"".join(
+    return b"".join(
         iter_member("https://example.com/x.zip", cls_member=cls_big, int_first_block=512)
     )
+
+
+def test_iter_member_roundtrips_a_member_checking_bytes_out(
+    bytes_out_iter_member_roundtrips_a_member: bytes,
+) -> None:
+    """Iter member roundtrips a member checking bytes out."""
+    bytes_out = bytes_out_iter_member_roundtrips_a_member
+
     assert bytes_out == BIG
+
+
+@pytest.mark.usefixtures("bytes_out_iter_member_roundtrips_a_member")
+def test_iter_member_roundtrips_a_member_counting_server(server: list[str]) -> None:
+    """Iter member roundtrips a member counting server."""
     assert len(server) > 2  # several blocks, each its own range request
 
 
@@ -106,8 +164,22 @@ def test_get_range_refuses_a_server_that_ignores_range(monkeypatch: pytest.Monke
         remote_zip._get_range("https://example.com/x.zip", str_range="bytes=0-9", int_timeout_s=5)
 
 
-def test_get_range_sends_a_package_user_agent(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Get range identifies the package, never urllib's default (the host answers it 403)."""
+@pytest.fixture
+def list_seen_get_range_sends_a_package_user(monkeypatch: pytest.MonkeyPatch) -> list:
+    """Arrange the case below.
+
+    Get range identifies the package, never urllib's default (the host answers it 403).
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_seen, as arranged.
+    """
     list_seen: list[str] = []
 
     class _Resp:
@@ -131,7 +203,24 @@ def test_get_range_sends_a_package_user_agent(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
     monkeypatch.setattr(remote_zip._OPENER, "open", fake_open)
     remote_zip._get_range("https://example.com/x.zip", str_range="bytes=0-9", int_timeout_s=5)
+    return list_seen
+
+
+def test_get_range_sends_a_package_user_agent_with_list_seen_0_startswith_opendata(
+    list_seen_get_range_sends_a_package_user: list,
+) -> None:
+    """Get range sends a package user agent with list seen 0 startswith opendata."""
+    list_seen = list_seen_get_range_sends_a_package_user
+
     assert list_seen[0].startswith("opendata-b3/")
+
+
+def test_get_range_sends_a_package_user_agent_with_not_list_seen_0_startswith(
+    list_seen_get_range_sends_a_package_user: list,
+) -> None:
+    """Get range sends a package user agent with not list seen 0 startswith."""
+    list_seen = list_seen_get_range_sends_a_package_user
+
     assert not list_seen[0].startswith("Python-urllib")
 
 
@@ -163,8 +252,20 @@ def test_iter_member_continues_after_a_server_answers_less_than_asked(
     assert b"".join(iter_member(_URL, cls_member=cls_big, int_first_block=512)) == BIG
 
 
-def test_short_body_is_retried_then_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A body shorter than its Content-Range is a transient fault, not data."""
+@pytest.fixture
+def arranged_short_body_is_retried_then_succeeds(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange this case: a body shorter than its Content-Range is a transient fault, not data.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        list_calls, bytes_body, as arranged.
+    """
     list_calls: list[int] = []
 
     def flaky(str_url: str, *, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
@@ -178,7 +279,24 @@ def test_short_body_is_retried_then_succeeds(monkeypatch: pytest.MonkeyPatch) ->
 
     monkeypatch.setattr(remote_zip, "_get_range", flaky)
     _, bytes_body = remote_zip._fetch(_URL, str_range="bytes=0-9", cls_retry_policy=_NO_WAIT)
+    return list_calls, bytes_body
+
+
+def test_short_body_is_retried_then_succeeds_checking_bytes_body(
+    arranged_short_body_is_retried_then_succeeds: tuple,
+) -> None:
+    """Short body is retried then succeeds checking bytes body."""
+    _, bytes_body = arranged_short_body_is_retried_then_succeeds
+
     assert bytes_body == b"0123456789"
+
+
+def test_short_body_is_retried_then_succeeds_with_2_rows(
+    arranged_short_body_is_retried_then_succeeds: tuple,
+) -> None:
+    """Short body is retried then succeeds with 2 rows."""
+    list_calls, _ = arranged_short_body_is_retried_then_succeeds
+
     assert len(list_calls) == 2
 
 
@@ -214,14 +332,46 @@ def test_iter_member_checks_the_declared_uncompressed_size(
         b"".join(iter_member(_URL, cls_member=cls_wrong, int_first_block=512))
 
 
-def test_iter_member_yields_bounded_chunks(
+@pytest.fixture
+def list_chunks_iter_member_yields_bounded_chunks(
     server: list[str], *, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """No yielded chunk exceeds the inflate cap, however much one block expands to."""
+) -> list:
+    """Arrange the case below.
+
+    No yielded chunk exceeds the inflate cap, however much one block expands to.
+
+    Parameters
+    ----------
+    server : list[str]
+        Input of the arrangement.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_chunks, as arranged.
+    """
     monkeypatch.setattr(remote_zip, "_MAX_CHUNK", 1000)
     cls_big = list_members(_URL)[1]
-    list_chunks = list(iter_member(_URL, cls_member=cls_big, int_first_block=1 << 20))
+    return list(iter_member(_URL, cls_member=cls_big, int_first_block=1 << 20))
+
+
+def test_iter_member_yields_bounded_chunks_checking_max_map_len_list_chunks(
+    list_chunks_iter_member_yields_bounded_chunks: list,
+) -> None:
+    """Iter member yields bounded chunks checking max map len list chunks."""
+    list_chunks = list_chunks_iter_member_yields_bounded_chunks
+
     assert max(map(len, list_chunks)) <= 1000
+
+
+def test_iter_member_yields_bounded_chunks_checking_b_join_list_chunks(
+    list_chunks_iter_member_yields_bounded_chunks: list,
+) -> None:
+    """Iter member yields bounded chunks checking b join list chunks."""
+    list_chunks = list_chunks_iter_member_yields_bounded_chunks
+
     assert b"".join(list_chunks) == BIG
 
 

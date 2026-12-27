@@ -50,10 +50,22 @@ def test_name_factors_maps_documented_families_and_leaves_the_rest_unnamed() -> 
     assert df_out["INFERIDO_FPR_DESCR_FONTE"].isna().tolist() == ser_descr.isna().tolist()
 
 
-def test_read_appends_names_and_keeps_raw_fpr_nm(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The enrichment adds columns without dropping rows or rewriting ``NOME_DO_FPR``."""
+@pytest.fixture
+def df_out_read_appends_names_and_keeps_raw(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
+
+    The enrichment adds columns without dropping rows or rewriting ``NOME_DO_FPR``.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     str_text = (
         "01;04/12/2026\n"
         "02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n"
@@ -72,10 +84,33 @@ def test_read_appends_names_and_keeps_raw_fpr_nm(
         return path_dest
 
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
-    df_out = PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
+    return PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
+
+
+def test_read_appends_names_and_keeps_raw_fpr_nm_with_the_nome_do_fpr_values(
+    df_out_read_appends_names_and_keeps_raw: pd.DataFrame,
+) -> None:
+    """Read appends names and keeps raw fpr nm with the nome do fpr values."""
+    df_out = df_out_read_appends_names_and_keeps_raw
 
     assert df_out["NOME_DO_FPR"].tolist() == ["VLRAPT4", "CFC"]
+
+
+def test_read_appends_names_and_keeps_raw_fpr_nm_with_the_inferido_fpr_descr_values(
+    df_out_read_appends_names_and_keeps_raw: pd.DataFrame,
+) -> None:
+    """Read appends names and keeps raw fpr nm with the inferido fpr descr values."""
+    df_out = df_out_read_appends_names_and_keeps_raw
+
     assert df_out["INFERIDO_FPR_DESCR"].isna().tolist() == [True, False]
+
+
+def test_read_appends_names_and_keeps_raw_with_inferido_fpr_descr_of_the_second_row(
+    df_out_read_appends_names_and_keeps_raw: pd.DataFrame,
+) -> None:
+    """Read appends names and keeps raw with inferido fpr descr of the second row."""
+    df_out = df_out_read_appends_names_and_keeps_raw
+
     assert df_out["INFERIDO_FPR_DESCR"].iloc[1] == "Curva de commodities"
 
 
@@ -96,11 +131,32 @@ def test_rules_are_disjoint_on_sample_mnemonics() -> None:
         assert sum(bool(cls.fullmatch(str_mnemonic)) for cls, *_ in LIST_RULES) == 1
 
 
-def test_name_factors_flags_the_cf_reading_with_its_own_source() -> None:
-    """A CF-letter row carries the "own reading" source, other rows the plain e-mail one."""
-    df_out = name_factors(pd.Series(["CFC", "GLD", "CFHF11"]))
+@pytest.fixture
+def df_out() -> pd.DataFrame:
+    """Arrange the case below.
+
+    A CF-letter row carries the "own reading" source, other rows the plain e-mail one.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return name_factors(pd.Series(["CFC", "GLD", "CFHF11"]))
+
+
+def test_name_factors_flags_the_cf_reading_with_the_inferido_fpr_descr_fonte_values(
+    df_out: pd.DataFrame,
+) -> None:
+    """Name factors flags the cf reading with the inferido fpr descr fonte values."""
     assert df_out["INFERIDO_FPR_DESCR_FONTE"].tolist()[:2] == [
         STR_SOURCE_EMAIL_READING,
         STR_SOURCE_EMAIL,
     ]
+
+
+def test_name_factors_flags_the_cf_with_missing_inferido_fpr_descr_fonte_of_the(
+    df_out: pd.DataFrame,
+) -> None:
+    """Name factors flags the cf with missing inferido fpr descr fonte of the."""
     assert pd.isna(df_out["INFERIDO_FPR_DESCR_FONTE"].iloc[2])

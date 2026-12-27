@@ -61,14 +61,13 @@ _FAMILY = tuple(
 # --------------------------
 # Tests
 # --------------------------
-def test_discovery_matches_declared_surface() -> None:
-    """Guard the discovery itself: every declared name resolves to a member.
-
-    If ``_FAMILY`` drifts from the declared surface — a name added that is not a
-    family member, or a member dropped — the per-member test below would silently
-    stop covering it, so assert the discovery is complete and non-empty first.
-    """
+def test_discovery_matches_declared_surface_with_family() -> None:
+    """Discovery matches declared surface with family."""
     assert _FAMILY, "the family must not be empty"
+
+
+def test_discovery_matches_declared_surface_counting_family() -> None:
+    """Discovery matches declared surface counting family."""
     assert len(_FAMILY) == len(_FAMILY_NAMES)
 
 

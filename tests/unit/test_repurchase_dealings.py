@@ -14,6 +14,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import opendata_b3
@@ -72,31 +73,95 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_the_repurchase_dealings_endpoint() -> None:
-    """The URL names B3's RepurchaseDealings table for the requested session."""
-    str_url = BdiRepurchaseDealingsReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_the_repurchase_dealings_endpoint() -> str:
+    """Arrange this case: the URL names B3's RepurchaseDealings table for the requested session.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiRepurchaseDealingsReader(_DATE).build_url(1)
+
+
+def test_reader_targets_the_repurchase_dealings_endpoint_naming_repurchasedealings(
+    str_url_reader_targets_the_repurchase_dealings_endpoint: str,
+) -> None:
+    """Reader targets the repurchase dealings endpoint naming repurchasedealings."""
+    str_url = str_url_reader_targets_the_repurchase_dealings_endpoint
 
     assert "/RepurchaseDealings/" in str_url
+
+
+def test_reader_targets_the_repurchase_dealings_endpoint_naming_2026_11_11_2026_11(
+    str_url_reader_targets_the_repurchase_dealings_endpoint: str,
+) -> None:
+    """Reader targets the repurchase dealings endpoint naming 2026 11 11 2026 11."""
+    str_url = str_url_reader_targets_the_repurchase_dealings_endpoint
+
     assert "/2026-11-11/2026-11-11/" in str_url
 
 
-def test_reader_is_declared_single_page_and_unsorted() -> None:
-    """A session holds at most ten rows, one per instrument type: one page, no sort."""
+def test_reader_is_declared_single_page_and_unsorted_with_max_pages() -> None:
+    """Reader is declared single page and unsorted with max pages."""
     assert BdiRepurchaseDealingsReader.int_max_pages == 1
+
+
+def test_reader_is_declared_single_page_and_unsorted_with_sort_unset() -> None:
+    """Reader is declared single page and unsorted with sort unset."""
     assert BdiRepurchaseDealingsReader.str_sort is None
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
-    df_out = BdiRepurchaseDealingsReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
 
+    The frame carries the contract's columns, typed as declared, plus provenance.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiRepurchaseDealingsReader(_DATE).read()
+
+
+def test_read_returns_all_4_rows(df_out: pd.DataFrame) -> None:
+    """Read returns all 4 rows."""
     assert len(df_out) == 4
-    for str_col in BDI_REPURCHASE_DEALINGS.output_columns:
-        assert str_col in df_out.columns
+
+
+@pytest.mark.parametrize("str_col", BDI_REPURCHASE_DEALINGS.output_columns)
+def test_read_returns_the_contract_columns_typed_checking_col_for_each_col(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read returns the contract columns typed checking col for each col."""
+    assert str_col in df_out.columns
+
+
+def test_read_types_tckr_symb(df_out: pd.DataFrame) -> None:
+    """Read types tckr symb."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_average_term(df_out: pd.DataFrame) -> None:
+    """Read types average term."""
     assert str(df_out["AVERAGE_TERM"].dtype) == "Int64"
+
+
+def test_read_types_number_of_dealings(df_out: pd.DataFrame) -> None:
+    """Read types number of dealings."""
     assert str(df_out["NUMBER_OF_DEALINGS"].dtype) == "Int64"
+
+
+def test_read_returns_the_typed_rpt_dt_of_the_first_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed rpt dt of the first row."""
     assert df_out["RPT_DT"].iloc[0] == _DATE
 
 
@@ -123,33 +188,94 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_money_keeps_the_source_text_exactly() -> None:
-    """Average and total financial value equal the source's printed digits, as ``Decimal``.
+@pytest.fixture
+def arranged_money_keeps_the_source_text_exactly(_patch_download: None) -> tuple:
+    """Arrange the case below.
+
+    Average and total financial value equal the source's printed digits, as ``Decimal``.
 
     Integer-valued money (``12000000``) and decimal money (``521129.88``) are both exact.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, df_cra, as arranged.
     """
     df_out = BdiRepurchaseDealingsReader(_DATE).read()
     df_cra = df_out[df_out["TCKR_SYMB"] == "CRA"].iloc[0]
+    return df_out, df_cra
+
+
+def test_money_keeps_the_source_text_exactly_with_average_financial(
+    arranged_money_keeps_the_source_text_exactly: tuple,
+) -> None:
+    """Money keeps the source text exactly with average financial."""
+    _, df_cra = arranged_money_keeps_the_source_text_exactly
 
     assert df_cra["AVERAGE_FINANCIAL"] == Decimal("521129.88")
+
+
+def test_money_keeps_the_source_text_exactly_with_financial_value(
+    arranged_money_keeps_the_source_text_exactly: tuple,
+) -> None:
+    """Money keeps the source text exactly with financial value."""
+    _, df_cra = arranged_money_keeps_the_source_text_exactly
+
     assert df_cra["FINANCIAL_VALUE"] == Decimal("279846744.34")
+
+
+def test_money_keeps_the_source_text_exactly_with_average_financial_of_the_first_row(
+    arranged_money_keeps_the_source_text_exactly: tuple,
+) -> None:
+    """Money keeps the source text exactly with average financial of the first row."""
+    df_out, _ = arranged_money_keeps_the_source_text_exactly
+
     assert df_out["AVERAGE_FINANCIAL"].iloc[0] == Decimal("12000000")
+
+
+def test_money_keeps_the_source_text_exactly_with_decimal_values_in_financial_value(
+    arranged_money_keeps_the_source_text_exactly: tuple,
+) -> None:
+    """Money keeps the source text exactly with decimal values in financial value."""
+    df_out, _ = arranged_money_keeps_the_source_text_exactly
+
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["FINANCIAL_VALUE"])
+
+
+def test_money_keeps_the_source_text_exactly_with_financial_value_2(
+    arranged_money_keeps_the_source_text_exactly: tuple,
+) -> None:
+    """Money keeps the source text exactly with financial value 2."""
+    df_out, _ = arranged_money_keeps_the_source_text_exactly
+
     assert sum(df_out["FINANCIAL_VALUE"]) == Decimal("315390071.03")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
-    """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiRepurchaseDealingsReader(_DATE).read()
-
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Read stamps this readers source key."""
     assert (df_out["source_key"] == "bdi_repurchase_dealings").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Read stamps the page url."""
     assert df_out["url"].iloc[0].endswith("/RepurchaseDealings/2026-11-11/2026-11-11/1/1000")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the macro-section; the flat root export no longer exists."""
+def test_the_section_exports_the_reader_class() -> None:
+    """The section exports the reader class."""
     assert daily_bulletin.BdiRepurchaseDealingsReader is BdiRepurchaseDealingsReader
+
+
+def test_the_section_lists_the_reader_in_all() -> None:
+    """The section lists the reader in all."""
     assert "BdiRepurchaseDealingsReader" in daily_bulletin.__all__
+
+
+def test_the_package_root_does_not_export_the_reader() -> None:
+    """The package root does not export the reader."""
     assert not hasattr(opendata_b3, "BdiRepurchaseDealingsReader")

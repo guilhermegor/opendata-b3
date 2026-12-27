@@ -281,22 +281,69 @@ def test_an_entry_with_neither_implementation_nor_exception_names_the_language()
     assert "typescript" in list_problems[0]
 
 
-def test_a_comment_only_note_does_not_satisfy_the_reason_requirement() -> None:
-    """`note: # reason` is a comment, not a note — the exception still owes an explanation.
+@pytest.fixture
+def str_actual_a_comment_only_note_does_not() -> str:
+    """Arrange the case below.
+
+    `note: # reason` is a comment, not a note — the exception still owes an explanation.
 
     `_parse_scalar` returned the raw `# reason` text, which is non-empty, so a
     `status:`/`overridden_by:` entry could take the waiver with the reason left unwritten.
     In YAML the value is empty; the restricted parser disagreed, permissively.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
     """
-    str_actual = gate._parse_scalar("# reason")
+    return gate._parse_scalar("# reason")
+
+
+def test_a_comment_only_note_does_not_satisfy_the_with_isinstance_str_actual_str(
+    str_actual_a_comment_only_note_does_not: str,
+) -> None:
+    """A comment only note does not satisfy the with isinstance str actual str."""
+    str_actual = str_actual_a_comment_only_note_does_not
+
     assert isinstance(str_actual, str)
+
+
+def test_a_comment_only_note_does_not_satisfy_the_reason_with_not_str_actual(
+    str_actual_a_comment_only_note_does_not: str,
+) -> None:
+    """A comment only note does not satisfy the reason with not str actual."""
+    str_actual = str_actual_a_comment_only_note_does_not
+
     assert not str_actual
 
 
-def test_a_bare_hash_is_an_empty_value() -> None:
-    """A lone ``#`` with leading whitespace is an empty value too."""
-    str_actual = gate._parse_scalar("  #")
+@pytest.fixture
+def str_actual_a_bare_hash_is_an_empty() -> str:
+    """Arrange this case: a lone ``#`` with leading whitespace is an empty value too.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
+    return gate._parse_scalar("  #")
+
+
+def test_a_bare_hash_is_an_empty_value_with_isinstance_str_actual_str(
+    str_actual_a_bare_hash_is_an_empty: str,
+) -> None:
+    """A bare hash is an empty value with isinstance str actual str."""
+    str_actual = str_actual_a_bare_hash_is_an_empty
+
     assert isinstance(str_actual, str)
+
+
+def test_a_bare_hash_is_an_empty_value_with_not_str_actual(
+    str_actual_a_bare_hash_is_an_empty: str,
+) -> None:
+    """A bare hash is an empty value with not str actual."""
+    str_actual = str_actual_a_bare_hash_is_an_empty
+
     assert not str_actual
 
 

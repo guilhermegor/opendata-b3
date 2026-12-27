@@ -57,24 +57,70 @@ def capture_request(monkeypatch: pytest.MonkeyPatch) -> list[Request]:
     return list_seen
 
 
-def test_download_file_issues_a_get_when_no_payload_is_given(
+@pytest.fixture
+def cls_request_download_file_issues_a_get_when(
     capture_request: list[Request], *, tmp_path: Path
-) -> None:
-    """The default stays a plain GET with no body — the shape every existing caller relies on."""
-    http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out.json")
+) -> object:
+    """Arrange the case below.
 
-    cls_request = capture_request[0]
+    The default stays a plain GET with no body — the shape every existing caller relies on.
+
+    Parameters
+    ----------
+    capture_request : list[Request]
+        Input of the arrangement.
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    object
+        cls_request, as arranged.
+    """
+    http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out.json")
+    return capture_request[0]
+
+
+def test_download_file_issues_a_get_when_no_payload_is_checking_request_get_method(
+    cls_request_download_file_issues_a_get_when: object,
+) -> None:
+    """Download file issues a get when no payload is checking request get method."""
+    cls_request = cls_request_download_file_issues_a_get_when
+
     assert cls_request.get_method() == "GET"
+
+
+def test_download_file_issues_a_get_when_no_payload_is_given_checking_request_data(
+    cls_request_download_file_issues_a_get_when: object,
+) -> None:
+    """Download file issues a get when no payload is given checking request data."""
+    cls_request = cls_request_download_file_issues_a_get_when
+
     assert cls_request.data is None
 
 
-def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
+@pytest.fixture
+def cls_request_download_file_issues_a_post_carrying(
     capture_request: list[Request], *, tmp_path: Path
-) -> None:
-    """A payload turns the request into a POST that carries the body and its declared type.
+) -> object:
+    """Arrange the case below.
+
+    A payload turns the request into a POST that carries the body and its declared type.
 
     B3's bulletin service answers 405 to a GET: the query travels in the URL path and the body is
     an empty JSON object. Without this the whole Boletim Diário section downloads nothing.
+
+    Parameters
+    ----------
+    capture_request : list[Request]
+        Input of the arrangement.
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    object
+        cls_request, as arranged.
     """
     http_downloader.download_file(
         "https://example.com/bdi/table/X/2026-08-07/2026-08-07/1/100",
@@ -82,10 +128,33 @@ def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
         bytes_payload=b"{}",
         str_content_type="application/json",
     )
+    return capture_request[0]
 
-    cls_request = capture_request[0]
+
+def test_download_file_issues_a_post_carrying_the_checking_request_get_method(
+    cls_request_download_file_issues_a_post_carrying: object,
+) -> None:
+    """Download file issues a post carrying the checking request get method."""
+    cls_request = cls_request_download_file_issues_a_post_carrying
+
     assert cls_request.get_method() == "POST"
+
+
+def test_download_file_issues_a_post_carrying_the_payload_and_checking_request_data(
+    cls_request_download_file_issues_a_post_carrying: object,
+) -> None:
+    """Download file issues a post carrying the payload and checking request data."""
+    cls_request = cls_request_download_file_issues_a_post_carrying
+
     assert cls_request.data == b"{}"
+
+
+def test_download_file_issues_a_post_checking_request_get_header_content_type(
+    cls_request_download_file_issues_a_post_carrying: object,
+) -> None:
+    """Download file issues a post checking request get header content type."""
+    cls_request = cls_request_download_file_issues_a_post_carrying
+
     assert cls_request.get_header("Content-type") == "application/json"
 
 

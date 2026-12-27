@@ -66,21 +66,57 @@ def test_build_url_is_date_addressed() -> None:
     assert PriceReportReader(_SESSION).build_url().endswith("filelist=PR261207.zip")
 
 
-def test_read_yields_one_row_per_record_and_stamps_provenance(df_out: pd.DataFrame) -> None:
-    """Each ``PricRpt`` is one row, identified and stamped."""
+def test_read_yields_one_row_per_record_and_stamps_provenance_with_10_rows(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read yields one row per record and stamps provenance with 10 rows."""
     assert len(df_out) == 10
+
+
+def test_read_yields_one_row_per_record_and_stamps_provenance_with_the_source_key(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read yields one row per record and stamps provenance with the source key."""
     assert (df_out["source_key"] == "price_report").all()
-    for str_col in PRICE_REPORT.PROVENANCE_COLUMNS:
-        assert str_col in df_out.columns
-    for str_col in PRICE_REPORT.tuple_required:
-        assert df_out[str_col].notna().all(), str_col
+
+
+@pytest.mark.parametrize("str_col", PRICE_REPORT.PROVENANCE_COLUMNS)
+def test_read_yields_one_row_per_record_and_stamps_checking_col_for_each_col(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read yields one row per record and stamps checking col for each col."""
+    assert str_col in df_out.columns
+
+
+@pytest.mark.parametrize("str_col", PRICE_REPORT.tuple_required)
+def test_read_yields_one_row_per_record_and_stamps_with_df_out_notna_for_each_col(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read yields one row per record and stamps with df out notna for each col."""
+    assert df_out[str_col].notna().all(), str_col
+
+
+def test_read_yields_one_row_per_record_and_stamps_provenance_with_othr_id_tp(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read yields one row per record and stamps provenance with othr id tp."""
     assert (df_out["OTHR_ID_TP"] == "8").all()
+
+
+def test_read_yields_one_row_per_record_and_stamps_provenance_with_mkt_idr_cd(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read yields one row per record and stamps provenance with mkt idr cd."""
     assert (df_out["MKT_IDR_CD"] == "BVMF").all()
 
 
-def test_trade_date_is_per_record(df_out: pd.DataFrame) -> None:
-    """``TradDt`` belongs to the record: a future of the next session keeps its own date."""
+def test_trade_date_is_per_record_with_trad_dt(df_out: pd.DataFrame) -> None:
+    """Trade date is per record with trad dt."""
     assert _row(df_out, str_ticker="BGIF27")["TRAD_DT"] == date(2026, 12, 8)
+
+
+def test_trade_date_is_per_record_with_trad_dt_tckr_symb(df_out: pd.DataFrame) -> None:
+    """Trade date is per record with trad dt tckr symb."""
     assert (df_out[df_out["TCKR_SYMB"] != "BGIF27"]["TRAD_DT"] == _SESSION).all()
 
 
@@ -94,10 +130,40 @@ def test_amounts_and_quantities_are_exact_decimals(df_out: pd.DataFrame) -> None
     assert _row(df_out, str_ticker="FLRYA166")["INTL_FIN_VOL"] == Decimal("892.45")
 
 
-def test_negative_prices_are_kept_as_sent(df_out: pd.DataFrame) -> None:
-    """Some instruments (spreads) trade at a negative price; it is not clamped or dropped."""
-    row_neg = _row(df_out, str_ticker="DAIK37Q40")
+@pytest.fixture
+def row_neg_negative_prices_are_kept_as_sent(df_out: pd.DataFrame) -> object:
+    """Arrange the case below.
+
+    Some instruments (spreads) trade at a negative price; it is not clamped or dropped.
+
+    Parameters
+    ----------
+    df_out : pd.DataFrame
+        Input of the arrangement.
+
+    Returns
+    -------
+    object
+        row_neg, as arranged.
+    """
+    return _row(df_out, str_ticker="DAIK37Q40")
+
+
+def test_negative_prices_are_kept_as_sent_with_min_pric(
+    row_neg_negative_prices_are_kept_as_sent: object,
+) -> None:
+    """Negative prices are kept as sent with min pric."""
+    row_neg = row_neg_negative_prices_are_kept_as_sent
+
     assert row_neg["MIN_PRIC"] == Decimal("-0.115")
+
+
+def test_negative_prices_are_kept_as_sent_with_min_trad_lmt(
+    row_neg_negative_prices_are_kept_as_sent: object,
+) -> None:
+    """Negative prices are kept as sent with min trad lmt."""
+    row_neg = row_neg_negative_prices_are_kept_as_sent
+
     assert row_neg["MIN_TRAD_LMT"] == Decimal("-4.115")
 
 
@@ -116,13 +182,57 @@ def test_each_amount_carries_its_currency_as_a_code(df_out: pd.DataFrame) -> Non
     assert _row(df_out, str_ticker="FLRYA166")["INTL_FIN_VOL_CCY"] == "USD"
 
 
-def test_a_term_instrument_is_one_row_per_days_to_settlement(df_out: pd.DataFrame) -> None:
-    """``DaysToSttlm`` keeps its text (``150``) and tells apart rows sharing an identifier."""
-    df_term = df_out[df_out["TCKR_SYMB"] == "PETR4T"]
+@pytest.fixture
+def df_term_a_term_instrument_is_one_row(df_out: pd.DataFrame) -> pd.DataFrame:
+    """Arrange the case below.
+
+    ``DaysToSttlm`` keeps its text (``150``) and tells apart rows sharing an identifier.
+
+    Parameters
+    ----------
+    df_out : pd.DataFrame
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_term, as arranged.
+    """
+    return df_out[df_out["TCKR_SYMB"] == "PETR4T"]
+
+
+def test_a_term_instrument_is_one_row_per_days_to_with_othr_id_of_the_first_row(
+    df_term_a_term_instrument_is_one_row: pd.DataFrame,
+) -> None:
+    """A term instrument is one row per days to with othr id of the first row."""
+    df_term = df_term_a_term_instrument_is_one_row
 
     assert (df_term["OTHR_ID"] == df_term["OTHR_ID"].iloc[0]).all()
+
+
+def test_a_term_instrument_is_one_row_per_days_to_with_the_days_to_sttlm_values(
+    df_term_a_term_instrument_is_one_row: pd.DataFrame,
+) -> None:
+    """A term instrument is one row per days to with the days to sttlm values."""
+    df_term = df_term_a_term_instrument_is_one_row
+
     assert df_term["DAYS_TO_STTLM"].tolist() == ["150", "197"]
+
+
+@pytest.mark.usefixtures("df_term_a_term_instrument_is_one_row")
+def test_a_term_instrument_is_one_row_per_days_to_settlement_with_days_to_sttlm(
+    df_out: pd.DataFrame,
+) -> None:
+    """A term instrument is one row per days to settlement with days to sttlm."""
     assert df_out["DAYS_TO_STTLM"].isna().sum() == 8
+
+
+def test_a_term_instrument_is_one_row_per_days_to_settlement_with_mkt_data_strm_id(
+    df_term_a_term_instrument_is_one_row: pd.DataFrame,
+) -> None:
+    """A term instrument is one row per days to settlement with mkt data strm id."""
+    df_term = df_term_a_term_instrument_is_one_row
+
     assert (df_term["MKT_DATA_STRM_ID"] == "T").all()
 
 
@@ -144,15 +254,44 @@ def test_fields_a_record_omits_stay_null(df_out: pd.DataFrame) -> None:
     assert pd.isna(row_rate["LAST_PRIC"])
 
 
-def test_non_regular_session_figures_exist_only_where_sent(df_out: pd.DataFrame) -> None:
-    """Counts and volumes of the non-regular session appear on the one record that has them."""
-    list_cols = [
+@pytest.fixture
+def list_cols_non_regular_session_figures_exist_only(df_out: pd.DataFrame) -> list:
+    """Arrange the case below.
+
+    Counts and volumes of the non-regular session appear on the one record that has them.
+
+    Parameters
+    ----------
+    df_out : pd.DataFrame
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_cols, as arranged.
+    """
+    return [
         "NON_RGLR_TXS_QTY",
         "NON_RGLR_TRADD_CTRCTS",
         "NTL_NON_RGLR_VOL",
         "INTL_NON_RGLR_VOL",
     ]
+
+
+def test_non_regular_session_figures_exist_only_checking_out_list_cols_notna_sum(
+    list_cols_non_regular_session_figures_exist_only: list, *, df_out: pd.DataFrame
+) -> None:
+    """Non regular session figures exist only checking out list cols notna sum."""
+    list_cols = list_cols_non_regular_session_figures_exist_only
+
     assert df_out[list_cols].notna().sum(axis=1).tolist() == [0, 0, 0, 0, 4, 0, 0, 0, 0, 0]
+
+
+@pytest.mark.usefixtures("list_cols_non_regular_session_figures_exist_only")
+def test_non_regular_session_figures_exist_only_where_sent_with_ntl_non_rglr_vol(
+    df_out: pd.DataFrame,
+) -> None:
+    """Non regular session figures exist only where sent with ntl non rglr vol."""
     assert _row(df_out, str_ticker="PACB11")["NTL_NON_RGLR_VOL"] == Decimal("1179.47")
 
 

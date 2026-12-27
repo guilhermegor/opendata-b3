@@ -81,9 +81,28 @@ def _read(
     return WarrantiesStocksUnitsEtfsReader().read()
 
 
-def test_both_months_and_all_sheets_with_their_labels(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Six rows, the older month first, each saying its sheet and month."""
-    df_out = _read(monkeypatch)
+@pytest.fixture
+def df_out_both_months_and_all_sheets_with(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange this case: six rows, the older month first, each saying its sheet and month.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return _read(monkeypatch)
+
+
+def test_both_months_and_all_sheets_with_their_labels_with_the_columns_in_order(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their labels with the columns in order."""
+    df_out = df_out_both_months_and_all_sheets_with
 
     assert list(df_out.columns[:5]) == [
         "CODIGO",
@@ -92,10 +111,50 @@ def test_both_months_and_all_sheets_with_their_labels(monkeypatch: pytest.Monkey
         "PLANILHA",
         "MES_REFERENCIA",
     ]
+
+
+def test_both_months_and_all_sheets_with_their_labels_with_the_mes_referencia_values(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their labels with the mes referencia values."""
+    df_out = df_out_both_months_and_all_sheets_with
+
     assert df_out["MES_REFERENCIA"].tolist() == [date(2026, 11, 1)] * 3 + [date(2026, 12, 1)] * 3
+
+
+def test_both_months_and_all_sheets_with_their_labels_with_the_planilha_values(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their labels with the planilha values."""
+    df_out = df_out_both_months_and_all_sheets_with
+
     assert df_out["PLANILHA"].tolist() == [_STOCKS, _ADR, _DEB] * 2
+
+
+def test_both_months_and_all_sheets_with_their_labels_with_the_codigo_values(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their labels with the codigo values."""
+    df_out = df_out_both_months_and_all_sheets_with
+
     assert df_out["CODIGO"].tolist()[1] == "PETR4 BZ"
+
+
+def test_both_months_and_all_sheets_with_their_labels_typing_limite_quantidade(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their labels typing limite quantidade."""
+    df_out = df_out_both_months_and_all_sheets_with
+
     assert df_out["LIMITE_QUANTIDADE"].dtype == "int64"
+
+
+def test_both_months_and_all_sheets_with_their_with_the_limite_quantidade_values(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their with the limite quantidade values."""
+    df_out = df_out_both_months_and_all_sheets_with
+
     assert df_out["LIMITE_QUANTIDADE"].tolist() == [
         209000,
         21398000,
@@ -106,12 +165,40 @@ def test_both_months_and_all_sheets_with_their_labels(monkeypatch: pytest.Monkey
     ]
 
 
-def test_latest_month_filter_counts_each_security_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A sum over both months counts twice; the documented filter does not."""
+@pytest.fixture
+def arranged_latest_month_filter_counts_each_security(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange this case: a sum over both months counts twice; the documented filter does not.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        df_out, df_latest, as arranged.
+    """
     df_out = _read(monkeypatch)
     df_latest = df_out[df_out["MES_REFERENCIA"] == df_out["MES_REFERENCIA"].max()]
+    return df_out, df_latest
+
+
+def test_latest_month_filter_counts_each_security_once_with_codigo(
+    arranged_latest_month_filter_counts_each_security: tuple,
+) -> None:
+    """Latest month filter counts each security once with codigo."""
+    df_out, _ = arranged_latest_month_filter_counts_each_security
 
     assert df_out["CODIGO"].duplicated().sum() == 3
+
+
+def test_latest_month_filter_counts_each_security_once_with_codigo_2(
+    arranged_latest_month_filter_counts_each_security: tuple,
+) -> None:
+    """Latest month filter counts each security once with codigo 2."""
+    _, df_latest = arranged_latest_month_filter_counts_each_security
+
     assert not df_latest["CODIGO"].duplicated().any()
 
 
@@ -207,13 +294,42 @@ def test_a_sheet_column_cannot_take_a_name_the_reader_adds() -> None:
         normalize_sheet(df_raw)
 
 
-def test_raw_files_carry_the_source_key(
+@pytest.fixture
+def list_names_raw_files_carry_the_source_key(
     monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
-) -> None:
-    """Page, ZIP and workbook folder are named after the reader."""
+) -> list:
+    """Arrange this case: page, ZIP and workbook folder are named after the reader.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_names, as arranged.
+    """
     _serve(monkeypatch, dict_books=_SHEETS)
     WarrantiesStocksUnitsEtfsReader(path_raw=tmp_path).read()
+    return [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
 
-    list_names = [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
+
+def test_raw_files_carry_the_source_key_with_3_rows(
+    list_names_raw_files_carry_the_source_key: list,
+) -> None:
+    """Raw files carry the source key with 3 rows."""
+    list_names = list_names_raw_files_carry_the_source_key
+
     assert len(list_names) == 3
+
+
+def test_raw_files_carry_the_source_key_with_all_name_startswith_warranties_stocks(
+    list_names_raw_files_carry_the_source_key: list,
+) -> None:
+    """Raw files carry the source key with all name startswith warranties stocks."""
+    list_names = list_names_raw_files_carry_the_source_key
+
     assert all(name.startswith("warranties_stocks_units_etfs_") for name in list_names)

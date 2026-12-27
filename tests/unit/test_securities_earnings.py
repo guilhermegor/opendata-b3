@@ -68,17 +68,49 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_its_table_on_a_single_page() -> None:
-    """The URL names B3's table for the session, and one page is read."""
-    str_url = BdiSecuritiesEarningsReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_its_table_on_a() -> str:
+    """Arrange this case: the URL names B3's table for the session, and one page is read.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiSecuritiesEarningsReader(_DATE).build_url(1)
+
+
+def test_reader_targets_its_table_on_a_naming_proventioncreditvariable_2026_12_18(
+    str_url_reader_targets_its_table_on_a: str,
+) -> None:
+    """Reader targets its table on a naming proventioncreditvariable 2026 12 18."""
+    str_url = str_url_reader_targets_its_table_on_a
 
     assert "/ProventionCreditVariable/2026-12-18/2026-12-18/" in str_url
+
+
+@pytest.mark.usefixtures("str_url_reader_targets_its_table_on_a")
+def test_reader_targets_its_table_on_a_single_page_with_max_pages() -> None:
+    """Reader targets its table on a single page with max pages."""
     assert BdiSecuritiesEarningsReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_every_column_declared() -> None:
-    """Each source column is typed by a declaration and the provenance key is stamped."""
+@pytest.fixture
+def arranged_read_returns_every_column_declared(_patch_download: None) -> tuple:
+    """Arrange the case below.
+
+    Each source column is typed by a declaration and the provenance key is stamped.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, set_source, set_declared, as arranged.
+    """
     df_out = BdiSecuritiesEarningsReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_SECURITIES_EARNINGS.PROVENANCE_COLUMNS)
     set_declared = (
@@ -86,30 +118,108 @@ def test_read_returns_every_column_declared() -> None:
         | set(BdiSecuritiesEarningsReader.list_date_cols or ())
         | set(BdiSecuritiesEarningsReader.list_decimal_cols or ())
     )
+    return df_out, set_source, set_declared
+
+
+def test_read_returns_every_column_declared_with_3_rows(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Read returns every column declared with 3 rows."""
+    df_out, _, _ = arranged_read_returns_every_column_declared
 
     assert len(df_out) == 3
+
+
+def test_read_returns_every_column_declared_checking_source(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Read returns every column declared checking source."""
+    _, set_source, set_declared = arranged_read_returns_every_column_declared
+
     assert set_source == set_declared == set(BDI_SECURITIES_EARNINGS.tuple_required)
+
+
+def test_read_returns_every_column_declared_with_the_source_key(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Read returns every column declared with the source key."""
+    df_out, _, _ = arranged_read_returns_every_column_declared
+
     assert (df_out["source_key"] == "bdi_securities_earnings").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_rows_can_differ_only_in_value() -> None:
-    """Two real credits share issuer, code, type and dates; both are kept."""
-    df_out = BdiSecuritiesEarningsReader(_DATE).read()
+@pytest.fixture
+def df_pair_rows_can_differ_only_in_value(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: two real credits share issuer, code, type and dates; both are kept.
 
-    df_pair = df_out.iloc[1:]
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_pair, as arranged.
+    """
+    df_out = BdiSecuritiesEarningsReader(_DATE).read()
+    return df_out.iloc[1:]
+
+
+def test_rows_can_differ_only_in_value_counting_pair_drop_duplicates_code(
+    df_pair_rows_can_differ_only_in_value: pd.DataFrame,
+) -> None:
+    """Rows can differ only in value counting pair drop duplicates code."""
+    df_pair = df_pair_rows_can_differ_only_in_value
+
     assert len(df_pair.drop_duplicates(["CODE", "EARNINGS_TYPE", "DATE_AGE"])) == 1
+
+
+def test_rows_can_differ_only_in_value_with_the_value_values(
+    df_pair_rows_can_differ_only_in_value: pd.DataFrame,
+) -> None:
+    """Rows can differ only in value with the value values."""
+    df_pair = df_pair_rows_can_differ_only_in_value
+
     assert df_pair["VALUE"].tolist() == [
         Decimal("0.24916646887"),
         Decimal("0.12730184815"),
     ]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_missing_approval_date_stays_null() -> None:
-    """A null ``DateAge`` is not filled, and the credit date is still a date."""
-    df_out = BdiSecuritiesEarningsReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: a null ``DateAge`` is not filled, and the credit date is still a date.
 
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiSecuritiesEarningsReader(_DATE).read()
+
+
+def test_missing_approval_date_stays_null_with_missing_date_age_of_the_first_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Missing approval date stays null with missing date age of the first row."""
     assert pd.isna(df_out["DATE_AGE"].iloc[0])
+
+
+def test_missing_approval_date_stays_null_with_date_age_of_the_second_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Missing approval date stays null with date age of the second row."""
     assert df_out["DATE_AGE"].iloc[1] == date(2025, 11, 18)
+
+
+def test_missing_approval_date_stays_null_with_credit_date_of_the_first_row(
+    df_out: pd.DataFrame,
+) -> None:
+    """Missing approval date stays null with credit date of the first row."""
     assert df_out["CREDIT_DATE"].iloc[0] == date(2026, 12, 18)

@@ -219,7 +219,6 @@ def test_precommit_skips_gracefully_off_git_tree(tmp_path: Path) -> None:
     assert "skipping pre-commit hooks" in str_output
 
 
-@pytest.mark.skipif(_STR_GIT is None, reason="git not available -- integration guard only")
 def test_precommit_registers_safe_directory_for_shared_worktree(tmp_path: Path) -> None:
     """A dubious-ownership work tree self-heals: the script registers a git safe.directory.
 
@@ -234,6 +233,7 @@ def test_precommit_registers_safe_directory_for_shared_worktree(tmp_path: Path) 
     tmp_path : pathlib.Path
         Pytest throwaway dir; a real git work tree is initialised inside it.
     """
+    _skip_unless(_STR_GIT is not None, str_reason="git not available -- integration guard only")
     path_repo = tmp_path / "repo"
     path_repo.mkdir()
     path_home = tmp_path / "home"

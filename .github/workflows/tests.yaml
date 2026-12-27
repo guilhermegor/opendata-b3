@@ -1,7 +1,6 @@
 name: Run Tests
 
 on:
-  # No `outputs:` here. A caller reads `needs.<job>.result`.
   workflow_call:
   workflow_dispatch:
   pull_request:
@@ -14,18 +13,11 @@ on:
       - "v[0-9]+.[0-9]+.[0-9]+b[0-9]+"
       - "v[0-9]+.[0-9]+.[0-9]+rc[0-9]+"
 
-# A newer push to a PR cancels the older run. Every other event gets a group of its own
-# (run_id), so it is neither cancelled nor replaced while pending.
-# Called by the release workflows, `github.workflow` is the caller's name.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Lint is its OWN job so it emits a check run the PR gate can see. The gate maps its `lint`
-  # axis to check-run NAME prefixes ("Ruff", "mypy", "lint"); while these were steps inside the
-  # test matrix no such check run existed, so the axis stayed pending forever and auto-merge
-  # never enabled on any PR. It also runs once here instead of once per Linux matrix leg.
   lint:
     name: lint
     runs-on: ubuntu-latest
@@ -36,8 +28,6 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      # The floor of `requires-python`: ruff's target-version and mypy's python_version pin the
-      # analysed semantics, and running the floor keeps the runtime from drifting above them.
       - name: Set Up Python
         uses: actions/setup-python@v7.1.0
         with:
@@ -46,12 +36,7 @@ jobs:
       - name: Install Poetry
         uses: ./.github/actions/install-poetry
 
-      # Unconditional, and BEFORE the cache restore — a gate guarded by `cache-hit != 'true'`
-      # is switched off by exactly the condition that makes it cheap, so on a warm cache it
-      # would never run. Kept ahead of the restore so it validates the committed tree.
       - name: Validate Lock File
-        # Same fail-loud-on-stale-lock contract as the test job: never regenerate the lock in
-        # CI, since that silently re-resolves every dependency to the latest in-range version.
         run: |
           if ! poetry check --lock; then
             echo "::error::poetry.lock is out of sync with pyproject.toml — run 'poetry lock' locally and commit the result." >&2
@@ -62,14 +47,7 @@ jobs:
         id: cached-venv
         uses: actions/cache@v6
         with:
-          # `.venv` only — never a tracked file. Caching poetry.lock let a restored cache
-          # overwrite the committed lockfile, so the gate above would validate a cache
-          # artifact instead of the tree. Cache build output, never versioned source.
           path: .venv
-          # The lock must be in the key: hashing pyproject.toml alone makes every lock-only
-          # change a cache hit — precisely the diff Dependabot's `versioning-strategy:
-          # lockfile-only` produces, so every bump PR would restore a pre-bump .venv, skip
-          # the install and go green testing the dependency set it was meant to change.
           key: venv-${{ runner.os }}-3.11-${{ hashFiles('poetry.lock', 'pyproject.toml') }}
 
       - name: Install Dependencies
@@ -80,12 +58,9 @@ jobs:
         run: poetry run ruff check src/ tests/ --config=ruff.toml
 
       - name: Run Ruff Format Check
-        # Distinct from `ruff check` — CI must fail on unformatted code, not just lint issues.
         run: poetry run ruff format --check src/ tests/ --config=ruff.toml
 
       - name: Run Static Type Check (mypy)
-        # Run from src/ so it is the single package base (avoids the dual-root
-        # "found twice" error on the deeper DDD tree).
         run: cd src && poetry run mypy --config-file ../mypy.ini .
 
       - name: Run Filename Check
@@ -107,7 +82,6 @@ jobs:
         run: poetry run python bin/check_docs_language.py
 
       - name: Run Description Sync
-        # No token, so the GitHub About is not compared: a repo setting must not fail a PR.
         run: poetry run bash bin/check_description_sync.sh
 
       - name: Run Subprocess Encoding Check
@@ -156,9 +130,6 @@ jobs:
           bash bin/check_secrets.sh
 
       - name: Run Workflow Lint (actionlint)
-        # Not a dev-dependency: `actionlint-py` ships only an sdist that downloads the binary at
-        # build time. The checksum is verified before extraction, and LINT_ACTIONS_REQUIRED turns
-        # the wrapper's local "absent, skip" into a failure.
         env:
           ACTIONLINT_VERSION: "1.7.12"
           ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
@@ -177,7 +148,6 @@ jobs:
       run:
         shell: bash
     strategy:
-      # One leg's refused download must not cancel the other eleven.
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -186,11 +156,8 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          # Full history: the work-ledger gate resolves merge-base(HEAD, default) and a
-          # shallow clone has no common ancestor to find.
           fetch-depth: 0
 
-      # macOS ships bash 3.2; the bin/ scripts the tests run use `declare -A` and `mapfile`.
       - name: Install bash 4+
         if: runner.os == 'macOS'
         run: brew install bash
@@ -203,17 +170,7 @@ jobs:
       - name: Install Poetry
         uses: ./.github/actions/install-poetry
 
-      # Unconditional and BEFORE the cache restore, so it validates the same committed tree a
-      # developer checks locally. Guarded by `cache-hit != 'true'` it was switched off by exactly
-      # the condition that makes it cheap.
       - name: Validate Lock File
-        # Fail loud on a stale lock instead of silently regenerating it. A poetry.lock
-        # that no longer matches pyproject.toml means dependencies changed without
-        # re-locking; regenerating here (rm + poetry lock) would re-resolve and upgrade
-        # every dependency to the latest in-range version — a non-reproducible build that
-        # can silently pull a breaking release. Require an intentional `poetry lock` +
-        # commit instead. (A version bump does NOT invalidate the lock — only a dependency
-        # change does.)
         run: |
           if ! poetry check --lock; then
             echo "::error::poetry.lock is out of sync with pyproject.toml — run 'poetry lock' locally and commit the result." >&2
@@ -224,14 +181,7 @@ jobs:
         id: cached-venv
         uses: actions/cache@v6
         with:
-          # `.venv` only — never a tracked file. Caching poetry.lock let a restored cache
-          # overwrite the committed lockfile, so the gate above would validate a cache
-          # artifact instead of the tree. Cache build output, never versioned source.
           path: .venv
-          # The lock must be in the key: hashing pyproject.toml alone makes every lock-only
-          # change a cache hit — precisely the diff Dependabot's `versioning-strategy:
-          # lockfile-only` produces, so every bump PR would restore a pre-bump .venv, skip
-          # the install and go green testing the dependency set it was meant to change.
           key: venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('poetry.lock', 'pyproject.toml') }}
 
       - name: Install Dependencies
@@ -255,54 +205,30 @@ jobs:
 
       - name: Run Runtime Type-Checking Enforcement
         if: runner.os == 'Linux'
-        # Mirrors the `check-typing` pre-commit hook: every src/ class/function carries the
-        # runtime checker (TypeChecker metaclass / @type_checker), Pydantic models excepted.
-        # CI runs its gates as explicit steps, not via pre-commit, so this must be listed
-        # here or a hook-skipping contributor bypasses the check entirely.
         run: poetry run python bin/check_typing.py
 
       - name: Run Ingestion Provenance Enforcement
         if: runner.os == 'Linux'
-        # Mirrors the `check-provenance` pre-commit hook: a module referencing read_table (a
-        # contract-checked read) must also reference stamp_provenance, so a bronze row never
-        # ships without its traceability columns. CI runs its gates as explicit steps, not via
-        # pre-commit, so this must be listed here or a hook-skipping contributor bypasses it.
         run: poetry run python bin/check_provenance.py
 
       - name: Run Numeric Dtype Policy Enforcement
         if: runner.os == 'Linux'
-        # Mirrors the `check-dtypes` pre-commit hook: no ingested source column may be typed
-        # as a binary float, which stores 1984223115.42 as 1984223115.4200000762939453125 —
-        # irreversible and silent. CI runs its gates as explicit steps, not via pre-commit, so
-        # this must be listed here or a hook-skipping contributor bypasses it.
         run: poetry run python bin/check_dtypes.py
 
       - name: Run Reader Tables Staleness Check
         if: runner.os == 'Linux'
-        # Mirrors the `reader-tables` pre-commit hook: the README / mkdocs reader lists are
-        # generated from the API pages' front matter, so a page added without regenerating them
-        # fails here. CI runs its gates as explicit steps, so this must be listed here.
         run: poetry run python bin/generate_reader_tables.py --check
 
       - name: Run Docs Skeleton Enforcement
         if: runner.os == 'Linux'
-        # Mirrors the `check-docs-sections` pre-commit hook: every canonical page (English slug)
-        # exists and is registered in mkdocs.yml nav. CI runs its gates as explicit steps, not via
-        # pre-commit, so this must be listed here or a hook-skipping contributor bypasses it.
         run: poetry run python bin/check_docs_sections.py
 
       - name: Run Work-Ledger Enforcement
         if: runner.os == 'Linux'
-        # Mirrors the `check-backlog-ledger` pre-commit hook: a branch touching src/ or ci paths
-        # must carry a docs/backlog ledger. CI runs its gates as explicit steps, not via
-        # pre-commit, so this must be listed here or a hook-skipping contributor bypasses it.
         run: poetry run python bin/check_backlog_ledger.py
 
       - name: Run Non-Python Lint Gates (shell, sql, yaml)
         if: runner.os == 'Linux'
-        # Mirrors `poe lint` and the pre-commit lint-* hooks (one home, zero drift).
-        # shellcheck/shfmt are system tools; install them so the shell gate actually runs
-        # in CI (the wrappers skip gracefully on a box without them).
         run: |
           sudo apt-get update && sudo apt-get install -y shellcheck
           poetry run pip install shfmt-py >/dev/null 2>&1 || true
@@ -311,9 +237,6 @@ jobs:
           bash bin/lint_yaml.sh
 
       - name: Run Integration Tests
-        # `|| [ $? -eq 5 ]` tolerates pytest exit 5 ("no tests collected") so a
-        # fresh project with an empty integration suite does not fail CI; real
-        # failures (exit 1) still fail the step.
         run: poetry run pytest tests/integration/ -v || [ $? -eq 5 ]
 
       - name: Run Unit Tests
@@ -321,19 +244,12 @@ jobs:
 
       - name: Run Coverage Gate
         if: runner.os == 'Linux'
-        # Enforce the coverage floor (`.coveragerc` [report] fail_under) on every PR,
-        # mirroring the pre-commit `coverage-check` hook. The badge step below runs only on
-        # main/tags, so without this a PR could drop coverage below the floor uncaught.
         run: poetry run pytest tests/unit/ --cov=src --cov-report=term-missing || [ $? -eq 5 ]
 
       - name: Run Coverage Report
         if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') }}
         run: |
           poetry run pytest --cov=src --cov-report=xml --no-header -q tests/unit/
-          # --local renders the SVG from coverage.xml offline. The default form fetches
-          # the badge from img.shields.io, so a DNS flake on this cosmetic step could fail
-          # (or, on a fail-fast release matrix, silently SKIP) the run. Nothing on a CI/
-          # release path may depend on a non-essential external host.
           poetry run genbadge coverage --local -i coverage.xml -o coverage.svg
 
       - name: Upload Badge

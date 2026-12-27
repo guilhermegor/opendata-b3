@@ -16,7 +16,6 @@ runs:
       env:
         POETRY_VERSION: ${{ inputs.version }}
       run: |
-        # An index can answer 503 as well as the installer host, so the install has its own retry.
         for int_attempt in 1 2 3; do
           pipx install "poetry==${POETRY_VERSION}" && break
           if [ "$int_attempt" -eq 3 ]; then

@@ -1,41 +1,13 @@
-# Weekly, NON-BLOCKING drift detectors — two independent sweeps against what B3 publishes today.
-#
-# Both compare B3's own published truth against what this repository declares, and both report by
-# opening or updating ONE tracking issue each (kept apart by a hidden body marker, since they share
-# the label):
-#   * `drift`   — the BVBG.028 layout vs the columns the instruments reader maps;
-#   * `catalog` — the BDI's table index vs bin/bdi_catalog.py, so a table B3 adds cannot stay
-#                 invisible (the audit in #186 found 32 of 69 tables had never been recorded).
-# They live in one workflow on purpose: same nature, same cadence, and one scheduled trigger to
-# keep alive instead of two (GitHub disables a schedule after ~60 days without a push).
-#
-# The layout sweep downloads B3's authoritative BVBG.028 "para UP2DATA" spreadsheet, compares the
-# columns B3 declares against the columns the instruments reader maps, and — on any divergence —
-# opens or updates ONE tracking issue. It is deliberately kept OUT of the PR gate and the release path:
-#   * tests/conftest.py blocks the network on purpose, so this can never run at test time; and
-#   * a B3 outage and a real drift are indistinguishable in a red check, so a red check must never
-#     gate a PR.
-# Failure here is an OPENED ISSUE, never a failed required check. check_contract_drift.py always
-# exits 0 on detected drift; only an unhandled crash reddens the run, and a scheduled run reddening
-# blocks nothing.
-#
-# Why a SCHEDULED job at all (the repo's CI is otherwise event-driven — see .github/AGENTS.md):
-# nothing at PR time can see B3 changing the instruments layout AFTER we shipped the reader. The
-# reader's tests prove it matched the layout the day they were written; only a job that fetches
-# B3's published layout again can catch a change made since. The `schedule` trigger GitHub
-# auto-disables after ~60 days without a push — acceptable here (the repo is active);
-# `workflow_dispatch` re-runs it on demand meanwhile.
-
 name: Contract Drift
 
 on:
   schedule:
-    - cron: "23 5 * * 1" # 05:23 UTC every Monday (UTC always; odd minute to dodge load spikes)
+    - cron: "23 5 * * 1"
   workflow_dispatch: {}
 
 permissions:
-  contents: read # read the package source
-  issues: write # open / update the single tracking issue
+  contents: read
+  issues: write
 
 concurrency:
   group: contract-drift
@@ -78,8 +50,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      # No Poetry here on purpose: the check reads B3's index and the catalog with the standard
-      # library alone, so installing the package would only add minutes and a failure mode.
       - name: Run the catalog check
         env:
           GITHUB_TOKEN: ${{ github.token }}

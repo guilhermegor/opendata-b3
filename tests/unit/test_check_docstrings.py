@@ -595,3 +595,12 @@ def test_check_file_tests_folder_stays_soft(mod_checker: ModuleType, tmp_path: P
         "def helper():\n    pass\n"
     )
     assert _errors(mod_checker, tmp_path, source, folder="tests") == 0
+
+
+@pytest.mark.parametrize("str_annotation", ["NoReturn", "t.NoReturn", '"t.Never"'])
+def test_check_file_qualified_no_return_needs_no_returns(
+    mod_checker: ModuleType, tmp_path: Path, *, str_annotation: str
+) -> None:
+    """``NoReturn``/``Never`` promise no value however the module is imported."""
+    source = f'def f() -> {str_annotation}:\n    """Do."""\n    raise ValueError\n'
+    assert _errors(mod_checker, tmp_path, source) == 0

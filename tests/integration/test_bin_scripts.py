@@ -2661,8 +2661,11 @@ def _run_url_hook_with_stub_curl(
 
 
 @pytest.mark.skipif(_STR_GIT is None, reason="git not available -- integration guard only")
-def test_check_urls_cache_defaults_to_the_git_common_dir(tmp_path: Path) -> None:
+def test_check_urls_cache_defaults_to_the_git_common_dir(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """With no override, a probed URL is cached under ``.git/url_check_cache``."""
+    monkeypatch.delenv("URL_CHECK_CACHE_DIR", raising=False)
     subprocess.run([str(_STR_GIT), "init", "-q", str(tmp_path)], check=True)  # noqa: S603
     path_bin = tmp_path / "stubs"
     path_bin.mkdir()

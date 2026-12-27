@@ -18,9 +18,9 @@ Usage
     python bin/pin_contract_oracle.py <artifact.csv> [--sep ';'] [--encoding utf-8-sig] \
         [--header-row N] [--write tests/fixtures/<source_key>__header.csv]
 
-``--header-row`` skips a free-text preamble by the same rule as ``int_header_row`` in
-``utils.tabular_reader.read_table``: N physical lines, blank ones included. A line after them is
-blank when it holds only spaces and tabs other than the delimiter, as for pandas.
+``--header-row`` skips a free-text preamble: N physical lines, blank ones included. A line
+after them is blank when it holds only spaces and tabs other than the delimiter. It is this
+tool's own rule: ``utils.tabular_reader.read_table`` applies ``int_header_row`` to Excel only.
 """
 
 import argparse

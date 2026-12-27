@@ -487,7 +487,7 @@ def _check_raises(node: ast.AST, *, docstring: str, filepath: str) -> int:
 
 _FUNC_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef)
 
-_NO_VALUE_RETURNS = {"None", "NoReturn", "Never", "typing.NoReturn", "typing.Never"}
+_NO_VALUE_RETURNS = {"None", "NoReturn", "Never"}
 
 _ATTRIBUTE_DECORATORS = {"property", "cached_property", "setter", "getter", "deleter"}
 
@@ -598,7 +598,8 @@ def _returns_value(node: ast.AST) -> bool:
     """
     if node.returns is None:
         return False
-    return ast.unparse(node.returns).strip("'\"") not in _NO_VALUE_RETURNS
+    # The last name only, so `t.NoReturn` and `typing_extensions.Never` count too.
+    return ast.unparse(node.returns).strip("'\"").rsplit(".", 1)[-1] not in _NO_VALUE_RETURNS
 
 
 def _required_sections(node: ast.AST) -> list[str]:

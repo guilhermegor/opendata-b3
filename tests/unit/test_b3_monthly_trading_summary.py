@@ -139,6 +139,16 @@ def test_read_of_a_company_without_trades_returns_only_exchange_rows(
     assert set(_read()["INFERIDO_TABELA"]) == {"Totais por Mercado"}
 
 
+@pytest.mark.parametrize("rows", [(), _COMPANY_ROWS[-2:]])
+def test_read_raises_on_a_company_table_without_data_rows(
+    monkeypatch: pytest.MonkeyPatch, rows: tuple[tuple[str, ...], ...]
+) -> None:
+    """Only B3's no-trade message permits an empty company table."""
+    _install(monkeypatch, _page(_table("Mercado de Ações", rows)))
+    with pytest.raises(ContractError, match="no rows under"):
+        _read()
+
+
 def test_read_raises_b3_message_when_redirected_to_the_error_page(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

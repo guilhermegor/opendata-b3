@@ -248,10 +248,7 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
             rows do not add up to ``Total Geral`` or the frame violates the contract.
         """
         list_company = self._read_section(str_html, _COMPANY_TITLE, "Mercado de Ações")
-        list_company = [row for row in list_company if row[0] not in _PERCENT_ROWS]
         list_exchange = self._read_section(str_html, _EXCHANGE_TITLE, "Mercado")
-        if not list_exchange:
-            raise ContractError([f"no rows under {_EXCHANGE_TITLE!r}"])
         list_records = [
             [str_title, self.company_code, self.reference_month.isoformat(), *row]
             for str_title, list_rows in (
@@ -301,12 +298,14 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         Returns
         -------
         list of list of str
-            Five cells per row; empty when B3 says the company had no trades.
+            Five cells per row, percentage rows left out; empty only when B3 says the company
+            had no trades.
 
         Raises
         ------
         ContractError
-            If the title is missing or repeated, or a header differs (another month included).
+            If the title is missing or repeated, a header differs (another month included) or
+            there is no data row.
         """
         list_tables = [
             [[cell.str_text for cell in row] for row in table.list_rows]
@@ -341,7 +340,10 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         ]
         if list_rows[:2] != list_header:
             raise ContractError([f"{str_title!r} header is {list_rows[:2]}, not {list_header}"])
-        return list_rows[2:]
+        list_data = [row for row in list_rows[2:] if row[0] not in _PERCENT_ROWS]
+        if not list_data:
+            raise ContractError([f"no rows under {str_title!r}"])
+        return list_data
 
     @staticmethod
     def _month_label(int_months: int) -> str:
@@ -376,10 +378,11 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         """
         if df_company.empty:
             return
-        mask_total = df_company["MERCADO"] == _TOTAL_ROW
-        if mask_total.sum() != 1:
+        series_is_total = df_company["MERCADO"] == _TOTAL_ROW
+        if series_is_total.sum() != 1:
             raise ContractError([f"company table has no single {_TOTAL_ROW!r} row"])
         for str_col in _VALUE_COLS:
-            ser_values = df_company[str_col].map(Decimal)
-            if sum(ser_values[~mask_total], Decimal(0)) != ser_values[mask_total].iloc[0]:
+            series_values = df_company[str_col].map(Decimal)
+            decimal_sum = sum(series_values[~series_is_total], Decimal(0))
+            if decimal_sum != series_values[series_is_total].iloc[0]:
                 raise ContractError([f"company rows do not add up to {_TOTAL_ROW} in {str_col}"])

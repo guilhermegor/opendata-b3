@@ -810,7 +810,7 @@ def _stub_show(str_ref: str, *, str_path: str) -> str:
     ----------
     str_ref : str
         ``STR_INDEX_REF`` (the new content) or anything else (the merge-base content).
-    _str_path : str
+    str_path : str
         Unused — ``show``'s real signature, kept for ``monkeypatch.setattr`` compatibility.
 
     Returns

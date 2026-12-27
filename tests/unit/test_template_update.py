@@ -844,6 +844,95 @@ def test_an_undeterminable_package_keeps_the_stamp(tmp_path: Path) -> None:
     assert drift.read_commit(path_project) == str_before
 
 
+@pytest.fixture
+def remapped_project(tmp_path: Path) -> tuple[Path, Path]:
+    """Stop an update on an unknown package, then declare the package in ``pyproject.toml``.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, pathlib.Path)
+            The project root, on the update branch, and the checkout root.
+    """
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours={
+            "src/one/__init__.py": "",
+            "src/two/__init__.py": "",
+            "src/two/mod.py": "mine\n",
+        },
+        dict_theirs={"src/project/mod.py": "new\n"},
+    )
+    _update(path_project, "--apply", path_bx=path_bx)
+    _write(
+        path_project,
+        str_rel="pyproject.toml",
+        str_text='[[tool.poetry.packages]]\ninclude = "two"\nfrom = "src"\n',
+    )
+    return path_project, path_bx
+
+
+def test_a_merge_new_to_a_resumed_plan_is_written(remapped_project: tuple[Path, Path]) -> None:
+    """Naming the package after the first run still brings the template edit in."""
+    path_project, path_bx = remapped_project
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert "new\n" in (path_project / "src/two/mod.py").read_text(encoding="utf-8")
+
+
+def test_a_merge_new_to_a_resumed_plan_keeps_the_stamp(
+    remapped_project: tuple[Path, Path],
+) -> None:
+    """The conflict written on the second run blocks the stamp like one of the first run."""
+    path_project, path_bx = remapped_project
+    str_before = drift.read_commit(path_project)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+def test_a_resolution_that_restores_the_original_text_is_accepted(tmp_path: Path) -> None:
+    """Keeping the project's own text is a valid resolution, and is not merged again."""
+    path_project, path_bx, str_head = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
+    )
+    _update(path_project, "--apply", path_bx=path_bx)
+    (path_project / "a.txt").write_text("mine\n", encoding="utf-8")
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_head
+
+
+def test_resuming_without_a_record_of_the_merges_is_refused(tmp_path: Path) -> None:
+    """Without the record a hand-made resolution could be overwritten, so nothing runs."""
+    path_project, path_bx, _ = _conflict_then_resolve(tmp_path)
+    (path_project / ".git/template-update-merges").unlink()
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "resolved\n"
+
+
+def test_the_drift_summary_says_the_package_was_not_compared(
+    tmp_path: Path, *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With the package files left out, a clean report does not read as a full comparison."""
+    monkeypatch.setattr(drift, "_report_removed", lambda *_, **__: False)
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base={**_PLACEHOLDER, **_BASE},
+        dict_ours=_BASE,
+        dict_theirs={"src/project/mod.py": "new\n", **_BASE},
+    )
+
+    drift.main(["--root", str(path_project), "--blueprintx-root", str(path_bx)])
+
+    assert "(not every check ran)" in capsys.readouterr().out
+
+
 def test_markers_outside_the_new_plan_still_keep_the_stamp(tmp_path: Path) -> None:
     """A conflicted file that a mapping change dropped from the plan still blocks a resume."""
     path_project, path_bx, _ = _scenario(

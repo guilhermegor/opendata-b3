@@ -489,7 +489,8 @@ _FUNC_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 _NO_VALUE_RETURNS = {"None", "NoReturn", "Never"}
 
-_ATTRIBUTE_DECORATORS = {"property", "cached_property", "setter", "getter", "deleter"}
+_ACCESSORS = {"setter", "getter", "deleter"}
+_ATTRIBUTE_DECORATORS = {"property", "cached_property", *_ACCESSORS}
 
 
 def _nested_function_ids(tree: ast.AST) -> set[int]:
@@ -550,15 +551,15 @@ def _decorator_names(node: ast.AST) -> set[str]:
     Returns
     -------
     set[str]
-        Decorator names, e.g. ``{"overload", "setter"}``.
+        Decorator names, e.g. ``{"overload", "setter"}``. ``setter``, ``getter`` and
+        ``deleter`` are listed only when they belong to the property of the same name.
     """
     set_names: set[str] = set()
     for deco in node.decorator_list:
         target = deco.func if isinstance(deco, ast.Call) else deco
-        if isinstance(target, ast.Name):
-            set_names.add(target.id)
-        elif isinstance(target, ast.Attribute):
-            set_names.add(target.attr)
+        str_name = getattr(target, "attr", getattr(target, "id", ""))
+        if str_name not in _ACCESSORS or ast.unparse(deco) == f"{node.name}.{str_name}":
+            set_names.add(str_name)
     return set_names
 
 

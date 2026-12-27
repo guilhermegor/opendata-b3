@@ -196,40 +196,6 @@ def build_plan(
     return {k: v for k, v in dict_plan.items() if v[0] != "same"}
 
 
-def _unmapped_plan(
-    path_root: pathlib.Path, *, path_blueprintx: pathlib.Path, str_tier: str
-) -> dict[str, tuple[str, bytes | None]]:
-    """Plan the placeholder-package files as errors when the real package is unknown.
-
-    Parameters
-    ----------
-    path_root : pathlib.Path
-        The project root.
-    path_blueprintx : pathlib.Path
-        Root of a BlueprintX checkout.
-    str_tier : str
-        The project's stamped tier.
-
-    Returns
-    -------
-    dict[str, tuple[str, bytes | None]]
-            Placeholder path to ``("error", None)``, so the stamp cannot move past files that
-            were never compared; empty when the package is known.
-    """
-    if drift.real_package(path_root) is not None:
-        return {}
-    dict_all = drift.required_sources(
-        path_blueprintx,
-        str_tier=str_tier,
-        bool_roster=bool(drift.review_bot_roster_enabled(path_root)),
-    )
-    return {
-        str_rel: ("error", None)
-        for str_rel in sorted(dict_all)
-        if str_rel.startswith(drift._PLACEHOLDER_PREFIX)
-    }
-
-
 def _head(path_blueprintx: pathlib.Path, *, bool_short: bool) -> str | None:
     """Return the checkout's HEAD commit, abbreviated or full.
 
@@ -349,6 +315,56 @@ def _changed_files(path_root: pathlib.Path) -> list[str]:
     return [k for k in cls_run.stdout.split("\0") if k and (path_root / k).is_file()]
 
 
+def _attempts_file(path_root: pathlib.Path) -> pathlib.Path:
+    """Locate the record of the merges already written, kept inside the git directory.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+
+    Returns
+    -------
+    pathlib.Path
+            A per-worktree path that git never lists as a project change.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        If git cannot answer.
+    """
+    cls_run = subprocess.run(  # noqa: S603
+        ["git", "-C", str(path_root), "rev-parse", "--git-path", "template-update-merges"],  # noqa: S607
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+        env=_git_env(),
+    )
+    return path_root / cls_run.stdout.strip()
+
+
+def _attempted_merges(path_attempts: pathlib.Path, *, str_branch: str) -> set[str] | None:
+    """Read the merges an earlier run wrote on this branch.
+
+    Parameters
+    ----------
+    path_attempts : pathlib.Path
+        The result of :func:`_attempts_file`.
+    str_branch : str
+        The update branch being resumed.
+
+    Returns
+    -------
+    set of str or None
+            Project-relative paths; ``None`` when there is no record for this branch, so a
+            resolution made by hand cannot be told from a merge that was never written.
+    """
+    if not path_attempts.is_file():
+        return None
+    str_recorded, *list_paths = path_attempts.read_text(encoding="utf-8").splitlines()
+    return set(list_paths) if str_recorded == str_branch else None
+
+
 def _blocked(path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool) -> list[str]:
     """List the files that still need a human.
 
@@ -451,9 +467,9 @@ def _apply(
 ) -> int:
     """Enter the update branch, write the plan, and stamp the new commit if all was clean.
 
-    Running it again while the update branch is checked out resumes: only added and
-    fast-forwarded files are written, merged and conflicted files are never rewritten, and
-    a file counts as resolved once it holds no conflict markers.
+    Running it again while the update branch is checked out resumes: a merge an earlier run
+    wrote is never rewritten, a merge that is new to the plan (the package mapping changed) is
+    written, and a file counts as resolved once it holds no conflict markers.
 
     Parameters
     ----------
@@ -481,9 +497,24 @@ def _apply(
     bool_resume = _enter_branch(path_root, str_branch=str_branch)
     if bool_resume is None:
         return 1
-    dict_write = {k: v for k, v in dict_plan.items() if not bool_resume or v[0] in _TRIVIAL}
+    path_attempts = _attempts_file(path_root)
+    set_attempted = (
+        _attempted_merges(path_attempts, str_branch=str_branch) if bool_resume else set()
+    )
+    if set_attempted is None:
+        print(
+            f"ERROR: there is no record of the merges already written on {str_branch}, so they "
+            f"cannot be told from your own edits. Delete the branch and run this again; nothing "
+            f"was changed."
+        )
+        return 1
+    dict_write = {k: v for k, v in dict_plan.items() if v[0] in _TRIVIAL or k not in set_attempted}
+    set_merges = {k for k, v in dict_write.items() if v[0] in _MERGE_ACTIONS}
     _write_plan(
         path_root, path_blueprintx=path_blueprintx, dict_plan=dict_write, dict_sources=dict_sources
+    )
+    path_attempts.write_text(
+        "\n".join([str_branch, *sorted(set_attempted | set_merges)]) + "\n", encoding="utf-8"
     )
     list_blocked = _blocked(path_root, dict_plan=dict_plan, bool_resume=bool_resume)
     if list_blocked:
@@ -562,12 +593,15 @@ def main(list_argv: list) -> int:
             f"{path_blueprintx}, so there is no merge base. Nothing was changed."
         )
         return 0
+    list_unmapped = drift.unmapped_relpaths(
+        path_root, path_blueprintx=path_blueprintx, str_tier=str_tier
+    )
     dict_plan = build_plan(
         path_root,
         path_blueprintx=path_blueprintx,
         str_commit=str_commit,
         dict_sources=dict_sources,
-    ) | _unmapped_plan(path_root, path_blueprintx=path_blueprintx, str_tier=str_tier)
+    ) | dict.fromkeys(list_unmapped, ("error", None))
     _print_plan(dict_plan)
     drift._report_removed(
         path_root, path_blueprintx_root=path_blueprintx, str_tier=str_tier, dict_now=dict_sources

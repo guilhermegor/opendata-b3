@@ -74,7 +74,8 @@ def test_run_returns_the_contract_columns(df_out: pd.DataFrame) -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """The read yields 2 row(s)."""
-    assert len(df_out) == 2
+    int_data_rows_of_the_fixture_csv = 2
+    assert len(df_out) == int_data_rows_of_the_fixture_csv
 
 
 def test_read_types_code_as_string(df_out: pd.DataFrame) -> None:

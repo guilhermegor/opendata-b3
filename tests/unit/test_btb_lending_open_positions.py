@@ -135,7 +135,8 @@ def test_page_url_carries_the_sort() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """The read yields 2 row(s)."""
-    assert len(df_out) == 2
+    int_rows_of_the_served_payload = 2
+    assert len(df_out) == int_rows_of_the_served_payload
 
 
 @pytest.mark.parametrize("str_col", BDI_BTB_LENDING_OPEN_POSITIONS.output_columns)
@@ -205,7 +206,8 @@ def test_read_keeps_the_isin(df_out: pd.DataFrame) -> None:
 def test_read_keeps_the_stock_balance(df_out: pd.DataFrame) -> None:
     """``STOCK_BALANCE`` of PETR4 lands under its own name."""
     dict_petr = df_out[df_out["TCKR_SYMB"] == "PETR4"].iloc[0]
-    assert dict_petr["STOCK_BALANCE"] == 1_250_000
+    int_petr4_stock_balance_in_the_payload = 1_250_000
+    assert dict_petr["STOCK_BALANCE"] == int_petr4_stock_balance_in_the_payload
 
 
 def test_read_keeps_the_balance_exact(df_out: pd.DataFrame) -> None:

@@ -142,7 +142,7 @@ def test_page_url_carries_the_sort() -> None:
 
 def test_contract_pins_seventeen_columns() -> None:
     """Sixteen glossary terms plus the hidden report date, in the source's order."""
-    assert len(BDI_CONSOLIDATED_RECORDS.tuple_required) == 17
+    assert len(BDI_CONSOLIDATED_RECORDS.tuple_required) == len(_COLUMNS)
 
 
 def test_contract_starts_with_the_report_date() -> None:
@@ -157,7 +157,7 @@ def test_contract_is_full_column() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """All pages are read and every glossary grouping triple appears once."""
-    assert len(df_out) == 7
+    assert len(df_out) == sum(map(len, _PAGES.values()))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
@@ -205,7 +205,8 @@ def test_right_row_keeps_its_isin(df_out: pd.DataFrame) -> None:
 def test_right_row_keeps_its_trade_count(df_out: pd.DataFrame) -> None:
     """Right rows carry a real ISIN, a trade count and an oscillation; the others do not."""
     ser_cri = df_out[df_out["TCKR_SYMB"] == "12E0025287"].iloc[0]
-    assert ser_cri["NUMBER_OF_TRADES"] == 2
+    int_cri_trade_count_in_input = 2
+    assert ser_cri["NUMBER_OF_TRADES"] == int_cri_trade_count_in_input
 
 
 def test_right_row_keeps_its_oscillation(df_out: pd.DataFrame) -> None:
@@ -216,7 +217,8 @@ def test_right_row_keeps_its_oscillation(df_out: pd.DataFrame) -> None:
 
 def test_trade_count_is_missing_on_the_other_rows(df_out: pd.DataFrame) -> None:
     """Five rows carry no trade count."""
-    assert df_out["NUMBER_OF_TRADES"].isna().sum() == 5
+    int_rows_without_a_trade_count = 5
+    assert df_out["NUMBER_OF_TRADES"].isna().sum() == int_rows_without_a_trade_count
 
 
 def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:

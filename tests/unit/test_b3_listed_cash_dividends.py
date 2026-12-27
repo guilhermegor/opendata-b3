@@ -133,7 +133,8 @@ def test_a_repeated_name_still_returns_every_row(
     """The read yields 2 row(s)."""
     _install(monkeypatch, dict_rows={"PETROBRAS": 1})
     df_out = B3ListedCashDividendsReader(["PETROBRAS", "PETROBRAS"], path_raw=tmp_path).read()
-    assert len(df_out) == 2
+    int_rows_of_a_name_asked_twice = 2
+    assert len(df_out) == int_rows_of_a_name_asked_twice
 
 
 def test_raw_pages_of_a_repeated_name_are_all_kept(

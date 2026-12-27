@@ -93,7 +93,7 @@ def test_reader_is_declared_unsorted() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """The read yields 3 row(s)."""
-    assert len(df_out) == 3
+    assert len(df_out) == len(_ROWS)
 
 
 def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> None:

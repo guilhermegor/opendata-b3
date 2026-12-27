@@ -68,7 +68,7 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """The read yields 3 row(s)."""
-    assert len(df_out) == 3
+    assert len(df_out) == len(_ROWS)
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
@@ -83,7 +83,8 @@ def test_read_types_qty_stocks_as_int64(df_out: pd.DataFrame) -> None:
 
 def test_read_keeps_the_stock_quantity(df_out: pd.DataFrame) -> None:
     """``QTY_STOCKS`` of the first row is read whole."""
-    assert df_out["QTY_STOCKS"].iloc[0] == 902806351
+    int_first_row_stock_quantity_in_input = 902806351
+    assert df_out["QTY_STOCKS"].iloc[0] == int_first_row_stock_quantity_in_input
 
 
 def test_read_keeps_the_padding_of_the_share_type(df_out: pd.DataFrame) -> None:

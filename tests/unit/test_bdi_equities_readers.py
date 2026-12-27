@@ -467,7 +467,8 @@ def test_open_positions_keeps_a_negative_variation(monkeypatch: pytest.MonkeyPat
     """A future has no option fields (``NA``, never ``0``); a variation may be negative."""
     _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
     df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
-    assert df_out.loc["BGIF27", "VARTN_OPN_INTRST"] == -70
+    int_bgif27_open_interest_variation_in_input = -70
+    assert df_out.loc["BGIF27", "VARTN_OPN_INTRST"] == int_bgif27_open_interest_variation_in_input
 
 
 def test_open_positions_keeps_a_covered_quantity_missing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -481,14 +482,16 @@ def test_open_positions_keeps_the_locked_quantity(monkeypatch: pytest.MonkeyPatc
     """``LOCKED_QTY`` of the BGIF27 row is 7."""
     _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
     df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
-    assert df_out.loc["BGIF27", "LOCKED_QTY"] == 7
+    int_bgif27_locked_quantity_in_input = 7
+    assert df_out.loc["BGIF27", "LOCKED_QTY"] == int_bgif27_locked_quantity_in_input
 
 
 def test_open_positions_keeps_the_total_positions(monkeypatch: pytest.MonkeyPatch) -> None:
     """``TTL_POS`` of the PETRA100 row is 700."""
     _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
     df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
-    assert df_out.loc["PETRA100", "TTL_POS"] == 700
+    int_petra100_total_positions_in_input = 700
+    assert df_out.loc["PETRA100", "TTL_POS"] == int_petra100_total_positions_in_input
 
 
 def test_open_positions_keeps_a_missing_open_interest(monkeypatch: pytest.MonkeyPatch) -> None:

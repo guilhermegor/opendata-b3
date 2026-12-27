@@ -124,7 +124,8 @@ def test_read_types_the_lot_counts_as_int64(df_out: pd.DataFrame) -> None:
 
 def test_read_keeps_the_discount_lot_count(df_out: pd.DataFrame) -> None:
     """``DES_AGIO`` of the row is 20."""
-    assert df_out["DES_AGIO"].iloc[0] == 20
+    int_discount_lots_in_the_input_row = 20
+    assert df_out["DES_AGIO"].iloc[0] == int_discount_lots_in_the_input_row
 
 
 def test_read_keeps_the_whole_percentage(df_out: pd.DataFrame) -> None:
@@ -277,7 +278,8 @@ def test_an_undeclared_column_passes_through_as_sent(monkeypatch: pytest.MonkeyP
         monkeypatch, list_rows=[["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 5]]
     )
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-    assert df_out["NON_STANDARD"].iloc[0] == 5
+    int_non_standard_value_sent_in_the_extra_column = 5
+    assert df_out["NON_STANDARD"].iloc[0] == int_non_standard_value_sent_in_the_extra_column
 
 
 def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:

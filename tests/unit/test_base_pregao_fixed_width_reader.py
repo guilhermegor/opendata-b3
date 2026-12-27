@@ -182,7 +182,8 @@ def test_a_control_character_does_not_split_the_line(monkeypatch: pytest.MonkeyP
     """Latin-1 x85 inside a field is data; it must not end the record."""
     _patch(monkeypatch, bytes_artifact=_build_ex(["001+0071600A\x85B   ", "002-0000050IPCA  "]))
     df_out = _Reader().read()
-    assert len(df_out) == 2
+    int_lines_with_the_control_character_kept_whole = 2
+    assert len(df_out) == int_lines_with_the_control_character_kept_whole
 
 
 def test_read_keeps_the_control_character_in_the_label(monkeypatch: pytest.MonkeyPatch) -> None:

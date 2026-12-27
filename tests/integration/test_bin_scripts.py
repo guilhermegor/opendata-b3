@@ -186,7 +186,8 @@ def test_poetry_exec_no_args_exits_with_usage_error() -> None:
     """No arguments yields exit code 2 and a usage message routed to stderr."""
     cls_result = _run("poetry_exec.sh")
 
-    assert cls_result.returncode == 2
+    int_usage_error_exit_status = 2
+    assert cls_result.returncode == int_usage_error_exit_status
     assert "Usage" in cls_result.stderr
     str_actual = cls_result.stdout
     assert isinstance(str_actual, str)
@@ -468,7 +469,8 @@ def test_corporate_ca_bundle_is_a_union_not_a_replacement(tmp_path: Path) -> Non
     assert "Q09SUE9SQVRFQ0E=" in str_bundle, "the corporate CA must be in the bundle"
     assert "SE9TVEJVTkRMRQ==" in str_bundle, "the host's existing bundle must survive"
     assert "Q0VSVElGSUNB" in str_bundle, "certifi's roots must be in the bundle"
-    assert str_bundle.count("BEGIN CERTIFICATE") > 2
+    int_certificates_of_corporate_ca_and_one_root = 2
+    assert str_bundle.count("BEGIN CERTIFICATE") > int_certificates_of_corporate_ca_and_one_root
 
 
 def test_bundle_construction_refuses_when_only_the_corporate_ca_is_available(
@@ -3263,7 +3265,10 @@ def test_unparseable_dependency_never_reaches_the_success_message(tmp_path: Path
 def test_venv_sh_installs_git_hooks_on_both_success_branches() -> None:
     """``venv.sh`` must reach ``precommit.sh`` after the Poetry and the pip-fallback env."""
     str_text = _bin_script("venv.sh").read_text(encoding="utf-8")
-    assert str_text.count("\n\t\tinstall_git_hooks\n") == 2
+    int_env_success_branches_that_install_hooks = 2
+    assert (
+        str_text.count("\n\t\tinstall_git_hooks\n") == int_env_success_branches_that_install_hooks
+    )
 
 
 _PATH_MERGE_SCRIPT = next(
@@ -3498,7 +3503,11 @@ def test_python_gates_ignore_a_bare_python3_on_path(
     path_stub.chmod(0o755)
     monkeypatch.setenv("PATH", str(tmp_path))
 
-    assert _run_py_gate("check_dtypes.py", path_root=tmp_path).returncode != 99
+    int_exit_status_of_the_stub_python3 = 99
+    assert (
+        _run_py_gate("check_dtypes.py", path_root=tmp_path).returncode
+        != int_exit_status_of_the_stub_python3
+    )
 
 
 def test_logo_check_reads_src_and_not_data_src(tmp_path: Path) -> None:

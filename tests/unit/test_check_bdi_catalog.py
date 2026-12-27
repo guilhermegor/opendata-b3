@@ -88,7 +88,8 @@ def test_both_directions_are_reported_together() -> None:
     list_out = catalog_divergence(
         frozenset({"Zeta", "Alfa"}), frozenset_catalogued=frozenset({"Beta", "Alfa"})
     )
-    assert len(list_out) == 2
+    int_one_problem_per_direction = 2
+    assert len(list_out) == int_one_problem_per_direction
 
 
 def test_the_first_finding_names_the_omitted_table() -> None:
@@ -151,7 +152,11 @@ def test_the_catalog_issue_is_told_apart_from_the_drift_issue() -> None:
         {"number": 1, "state": "open", "body": "<!-- contract-drift-bot -->\nlayout"},
         {"number": 2, "state": "open", "body": "<!-- bdi-catalog-bot -->\ncatalog"},
     ]
-    assert find_catalog_issue(list_issues)["number"] == 2
+    int_number_of_the_issue_with_the_catalog_marker = 2
+    assert (
+        find_catalog_issue(list_issues)["number"]
+        == int_number_of_the_issue_with_the_catalog_marker
+    )
 
 
 def test_the_drift_issue_alone_is_not_a_catalog_issue() -> None:
@@ -182,7 +187,8 @@ def test_the_closed_tracker_found_is_the_marked_one() -> None:
     dict_found = find_catalog_issue(
         [{"number": 7, "state": "closed", "body": "<!-- bdi-catalog-bot -->\nold"}]
     )
-    assert dict_found["number"] == 7
+    int_number_of_the_marked_closed_issue = 7
+    assert dict_found["number"] == int_number_of_the_marked_closed_issue
 
 
 def test_an_unreadable_index_exits_clean(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -268,4 +274,5 @@ def test_every_implemented_table_names_an_existing_reader_module() -> None:
 
 def test_the_catalog_is_populated() -> None:
     """Guard the catalog itself, so the gate above can never pass over an empty mapping."""
-    assert len(BDI_TABLES) >= 69
+    int_tables_b3_listed_when_the_catalog_was_recorded = 69
+    assert len(BDI_TABLES) >= int_tables_b3_listed_when_the_catalog_was_recorded

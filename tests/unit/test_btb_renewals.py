@@ -145,7 +145,7 @@ def test_page_url_carries_the_unique_sort() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """The read yields 3 row(s)."""
-    assert len(df_out) == 3
+    assert len(df_out) == sum(map(len, _PAGES.values()))
 
 
 def test_read_repeats_no_trade_number(df_out: pd.DataFrame) -> None:

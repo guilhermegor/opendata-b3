@@ -93,7 +93,8 @@ def test_reports_both_directions_at_once() -> None:
         frozenset_layout=frozenset({"A", "C"}),
     )
 
-    assert len(list_problems) == 2
+    int_one_message_per_direction = 2
+    assert len(list_problems) == int_one_message_per_direction
 
 
 def test_mapped_columns_are_the_consolidated_reader_paths_and_joins() -> None:
@@ -211,7 +212,8 @@ def test_the_closed_tracker_found_is_the_marked_one() -> None:
     dict_found = drift.find_drift_issue(
         [{"number": 7, "state": "closed", "body": "<!-- contract-drift-bot -->\nold"}]
     )
-    assert dict_found["number"] == 7
+    int_number_of_the_marked_closed_issue = 7
+    assert dict_found["number"] == int_number_of_the_marked_closed_issue
 
 
 def test_the_drift_issue_is_told_apart_from_the_catalog_issue() -> None:
@@ -226,7 +228,11 @@ def test_the_drift_issue_is_told_apart_from_the_catalog_issue() -> None:
         {"number": 1, "state": "open", "body": "<!-- bdi-catalog-bot -->\ncatalog"},
         {"number": 2, "state": "open", "body": "<!-- contract-drift-bot -->\nlayout"},
     ]
-    assert drift.find_drift_issue(list_issues)["number"] == 2
+    int_number_of_the_issue_with_the_drift_marker = 2
+    assert (
+        drift.find_drift_issue(list_issues)["number"]
+        == int_number_of_the_issue_with_the_drift_marker
+    )
 
 
 def test_the_catalog_issue_alone_is_not_a_drift_issue() -> None:

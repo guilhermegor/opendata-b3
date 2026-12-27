@@ -121,7 +121,8 @@ def test_read_types_trad_qty_as_int64() -> None:
 def test_read_returns_the_trade_quantity() -> None:
     """``TRAD_QTY`` of the first row is 7."""
     df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
-    assert df_out.loc[0, "TRAD_QTY"] == 7
+    int_first_row_trade_quantity_in_input = 7
+    assert df_out.loc[0, "TRAD_QTY"] == int_first_row_trade_quantity_in_input
 
 
 @pytest.mark.usefixtures("dict_state")
@@ -282,4 +283,8 @@ def test_token_responses_of_other_sessions_and_tables_are_kept_apart(path_kept: 
 
 def test_downloads_of_other_sessions_and_tables_are_kept_apart(path_kept: Path) -> None:
     """Three downloaded CSV files are kept."""
-    assert len([p for p in path_kept.glob("*.csv") if "_table" not in p.name]) == 3
+    int_csv_files_of_three_distinct_downloads = 3
+    assert (
+        len([p for p in path_kept.glob("*.csv") if "_table" not in p.name])
+        == int_csv_files_of_three_distinct_downloads
+    )

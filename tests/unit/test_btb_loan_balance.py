@@ -175,7 +175,7 @@ def test_page_url_carries_the_sort() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """All pages are read and every (ticker, market) pair appears once."""
-    assert len(df_out) == 4
+    assert len(df_out) == sum(map(len, _PAGES.values()))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:

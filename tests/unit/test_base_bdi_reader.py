@@ -131,7 +131,8 @@ def test_read_requests_each_page_as_a_json_post(monkeypatch: pytest.MonkeyPatch)
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """The read yields 4 row(s)."""
-    assert len(df_out) == 4
+    int_rows_of_the_two_served_pages = 4
+    assert len(df_out) == int_rows_of_the_two_served_pages
 
 
 def test_read_concatenates_the_pages_in_order(df_out: pd.DataFrame) -> None:
@@ -179,7 +180,10 @@ def test_an_echoing_endpoint_is_not_multiplied(monkeypatch: pytest.MonkeyPatch) 
 
     df_out = _EchoingReader(_DATE).read()
 
-    assert len(df_out) == 2, "the echoed page must be read once, not once per page number"
+    int_rows_of_the_page_read_once = 2
+    assert len(df_out) == int_rows_of_the_page_read_once, (
+        "the echoed page must be read once, not once per page number"
+    )
 
 
 def test_read_names_the_symbol_column(df_out: pd.DataFrame) -> None:
@@ -200,7 +204,11 @@ def test_read_names_the_traded_volume_column(df_out: pd.DataFrame) -> None:
 
 def test_read_maps_each_value_to_its_column(df_out: pd.DataFrame) -> None:
     """PETR4's volume sits under its own column."""
-    assert df_out.loc[df_out["TCKR_SYMB"] == "PETR4", "VLM_TRADED_DAY"].iloc[0] == 1.5
+    float_petr4_volume_in_the_served_page = 1.5
+    assert (
+        df_out.loc[df_out["TCKR_SYMB"] == "PETR4", "VLM_TRADED_DAY"].iloc[0]
+        == float_petr4_volume_in_the_served_page
+    )
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
@@ -241,7 +249,10 @@ def test_every_requested_page_is_kept_in_path_raw(tmp_path: Path) -> None:
     path_bronze = tmp_path / "bronze" / "bdi" / "20250102"
     _SampleBdiReader(_DATE, path_raw=path_bronze).read()
     list_pages = sorted(path_bronze.glob("*_page_*.json"))
-    assert len(list_pages) == 3, "two data pages plus the terminating empty page"
+    int_two_data_pages_and_the_empty_one = 3
+    assert len(list_pages) == int_two_data_pages_and_the_empty_one, (
+        "two data pages plus the terminating empty page"
+    )
 
 
 @pytest.mark.usefixtures("_patch_pages")
@@ -306,7 +317,8 @@ def test_read_from_the_default_workspace_returns_every_row() -> None:
     """All four rows are read without ``path_raw``."""
     cls_reader = _SampleBdiReader(_DATE)
     df_out = cls_reader.read()
-    assert len(df_out) == 4
+    int_rows_of_the_two_served_pages = 4
+    assert len(df_out) == int_rows_of_the_two_served_pages
 
 
 @pytest.mark.usefixtures("_patch_pages")
@@ -700,7 +712,8 @@ def test_a_full_total_does_not_raise(monkeypatch: pytest.MonkeyPatch) -> None:
     class _Two(_ChildReader):
         int_page_size = 2
 
-    assert len(_Two(_DATE).read()) == 2
+    int_one_row_from_each_child_table = 2
+    assert len(_Two(_DATE).read()) == int_one_row_from_each_child_table
 
 
 def test_a_full_child_raises(monkeypatch: pytest.MonkeyPatch) -> None:

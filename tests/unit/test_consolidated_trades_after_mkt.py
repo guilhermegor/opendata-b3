@@ -82,7 +82,8 @@ def test_read_types_trad_qty_as_int64() -> None:
 def test_read_returns_the_instrument_quantity() -> None:
     """``FIN_INSTRM_QTY`` of the first row is read."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
-    assert df_out.loc[0, "FIN_INSTRM_QTY"] == 6
+    int_first_row_instrument_quantity_in_input = 6
+    assert df_out.loc[0, "FIN_INSTRM_QTY"] == int_first_row_instrument_quantity_in_input
 
 
 @pytest.mark.usefixtures("list_urls")

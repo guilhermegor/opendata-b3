@@ -50,19 +50,37 @@ def test_build_url_is_date_addressed(str_code: str) -> None:
 
 
 @pytest.mark.parametrize("str_code", sorted(_CASES))
-def test_read_stamps_provenance_and_meets_the_contract(
+def test_read_keeps_every_record(monkeypatch: pytest.MonkeyPatch, *, str_code: str) -> None:
+    """Every record is a row."""
+    assert len(_read(monkeypatch, str_code=str_code)) == (3 if str_code == "UN" else 4)
+
+
+@pytest.mark.parametrize("str_code", sorted(_CASES))
+def test_read_populates_the_required_columns(
     monkeypatch: pytest.MonkeyPatch, *, str_code: str
 ) -> None:
-    """Every record is a row, the required columns are populated, provenance is stamped."""
-    df_out = _read(monkeypatch, str_code=str_code)
-    cls_contract = _CASES[str_code][0].cls_contract
+    """The columns the contract requires are never null."""
+    list_required = list(_CASES[str_code][0].cls_contract.tuple_required)
 
-    assert len(df_out) == 4 if str_code != "UN" else len(df_out) == 3
-    for str_col in cls_contract.tuple_required:
-        assert df_out[str_col].notna().all(), str_col
-    for str_col in cls_contract.PROVENANCE_COLUMNS:
-        assert str_col in df_out.columns
-    assert (df_out["source_key"] == cls_contract.str_source_key).all()
+    assert _read(monkeypatch, str_code=str_code)[list_required].notna().all().all()
+
+
+@pytest.mark.parametrize("str_code", sorted(_CASES))
+def test_read_stamps_the_provenance_columns(
+    monkeypatch: pytest.MonkeyPatch, *, str_code: str
+) -> None:
+    """Provenance is stamped."""
+    set_provenance = set(_CASES[str_code][0].cls_contract.PROVENANCE_COLUMNS)
+
+    assert set_provenance <= set(_read(monkeypatch, str_code=str_code).columns)
+
+
+@pytest.mark.parametrize("str_code", sorted(_CASES))
+def test_read_stamps_the_source_key(monkeypatch: pytest.MonkeyPatch, *, str_code: str) -> None:
+    """Each row carries the reader's source key."""
+    df_out = _read(monkeypatch, str_code=str_code)
+
+    assert (df_out["source_key"] == _CASES[str_code][0].cls_contract.str_source_key).all()
 
 
 @pytest.fixture
@@ -222,20 +240,73 @@ def test_unit_cost_reads_the_rollover_block_with_initl_appl_dt_fnl(
     assert (df_out["INITL_APPL_DT"] < df_out["FNL_APPL_DT"]).all()
 
 
-def test_variable_fees_is_one_wide_row_per_record(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A ``FeeInf`` with several optional blocks stays one row; absent blocks are null."""
-    df_out = _read(monkeypatch, str_code="VA")
+@pytest.fixture
+def df_variable_fees(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Read the variable fees file.
 
-    assert all(isinstance(val, Decimal) for val in df_out["OTHR_FEE_QTN_CONVS_IND_VAL"].dropna())
-    assert df_out["OTHR_FEE_QTN_CONVS_IND_VAL"].notna().any()
-    assert df_out["PRMC_RDCTN_FCTR"].notna().any()
-    assert df_out["PHYS_DLVRY_RATE"].notna().sum() == 1
-    assert df_out["STTLM_CTRCT_VAL"].notna().any()
-    assert df_out["PRMC_RDCTN_FCTR"].isna().any()
-    series_amt = df_out["PRMC_DAILY_FIN_VAL"].notna()
-    assert (df_out.loc[series_amt, "PRMC_DAILY_FIN_VAL_CCY"] == "BRL").all()
-    assert df_out.loc[~series_amt, "PRMC_DAILY_FIN_VAL_CCY"].isna().all()
-    assert (df_out["RPT_DT"] == date(2026, 11, 30)).all()
+    A ``FeeInf`` with several optional blocks stays one row; absent blocks are null.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
+    return _read(monkeypatch, str_code="VA")
+
+
+def test_variable_fee_quantities_are_decimals(df_variable_fees: pd.DataFrame) -> None:
+    """The conversion indicator values are ``Decimal``."""
+    series_values = df_variable_fees["OTHR_FEE_QTN_CONVS_IND_VAL"].dropna()
+
+    assert all(isinstance(val, Decimal) for val in series_values)
+
+
+@pytest.mark.parametrize(
+    "str_col", ["OTHR_FEE_QTN_CONVS_IND_VAL", "PRMC_RDCTN_FCTR", "STTLM_CTRCT_VAL"]
+)
+def test_variable_fee_optional_blocks_are_read(
+    df_variable_fees: pd.DataFrame, *, str_col: str
+) -> None:
+    """Each optional block fills its column in some record."""
+    assert df_variable_fees[str_col].notna().any()
+
+
+def test_variable_fee_has_one_physical_delivery_rate(df_variable_fees: pd.DataFrame) -> None:
+    """One record sends the physical delivery rate."""
+    assert df_variable_fees["PHYS_DLVRY_RATE"].notna().sum() == 1
+
+
+def test_variable_fee_absent_blocks_are_null(df_variable_fees: pd.DataFrame) -> None:
+    """A record without the reduction factor keeps it null."""
+    assert df_variable_fees["PRMC_RDCTN_FCTR"].isna().any()
+
+
+def test_variable_fee_daily_amounts_are_in_reais(df_variable_fees: pd.DataFrame) -> None:
+    """Every daily financial value carries ``BRL``."""
+    series_amt = df_variable_fees["PRMC_DAILY_FIN_VAL"].notna()
+
+    assert (df_variable_fees.loc[series_amt, "PRMC_DAILY_FIN_VAL_CCY"] == "BRL").all()
+
+
+def test_variable_fee_without_daily_amount_has_no_currency(
+    df_variable_fees: pd.DataFrame,
+) -> None:
+    """No amount, no currency."""
+    series_amt = df_variable_fees["PRMC_DAILY_FIN_VAL"].notna()
+
+    assert df_variable_fees.loc[~series_amt, "PRMC_DAILY_FIN_VAL_CCY"].isna().all()
+
+
+def test_variable_fee_report_date_is_the_previous_session(
+    df_variable_fees: pd.DataFrame,
+) -> None:
+    """The report date is the previous session's."""
+    assert (df_variable_fees["RPT_DT"] == date(2026, 11, 30)).all()
 
 
 @pytest.mark.parametrize("str_code", ["UN", "VA"])

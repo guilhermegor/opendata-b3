@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from datetime import date
-import io
-from pathlib import Path
-import zipfile
 
+from _downloads import serve_downloads, zip_bytes
 import pandas as pd
 import pytest
 
@@ -71,19 +69,9 @@ def df_out_read_appends_names_and_keeps_raw(monkeypatch: pytest.MonkeyPatch) -> 
         "02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n"
         "02;2941;CFC;1;1;BVMF;10008788;8;360;252;2\n"
     )
-    buf_inner = io.BytesIO()
-    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
-        zip_inner.writestr("FatoresPrimitivosRisco.txt", str_text)
-    buf_outer = io.BytesIO()
-    with zipfile.ZipFile(buf_outer, "w") as zip_outer:
-        zip_outer.writestr("FP261204.zip", buf_inner.getvalue())
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    bytes_inner = zip_bytes({"FatoresPrimitivosRisco.txt": str_text})
+    bytes_outer = zip_bytes({"FP261204.zip": bytes_inner})
+    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
     return PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
 
@@ -114,21 +102,13 @@ def test_read_appends_names_and_keeps_raw_with_inferido_fpr_descr_of_the_second_
     assert df_out["INFERIDO_FPR_DESCR"].iloc[1] == "Curva de commodities"
 
 
-def test_rules_are_disjoint_on_sample_mnemonics() -> None:
+@pytest.mark.parametrize(
+    "str_mnemonic",
+    ["PRE", "CIPCA", "CUPOM", "DESAGIOLFT", "GLD", "CFC", "FWD_USD", "SB_X", "Y_GOV_US", "FCYABC"],
+)
+def test_rules_are_disjoint_on_sample_mnemonics(str_mnemonic: str) -> None:
     """Each sample mnemonic matches exactly one rule, so first-match order cannot matter."""
-    for str_mnemonic in [
-        "PRE",
-        "CIPCA",
-        "CUPOM",
-        "DESAGIOLFT",
-        "GLD",
-        "CFC",
-        "FWD_USD",
-        "SB_X",
-        "Y_GOV_US",
-        "FCYABC",
-    ]:
-        assert sum(bool(cls.fullmatch(str_mnemonic)) for cls, *_ in LIST_RULES) == 1
+    assert sum(bool(cls.fullmatch(str_mnemonic)) for cls, *_ in LIST_RULES) == 1
 
 
 @pytest.fixture

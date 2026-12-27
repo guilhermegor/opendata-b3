@@ -9,9 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
+from functools import partial
 import json
-from pathlib import Path
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
@@ -40,6 +41,34 @@ _RAW_ROWS = (
 _WHOLE_SHARE_ROW = '[["Investidor Estrangeiro",510422358,31,519353494,31.54,null]]'
 
 
+def _serve_table(
+    str_rows: str,
+    *,
+    monkeypatch: pytest.MonkeyPatch,
+    str_text: str = (
+        "Contribuição de diferentes perfis de investidores no volume total de negociações"
+        " realizadas na B3.\r\nDados acumulados do início do mês até o dia 18/12/2026."
+    ),
+) -> None:
+    """Serve one response body at the download seam.
+
+    Parameters
+    ----------
+    str_rows : str
+        Raw rows, as JSON text.
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam at its own module boundary.
+    str_text : str
+        Text the table carries.
+    """
+    str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
+    str_texts = json.dumps([{"textPt": str_text}])
+    str_body = (
+        f'{{"table": {{"columns": {str_columns}, "texts": {str_texts}, "values": {str_rows}}}}}'
+    )
+    serve_downloads(monkeypatch, fn_answer=lambda _url: str_body.encode("utf-8"))
+
+
 @pytest.fixture
 def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     """Serve one response body at the download seam.
@@ -54,38 +83,7 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     Callable
         Installs the fake for the given raw rows and table text.
     """
-
-    def _install(
-        str_rows: str,
-        *,
-        str_text: str = (
-            "Contribuição de diferentes perfis de investidores no volume total de negociações"
-            " realizadas na B3.\r\nDados acumulados do início do mês até o dia 18/12/2026."
-        ),
-    ) -> None:
-        def _fake_download(
-            str_url: str,
-            *,
-            path_dest: Path,
-            int_timeout_s: int = 30,
-            bytes_payload: bytes | None = None,
-            str_content_type: str | None = None,
-        ) -> Path:
-            str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-            str_texts = json.dumps([{"textPt": str_text}])
-            path_dest.parent.mkdir(parents=True, exist_ok=True)
-            path_dest.write_text(
-                f'{{"table": {{"columns": {str_columns}, "texts": {str_texts}, '
-                f'"values": {str_rows}}}}}',
-                encoding="utf-8",
-            )
-            return path_dest
-
-        monkeypatch.setattr(
-            "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-        )
-
-    return _install
+    return partial(_serve_table, monkeypatch=monkeypatch)
 
 
 @pytest.fixture
@@ -159,15 +157,20 @@ def test_reference_date_comes_from_the_text(serve: Callable[..., None]) -> None:
     assert (df_out["REFERENCE_DATE"] == date(2026, 12, 18)).all()
 
 
-def test_shares_are_over_purchases_plus_sales(serve: Callable[..., None]) -> None:
+@pytest.mark.parametrize(
+    ("str_volume", "str_share"),
+    [("PURCHASE_VLM", "PURCHASE_PARTICIPATION"), ("SALES_VLM", "SALES_PARTICIPATION")],
+)
+def test_shares_are_over_purchases_plus_sales(
+    serve: Callable[..., None], *, str_volume: str, str_share: str
+) -> None:
     """Each share is the volume over the sum of all purchases and all sales."""
     serve(_RAW_ROWS)
     df_out = BdiSharesInvesVolumReader(date(2026, 12, 22)).read()
     decimal_total = sum(df_out["PURCHASE_VLM"]) + sum(df_out["SALES_VLM"])
+    series_gap = df_out[str_share] - df_out[str_volume] * 100 / decimal_total
 
-    for cls_row in df_out.itertuples():
-        decimal_share = cls_row.PURCHASE_VLM * 100 / decimal_total
-        assert abs(cls_row.PURCHASE_PARTICIPATION - decimal_share) <= Decimal("0.01")
+    assert series_gap.abs().max() <= Decimal("0.01")
 
 
 @pytest.fixture

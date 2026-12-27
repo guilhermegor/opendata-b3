@@ -13,13 +13,14 @@ import io
 from itertools import starmap
 import json
 from pathlib import Path
+import re
 from typing import NoReturn
 import zipfile
 
 import pytest
 
 
-def _write_answer(
+def write_answer(
     str_url: str, *, fn_answer: Callable[[str], bytes], path_dest: Path, **_kwargs: object
 ) -> Path:
     """Write the answer for ``str_url`` where the download seam was asked to put it.
@@ -57,7 +58,7 @@ def serve_downloads(monkeypatch: pytest.MonkeyPatch, *, fn_answer: Callable[[str
     """
     monkeypatch.setattr(
         "opendata_b3._internal.utils.http_downloader.download_file",
-        partial(_write_answer, fn_answer=fn_answer),
+        partial(write_answer, fn_answer=fn_answer),
     )
 
 
@@ -136,6 +137,41 @@ def raising(cls_error: BaseException) -> Callable[..., NoReturn]:
         The failing stand-in.
     """
     return partial(_raise, cls_error=cls_error)
+
+
+def answer_range(
+    _str_url: str, *, str_range: str, bytes_zip: bytes, list_ranges: list[str], **_kwargs: object
+) -> tuple[int, dict[str, str], bytes]:
+    """Answer one ``Range`` request over ``bytes_zip``, as ``remote_zip._get_range`` does.
+
+    Parameters
+    ----------
+    _str_url : str
+        Requested URL.
+    str_range : str
+        ``bytes=start-end`` or the suffix form ``bytes=-length``.
+    bytes_zip : bytes
+        The whole remote file.
+    list_ranges : list of str
+        Receives the range asked for.
+    **_kwargs : object
+        Timeout of the real seam.
+
+    Returns
+    -------
+    tuple of (int, dict, bytes)
+        Status 206, the ``content-range`` header and the slice.
+    """
+    list_ranges.append(str_range)
+    int_size = len(bytes_zip)
+    cls_match = re.fullmatch(r"bytes=(-?)(\d+)(?:-(\d+))?", str_range)
+    int_start, int_end = (
+        (max(int_size - int(cls_match.group(2)), 0), int_size - 1)
+        if cls_match.group(1)
+        else (int(cls_match.group(2)), min(int(cls_match.group(3)), int_size - 1))
+    )
+    dict_headers = {"content-range": f"bytes {int_start}-{int_end}/{int_size}"}
+    return 206, dict_headers, bytes_zip[int_start : int_end + 1]
 
 
 def page_number(str_url: str) -> int:

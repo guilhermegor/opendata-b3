@@ -4,12 +4,15 @@ Each test builds a throwaway package or docs tree, adds *one new reader's own fi
 the exports / README / nav pick it up with no hand edit — the acceptance criterion itself.
 """
 
+from functools import partial
 import importlib
 import importlib.util
+from itertools import starmap
 from pathlib import Path
 import sys
 from types import ModuleType
 
+from _downloads import run_all
 import pytest
 
 from opendata_b3._internal.utils.discovery import discover_exports
@@ -134,8 +137,8 @@ def _sync(mod_gen: ModuleType, *, path_root: Path) -> None:
     path_root : pathlib.Path
         The repository root.
     """
-    for path_file, str_text in mod_gen.generate(path_root).items():
-        path_file.write_text(str_text, encoding="utf-8")
+    fn_write = partial(Path.write_text, encoding="utf-8")
+    run_all(starmap(fn_write, mod_gen.generate(path_root).items()))
 
 
 @pytest.fixture

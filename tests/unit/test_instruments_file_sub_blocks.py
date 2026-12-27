@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from datetime import date
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE
@@ -159,25 +160,47 @@ def test_every_reader_shares_the_one_instruments_file_url_checking_in260729_zip(
     assert "IN260729.zip" in cls_reader(_DATE_REF).build_url()
 
 
+def _only_path(cls_reader_obj: _BaseInstrumentsFileReader, *, str_col: str) -> str:
+    """Return the single source path of ``str_col``; fail when it has none or several.
+
+    Parameters
+    ----------
+    cls_reader_obj : _BaseInstrumentsFileReader
+        Reader instance.
+    str_col : str
+        Column name.
+
+    Returns
+    -------
+    str
+        The path.
+    """
+    (str_path,) = cls_reader_obj.dict_paths[str_col]
+    return str_path
+
+
 @pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
-def test_sub_block_paths_are_prefixed_and_common_columns_inherited(
+def test_common_columns_are_inherited(
     cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
 ) -> None:
-    """Own fields resolve beneath the sub-block; the record-level common columns come free.
+    """The record-level common columns come free.
 
     The common block is what makes a per-type frame joinable: the report date and instrument
     identification live *outside* ``InstrmInf``, so a reader anchored on the sub-block alone
     could never reach them.
     """
+    assert set(_COMMON_PATHS) <= set(cls_reader(_DATE_REF).dict_paths)
+
+
+@pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
+def test_sub_block_paths_are_prefixed(
+    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
+) -> None:
+    """Own fields resolve beneath the sub-block, each through one path."""
     cls_r = cls_reader(_DATE_REF)
-    dict_paths = cls_r.dict_paths
+    list_paths = [_only_path(cls_r, str_col=str_col) for str_col in cls_r.dict_own_paths]
 
-    for str_col in _COMMON_PATHS:
-        assert str_col in dict_paths, f"{str_col} missing from {cls_reader.__name__}"
-
-    for str_col in cls_r.dict_own_paths:
-        (str_path,) = dict_paths[str_col]
-        assert str_path.startswith(f"InstrmInf/{str_block}/")
+    assert all(str_path.startswith(f"InstrmInf/{str_block}/") for str_path in list_paths)
 
 
 @pytest.fixture
@@ -301,6 +324,22 @@ def test_each_reader_projects_a_distinct_sub_block() -> None:
     assert len(set(list_blocks)) == len(list_blocks)
 
 
+def _own_paths_of_the_family() -> pd.DataFrame:
+    """Tabulate every (column, source path) pair the sub-block readers declare.
+
+    Returns
+    -------
+    pd.DataFrame
+        Distinct pairs, columns ``col`` and ``path``.
+    """
+    list_pairs = [
+        pair
+        for cls_reader, _, _ in _SUB_BLOCK_READERS
+        for pair in cls_reader(_DATE_REF).dict_own_paths.items()
+    ]
+    return pd.DataFrame(list_pairs, columns=["col", "path"]).drop_duplicates()
+
+
 def test_one_source_path_carries_exactly_one_column_name_across_the_family() -> None:
     """A field must not wear two names across readers of the **same** file.
 
@@ -310,18 +349,10 @@ def test_one_source_path_carries_exactly_one_column_name_across_the_family() -> 
     ``UNION ALL`` over the family split one field into two columns, one of them almost always null.
     The convention was written down; only an executable gate keeps it true.
     """
-    dict_names: dict[str, set[str]] = {}
-    for cls_reader, _, _ in _SUB_BLOCK_READERS:
-        for str_col, str_path in cls_reader(_DATE_REF).dict_own_paths.items():
-            dict_names.setdefault(str_path, set()).add(str_col)
+    df_pairs = _own_paths_of_the_family()
+    df_clashes = df_pairs[df_pairs.duplicated("path", keep=False)]
 
-    dict_clashes = {
-        str_path: sorted(set_cols)
-        for str_path, set_cols in dict_names.items()
-        if len(set_cols) > 1
-    }
-
-    assert not dict_clashes, f"one path, several column names: {dict_clashes}"
+    assert df_clashes.empty, f"one path, several column names:\n{df_clashes}"
 
 
 def test_one_column_name_resolves_to_exactly_one_source_path() -> None:
@@ -334,18 +365,10 @@ def test_one_column_name_resolves_to_exactly_one_source_path() -> None:
     A name is allowed to repeat across readers only when it means the *same* source path — which is
     exactly what makes the family joinable.
     """
-    dict_paths_by_col: dict[str, set[str]] = {}
-    for cls_reader, _, _ in _SUB_BLOCK_READERS:
-        for str_col, str_path in cls_reader(_DATE_REF).dict_own_paths.items():
-            dict_paths_by_col.setdefault(str_col, set()).add(str_path)
+    df_pairs = _own_paths_of_the_family()
+    df_clashes = df_pairs[df_pairs.duplicated("col", keep=False)]
 
-    dict_clashes = {
-        str_col: sorted(set_paths)
-        for str_col, set_paths in dict_paths_by_col.items()
-        if len(set_paths) > 1
-    }
-
-    assert not dict_clashes, f"one column name, several paths: {dict_clashes}"
+    assert df_clashes.empty, f"one column name, several paths:\n{df_clashes}"
 
 
 @pytest.fixture

@@ -24,12 +24,11 @@ import io
 from pathlib import Path
 import zipfile
 
-from _downloads import serve_downloads
+from _downloads import serve_downloads, zip_bytes
 import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE
-from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import InstrumentsFileReader
 
 
@@ -123,16 +122,35 @@ def test_wildcard_resolves_ticker_isin_for_every_type_that_carries_with_isin(
 
 @pytest.mark.usefixtures("_patch_download")
 def test_decimal_columns_stay_exact() -> None:
-    """A contract-multiplier value keeps its exact source scale — never a lossy binary float."""
+    """A contract-multiplier value keeps its exact source scale, never a lossy binary float.
+
+    Futures and options carry a multiplier; the sample includes them.
+    """
     df_out = InstrumentsFileReader(_SESSION).read()
 
-    series_mult = df_out["CTRCT_MLTPLR"].dropna()
-    if not series_mult.empty:  # futures/options carry a multiplier; the sample includes them
-        assert all(isinstance(v, Decimal) for v in series_mult)
+    assert all(isinstance(v, Decimal) for v in df_out["CTRCT_MLTPLR"].dropna())
+
+
+_AMOUNTS_WITH_CURRENCY = [
+    ("EXRC_PRIC", "EXRC_PRIC_CCY"),
+    ("MKT_CPTLSTN", "MKT_CPTLSTN_CCY"),
+]
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_monetary_values_carry_their_own_currency_attribute() -> None:
+@pytest.mark.parametrize(("str_value", "str_ccy"), _AMOUNTS_WITH_CURRENCY)
+def test_the_sample_has_the_monetary_value(str_value: str, *, str_ccy: str) -> None:
+    """Guard against fixture drift: the sample holds the value."""
+    df_out = InstrumentsFileReader(_SESSION).read()
+
+    assert df_out[str_value].notna().any(), f"{str_value} absent from the sample: fixture drifted"
+
+
+@pytest.mark.usefixtures("_patch_download")
+@pytest.mark.parametrize(("str_value", "str_ccy"), _AMOUNTS_WITH_CURRENCY)
+def test_monetary_values_carry_their_own_currency_attribute(
+    str_value: str, *, str_ccy: str
+) -> None:
     """Every monetary value ships the ``@Ccy`` attribute beside it, never bare (#147).
 
     In ISO-20022 the currency of a value is an *attribute* of the value element
@@ -146,29 +164,40 @@ def test_monetary_values_carry_their_own_currency_attribute() -> None:
     """
     df_out = InstrumentsFileReader(_SESSION).read()
 
-    for str_value, str_ccy in (("EXRC_PRIC", "EXRC_PRIC_CCY"), ("MKT_CPTLSTN", "MKT_CPTLSTN_CCY")):
-        series_present = df_out[str_value].notna()
-        assert series_present.any(), f"{str_value} absent from the sample — fixture drifted"
-        assert not (series_present & df_out[str_ccy].isna()).any(), (
-            f"{str_value} has a value with no {str_ccy} — the currency attribute was dropped"
-        )
-        # A currency without a value would mean the attribute path resolved off the wrong element.
-        assert not (df_out[str_ccy].notna() & ~series_present).any(), str_ccy
+    assert not (df_out[str_value].notna() & df_out[str_ccy].isna()).any(), (
+        f"{str_value} has a value with no {str_ccy}: the currency attribute was dropped"
+    )
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_currency_columns_are_iso_4217_codes() -> None:
+@pytest.mark.parametrize(("str_value", "str_ccy"), _AMOUNTS_WITH_CURRENCY)
+def test_no_currency_exists_without_its_value(str_value: str, *, str_ccy: str) -> None:
+    """A currency without a value would mean the attribute path resolved off the wrong element."""
+    df_out = InstrumentsFileReader(_SESSION).read()
+
+    assert not (df_out[str_ccy].notna() & df_out[str_value].isna()).any(), str_ccy
+
+
+@pytest.mark.usefixtures("_patch_download")
+@pytest.mark.parametrize("str_ccy", ["EXRC_PRIC_CCY", "MKT_CPTLSTN_CCY"])
+def test_currency_columns_are_populated(str_ccy: str) -> None:
+    """The attribute path resolves to something."""
+    df_out = InstrumentsFileReader(_SESSION).read()
+
+    assert set(df_out[str_ccy].dropna()), f"{str_ccy} entirely null: the path did not resolve"
+
+
+@pytest.mark.usefixtures("_patch_download")
+@pytest.mark.parametrize("str_ccy", ["EXRC_PRIC_CCY", "MKT_CPTLSTN_CCY"])
+def test_currency_columns_are_iso_4217_codes(str_ccy: str) -> None:
     """The currency companions carry ISO-4217 codes, not the numeric value they belong to.
 
     Guards the attribute path resolving to the element's *text* instead of its attribute — which
     would silently fill the column with prices and still look populated.
     """
-    df_out = InstrumentsFileReader(_SESSION).read()
+    set_values = set(InstrumentsFileReader(_SESSION).read()[str_ccy].dropna())
 
-    for str_ccy in ("EXRC_PRIC_CCY", "MKT_CPTLSTN_CCY"):
-        set_values = set(df_out[str_ccy].dropna())
-        assert set_values, f"{str_ccy} entirely null — the attribute path did not resolve"
-        assert all(len(v) == 3 and v.isalpha() for v in set_values), f"{str_ccy}: {set_values}"
+    assert all(len(v) == 3 and v.isalpha() for v in set_values), f"{str_ccy}: {set_values}"
 
 
 def test_build_url_is_date_addressed() -> None:
@@ -180,13 +209,7 @@ def test_build_url_is_date_addressed() -> None:
 
 def test_read_raises_when_archive_holds_no_xml(monkeypatch: pytest.MonkeyPatch) -> None:
     """An archive with no XML member anywhere fails loudly, never guesses a member."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        with zipfile.ZipFile(path_dest, "w") as cls_zip:
-            cls_zip.writestr("readme.txt", "not xml")
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    serve_downloads(monkeypatch, fn_answer=lambda _url: zip_bytes({"readme.txt": "not xml"}))
 
     with pytest.raises(ValueError, match="no .xml member"):
         InstrumentsFileReader(date(2025, 1, 2)).read()
@@ -230,21 +253,13 @@ def test_read_rejects_a_snapshot_that_holds_fewer_records_than_it_declares(
     download read as a quiet session.
     """
     bytes_inner = zipfile.ZipFile(_FIXTURE).read("IN260729.zip")
-    buf_doctored = io.BytesIO()
-    with (
-        zipfile.ZipFile(io.BytesIO(bytes_inner)) as cls_src,
-        zipfile.ZipFile(buf_doctored, "w") as cls_out,
-    ):
-        for str_name in cls_src.namelist():
-            bytes_xml = cls_src.read(str_name)
-            cls_out.writestr(str_name, bytes_xml.replace(b"<TtlNbOfMsg>50<", b"<TtlNbOfMsg>51<"))
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        with zipfile.ZipFile(path_dest, "w") as cls_zip:
-            cls_zip.writestr("IN260729.zip", buf_doctored.getvalue())
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    with zipfile.ZipFile(io.BytesIO(bytes_inner)) as cls_src:
+        dict_members = {
+            str_name: cls_src.read(str_name).replace(b"<TtlNbOfMsg>50<", b"<TtlNbOfMsg>51<")
+            for str_name in cls_src.namelist()
+        }
+    bytes_outer = zip_bytes({"IN260729.zip": zip_bytes(dict_members)})
+    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
 
     with pytest.raises(ValueError, match="declares 51 records but holds 50"):
         InstrumentsFileReader(_SESSION).read()
@@ -254,16 +269,9 @@ def test_read_raises_when_a_snapshot_does_not_declare_its_generation_time(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A snapshot with no CreDtAndTm fails loudly — an undated snapshot cannot be ordered."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        buf_inner = io.BytesIO()
-        with zipfile.ZipFile(buf_inner, "w") as cls_inner:
-            cls_inner.writestr("BVBG.028.02_UNDATED.xml", "<Document><BizFileHdr/></Document>")
-        with zipfile.ZipFile(path_dest, "w") as cls_outer:
-            cls_outer.writestr("IN250102.zip", buf_inner.getvalue())
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    bytes_inner = zip_bytes({"BVBG.028.02_UNDATED.xml": "<Document><BizFileHdr/></Document>"})
+    bytes_outer = zip_bytes({"IN250102.zip": bytes_inner})
+    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
 
     with pytest.raises(ValueError, match="no <CreDtAndTm>"):
         InstrumentsFileReader(date(2025, 1, 2)).read()

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 from datetime import date
 from decimal import Decimal
-import io
-from pathlib import Path
-import re
+from functools import partial
+import itertools
 from urllib import error
 import zipfile
 
+from _downloads import answer_range, raising, write_answer, zip_bytes
 import pandas as pd
 import pytest
 
@@ -17,42 +18,51 @@ from opendata_b3._internal.utils import remote_zip
 from opendata_b3.search_trading_session import SurfaceScenariosReader, surface_scenarios as mod
 
 
+def _member_line(int_fpr: int, *, int_scn: int, int_day: int, str_delta: str) -> str:
+    """Build one surface record; day 0 repeats across scenarios.
+
+    Parameters
+    ----------
+    int_fpr : int
+        Risk factor id.
+    int_scn : int
+        Scenario id.
+    int_day : int
+        Holding day.
+    str_delta : str
+        Delta, with a decimal comma.
+
+    Returns
+    -------
+    str
+        The record.
+    """
+    str_phi = "0,3000" if int_day == 0 else f"0,{int_scn}{int_day}00"
+    return f"02;{int_fpr};{int_scn};2;{int_day};{str_delta};11;9;{str_phi};0,0000"
+
+
 def _member_text(int_fpr: int) -> bytes:
     """Two scenarios x days 0 and 1; day 0 repeats across scenarios."""
-    list_lines = ["01;07/12/2026"]
-    for int_scn in (1, 2):
-        for int_day in (0, 1):
-            for str_delta in ("0,01", "0,50"):
-                phi = "0,3000" if int_day == 0 else f"0,{int_scn}{int_day}00"
-                list_lines.append(
-                    f"02;{int_fpr};{int_scn};2;{int_day};{str_delta};11;9;{phi};0,0000"
-                )
-    return ("\n".join(list_lines) + "\n").encode()
+    list_lines = [
+        _member_line(int_fpr, int_scn=int_scn, int_day=int_day, str_delta=str_delta)
+        for int_scn, int_day, str_delta in itertools.product((1, 2), (0, 1), ("0,01", "0,50"))
+    ]
+    return ("\n".join(["01;07/12/2026", *list_lines]) + "\n").encode()
 
 
 @pytest.fixture
 def ranges(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Serve the zip by byte range; returns the Range headers requested."""
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for int_fpr in (10, 20):
-            zf.writestr(f"SCENARIO_SURFACE_P0000_FPR_{int_fpr}.txt", _member_text(int_fpr))
-    bytes_zip = buf.getvalue()
+    bytes_zip = zip_bytes(
+        {
+            f"SCENARIO_SURFACE_P0000_FPR_{int_fpr}.txt": _member_text(int_fpr)
+            for int_fpr in (10, 20)
+        }
+    )
     list_seen: list[str] = []
-
-    def fake(
-        str_url: str, *, str_range: str, int_timeout_s: int
-    ) -> tuple[int, dict[str, str], bytes]:
-        list_seen.append(str_range)
-        n = len(bytes_zip)
-        m = re.fullmatch(r"bytes=(-?)(\d+)(?:-(\d+))?", str_range)
-        if m.group(1):
-            start, end = max(n - int(m.group(2)), 0), n - 1
-        else:
-            start, end = int(m.group(2)), min(int(m.group(3)), n - 1)
-        return 206, {"content-range": f"bytes {start}-{end}/{n}"}, bytes_zip[start : end + 1]
-
-    monkeypatch.setattr(remote_zip, "_get_range", fake)
+    monkeypatch.setattr(
+        remote_zip, "_get_range", partial(answer_range, bytes_zip=bytes_zip, list_ranges=list_seen)
+    )
     return list_seen
 
 
@@ -279,10 +289,9 @@ def test_list_factors_joins_names_and_status_with_compressed_bytes(
 
 def _wrapped_timeout() -> OSError:
     """Build what ``download_file`` raises on a connect timeout: OSError from a URLError."""
-    try:
-        raise OSError("Failed to download") from error.URLError(TimeoutError("timed out"))
-    except OSError as cls_err:
-        return cls_err
+    cls_error = OSError("Failed to download")
+    cls_error.__cause__ = error.URLError(TimeoutError("timed out"))
+    return cls_error
 
 
 @pytest.fixture
@@ -355,11 +364,8 @@ def test_list_factors_on_fp_error_raise(
     ranges: list[str], *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """List factors on fp error raise."""
+    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", raising(TimeoutError("slow")))
 
-    def boom(self: object) -> dict[int, str]:
-        raise TimeoutError("slow")
-
-    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
     with pytest.raises(TimeoutError):
         SurfaceScenariosReader(date(2026, 12, 7), on_fp_error="raise").list_factors()
 
@@ -370,40 +376,81 @@ def test_invalid_on_fp_error_rejected() -> None:
         SurfaceScenariosReader(date(2026, 12, 7), on_fp_error="ignore")
 
 
-def test_fp_download_uses_300s_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fp download uses 300s timeout."""
-    dict_seen: dict[str, object] = {}
+def _record_and_time_out(_str_url: str, *, dict_seen: dict[str, object], **kwargs: object) -> None:
+    """Keep the download options, then time out.
 
-    def fake_download(str_url: str, *, path_dest: object, **kw: object) -> None:
-        dict_seen.update(kw)
-        raise TimeoutError("timed out")
+    Parameters
+    ----------
+    _str_url : str
+        Requested URL.
+    dict_seen : dict of str to object
+        Receives the keyword arguments.
+    **kwargs : object
+        Keyword arguments of the download seam.
 
-    monkeypatch.setattr(mod, "download_file", fake_download)
+    Raises
+    ------
+    TimeoutError
+        Always.
+    """
+    dict_seen.update(kwargs)
+    raise TimeoutError("timed out")
+
+
+def test_fp_download_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A timed out FP download surfaces."""
+    monkeypatch.setattr(mod, "download_file", raising(TimeoutError("timed out")))
+
     with pytest.raises(TimeoutError):
         SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
-    assert dict_seen["int_timeout_s"] == 300
-    assert dict_seen["cls_retry_policy"].int_max_attempts == 3
+
+
+@pytest.fixture
+def dict_fp_download_options(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
+    """Capture what the FP download asks the seam for.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    dict[str, object]
+        The keyword arguments.
+    """
+    dict_seen: dict[str, object] = {}
+    monkeypatch.setattr(mod, "download_file", partial(_record_and_time_out, dict_seen=dict_seen))
+    with contextlib.suppress(TimeoutError):
+        SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
+    return dict_seen
+
+
+def test_fp_download_uses_300s_timeout(dict_fp_download_options: dict[str, object]) -> None:
+    """Fp download uses 300s timeout."""
+    assert dict_fp_download_options["int_timeout_s"] == 300
+
+
+def test_fp_download_allows_three_attempts(dict_fp_download_options: dict[str, object]) -> None:
+    """Fp download allows three attempts."""
+    assert dict_fp_download_options["cls_retry_policy"].int_max_attempts == 3
 
 
 def test_fp_names_join_the_columns_the_fp_reader_publishes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A real-shaped FP file yields the id-to-name map: the join reads the published names."""
-    buf_inner = io.BytesIO()
-    with zipfile.ZipFile(buf_inner, "w") as zf:
-        zf.writestr(
-            "FatoresPrimitivosRisco.txt",
-            "01;07/12/2026\n02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n",
-        )
-    buf_outer = io.BytesIO()
-    with zipfile.ZipFile(buf_outer, "w") as zf:
-        zf.writestr("FP261207.zip", buf_inner.getvalue())
-
-    def fake_download(str_url: str, *, path_dest: Path, **kw: object) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr(mod, "download_file", fake_download)
+    bytes_inner = zip_bytes(
+        {
+            "FatoresPrimitivosRisco.txt": (
+                "01;07/12/2026\n02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n"
+            )
+        }
+    )
+    bytes_outer = zip_bytes({"FP261207.zip": bytes_inner})
+    monkeypatch.setattr(
+        mod, "download_file", partial(write_answer, fn_answer=lambda _url: bytes_outer)
+    )
 
     assert SurfaceScenariosReader(date(2026, 12, 7))._fp_names() == {1422: "VLRAPT4"}
 

@@ -147,9 +147,7 @@ def test_read_returns_every_column_declared_and_keyed_with_the_source_key(
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_null_columns_stay_null() -> None:
+@pytest.mark.parametrize("str_col", ["OSCILLATION", "PCH_PRIC", "SL_PRIC", "OFFERS", "TRADES"])
+def test_null_columns_stay_null(str_col: str) -> None:
     """The source quirk documented on the page survives the read."""
-    df_out = BdiStocksForwardsReader(_DATE).read()
-
-    for str_col in ("OSCILLATION", "PCH_PRIC", "SL_PRIC", "OFFERS", "TRADES"):
-        assert df_out[str_col].isna().all()
+    assert BdiStocksForwardsReader(_DATE).read()[str_col].isna().all()

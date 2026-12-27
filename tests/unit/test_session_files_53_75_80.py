@@ -8,10 +8,8 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-import io
-import zipfile
 
-from _downloads import serve_downloads
+from _downloads import serve_downloads, zip_bytes
 import pandas as pd
 import pytest
 
@@ -72,14 +70,7 @@ def _xml(str_stamp: str, *, list_records: list[str]) -> str:
 
 def _nested(dict_members: dict[str, str]) -> bytes:
     """Build an outer ZIP holding one inner ZIP that holds ``dict_members``."""
-    buf_inner = io.BytesIO()
-    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
-        for str_name, str_text in dict_members.items():
-            zip_inner.writestr(str_name, str_text)
-    buf_outer = io.BytesIO()
-    with zipfile.ZipFile(buf_outer, "w") as zip_outer:
-        zip_outer.writestr("inner.zip", buf_inner.getvalue())
-    return buf_outer.getvalue()
+    return zip_bytes({"inner.zip": zip_bytes(dict_members)})
 
 
 def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_zip: bytes) -> None:
@@ -170,15 +161,18 @@ def test_margin_scenarios_rescale_amounts_and_strip_with_the_tipo_de_choque_valu
     assert df_out["TIPO_DE_CHOQUE"].tolist() == ["M", "A"]
 
 
-def test_margin_scenarios_url_and_malformed_amount(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The URL names CN<yymmdd>; a non-integer amount fails loudly."""
-    assert (
-        DerivativesMarketMarginScenariosReader(_SESSION)
-        .build_url()
-        .endswith("filelist=CN261207.zip")
-    )
+def test_margin_scenarios_url_names_the_session() -> None:
+    """The URL names CN<yymmdd>."""
+    str_url = DerivativesMarketMarginScenariosReader(_SESSION).build_url()
+
+    assert str_url.endswith("filelist=CN261207.zip")
+
+
+def test_margin_scenarios_malformed_amount_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A non-integer amount fails loudly."""
     str_bad = _CN.replace("+00000000000386700", "+0000000000038.700")
     _patch(monkeypatch, bytes_zip=_nested({"CENLIQWEB.txt": str_bad}))
+
     with pytest.raises(ValueError, match="invalid literal for int"):
         DerivativesMarketMarginScenariosReader(_SESSION).read()
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime
 from pathlib import Path
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
@@ -103,14 +104,7 @@ def df_out_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> pd.DataFra
     pd.DataFrame
         df_out, as arranged.
     """
-
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        path_dest.write_text(_table([_ROW_IBOV]), encoding="utf-8")
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve_downloads(monkeypatch, fn_answer=lambda _url: _table([_ROW_IBOV]).encode("utf-8"))
     return OptionsSettlementCalendarReader().read()
 
 
@@ -134,14 +128,7 @@ def test_raw_page_carries_the_source_key(
     monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """The kept page does not take the name other HTML readers use."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        path_dest.write_text(_table([_ROW_IBOV]), encoding="utf-8")
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve_downloads(monkeypatch, fn_answer=lambda _url: _table([_ROW_IBOV]).encode("utf-8"))
     OptionsSettlementCalendarReader(path_raw=tmp_path).read()
 
     assert sorted(path.name for path in tmp_path.iterdir()) == [

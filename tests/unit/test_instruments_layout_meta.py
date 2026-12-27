@@ -10,13 +10,13 @@ pinned without the live 227 KB asset.
 
 from __future__ import annotations
 
-from pathlib import Path
+import io
 
+from _downloads import run_all, serve_downloads
 import openpyxl
 import pandas as pd
 import pytest
 
-from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import InstrumentsLayoutMetaReader
 
 
@@ -53,26 +53,28 @@ _ROWS = [
 ]
 
 
-def _write_xlsx(path_dest: Path) -> Path:
+def _workbook_bytes() -> bytes:
+    """Build the synthetic UP2DATA workbook: a sheet title row, the header row, the field rows.
+
+    Returns
+    -------
+    bytes
+        The XLSX file.
+    """
     cls_wb = openpyxl.Workbook()
     cls_ws = cls_wb.active
     cls_ws.title = "InstrumentsConsolidatedFile"
-    cls_ws.append(["InstrumentsConsolidatedFile"])  # row 0: sheet title
-    cls_ws.append(_HEADER)  # row 1: header
-    for list_row in _ROWS:
-        cls_ws.append(list_row)
-    cls_wb.save(path_dest)
-    return path_dest
+    run_all(map(cls_ws.append, [["InstrumentsConsolidatedFile"], _HEADER, *_ROWS]))
+    cls_buffer = io.BytesIO()
+    cls_wb.save(cls_buffer)
+    return cls_buffer.getvalue()
 
 
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop a synthetic UP2DATA XLSX where the reader expects it."""
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        return _write_xlsx(path_dest)
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake)
+    bytes_book = _workbook_bytes()
+    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_book)
 
 
 @pytest.fixture

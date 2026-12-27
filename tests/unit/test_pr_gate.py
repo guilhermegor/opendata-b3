@@ -119,10 +119,10 @@ def test_auto_merge_allows_safe_classes_without_checking_gate_is_auto_mergeable_
     assert gate.is_auto_mergeable("deps", str_size="M", list_labels=[]) is True
 
 
-def test_auto_merge_refuses_dangerous_classes() -> None:
+@pytest.mark.parametrize("str_risk", ["src", "tests", "other", "docs", "ci"])
+def test_auto_merge_refuses_dangerous_classes(str_risk: str) -> None:
     """src/tests/other, and docs/ci (review gate not required), may never auto-merge."""
-    for str_risk in ("src", "tests", "other", "docs", "ci"):
-        assert gate.is_auto_mergeable(str_risk, str_size="XS", list_labels=[]) is False
+    assert gate.is_auto_mergeable(str_risk, str_size="XS", list_labels=[]) is False
 
 
 def test_block_label_is_the_opt_out() -> None:

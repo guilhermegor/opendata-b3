@@ -319,14 +319,26 @@ def test_a_file_missing_records_it_declares_is_rejected(monkeypatch: pytest.Monk
         PriceReportReader(_SESSION).read()
 
 
+def _strip_records(str_xml: str) -> str:
+    """Remove every record group and declare a count of zero.
+
+    Parameters
+    ----------
+    str_xml : str
+        The sample document.
+
+    Returns
+    -------
+    str
+        The edited document.
+    """
+    str_xml = re.sub(r"\s*<BizGrp>.*</BizGrp>", "", str_xml, flags=re.S)
+    return re.sub(r"<(TtlNbOfMsg|NbOfMsg)>\d+<", r"<\1>0<", str_xml)
+
+
 def test_a_file_with_no_record_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     """Zero ``PricRpt`` is a bad file, not an empty session, even when it declares none."""
-
-    def _strip(str_xml: str) -> str:
-        str_xml = re.sub(r"\s*<BizGrp>.*</BizGrp>", "", str_xml, flags=re.S)
-        return re.sub(r"<(TtlNbOfMsg|NbOfMsg)>\d+<", r"<\1>0<", str_xml)
-
-    _serve_edited(monkeypatch, fn_edit=_strip)
+    _serve_edited(monkeypatch, fn_edit=_strip_records)
 
     with pytest.raises(ValueError, match="no PricRpt"):
         PriceReportReader(_SESSION).read()

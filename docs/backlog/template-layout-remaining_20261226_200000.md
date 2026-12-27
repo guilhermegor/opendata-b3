@@ -31,3 +31,9 @@ v5.0.17 (`9df9e2a5`). `blueprintx_commit` no carimbo só avança depois da últi
 
 A tabela por arquivo é gerada por `bin/template_update.py` (sem `--apply`, com um checkout do
 BlueprintX em `--blueprintx-root`); a classificação está descrita na seção acima.
+
+## Encerramento (2026-12-27)
+
+As fatias A (#422), C (#426) e a do ruff entraram, e o carimbo avança para o v5.0.17. O dono decidiu
+ficar sem `check_registry_order`, `check_docs_boundary` e os workflows `coderabbit-trigger`,
+`review-retry` e `publish-badge`. Os gates que acharam dívida são da #348.

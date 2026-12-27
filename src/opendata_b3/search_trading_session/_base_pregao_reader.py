@@ -7,9 +7,9 @@ that **fetch → locate → read → stamp** lifecycle into one place; a concret
 the source-specific pieces — the URL, the :class:`FileContract`, the column dtypes, and (when
 the download is not already the tabular file, e.g. a ZIP) how to reach it.
 
-Note the endpoint is **query-only** — the path carries no filename — which is exactly the case
-:func:`~opendata_b3._internal.utils.http_downloader.url_filename` falls back to ``"download"``
-for.
+Note the endpoint is **query-only** — the path carries no filename — so
+:func:`~opendata_b3._internal.utils.http_downloader.url_filename` names the file
+``download_<filelist>``, after the query value.
 
 This base is deliberately **section-local**, not a library-wide base. It sits beside the
 readers that share its lifecycle, and it implements the thin

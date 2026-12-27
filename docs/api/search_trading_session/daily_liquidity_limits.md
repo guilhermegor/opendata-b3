@@ -28,9 +28,8 @@ do último campo documentado, não terminar em `;` ou tiver menos campos que o l
 
 O layout de referência é a planilha **Layout Limites de Liquidez Diária**
 ([`Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx`](https://www.b3.com.br/data/files/9D/31/33/D7/416D47108F1C3B47AC094EA8/Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx)), publicada em "Layout dos arquivos" da Pesquisa por Pregão. Os nomes das colunas
-vêm da migração do `stpstone` (`ID_CAMARA`, `ORIGMEM_INSTRUMENTO`,
-`ID_INSTRUMENTO`, `SIMBOLO_INSTRUMENTO`, `LIMITE_LIQUIDEZ`) e a forma foi conferida contra o arquivo
-real de `04/12/2026` (100.153 registros).
+são os rótulos dessa planilha em `UPPER_SNAKE`, sem acentos, e a forma foi conferida contra o
+arquivo real de `04/12/2026` (100.153 registros).
 
 | Coluna | Campo | Tipo |
 |--------|-------|------|

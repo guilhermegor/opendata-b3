@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-import json
-from pathlib import Path
 
+from _downloads import page_number, serve_downloads, table_body
 import pandas as pd
 import pytest
 
@@ -52,26 +51,11 @@ def _install_download(monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[o
     list_rows : list of list of object
         Positional rows of the single page.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": list_rows if int_page == 1 else [],
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve_downloads(
+        monkeypatch,
+        fn_answer=lambda str_url: table_body(
+            _COLUMNS, list_rows=list_rows if page_number(str_url) == 1 else []
+        ),
     )
 
 
@@ -233,7 +217,7 @@ def test_source_irregularities_are_kept_as_sent_with_indx_val(
     """Source irregularities are kept as sent with indx val."""
     _, df_bgi = arranged_source_irregularities_are_kept_as_sent
 
-    assert df_bgi["INDX_VAL"].nunique() == 1
+    assert len(set(df_bgi["INDX_VAL"])) == 1
 
 
 def test_source_irregularities_are_kept_as_sent_with_indc_desc(

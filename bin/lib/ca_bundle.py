@@ -80,6 +80,8 @@ def read_system_roots() -> str:
     str
         The certificates; empty when the system has none.
     """
+    # It redirects the default roots, often to the corporate CA itself; it is a source already.
+    os.environ.pop("SSL_CERT_FILE", None)
     return "".join(
         map(
             ssl.DER_cert_to_PEM_cert,

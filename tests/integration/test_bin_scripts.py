@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import time
@@ -518,6 +519,51 @@ def test_bundle_construction_refuses_when_only_the_corporate_ca_is_available(
     assert cls_run.returncode != 0, "a corporate-only bundle must not be written"
     assert not (path_bin / "ca_bundle.pem").exists()
     assert "narrows the trust store" in cls_run.stderr
+
+
+def test_ssl_cert_file_on_the_corporate_ca_does_not_hide_the_system_roots(
+    tmp_path: Path,
+) -> None:
+    """``SSL_CERT_FILE`` redirects Python's default roots, so they must be read without it.
+
+    Behind a proxy that variable often already names the corporate certificate. Read through it,
+    the "system roots" are that one certificate, and a corporate-only bundle gets written.
+    """
+    path_bin = tmp_path / "bin"
+    _materialise_bin_lib(path_bin)
+    path_corporate = path_bin / "corporate_ca.pem"
+    # The corporate certificate must parse, so take a real one from this host.
+    bytes_der = ssl.create_default_context().get_ca_certs(binary_form=True)
+    if not bytes_der:
+        pytest.skip("this host has no system root certificates")
+    path_corporate.write_text(ssl.DER_cert_to_PEM_cert(bytes_der[0]), encoding="utf-8")
+
+    dict_env = {k: v for k, v in os.environ.items() if k not in _CA_ENV_VARS}
+    _write(
+        tmp_path / "sitecustomize.py",
+        str_text="import sys\nsys.modules['certifi'] = None\n",
+    )
+    dict_env["PYTHONPATH"] = str(tmp_path)
+    dict_env["SSL_CERT_FILE"] = str(path_corporate)
+
+    str_bash = shutil.which("bash") or "bash"
+    str_script = (
+        f'source "{path_bin}/lib/common.sh"; source "{path_bin}/lib/bootstrap.sh"; '
+        f'BIN_DIR="{path_bin}"; PYTHON="$(command -v python3 || command -v python)"; '
+        f'CA_BUNDLE_PEM="{path_bin}/ca_bundle.pem"; '
+        f'build_union_ca_bundle "{path_corporate}"'
+    )
+    cls_run = subprocess.run(  # noqa: S603 - fixed argv
+        [str_bash, "-c", str_script],
+        env=dict_env,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert cls_run.returncode == 0, cls_run.stderr
+    str_bundle = (path_bin / "ca_bundle.pem").read_text(encoding="utf-8")
+    assert str_bundle.count("BEGIN CERTIFICATE") > 1
 
 
 def test_corporate_ca_wiring_never_disables_verification_for_pypi() -> None:

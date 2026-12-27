@@ -76,17 +76,6 @@ def test_a_given_path_keeps_the_artifact_bytes_after_exit(
     assert (path_bronze / "IN250102.zip").read_bytes() == b"PK\x03\x04stub"
 
 
-def test_given_path_does_not_exist_beforehand(tmp_path: Path) -> None:
-    """The deep path starts absent, so its creation is the workspace's work.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        pytest-provided temporary directory.
-    """
-    assert not (tmp_path / "a" / "b" / "c").exists()
-
-
 def test_given_path_is_the_workspace(tmp_path: Path) -> None:
     """The given path is what the block receives.
 

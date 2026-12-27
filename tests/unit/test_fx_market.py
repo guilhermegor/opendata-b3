@@ -9,10 +9,11 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
+import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     FxMarketNetSettledVolumeReader,
@@ -54,11 +55,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, str_name: str, list_lines: list[s
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr(f"{str_name}.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
 def test_ct_build_url_uses_two_digit_year_date() -> None:
@@ -77,83 +74,226 @@ def test_cv_build_url_uses_two_digit_year_date() -> None:
     )
 
 
-def test_ct_read_types_rates_and_amounts_as_exact_decimals(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Rates keep 4 places, the scenario code and amounts 2; dates and count are typed."""
+@pytest.fixture
+def df_ct(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Read the CT file: rates keep 4 places, the scenario code and amounts 2.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
     _serve(monkeypatch, str_name="CT261207", list_lines=_CT_LINES)
-
-    df_out = FxMarketTradedRatesReader(date(2026, 12, 7)).read()
-
-    assert len(df_out) == 3
-    assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist() == ["CCO10022"] * 3
-    assert df_out["TAXA_PRATICADA_MAXIMA"].iloc[0] == Decimal("5.7059")
-    assert df_out["TAXA_PRATICADA_MINIMA"].iloc[0] == Decimal("5.6837")
-    assert df_out["TAXA_PRATICADA_MEDIA"].iloc[0] == Decimal("5.7011")
-    assert df_out["TAXA_DE_ABERTURA"].iloc[0] == Decimal("5.6893")
-    assert df_out["CODIGO_DO_CENARIO"].iloc[0] == Decimal("12.00")
-    assert df_out["NUMERO_DE_OPERACOES_CONTRATADAS"].tolist() == [8, 28, 73]
-    assert df_out["VALOR_DAS_OPERACOES_CONTRATADAS_EM_US"].iloc[0] == Decimal("63911136.83")
-    assert df_out["VALOR_DAS_OPERACOES_CONTRATADAS_EM_R"].iloc[0] == Decimal("364361290.43")
-    assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 7)
-    assert df_out["DATA_DE_LIQUIDACAO_DAS_OPERACOES_CONTRATADAS"].tolist() == [
-        date(2026, 12, 7),
-        date(2026, 12, 8),
-        date(2026, 12, 9),
-    ]
-    assert not df_out["TAXA_PRATICADA_MAXIMA"].isna().any()
-    # Decimal equality ignores the exponent, so pin the scales explicitly.
-    for str_col, int_exp in {
-        "TAXA_PRATICADA_MAXIMA": -4,
-        "TAXA_DE_ABERTURA": -4,
-        "CODIGO_DO_CENARIO": -2,
-        "VALOR_DAS_OPERACOES_CONTRATADAS_EM_US": -2,
-        "VALOR_DAS_OPERACOES_CONTRATADAS_EM_R": -2,
-    }.items():
-        assert df_out[str_col].iloc[0].as_tuple().exponent == int_exp
+    return FxMarketTradedRatesReader(date(2026, 12, 7)).read()
 
 
-def test_cv_read_types_net_settled_amounts_as_exact_decimals(
-    monkeypatch: pytest.MonkeyPatch,
+def test_ct_read_keeps_every_row(df_ct: pd.DataFrame) -> None:
+    """The three records are read."""
+    assert len(df_ct) == 3
+
+
+@pytest.mark.parametrize(
+    ("str_col", "list_expected"),
+    [
+        ("IDENTIFICACAO_DA_TRANSACAO", ["CCO10022"] * 3),
+        ("NUMERO_DE_OPERACOES_CONTRATADAS", [8, 28, 73]),
+        (
+            "DATA_DE_LIQUIDACAO_DAS_OPERACOES_CONTRATADAS",
+            [date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 9)],
+        ),
+    ],
+)
+def test_ct_read_types_whole_columns(
+    df_ct: pd.DataFrame, *, str_col: str, list_expected: list
 ) -> None:
-    """USD and BRL amounts keep 2 places; the settlement date is a date."""
+    """Codes, counts and settlement dates are typed."""
+    assert df_ct[str_col].tolist() == list_expected
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("TAXA_PRATICADA_MAXIMA", Decimal("5.7059")),
+        ("TAXA_PRATICADA_MINIMA", Decimal("5.6837")),
+        ("TAXA_PRATICADA_MEDIA", Decimal("5.7011")),
+        ("TAXA_DE_ABERTURA", Decimal("5.6893")),
+        ("CODIGO_DO_CENARIO", Decimal("12.00")),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_US", Decimal("63911136.83")),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_R", Decimal("364361290.43")),
+        ("DATA_DE_GERACAO_DO_ARQUIVO", date(2026, 12, 7)),
+    ],
+)
+def test_ct_read_types_the_first_row(
+    df_ct: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Rates, amounts and the generation date of the first record are exact."""
+    assert df_ct[str_col].iloc[0] == expected
+
+
+def test_ct_read_has_no_missing_maximum_rate(df_ct: pd.DataFrame) -> None:
+    """Every record has a maximum rate."""
+    assert not df_ct["TAXA_PRATICADA_MAXIMA"].isna().any()
+
+
+@pytest.mark.parametrize(
+    ("str_col", "int_exp"),
+    [
+        ("TAXA_PRATICADA_MAXIMA", -4),
+        ("TAXA_DE_ABERTURA", -4),
+        ("CODIGO_DO_CENARIO", -2),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_US", -2),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_R", -2),
+    ],
+)
+def test_ct_read_keeps_the_source_scale(
+    df_ct: pd.DataFrame, *, str_col: str, int_exp: int
+) -> None:
+    """Decimal equality ignores the exponent, so the scales are pinned explicitly."""
+    assert df_ct[str_col].iloc[0].as_tuple().exponent == int_exp
+
+
+@pytest.fixture
+def df_out_cv_read_types_net_settled_amounts(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange this case: uSD and BRL amounts keep 2 places; the settlement date is a date.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _serve(monkeypatch, str_name="CV261207", list_lines=_CV_LINES)
+    return FxMarketNetSettledVolumeReader(date(2026, 12, 7)).read()
 
-    df_out = FxMarketNetSettledVolumeReader(date(2026, 12, 7)).read()
 
-    assert df_out["VALOR_LIQUIDO_COMPENSADO_EM_US"].tolist() == [
-        Decimal("851457649.87"),
-        Decimal("955559693.36"),
-        Decimal("1753830000.00"),
-    ]
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        (
+            "VALOR_LIQUIDO_COMPENSADO_EM_US",
+            [Decimal("851457649.87"), Decimal("955559693.36"), Decimal("1753830000.00")],
+        ),
+        ("DATA_DE_LIQUIDACAO", [date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 9)]),
+    ],
+)
+def test_cv_read_types_net_settled_reads_each_column_as_sent(
+    df_out_cv_read_types_net_settled_amounts: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Cv read types net settled reads each column as sent."""
+    df_out = df_out_cv_read_types_net_settled_amounts
+    assert df_out[str_col].tolist() == expected
+
+
+def test_net_settled_amounts_in_reais_are_exact(
+    df_out_cv_read_types_net_settled_amounts: pd.DataFrame,
+) -> None:
+    """Net settled amounts in reais are exact."""
+    df_out = df_out_cv_read_types_net_settled_amounts
+
     assert df_out["VALOR_LIQUIDO_COMPENSADO_EM_R"].tolist() == [
         Decimal("4807849784.65"),
         Decimal("5436243842.27"),
         Decimal("9956480831.00"),
     ]
-    for str_col in ("VALOR_LIQUIDO_COMPENSADO_EM_US", "VALOR_LIQUIDO_COMPENSADO_EM_R"):
-        assert df_out[str_col].iloc[0].as_tuple().exponent == -2
-    assert df_out["DATA_DE_LIQUIDACAO"].tolist() == [
-        date(2026, 12, 7),
-        date(2026, 12, 8),
-        date(2026, 12, 9),
-    ]
+
+
+@pytest.mark.parametrize(
+    "str_col", ["VALOR_LIQUIDO_COMPENSADO_EM_US", "VALOR_LIQUIDO_COMPENSADO_EM_R"]
+)
+def test_net_settled_amounts_keep_two_decimal_places(
+    df_out_cv_read_types_net_settled_amounts: pd.DataFrame, *, str_col: str
+) -> None:
+    """Net settled amounts keep two decimal places."""
+    df_out = df_out_cv_read_types_net_settled_amounts
+
+    assert df_out[str_col].iloc[0].as_tuple().exponent == -2
+
+
+def test_read_data_de_geracao_do_arquivo_of_the_first_row_is_2026_12_07(
+    df_out_cv_read_types_net_settled_amounts: pd.DataFrame,
+) -> None:
+    """Read data de geracao do arquivo of the first row is 2026 12 07."""
+    df_out = df_out_cv_read_types_net_settled_amounts
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 7)
+
+
+@pytest.fixture
+def list_fields_fixed_width_fields_match_contract_and(cls_reader: type) -> list:
+    """Arrange the case below.
+
+    Field names equal the contract's required columns; slices tile the record exactly.
+
+    Parameters
+    ----------
+    cls_reader : type
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_fields, as arranged.
+    """
+    return cls_reader.tuple_fields
 
 
 @pytest.mark.parametrize(
     ("cls_reader", "int_width"),
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
-def test_fixed_width_fields_match_contract_and_are_contiguous(
-    cls_reader: type, *, int_width: int
+def test_the_fixed_width_fields_are_the_contract_columns(
+    list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
 ) -> None:
-    """Field names equal the contract's required columns; slices tile the record exactly."""
-    list_fields = cls_reader.tuple_fields
+    """The fixed width fields are the contract columns."""
+    list_fields = list_fields_fixed_width_fields_match_contract_and
 
     assert tuple(f[0] for f in list_fields) == cls_reader.cls_contract.tuple_required
+
+
+@pytest.mark.parametrize(
+    ("cls_reader", "int_width"),
+    [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
+)
+def test_the_first_fixed_width_field_starts_at_position_one(
+    list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
+) -> None:
+    """The first fixed width field starts at position one."""
+    list_fields = list_fields_fixed_width_fields_match_contract_and
+
     assert list_fields[0][1] == 1
+
+
+@pytest.mark.parametrize(
+    ("cls_reader", "int_width"),
+    [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
+)
+def test_each_fixed_width_field_starts_where_the_previous_ends(
+    list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
+) -> None:
+    """Each fixed width field starts where the previous ends."""
+    list_fields = list_fields_fixed_width_fields_match_contract_and
+
     assert all(
         nxt[1] == cur[2] + 1 for cur, nxt in zip(list_fields, list_fields[1:], strict=False)
     )
+
+
+@pytest.mark.parametrize(
+    ("cls_reader", "int_width"),
+    [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
+)
+def test_the_last_fixed_width_field_ends_at_the_record_width(
+    list_fields_fixed_width_fields_match_contract_and: list, *, int_width: int, cls_reader: type
+) -> None:
+    """The last fixed width field ends at the record width."""
+    list_fields = list_fields_fixed_width_fields_match_contract_and
+
     assert list_fields[-1][2] == int_width

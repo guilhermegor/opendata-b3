@@ -6,6 +6,10 @@ verify the exact backoff schedule per strategy — never a real sleep.
 
 from __future__ import annotations
 
+import contextlib
+import itertools
+
+from _fakes import raising
 import pytest
 
 from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff, retry_with_backoff
@@ -16,14 +20,15 @@ class _Flaky:
     """Callable that raises ``OSError`` a fixed number of times, then returns a sentinel."""
 
     def __init__(self, int_failures: int) -> None:
-        self.int_failures = int_failures
+        self.iter_outcomes = itertools.chain(
+            itertools.repeat(raising(OSError("transient")), int_failures),
+            itertools.repeat(lambda: "ok"),
+        )
         self.int_calls = 0
 
     def __call__(self) -> str:
         self.int_calls += 1
-        if self.int_calls <= self.int_failures:
-            raise OSError("transient")
-        return "ok"
+        return next(self.iter_outcomes)()
 
 
 @pytest.fixture
@@ -37,59 +42,185 @@ def list_waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     return list_captured
 
 
-def test_exponential_is_the_default_schedule(list_waits: list[float]) -> None:
-    """Default strategy doubles the wait each retry: base, base*factor, ..."""
+@pytest.fixture
+def str_result_exponential_is_the_default_schedule(list_waits: list[float]) -> str:
+    """Arrange this case: default strategy doubles the wait each retry: base, base*factor, ...
+
+    Parameters
+    ----------
+    list_waits : list[float]
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_result, as arranged.
+    """
     fn = retry_with_backoff(int_max_attempts=4, float_base_wait_s=1.0, float_factor=2.0)(
         _Flaky(int_failures=3)
     )
-    assert fn() == "ok"
+    return fn()
+
+
+def test_exponential_returns_the_result_after_retries(
+    str_result_exponential_is_the_default_schedule: str,
+) -> None:
+    """Exponential returns the result after retries."""
+    str_result = str_result_exponential_is_the_default_schedule
+
+    assert str_result == "ok"
+
+
+@pytest.mark.usefixtures("str_result_exponential_is_the_default_schedule")
+def test_exponential_doubles_each_wait(list_waits: list[float]) -> None:
+    """Exponential doubles each wait."""
     assert list_waits == [1.0, 2.0, 4.0]
 
 
-def test_linear_grows_by_base_each_retry(list_waits: list[float]) -> None:
-    """Linear strategy waits base * attempt: base, 2*base, 3*base."""
+@pytest.fixture
+def str_result_linear_grows_by_base_each_retry(list_waits: list[float]) -> str:
+    """Arrange this case: linear strategy waits base * attempt: base, 2*base, 3*base.
+
+    Parameters
+    ----------
+    list_waits : list[float]
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_result, as arranged.
+    """
     fn = retry_with_backoff(int_max_attempts=4, float_base_wait_s=1.0, str_strategy="linear")(
         _Flaky(int_failures=3)
     )
-    assert fn() == "ok"
+    return fn()
+
+
+def test_linear_returns_the_result_after_retries(
+    str_result_linear_grows_by_base_each_retry: str,
+) -> None:
+    """Linear returns the result after retries."""
+    str_result = str_result_linear_grows_by_base_each_retry
+
+    assert str_result == "ok"
+
+
+@pytest.mark.usefixtures("str_result_linear_grows_by_base_each_retry")
+def test_linear_grows_each_wait_by_the_base(list_waits: list[float]) -> None:
+    """Linear grows each wait by the base."""
     assert list_waits == [1.0, 2.0, 3.0]
 
 
-def test_constant_keeps_the_wait_fixed(list_waits: list[float]) -> None:
-    """Constant strategy waits base every time, regardless of attempt."""
+@pytest.fixture
+def str_result_constant_keeps_the_wait_fixed(list_waits: list[float]) -> str:
+    """Arrange this case: constant strategy waits base every time, regardless of attempt.
+
+    Parameters
+    ----------
+    list_waits : list[float]
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_result, as arranged.
+    """
     fn = retry_with_backoff(int_max_attempts=4, float_base_wait_s=1.5, str_strategy="constant")(
         _Flaky(int_failures=3)
     )
-    assert fn() == "ok"
+    return fn()
+
+
+def test_constant_returns_the_result_after_retries(
+    str_result_constant_keeps_the_wait_fixed: str,
+) -> None:
+    """Constant returns the result after retries."""
+    str_result = str_result_constant_keeps_the_wait_fixed
+
+    assert str_result == "ok"
+
+
+@pytest.mark.usefixtures("str_result_constant_keeps_the_wait_fixed")
+def test_constant_keeps_every_wait_equal(list_waits: list[float]) -> None:
+    """Constant keeps every wait equal."""
     assert list_waits == [1.5, 1.5, 1.5]
 
 
-def test_max_wait_caps_the_exponential_schedule(list_waits: list[float]) -> None:
-    """An exponential schedule is clamped to float_max_wait_s once it would exceed it."""
+@pytest.fixture
+def str_result_max_wait_caps_the_exponential_schedule(list_waits: list[float]) -> str:
+    """Arrange the case below.
+
+    An exponential schedule is clamped to float_max_wait_s once it would exceed it.
+
+    Parameters
+    ----------
+    list_waits : list[float]
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_result, as arranged.
+    """
     fn = retry_with_backoff(
         int_max_attempts=5, float_base_wait_s=1.0, float_factor=2.0, float_max_wait_s=3.0
     )(_Flaky(int_failures=4))
-    assert fn() == "ok"
+    return fn()
+
+
+def test_a_capped_schedule_returns_the_result_after_retries(
+    str_result_max_wait_caps_the_exponential_schedule: str,
+) -> None:
+    """A capped schedule returns the result after retries."""
+    str_result = str_result_max_wait_caps_the_exponential_schedule
+
+    assert str_result == "ok"
+
+
+@pytest.mark.usefixtures("str_result_max_wait_caps_the_exponential_schedule")
+def test_a_capped_schedule_stops_growing_at_the_maximum(list_waits: list[float]) -> None:
+    """A capped schedule stops growing at the maximum."""
     assert list_waits == [1.0, 2.0, 3.0, 3.0]
 
 
-def test_non_transient_exception_is_not_retried(list_waits: list[float]) -> None:
-    """An exception outside tuple_exceptions propagates on the first failure, no wait."""
+def test_non_transient_exception_propagates(list_waits: list[float]) -> None:
+    """An exception outside tuple_exceptions propagates."""
+    fn = retry_with_backoff(int_max_attempts=3, tuple_exceptions=(OSError,))(
+        raising(ValueError("permanent"))
+    )
 
-    def _raise_value_error() -> None:
-        raise ValueError("permanent")
-
-    fn = retry_with_backoff(int_max_attempts=3, tuple_exceptions=(OSError,))(_raise_value_error)
     with pytest.raises(ValueError, match="permanent"):
         fn()
+
+
+def test_non_transient_exception_is_not_retried(list_waits: list[float]) -> None:
+    """It fails on the first attempt, with no wait."""
+    fn = retry_with_backoff(int_max_attempts=3, tuple_exceptions=(OSError,))(
+        raising(ValueError("permanent"))
+    )
+
+    with contextlib.suppress(ValueError):
+        fn()
+
     assert list_waits == []
 
 
 def test_exhausted_attempts_reraise_the_last_error(list_waits: list[float]) -> None:
     """When every attempt fails, the final transient exception is re-raised."""
     fn = retry_with_backoff(int_max_attempts=2, float_base_wait_s=0.5)(_Flaky(int_failures=5))
+
     with pytest.raises(OSError, match="transient"):
         fn()
+
+
+def test_exhausted_attempts_wait_between_attempts(list_waits: list[float]) -> None:
+    """Two attempts wait once."""
+    fn = retry_with_backoff(int_max_attempts=2, float_base_wait_s=0.5)(_Flaky(int_failures=5))
+
+    with contextlib.suppress(OSError):
+        fn()
+
     assert list_waits == [0.5]
 
 
@@ -105,8 +236,8 @@ def test_unknown_strategy_rejected() -> None:
         retry_with_backoff(str_strategy="fibonacci")
 
 
-def test_compute_backoff_wait_is_uncapped_when_no_max() -> None:
-    """The helper leaves the schedule uncapped when float_max_wait_s is None."""
+def test_an_uncapped_exponential_wait_keeps_growing() -> None:
+    """An uncapped exponential wait keeps growing."""
     assert (
         _compute_backoff_wait(
             "exponential",
@@ -117,12 +248,20 @@ def test_compute_backoff_wait_is_uncapped_when_no_max() -> None:
         )
         == 18.0
     )
+
+
+def test_an_uncapped_linear_wait_keeps_growing() -> None:
+    """An uncapped linear wait keeps growing."""
     assert (
         _compute_backoff_wait(
             "linear", float_base_wait_s=2.0, float_factor=3.0, int_attempt=3, float_max_wait_s=None
         )
         == 6.0
     )
+
+
+def test_an_uncapped_constant_wait_stays_at_the_base() -> None:
+    """An uncapped constant wait stays at the base."""
     assert (
         _compute_backoff_wait(
             "constant",
@@ -147,19 +286,64 @@ def test_retry_policy_rejects_unknown_strategy() -> None:
         RetryPolicy(str_strategy="fibonacci")
 
 
-def test_call_with_backoff_retries_then_succeeds(list_waits: list[float]) -> None:
-    """The imperative executor retries a transient failure and returns fn's result."""
+@pytest.fixture
+def arranged_call_with_backoff_retries_then_succeeds(list_waits: list[float]) -> tuple:
+    """Arrange the case below.
+
+    The imperative executor retries a transient failure and returns fn's result.
+
+    Parameters
+    ----------
+    list_waits : list[float]
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        cls_flaky, str_result, as arranged.
+    """
     cls_flaky = _Flaky(int_failures=2)
     cls_policy = RetryPolicy(int_max_attempts=4, float_base_wait_s=1.0, str_strategy="linear")
-    assert call_with_backoff(cls_flaky, cls_policy=cls_policy) == "ok"
+    str_result = call_with_backoff(cls_flaky, cls_policy=cls_policy)
+    return cls_flaky, str_result
+
+
+def test_call_with_backoff_returns_the_result_after_retries(
+    arranged_call_with_backoff_retries_then_succeeds: tuple,
+) -> None:
+    """Call with backoff returns the result after retries."""
+    _, str_result = arranged_call_with_backoff_retries_then_succeeds
+
+    assert str_result == "ok"
+
+
+def test_call_with_backoff_calls_until_it_succeeds(
+    arranged_call_with_backoff_retries_then_succeeds: tuple,
+) -> None:
+    """Call with backoff calls until it succeeds."""
+    cls_flaky, _ = arranged_call_with_backoff_retries_then_succeeds
+
     assert cls_flaky.int_calls == 3
-    assert list_waits == [1.0, 2.0]  # linear schedule from the policy
+
+
+@pytest.mark.usefixtures("arranged_call_with_backoff_retries_then_succeeds")
+def test_call_with_backoff_follows_the_policy_schedule(list_waits: list[float]) -> None:
+    """Call with backoff follows the policy schedule."""
+    assert list_waits == [1.0, 2.0]
 
 
 def test_call_with_backoff_reraises_when_exhausted(list_waits: list[float]) -> None:
     """When every attempt fails, the final transient exception propagates."""
     cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.5)
+
     with pytest.raises(OSError, match="transient"):
+        call_with_backoff(_Flaky(int_failures=9), cls_policy=cls_policy)
+
+
+def test_call_waits_is_0_5(list_waits: list[float]) -> None:
+    """The exhausted policy waited once."""
+    cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.5)
+    with contextlib.suppress(OSError):
         call_with_backoff(_Flaky(int_failures=9), cls_policy=cls_policy)
     assert list_waits == [0.5]
 
@@ -180,8 +364,34 @@ def test_policy_rejects_a_wait_time_sleep_cannot_accept(dict_kwargs: dict) -> No
         RetryPolicy(**dict_kwargs)
 
 
-def test_zero_wait_retries_without_pausing(list_waits: list[float]) -> None:
-    """Zero is a valid wait, and ``float_max_wait_s=None`` stays uncapped."""
+@pytest.fixture
+def str_result_zero_wait_retries_without_pausing(list_waits: list[float]) -> str:
+    """Arrange this case: zero is a valid wait, and ``float_max_wait_s=None`` stays uncapped.
+
+    Parameters
+    ----------
+    list_waits : list[float]
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_result, as arranged.
+    """
     cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0, float_max_wait_s=None)
-    assert call_with_backoff(_Flaky(int_failures=1), cls_policy=cls_policy) == "ok"
+    return call_with_backoff(_Flaky(int_failures=1), cls_policy=cls_policy)
+
+
+def test_a_zero_wait_policy_returns_the_result(
+    str_result_zero_wait_retries_without_pausing: str,
+) -> None:
+    """A zero wait policy returns the result."""
+    str_result = str_result_zero_wait_retries_without_pausing
+
+    assert str_result == "ok"
+
+
+@pytest.mark.usefixtures("str_result_zero_wait_retries_without_pausing")
+def test_a_zero_wait_policy_sleeps_for_zero_seconds(list_waits: list[float]) -> None:
+    """A zero wait policy sleeps for zero seconds."""
     assert list_waits == [0.0]

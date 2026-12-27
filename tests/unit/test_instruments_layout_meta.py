@@ -6,16 +6,24 @@ name, its tag abbreviation, the canonical column name, cardinality, data type, X
 provenance. These tests mock the download with a **synthetic** minimal XLSX shaped like the real
 sheet — a title row, a header row, then a few field rows and a trailing blank — so the parse is
 pinned without the live 227 KB asset.
+
+The synthetic rows end in a blank one.
+
+The synthetic sheet has the title in row 0 and the header in row 1. The trailing blank row is
+dropped, the canonical column derives from the tag abbreviation (matching the instruments contract)
+and provenance travels with the snapshot.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
+import io
 
+from _fakes import run_all
 import openpyxl
+import pandas as pd
 import pytest
+from served_downloads import serve
 
-from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import InstrumentsLayoutMetaReader
 
 
@@ -48,45 +56,80 @@ _ROWS = [
         "",
     ],
     [16, "CFICode", "CFICd", "[1..1]", "Max6Text", "", "", "<EqtyInf>", "FFFCSX", "", ""],
-    [None, None, None, None, None, None, None, None, None, None, None],  # trailing blank row
+    [None, None, None, None, None, None, None, None, None, None, None],
 ]
 
 
-def _write_xlsx(path_dest: Path) -> Path:
+def _workbook_bytes() -> bytes:
+    """Build the synthetic UP2DATA workbook: a sheet title row, the header row, the field rows.
+
+    Returns
+    -------
+    bytes
+        The XLSX file.
+    """
     cls_wb = openpyxl.Workbook()
     cls_ws = cls_wb.active
     cls_ws.title = "InstrumentsConsolidatedFile"
-    cls_ws.append(["InstrumentsConsolidatedFile"])  # row 0: sheet title
-    cls_ws.append(_HEADER)  # row 1: header
-    for list_row in _ROWS:
-        cls_ws.append(list_row)
-    cls_wb.save(path_dest)
-    return path_dest
+    run_all(map(cls_ws.append, [["InstrumentsConsolidatedFile"], _HEADER, *_ROWS]))
+    cls_buffer = io.BytesIO()
+    cls_wb.save(cls_buffer)
+    return cls_buffer.getvalue()
 
 
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop a synthetic UP2DATA XLSX where the reader expects it."""
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        return _write_xlsx(path_dest)
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake)
+    bytes_book = _workbook_bytes()
+    serve(monkeypatch, fn_body=lambda _url: bytes_book)
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_parses_layout_rows_with_canonical_names_and_provenance() -> None:
-    """Each field row becomes a layout row; the canonical column matches the library convention."""
-    df_out = InstrumentsLayoutMetaReader().read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
 
-    # Trailing blank row is dropped — only the three real fields remain.
-    assert list(df_out["CAMPO"]) == ["ReportDate", "TickerSymbol", "CFICode"]
-    # The canonical column derives from the tag abbreviation, matching the instruments contract.
-    assert list(df_out["CANONICAL_COLUMN"]) == ["RPT_DT", "TCKR_SYMB", "CFICD"]
-    assert list(df_out["COLUNA"]) == [1, 2, 16]
-    assert list(df_out["CAMPO_NO_BVBG_028"]) == ["<RptParams>", "<EqtyInf>", "<EqtyInf>"]
-    # Provenance travels with the snapshot.
+    Each field row becomes a layout row; the canonical column matches the library convention.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return InstrumentsLayoutMetaReader().read()
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("CAMPO", ["ReportDate", "TickerSymbol", "CFICode"]),
+        ("CANONICAL_COLUMN", ["RPT_DT", "TCKR_SYMB", "CFICD"]),
+        ("COLUNA", [1, 2, 16]),
+        ("CAMPO_NO_BVBG_028", ["<RptParams>", "<EqtyInf>", "<EqtyInf>"]),
+    ],
+)
+def test_read_fills_each_layout_column_in_row_order(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Each layout column is filled in row order, with its canonical name."""
+    assert list(df_out[str_col]) == expected
+
+
+def test_read_parses_layout_rows_every_source_key_is_instruments_layout_meta(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read parses layout rows every source key is instruments layout meta."""
     assert (df_out["source_key"] == "instruments_layout_meta").all()
+
+
+def test_read_parses_layout_rows_with_canonical_names_and_columns_includes_content_hash(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read parses layout rows with canonical names and columns includes content hash."""
     assert "content_hash" in df_out.columns
 
 

@@ -12,6 +12,8 @@ See ``tests/CLAUDE.md`` (Testing shell scripts) for the convention. Two seams ar
 covered: ``bin/poetry_exec.sh`` (the Poetry resolver wrapper every recipe routes
 through) and ``bin/precommit.sh`` (hook install that must skip gracefully off a git
 work tree instead of aborting ``init``).
+
+``resolve_poetry`` is stubbed where needed so no test writes to the user's Poetry config.
 """
 
 from collections.abc import Mapping
@@ -2394,7 +2396,7 @@ def _stage_venv_project(path_root: Path) -> tuple[Path, Path, Path]:
     return path_script, _stage_tools_dir(path_root), path_root / ".venv" / "bin"
 
 
-@pytest.fixture(scope="module")  # fixture-scope-ok: one shared read-only run
+@pytest.fixture(scope="module")
 def tuple_inside_venv_with_base(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path, Path]:
@@ -2426,7 +2428,7 @@ def tuple_inside_venv_with_base(
     return cls_result, path_root, path_venv_log, path_base_log
 
 
-@pytest.fixture(scope="module")  # fixture-scope-ok: one shared read-only run
+@pytest.fixture(scope="module")
 def tuple_inside_venv_no_base(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
@@ -2455,7 +2457,7 @@ def tuple_inside_venv_no_base(
     return cls_result, path_root, path_venv_log
 
 
-@pytest.fixture(scope="module")  # fixture-scope-ok: one shared read-only run
+@pytest.fixture(scope="module")
 def tuple_fresh_clone(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
@@ -3284,7 +3286,7 @@ _STR_MSG_HOOK = (
 )
 
 
-def _clean_git_env() -> dict[str, str]:  # complexity-ok: dropping inherited GIT_* needs a filter
+def _clean_git_env() -> dict[str, str]:
     """Return ``os.environ`` without git's own variables and with global config disabled.
 
     Returns
@@ -3439,7 +3441,6 @@ def test_wire_corporate_ca_points_tls_at_the_union_bundle(tmp_path: Path) -> Non
     """
     str_begin, str_end = "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----"
     (tmp_path / "corporate_ca.pem").write_text(f"{str_begin}\nAAAA\n{str_end}\n")
-    # resolve_poetry is stubbed so the test never writes to the user's Poetry config.
     str_code = """
         set -euo pipefail
         source "$1/common.sh"

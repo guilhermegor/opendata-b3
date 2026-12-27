@@ -1080,35 +1080,83 @@ def test_deleting_the_branch_of_an_interrupted_update_allows_a_new_one(
     assert "new\n" in (path_project / "a.txt").read_text(encoding="utf-8")
 
 
-def test_a_failed_record_write_keeps_the_previous_record(
-    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The record is replaced whole: a write that fails half way leaves the old one."""
+def _write_half_a_record(path_self: Path, *_tuple_args: object, **_dict_kwargs: object) -> None:
+    """Stand in for a write that fails half way.
+
+    Raises
+    ------
+    OSError
+        Always, after the first line is on disk.
+    """
+    path_self.write_bytes(b"a.txt\n")
+    raise OSError("disk full")
+
+
+@pytest.fixture
+def path_record_after_failed_write(tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Return an old merge record whose replacement failed half way.
+
+    Returns
+    -------
+    pathlib.Path
+        The record.
+    """
     path_record = tmp_path / "record"
     path_record.write_bytes(b"a.txt\nb.txt\n")
-
-    def _fail(path_self: Path, *_tuple_args: object, **_dict_kwargs: object) -> None:
-        path_self.write_bytes(b"a.txt\n")
-        raise OSError("disk full")
-
-    monkeypatch.setattr(Path, "write_text", _fail)
-    with pytest.raises(OSError, match="disk full"):
-        updater._record_merges(path_record, set_merges={"a.txt", "b.txt", "c.txt"})
-
-    assert path_record.read_bytes() == b"a.txt\nb.txt\n"
+    with monkeypatch.context() as cls_patch:
+        cls_patch.setattr(Path, "write_text", _write_half_a_record)
+        with pytest.raises(OSError, match="disk full"):
+            updater._record_merges(path_record, set_merges={"a.txt", "b.txt", "c.txt"})
+    return path_record
 
 
-def test_a_resolution_that_restores_the_original_text_is_accepted(tmp_path: Path) -> None:
-    """Keeping the project's own text is a valid resolution, and is not merged again."""
+def test_a_failed_record_write_keeps_the_previous_record(
+    path_record_after_failed_write: Path,
+) -> None:
+    """The record is replaced whole: a write that fails half way leaves the old one."""
+    assert path_record_after_failed_write.read_bytes() == b"a.txt\nb.txt\n"
+
+
+@pytest.fixture
+def arranged_a_resolution_that_restores_the_original(tmp_path: Path) -> tuple:
+    """Arrange the case below.
+
+    Keeping the project's own text is a valid resolution, and is not merged again.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        path_project, str_head, as arranged.
+    """
     path_project, path_bx, str_head = _scenario(
         tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
     )
     _update(path_project, "--apply", path_bx=path_bx)
     (path_project / "a.txt").write_text("mine\n", encoding="utf-8")
-
     _update(path_project, "--apply", path_bx=path_bx)
+    return path_project, str_head
+
+
+def test_a_restored_resolution_is_recorded_as_the_new_head(
+    arranged_a_resolution_that_restores_the_original: tuple,
+) -> None:
+    """A restored resolution is recorded as the new head."""
+    path_project, str_head = arranged_a_resolution_that_restores_the_original
 
     assert drift.read_commit(path_project) == str_head
+
+
+def test_a_restored_resolution_keeps_the_local_text(
+    arranged_a_resolution_that_restores_the_original: tuple,
+) -> None:
+    """A restored resolution keeps the local text."""
+    path_project, _ = arranged_a_resolution_that_restores_the_original
+
     assert (path_project / "a.txt").read_text(encoding="utf-8") == "mine\n"
 
 

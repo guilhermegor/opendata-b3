@@ -4,12 +4,15 @@ Each test builds a throwaway package or docs tree, adds *one new reader's own fi
 the exports / README / nav pick it up with no hand edit — the acceptance criterion itself.
 """
 
+from functools import partial
 import importlib
 import importlib.util
+from itertools import starmap
 from pathlib import Path
 import sys
 from types import ModuleType
 
+from _fakes import run_all
 import pytest
 
 from opendata_b3._internal.utils.discovery import discover_exports
@@ -55,8 +58,7 @@ def package(tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch) -> Path:
     (path_pkg / "first.py").write_text("class FirstReader:\n    pass\n", encoding="utf-8")
     monkeypatch.syspath_prepend(str(tmp_path))
     yield path_pkg
-    for str_name in [n for n in sys.modules if n.startswith("sample_section")]:
-        del sys.modules[str_name]
+    run_all(map(sys.modules.pop, [n for n in sys.modules if n.startswith("sample_section")]))
 
 
 def _exports(path_pkg: Path) -> list[str]:
@@ -134,12 +136,26 @@ def _sync(mod_gen: ModuleType, *, path_root: Path) -> None:
     path_root : pathlib.Path
         The repository root.
     """
-    for path_file, str_text in mod_gen.generate(path_root).items():
-        path_file.write_text(str_text, encoding="utf-8")
+    fn_write = partial(Path.write_text, encoding="utf-8")
+    run_all(starmap(fn_write, mod_gen.generate(path_root).items()))
 
 
-def test_a_new_page_appears_in_readme_and_nav_after_regeneration(tmp_path: Path) -> None:
-    """Adding one page adds its README bullet and nav entry, and nothing else changes."""
+@pytest.fixture
+def arranged_a_new_page_appears_in_readme(tmp_path: Path) -> tuple:
+    """Arrange the case below.
+
+    Adding one page adds its README bullet and nav entry, and nothing else changes.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        str_readme, str_nav, as arranged.
+    """
     mod_gen = _load_generator()
     path_root = _tree(tmp_path)
     _sync(mod_gen, path_root=path_root)
@@ -147,27 +163,61 @@ def test_a_new_page_appears_in_readme_and_nav_after_regeneration(tmp_path: Path)
         "---\nnav: Two\nreadme: |\n  [`TwoReader`](u/two/) — the second.\n---\n\n# Two\n",
         encoding="utf-8",
     )
-
     dict_new = mod_gen.generate(path_root)
-
     str_readme = dict_new[path_root / "README.md"]
     str_nav = dict_new[path_root / "mkdocs.yml"]
+    return str_readme, str_nav
+
+
+def test_a_new_page_appears_in_readme_and_nav_after_naming_onereader_u_one_the_first(
+    arranged_a_new_page_appears_in_readme: tuple,
+) -> None:
+    """A new page appears in readme and nav after naming onereader u one the first."""
+    str_readme, _ = arranged_a_new_page_appears_in_readme
+
     assert "- [`OneReader`](u/one/) — the first.\n- [`TwoReader`](u/two/) — the second.\n" in (
         str_readme
     )
+
+
+def test_a_new_page_appears_in_readme_and_nav_after_naming_one_api_sec_one_md(
+    arranged_a_new_page_appears_in_readme: tuple,
+) -> None:
+    """A new page appears in readme and nav after naming one api sec one md."""
+    _, str_nav = arranged_a_new_page_appears_in_readme
+
     assert "- One: api/sec/one.md\n" in str_nav
+
+
+def test_a_new_page_appears_in_readme_and_nav_after_naming_two_api_sec_two_md(
+    arranged_a_new_page_appears_in_readme: tuple,
+) -> None:
+    """A new page appears in readme and nav after naming two api sec two md."""
+    _, str_nav = arranged_a_new_page_appears_in_readme
+
     assert "- Two: api/sec/two.md\n" in str_nav
 
 
-def test_check_fails_when_a_page_is_added_without_regenerating(tmp_path: Path) -> None:
-    """The staleness check is red until the tables are regenerated, then green."""
+@pytest.fixture
+def arranged_check_fails_when_a_page_is(tmp_path: Path) -> tuple:
+    """Arrange this case: the staleness check is red until the tables are regenerated, then green.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        bool_stale, bool_fresh, as arranged.
+    """
     mod_gen = _load_generator()
     path_root = _tree(tmp_path)
     _sync(mod_gen, path_root=path_root)
     (path_root / "docs/api/sec/two.md").write_text(
         "---\nnav: Two\n---\n\n# Two\n", encoding="utf-8"
     )
-
     bool_stale = any(
         p.read_text(encoding="utf-8") != s for p, s in mod_gen.generate(path_root).items()
     )
@@ -175,8 +225,22 @@ def test_check_fails_when_a_page_is_added_without_regenerating(tmp_path: Path) -
     bool_fresh = all(
         p.read_text(encoding="utf-8") == s for p, s in mod_gen.generate(path_root).items()
     )
+    return bool_stale, bool_fresh
 
+
+def test_check_fails_when_a_page_is_added_without_regenerating_stale_is_true(
+    arranged_check_fails_when_a_page_is: tuple,
+) -> None:
+    """Check fails when a page is added without regenerating stale is true."""
+    bool_stale, _ = arranged_check_fails_when_a_page_is
     assert bool_stale
+
+
+def test_check_fails_when_a_page_is_added_without_regenerating_fresh_is_true(
+    arranged_check_fails_when_a_page_is: tuple,
+) -> None:
+    """Check fails when a page is added without regenerating fresh is true."""
+    _, bool_fresh = arranged_check_fails_when_a_page_is
     assert bool_fresh
 
 

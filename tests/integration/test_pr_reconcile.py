@@ -1,5 +1,9 @@
-"""Integration tests for ``bin/pr_reconcile.sh``, run against a stubbed ``gh`` and ``git``."""
+"""Integration tests for ``bin/pr_reconcile.sh``, run against a stubbed ``gh`` and ``git``.
 
+S603 is a false positive here: bash runs a script from this repository.
+"""
+
+from functools import partial
 import os
 from pathlib import Path
 import shutil
@@ -32,6 +36,21 @@ echo "git $*" >>"$STUB_LOG"
 """
 
 
+def _write_stub(tuple_stub: tuple[str, str], *, path_dir: Path) -> None:
+    """Write one executable stub command.
+
+    Parameters
+    ----------
+    tuple_stub : tuple of (str, str)
+        Command name and script body.
+    path_dir : pathlib.Path
+        Directory for the stub.
+    """
+    path_stub = path_dir / tuple_stub[0]
+    path_stub.write_text(tuple_stub[1], encoding="utf-8")
+    path_stub.chmod(0o755)
+
+
 def _reconcile(path_tmp: Path, **dict_env: str) -> tuple[int, str]:
     """Run the script with stubbed commands and return its exit code and command log.
 
@@ -47,14 +66,11 @@ def _reconcile(path_tmp: Path, **dict_env: str) -> tuple[int, str]:
     tuple of (int, str)
         The exit code and every stubbed command that ran.
     """
-    for str_name, str_body in (("gh", _GH_STUB), ("git", _GIT_STUB)):
-        path_stub = path_tmp / str_name
-        path_stub.write_text(str_body, encoding="utf-8")
-        path_stub.chmod(0o755)
+    list_stubs = [("gh", _GH_STUB), ("git", _GIT_STUB)]
+    list(map(partial(_write_stub, path_dir=path_tmp), list_stubs))
     path_log = path_tmp / "log"
     path_log.touch()
     path_script = Path(__file__).resolve().parents[2] / "bin" / "pr_reconcile.sh"
-    # S603 is a false positive, since bash runs a script from this repository.
     cls_result = subprocess.run(  # noqa: S603
         [shutil.which("bash") or "bash", str(path_script)],
         capture_output=True,

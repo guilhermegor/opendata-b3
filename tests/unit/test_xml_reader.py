@@ -4,6 +4,26 @@ The seam turns a BVBG-style ISO-20022 XML (namespaced, one repeating record elem
 type-specific sub-blocks) into a typed, contract-validated frame — the XML counterpart of
 ``tabular_reader.read_table``. These tests drive it with a **synthetic** minimal document (two
 instrument records of different sub-block types) so the behaviour is pinned without a live file.
+
+The base document is a minimal namespaced BVBG shape: a file-level report date, then two instrument
+records whose ticker and lot live under different sub-blocks (``EqtyInf`` and ``FutrCtrctsInf``),
+the "or" alternative-path case of the consolidated instruments file. ISIN has no path in one
+layout, which must fail loudly.
+
+Another document carries an ISO-20022 amount with its currency as an attribute and two sub-block
+types, the shape the per-type instruments readers project. The join document has a strategy with
+two legs of different values (the case a first-match-wins reader silently collapses) and the
+instrument one of those legs references by id.
+
+The count document adds the header block a regulatory envelope uses to declare how many records it
+carries; ``{count}`` is substituted so a test can make the declaration lie.
+
+In the two-record document only the future carries the contract multiplier; its string form proves
+the exact scale survived, which a binary float would not. A field reached from the record rather
+than the sub-block shows the row filter did not narrow the row anchor. In the join document leg 1
+points at a record present in the file (the lookup spans every record, including one the row filter
+excluded), and leg 2 points at an instrument absent from it, which stays unresolved, never a stale
+carry-over.
 """
 
 from __future__ import annotations
@@ -21,9 +41,6 @@ from opendata_b3._internal.utils.xml_reader import XmlLayout, read_xml
 
 _NS = "urn:bvmf.100.02.xsd"
 
-# A minimal namespaced BVBG-shaped document: a file-level report date, then two instrument
-# records whose ticker/lot live under DIFFERENT sub-blocks (EqtyInf vs FutrCtrctsInf) — the
-# "ou" alternative-path case the consolidated instruments file is built on.
 _XML = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="{_NS}">
   <BizGrp>
@@ -58,16 +75,29 @@ def _write(path_dir: Path) -> Path:
     return path_xml
 
 
-def test_read_xml_extracts_rows_resolving_alternative_paths_and_scalar(tmp_path: Path) -> None:
-    """Each record is a row; a column takes its first present alternative; scalar broadcasts."""
+@pytest.fixture
+def df_out_read_xml_extracts_rows_resolving_alternative(tmp_path: Path) -> pd.DataFrame:
+    """Arrange the case below.
+
+    Each record is a row; a column takes its first present alternative; scalar broadcasts.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     cls_contract = FileContract(
         "Test Instruments",
         "test_instruments",
         ("REPORT_DATE", "TICKER_SYMBOL", "ASSET", "ALLOCATION_ROUND_LOT"),
         (),
     )
-
-    df_out = read_xml(
+    return read_xml(
         _write(tmp_path),
         cls_layout=XmlLayout(
             str_row_tag="InstrmRcrd", dict_paths=_DICT_PATHS, dict_scalars=_DICT_SCALARS
@@ -77,10 +107,25 @@ def test_read_xml_extracts_rows_resolving_alternative_paths_and_scalar(tmp_path:
         list_date_cols=("REPORT_DATE",),
     )
 
-    assert list(df_out["TICKER_SYMBOL"]) == ["PETR4", "DOLF25"]
-    assert list(df_out["ASSET"]) == ["PETR", "DOL"]
-    assert list(df_out["ALLOCATION_ROUND_LOT"]) == [100, 5]
-    assert list(df_out["REPORT_DATE"]) == [date(2025, 1, 2), date(2025, 1, 2)]
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("TICKER_SYMBOL", ["PETR4", "DOLF25"]),
+        ("ASSET", ["PETR", "DOL"]),
+        ("ALLOCATION_ROUND_LOT", [100, 5]),
+        ("REPORT_DATE", [date(2025, 1, 2), date(2025, 1, 2)]),
+    ],
+)
+def test_read_xml_extracts_rows_resolving_alternative_paths_and_reads_each_expected_value(
+    df_out_read_xml_extracts_rows_resolving_alternative: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
+) -> None:
+    """Read xml extracts rows resolving alternative paths and reads each expected value."""
+    df_out = df_out_read_xml_extracts_rows_resolving_alternative
+    assert list(df_out[str_col]) == expected
 
 
 def test_read_xml_raises_contract_error_when_a_required_column_never_resolves(
@@ -90,7 +135,7 @@ def test_read_xml_raises_contract_error_when_a_required_column_never_resolves(
     cls_contract = FileContract(
         "Test Instruments",
         "test_instruments",
-        ("TICKER_SYMBOL", "ISIN"),  # ISIN has no path here → must fail loudly
+        ("TICKER_SYMBOL", "ISIN"),
         (),
     )
 
@@ -106,16 +151,29 @@ def test_read_xml_raises_contract_error_when_a_required_column_never_resolves(
         )
 
 
-def test_read_xml_keeps_decimal_columns_exact(tmp_path: Path) -> None:
-    """A decimal column preserves the source's exact scale — never a lossy binary float."""
+@pytest.fixture
+def df_out_read_xml_keeps_decimal_columns_exact(tmp_path: Path) -> pd.DataFrame:
+    """Arrange the case below.
+
+    A decimal column preserves the source's exact scale — never a lossy binary float.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     cls_contract = FileContract(
         "Test Instruments",
         "test_instruments",
         ("TICKER_SYMBOL", "CONTRACT_MULTIPLIER"),
         (),
     )
-
-    df_out = read_xml(
+    return read_xml(
         _write(tmp_path),
         cls_layout=XmlLayout(
             str_row_tag="InstrmRcrd",
@@ -129,9 +187,21 @@ def test_read_xml_keeps_decimal_columns_exact(tmp_path: Path) -> None:
         list_decimal_cols=("CONTRACT_MULTIPLIER",),
     )
 
-    # The future contract in the second record carries the multiplier; the equity has none.
+
+def test_read_xml_keeps_decimal_columns_exact_contract_multiplier_for_1_is_50_00025(
+    df_out_read_xml_keeps_decimal_columns_exact: pd.DataFrame,
+) -> None:
+    """Read xml keeps decimal columns exact contract multiplier for 1 is 50 00025."""
+    df_out = df_out_read_xml_keeps_decimal_columns_exact
     assert df_out.loc[1, "CONTRACT_MULTIPLIER"] == Decimal("50.00025")
-    # The string form proves the exact scale survived, which a lossy binary float would not.
+
+
+def test_read_xml_keeps_the_scale_of_the_contract_multiplier(
+    df_out_read_xml_keeps_decimal_columns_exact: pd.DataFrame,
+) -> None:
+    """Read xml keeps the scale of the contract multiplier."""
+    df_out = df_out_read_xml_keeps_decimal_columns_exact
+
     assert str(df_out.loc[1, "CONTRACT_MULTIPLIER"]) == "50.00025"
 
 
@@ -156,8 +226,6 @@ def test_read_xml_star_wildcard_matches_any_sub_block(tmp_path: Path) -> None:
     assert list(df_out["TICKER_SYMBOL"]) == ["PETR4", "DOLF25"]
 
 
-# A document whose records carry an ISO-20022 amount with its currency as an ATTRIBUTE, plus two
-# different sub-block types — the shape the per-type instruments readers project.
 _XML_ATTR = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="{_NS}">
   <BizGrp>
@@ -184,15 +252,27 @@ def _write_attr(path_dir: Path) -> Path:
     return path_xml
 
 
-def test_read_xml_row_filter_keeps_only_records_carrying_the_block(tmp_path: Path) -> None:
-    """``str_row_filter`` projects one instrument type out of a heterogeneous file.
+@pytest.fixture
+def df_out_read_xml_row_filter_keeps_only(tmp_path: Path) -> pd.DataFrame:
+    """Arrange the case below.
+
+    ``str_row_filter`` projects one instrument type out of a heterogeneous file.
 
     The row anchor stays on the full ``<Instrm>`` record, so the per-record report date and
     common attributes — which live *outside* the sub-block — still resolve for the kept rows.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
     """
     cls_contract = FileContract("Test", "test", ("TICKER_SYMBOL", "ASSET"), ())
-
-    df_out = read_xml(
+    return read_xml(
         _write_attr(tmp_path),
         cls_layout=XmlLayout(
             str_row_tag="Instrm",
@@ -208,22 +288,41 @@ def test_read_xml_row_filter_keeps_only_records_carrying_the_block(tmp_path: Pat
         list_date_cols=("REPORT_DATE",),
     )
 
-    assert list(df_out["TICKER_SYMBOL"]) == ["AAPL34"]
-    assert list(df_out["ASSET"]) == ["AAPL"]
-    # Reached from the record, not the sub-block — the filter did not narrow the row anchor.
-    assert list(df_out["REPORT_DATE"]) == [date(2025, 1, 2)]
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("TICKER_SYMBOL", ["AAPL34"]), ("ASSET", ["AAPL"]), ("REPORT_DATE", [date(2025, 1, 2)])],
+)
+def test_read_xml_row_filter_keeps_only_records_carrying_the_reads_each_expected_value(
+    df_out_read_xml_row_filter_keeps_only: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Read xml row filter keeps only records carrying the reads each expected value."""
+    df_out = df_out_read_xml_row_filter_keeps_only
+    assert list(df_out[str_col]) == expected
 
 
-def test_read_xml_row_filter_applies_before_contract_validation(tmp_path: Path) -> None:
-    """Filtering precedes validation, keeping other types out of this dataset's frame.
+@pytest.fixture
+def df_out_read_xml_row_filter_applies_before(tmp_path: Path) -> pd.DataFrame:
+    """Arrange the case below.
+
+    Filtering precedes validation, keeping other types out of this dataset's frame.
 
     Without the filter the equity record would leave ``PROPORTION`` null and a contract
     requiring it would still pass (presence, not nullity) — but the frame would carry a row
     that does not belong to this dataset at all.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
     """
     cls_contract = FileContract("Test", "test", ("PROPORTION",), ())
-
-    df_out = read_xml(
+    return read_xml(
         _write_attr(tmp_path),
         cls_layout=XmlLayout(
             str_row_tag="Instrm",
@@ -235,19 +334,51 @@ def test_read_xml_row_filter_applies_before_contract_validation(tmp_path: Path) 
         list_decimal_cols=("PROPORTION",),
     )
 
+
+def test_read_xml_row_filter_applies_before_contract_validation_returns_1_rows(
+    df_out_read_xml_row_filter_applies_before: pd.DataFrame,
+) -> None:
+    """Read xml row filter applies before contract validation returns 1 rows."""
+    df_out = df_out_read_xml_row_filter_applies_before
     assert len(df_out) == 1
+
+
+def test_read_xml_row_filter_applies_before_contract_validation_proportion_for_0_is_2_5(
+    df_out_read_xml_row_filter_applies_before: pd.DataFrame,
+) -> None:
+    """Read xml row filter applies before contract validation proportion for 0 is 2 5."""
+    df_out = df_out_read_xml_row_filter_applies_before
     assert df_out.loc[0, "PROPORTION"] == Decimal("2.5")
+
+
+def test_read_xml_row_filter_applies_before_contract_proportion_has_no_missing_values(
+    df_out_read_xml_row_filter_applies_before: pd.DataFrame,
+) -> None:
+    """Read xml row filter applies before contract proportion has no missing values."""
+    df_out = df_out_read_xml_row_filter_applies_before
     assert not df_out["PROPORTION"].isna().any()
 
 
-def test_read_xml_reads_an_attribute_with_an_at_segment(tmp_path: Path) -> None:
-    """A trailing ``@name`` segment reads an attribute — ISO-20022 puts an amount's currency there.
+@pytest.fixture
+def df_out_read_xml_reads_an_attribute_with(tmp_path: Path) -> pd.DataFrame:
+    """Arrange the case below.
+
+    A trailing ``@name`` segment reads an attribute — ISO-20022 puts an amount's currency there.
 
     Without this the currency of every monetary column would be unrecoverable from the frame.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
     """
     cls_contract = FileContract("Test", "test", ("PROPORTION", "PROPORTION_CCY"), ())
-
-    df_out = read_xml(
+    return read_xml(
         _write_attr(tmp_path),
         cls_layout=XmlLayout(
             str_row_tag="Instrm",
@@ -262,7 +393,20 @@ def test_read_xml_reads_an_attribute_with_an_at_segment(tmp_path: Path) -> None:
         list_decimal_cols=("PROPORTION",),
     )
 
+
+def test_read_xml_reads_an_attribute_with_an_at_segment_proportion_for_0_is_2_5(
+    df_out_read_xml_reads_an_attribute_with: pd.DataFrame,
+) -> None:
+    """Read xml reads an attribute with an at segment proportion for 0 is 2 5."""
+    df_out = df_out_read_xml_reads_an_attribute_with
     assert df_out.loc[0, "PROPORTION"] == Decimal("2.5")
+
+
+def test_read_xml_reads_an_attribute_with_an_at_segment_proportion_ccy_for_0_is_usd(
+    df_out_read_xml_reads_an_attribute_with: pd.DataFrame,
+) -> None:
+    """Read xml reads an attribute with an at segment proportion ccy for 0 is usd."""
+    df_out = df_out_read_xml_reads_an_attribute_with
     assert df_out.loc[0, "PROPORTION_CCY"] == "USD"
 
 
@@ -284,8 +428,6 @@ def test_read_xml_attribute_is_none_when_absent(tmp_path: Path) -> None:
     assert df_out["MISSING"].isna().all()
 
 
-# Two records: a strategy carrying TWO legs with DIFFERENT values (the case a first-match-wins
-# reader silently collapses), and the instrument one of those legs references by id.
 _XML_LEGS = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="{_NS}">
   <BizGrp>
@@ -315,15 +457,27 @@ def _write_legs(path_dir: Path) -> Path:
     return path_xml
 
 
-def test_read_xml_indexed_segment_addresses_the_nth_repeat(tmp_path: Path) -> None:
-    """``Tag[n]`` reaches the n-th sibling repeat — legs 1 and 2 must not collapse into one.
+@pytest.fixture
+def df_out_read_xml_indexed_segment_addresses_the(tmp_path: Path) -> pd.DataFrame:
+    """Arrange the case below.
+
+    ``Tag[n]`` reaches the n-th sibling repeat — legs 1 and 2 must not collapse into one.
 
     Regression for the released bug where both legs mapped to the same path: first-match-wins gave
     leg 1's value to both columns, so a two-legged strategy read as if both sides were identical.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
     """
     cls_contract = FileContract("Test", "test", ("SD_TP_CD1", "SD_TP_CD2"), ())
-
-    df_out = read_xml(
+    return read_xml(
         _write_legs(tmp_path),
         cls_layout=XmlLayout(
             str_row_tag="Instrm",
@@ -337,8 +491,26 @@ def test_read_xml_indexed_segment_addresses_the_nth_repeat(tmp_path: Path) -> No
         cls_contract=cls_contract,
     )
 
-    assert df_out.loc[0, "SD_TP_CD1"] == "BUYI"
-    assert df_out.loc[0, "SD_TP_CD2"] == "SELL"
+
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"), [((0, "SD_TP_CD1"), "BUYI"), ((0, "SD_TP_CD2"), "SELL")]
+)
+def test_read_xml_indexed_segment_addresses_the_nth_repeat_reads_each_expected_value(
+    df_out_read_xml_indexed_segment_addresses_the: pd.DataFrame,
+    *,
+    tuple_cell: tuple,
+    expected: object,
+) -> None:
+    """Read xml indexed segment addresses the nth repeat reads each expected value."""
+    df_out = df_out_read_xml_indexed_segment_addresses_the
+    assert df_out.loc[tuple_cell] == expected
+
+
+def test_the_two_strategy_legs_read_different_sides(
+    df_out_read_xml_indexed_segment_addresses_the: pd.DataFrame,
+) -> None:
+    """The two strategy legs read different sides."""
+    df_out = df_out_read_xml_indexed_segment_addresses_the
     assert df_out.loc[0, "SD_TP_CD1"] != df_out.loc[0, "SD_TP_CD2"]
 
 
@@ -360,15 +532,27 @@ def test_read_xml_indexed_segment_is_none_past_the_last_repeat(tmp_path: Path) -
     assert df_out["LEG3"].isna().all()
 
 
-def test_read_xml_self_join_resolves_a_reference_to_another_record(tmp_path: Path) -> None:
-    """``dict_joins`` translates an opaque id into a value carried by the referenced record.
+@pytest.fixture
+def df_out_read_xml_self_join_resolves_a(tmp_path: Path) -> pd.DataFrame:
+    """Arrange the case below.
+
+    ``dict_joins`` translates an opaque id into a value carried by the referenced record.
 
     A strategy leg names its underlying only by a proprietary id; the ticker lives on that other
     instrument's record. Without the join the column can only hold the meaningless id.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
     """
     cls_contract = FileContract("Test", "test", ("UNDRLYG_TCKR_SYMB1",), ())
-
-    df_out = read_xml(
+    return read_xml(
         _write_legs(tmp_path),
         cls_layout=XmlLayout(
             str_row_tag="Instrm",
@@ -391,15 +575,23 @@ def test_read_xml_self_join_resolves_a_reference_to_another_record(tmp_path: Pat
         cls_contract=cls_contract,
     )
 
-    # Leg 1 points at a record present in the file, so the id becomes that record's ticker. The
-    # lookup spans every record, including the one the row filter excluded from the output.
+
+def test_read_xml_self_join_resolves_a_reference_to_undrlyg_tckr_symb1_for_0_is_ddif38(
+    df_out_read_xml_self_join_resolves_a: pd.DataFrame,
+) -> None:
+    """Read xml self join resolves a reference to undrlyg tckr symb1 for 0 is ddif38."""
+    df_out = df_out_read_xml_self_join_resolves_a
     assert df_out.loc[0, "UNDRLYG_TCKR_SYMB1"] == "DDIF38"
-    # Leg 2 points at an instrument absent from this file — unresolved, never a stale carry-over.
+
+
+def test_read_xml_self_join_resolves_a_undrlyg_tckr_symb2_for_0_is_missing(
+    df_out_read_xml_self_join_resolves_a: pd.DataFrame,
+) -> None:
+    """Read xml self join resolves a undrlyg tckr symb2 for 0 is missing."""
+    df_out = df_out_read_xml_self_join_resolves_a
     assert pd.isna(df_out.loc[0, "UNDRLYG_TCKR_SYMB2"])
 
 
-# The same document plus the header block a regulatory envelope uses to declare how many records
-# it carries. `{count}` is substituted so a test can make the declaration lie.
 _XML_COUNTED = _XML.replace(
     "<BizGrp>",
     "<BizFileHdr><BizGrpDtls><TtlNbOfMsg>{count}</TtlNbOfMsg></BizGrpDtls></BizFileHdr><BizGrp>",

@@ -6,12 +6,15 @@ Every row, sheet name and file name is copied from the ZIP downloaded on 2026-12
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
+import io
 from pathlib import Path
-import zipfile
 
+from _fakes import run_all, zip_bytes
 import openpyxl
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.warranties import WarrantiesStocksUnitsEtfsReader
@@ -39,6 +42,41 @@ _SHEETS = {
 }
 
 
+def _add_sheet(tuple_sheet: tuple[str, list[list[object]]], *, cls_wb: openpyxl.Workbook) -> None:
+    """Add one sheet of limits to the workbook.
+
+    Parameters
+    ----------
+    tuple_sheet : tuple of (str, list of list of object)
+        Sheet name and data rows.
+    cls_wb : openpyxl.Workbook
+        Workbook receiving it.
+    """
+    cls_ws = cls_wb.create_sheet(tuple_sheet[0])
+    run_all(map(cls_ws.append, [["Código", "ISIN", "Limite (quantidade)"], *tuple_sheet[1]]))
+
+
+def _limits_book(dict_sheets: dict[str, list[list[object]]]) -> bytes:
+    """Build one workbook of limits.
+
+    Parameters
+    ----------
+    dict_sheets : dict[str, list[list[object]]]
+        Sheet name to data rows.
+
+    Returns
+    -------
+    bytes
+        The XLSX file.
+    """
+    cls_wb = openpyxl.Workbook()
+    cls_wb.remove(cls_wb.active)
+    run_all(map(partial(_add_sheet, cls_wb=cls_wb), dict_sheets.items()))
+    cls_buffer = io.BytesIO()
+    cls_wb.save(cls_buffer)
+    return cls_buffer.getvalue()
+
+
 def _serve(
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -47,29 +85,15 @@ def _serve(
     tuple_other: tuple[str, ...] = (),
 ) -> None:
     str_link = '<a href="../x/l{}.zip">Faça o download da planilha de limites do mês atual</a>'
-
-    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        if not str_url.endswith(".zip"):
-            str_page = "".join(str_link.format(idx) for idx in range(int_links))
-            path_dest.write_text(str_page, encoding="utf-8")
-            return path_dest
-        with zipfile.ZipFile(path_dest, "w") as cls_zip:
-            for str_other in tuple_other:
-                cls_zip.writestr(str_other, b"")
-            for str_name, dict_sheets in dict_books.items():
-                cls_wb = openpyxl.Workbook()
-                cls_wb.remove(cls_wb.active)
-                for str_sheet, list_rows in dict_sheets.items():
-                    cls_ws = cls_wb.create_sheet(str_sheet)
-                    cls_ws.append(["Código", "ISIN", "Limite (quantidade)"])
-                    for list_row in list_rows:
-                        cls_ws.append(list_row)
-                path_book = path_dest.parent / "book.xlsx"
-                cls_wb.save(path_book)
-                cls_zip.write(path_book, str_name)
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    bytes_page = "".join(str_link.format(idx) for idx in range(int_links)).encode("utf-8")
+    dict_members = {
+        **dict.fromkeys(tuple_other, b""),
+        **{str_name: _limits_book(dict_sheets) for str_name, dict_sheets in dict_books.items()},
+    }
+    bytes_zip = zip_bytes(dict_members)
+    serve(
+        monkeypatch, fn_body=lambda str_url: bytes_zip if str_url.endswith(".zip") else bytes_page
+    )
 
 
 def _read(
@@ -81,10 +105,28 @@ def _read(
     return WarrantiesStocksUnitsEtfsReader().read()
 
 
-def test_both_months_and_all_sheets_with_their_labels(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Six rows, the older month first, each saying its sheet and month."""
-    df_out = _read(monkeypatch)
+@pytest.fixture
+def df_out_both_months_and_all_sheets_with(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange this case: six rows, the older month first, each saying its sheet and month.
 
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return _read(monkeypatch)
+
+
+def test_both_months_and_all_sheets_columns_are_in_the_expected_order(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets columns are in the expected order."""
+    df_out = df_out_both_months_and_all_sheets_with
     assert list(df_out.columns[:5]) == [
         "CODIGO",
         "ISIN",
@@ -92,26 +134,81 @@ def test_both_months_and_all_sheets_with_their_labels(monkeypatch: pytest.Monkey
         "PLANILHA",
         "MES_REFERENCIA",
     ]
+
+
+def test_both_months_and_all_sheets_with_their_labels_mes_referencia_is_date_2026_11_1_3(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their labels mes referencia is date 2026 11 1 3."""
+    df_out = df_out_both_months_and_all_sheets_with
     assert df_out["MES_REFERENCIA"].tolist() == [date(2026, 11, 1)] * 3 + [date(2026, 12, 1)] * 3
+
+
+def test_both_months_and_all_sheets_with_their_labels_planilha_is_stocks_adr_deb_2(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their labels planilha is stocks adr deb 2."""
+    df_out = df_out_both_months_and_all_sheets_with
     assert df_out["PLANILHA"].tolist() == [_STOCKS, _ADR, _DEB] * 2
+
+
+def test_both_months_and_all_sheets_with_their_labels_codigo_is_petr4_bz(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their labels codigo is petr4 bz."""
+    df_out = df_out_both_months_and_all_sheets_with
     assert df_out["CODIGO"].tolist()[1] == "PETR4 BZ"
+
+
+def test_both_months_and_all_sheets_limite_quantidade_is_typed_int64(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets limite quantidade is typed int64."""
+    df_out = df_out_both_months_and_all_sheets_with
     assert df_out["LIMITE_QUANTIDADE"].dtype == "int64"
-    assert df_out["LIMITE_QUANTIDADE"].tolist() == [
-        209000,
-        21398000,
-        5000,
-        342500,
-        23975000,
-        5000,
-    ]
 
 
-def test_latest_month_filter_counts_each_security_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A sum over both months counts twice; the documented filter does not."""
+def test_both_months_and_all_sheets_with_their_limite_quantidade_is_6_values(
+    df_out_both_months_and_all_sheets_with: pd.DataFrame,
+) -> None:
+    """Both months and all sheets with their limite quantidade is 6 values."""
+    df_out = df_out_both_months_and_all_sheets_with
+    assert df_out["LIMITE_QUANTIDADE"].tolist() == [209000, 21398000, 5000, 342500, 23975000, 5000]
+
+
+@pytest.fixture
+def arranged_latest_month_filter_counts_each_security(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange this case: a sum over both months counts twice; the documented filter does not.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        df_out, df_latest, as arranged.
+    """
     df_out = _read(monkeypatch)
     df_latest = df_out[df_out["MES_REFERENCIA"] == df_out["MES_REFERENCIA"].max()]
+    return df_out, df_latest
 
+
+def test_both_months_together_repeat_three_codes(
+    arranged_latest_month_filter_counts_each_security: tuple,
+) -> None:
+    """Both months together repeat three codes."""
+    df_out, _ = arranged_latest_month_filter_counts_each_security
     assert df_out["CODIGO"].duplicated().sum() == 3
+
+
+def test_the_latest_month_lists_each_code_once(
+    arranged_latest_month_filter_counts_each_security: tuple,
+) -> None:
+    """The latest month lists each code once."""
+    _, df_latest = arranged_latest_month_filter_counts_each_security
+
     assert not df_latest["CODIGO"].duplicated().any()
 
 
@@ -207,13 +304,41 @@ def test_a_sheet_column_cannot_take_a_name_the_reader_adds() -> None:
         normalize_sheet(df_raw)
 
 
-def test_raw_files_carry_the_source_key(
+@pytest.fixture
+def list_names_raw_files_carry_the_source_key(
     monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
-) -> None:
-    """Page, ZIP and workbook folder are named after the reader."""
+) -> list:
+    """Arrange this case: page, ZIP and workbook folder are named after the reader.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_names, as arranged.
+    """
     _serve(monkeypatch, dict_books=_SHEETS)
     WarrantiesStocksUnitsEtfsReader(path_raw=tmp_path).read()
+    return [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
 
-    list_names = [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
+
+def test_raw_files_carry_the_source_key_names_has_3_items(
+    list_names_raw_files_carry_the_source_key: list,
+) -> None:
+    """Raw files carry the source key names has 3 items."""
+    list_names = list_names_raw_files_carry_the_source_key
     assert len(list_names) == 3
+
+
+def test_raw_file_names_start_stamps_the_source_key(
+    list_names_raw_files_carry_the_source_key: list,
+) -> None:
+    """Raw file names start stamps the source key."""
+    list_names = list_names_raw_files_carry_the_source_key
+
     assert all(name.startswith("warranties_stocks_units_etfs_") for name in list_names)

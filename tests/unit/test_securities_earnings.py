@@ -7,11 +7,10 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-import json
-from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.securities_earnings import (
     BDI_SECURITIES_EARNINGS,
@@ -46,39 +45,51 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {_RAW_ROWS}}}}}',
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
-def test_reader_targets_its_table_on_a_single_page() -> None:
-    """The URL names B3's table for the session, and one page is read."""
-    str_url = BdiSecuritiesEarningsReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_its_table_on_a() -> str:
+    """Arrange this case: the URL names B3's table for the session, and one page is read.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiSecuritiesEarningsReader(_DATE).build_url(1)
+
+
+def test_reader_targets_its_table_on_a_naming_proventioncreditvariable_2026_12_18(
+    str_url_reader_targets_its_table_on_a: str,
+) -> None:
+    """Reader targets its table on a naming proventioncreditvariable 2026 12 18."""
+    str_url = str_url_reader_targets_its_table_on_a
 
     assert "/ProventionCreditVariable/2026-12-18/2026-12-18/" in str_url
+
+
+def test_reader_targets_its_table_on_a_single_page_reads_at_most_one_page() -> None:
+    """Reader targets its table on a single page reads at most one page."""
     assert BdiSecuritiesEarningsReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_every_column_declared() -> None:
-    """Each source column is typed by a declaration and the provenance key is stamped."""
+@pytest.fixture
+def arranged_read_returns_every_column_declared(_patch_download: None) -> tuple:
+    """Arrange the case below.
+
+    Each source column is typed by a declaration and the provenance key is stamped.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, set_source, set_declared, as arranged.
+    """
     df_out = BdiSecuritiesEarningsReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_SECURITIES_EARNINGS.PROVENANCE_COLUMNS)
     set_declared = (
@@ -86,30 +97,100 @@ def test_read_returns_every_column_declared() -> None:
         | set(BdiSecuritiesEarningsReader.list_date_cols or ())
         | set(BdiSecuritiesEarningsReader.list_decimal_cols or ())
     )
+    return df_out, set_source, set_declared
 
+
+def test_read_returns_every_column_declared_returns_3_rows(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Read returns every column declared returns 3 rows."""
+    df_out, _, _ = arranged_read_returns_every_column_declared
     assert len(df_out) == 3
+
+
+def test_source_declared_and_contract_columns_are_the_same(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Source declared and contract columns are the same."""
+    _, set_source, set_declared = arranged_read_returns_every_column_declared
+
     assert set_source == set_declared == set(BDI_SECURITIES_EARNINGS.tuple_required)
+
+
+def test_read_returns_every_column_declared_stamps_the_source_key(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Read returns every column declared stamps the source key."""
+    df_out, _, _ = arranged_read_returns_every_column_declared
+
     assert (df_out["source_key"] == "bdi_securities_earnings").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_rows_can_differ_only_in_value() -> None:
-    """Two real credits share issuer, code, type and dates; both are kept."""
-    df_out = BdiSecuritiesEarningsReader(_DATE).read()
+@pytest.fixture
+def df_pair_rows_can_differ_only_in_value(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: two real credits share issuer, code, type and dates; both are kept.
 
-    df_pair = df_out.iloc[1:]
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_pair, as arranged.
+    """
+    df_out = BdiSecuritiesEarningsReader(_DATE).read()
+    return df_out.iloc[1:]
+
+
+def test_the_pair_differs_outside_code_type_and_date(
+    df_pair_rows_can_differ_only_in_value: pd.DataFrame,
+) -> None:
+    """The pair differs outside code type and date."""
+    df_pair = df_pair_rows_can_differ_only_in_value
+
     assert len(df_pair.drop_duplicates(["CODE", "EARNINGS_TYPE", "DATE_AGE"])) == 1
-    assert df_pair["VALUE"].tolist() == [
-        Decimal("0.24916646887"),
-        Decimal("0.12730184815"),
-    ]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_missing_approval_date_stays_null() -> None:
-    """A null ``DateAge`` is not filled, and the credit date is still a date."""
-    df_out = BdiSecuritiesEarningsReader(_DATE).read()
+def test_rows_can_differ_only_in_value_value_is_0_24916646887_0_12730184815(
+    df_pair_rows_can_differ_only_in_value: pd.DataFrame,
+) -> None:
+    """Rows can differ only in value value is 0 24916646887 0 12730184815."""
+    df_pair = df_pair_rows_can_differ_only_in_value
+    assert df_pair["VALUE"].tolist() == [Decimal("0.24916646887"), Decimal("0.12730184815")]
 
+
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: a null ``DateAge`` is not filled, and the credit date is still a date.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiSecuritiesEarningsReader(_DATE).read()
+
+
+def test_missing_approval_date_stays_null_date_age_of_the_first_row_is_missing(
+    df_out: pd.DataFrame,
+) -> None:
+    """Missing approval date stays null date age of the first row is missing."""
     assert pd.isna(df_out["DATE_AGE"].iloc[0])
-    assert df_out["DATE_AGE"].iloc[1] == date(2025, 11, 18)
-    assert df_out["CREDIT_DATE"].iloc[0] == date(2026, 12, 18)
+
+
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [("DATE_AGE", 1, date(2025, 11, 18)), ("CREDIT_DATE", 0, date(2026, 12, 18))],
+)
+def test_missing_approval_date_stays_null_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, int_row: int, expected: object
+) -> None:
+    """Missing approval date stays null reads each expected value."""
+    assert df_out[str_col].iloc[int_row] == expected

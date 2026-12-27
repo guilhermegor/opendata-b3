@@ -99,12 +99,40 @@ def _local_shell(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gate_env, "has_terminal", lambda: True)
 
 
-def test_env_reason_is_blank_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No ``GATE_CHANGE_OK`` set means no local justification."""
+@pytest.fixture
+def str_actual_env_reason_is_blank_when_unset(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange this case: no ``GATE_CHANGE_OK`` set means no local justification.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     _local_shell(monkeypatch)
     monkeypatch.delenv("GATE_CHANGE_OK", raising=False)
-    str_actual = gate.env_reason()
+    return gate.env_reason()
+
+
+def test_env_reason_unset_is_a_str(
+    str_actual_env_reason_is_blank_when_unset: str,
+) -> None:
+    """Env reason unset is a str."""
+    str_actual = str_actual_env_reason_is_blank_when_unset
+
     assert isinstance(str_actual, str)
+
+
+def test_env_reason_unset_is_empty(
+    str_actual_env_reason_is_blank_when_unset: str,
+) -> None:
+    """Env reason unset is empty."""
+    str_actual = str_actual_env_reason_is_blank_when_unset
+
     assert not str_actual
 
 
@@ -115,12 +143,42 @@ def test_env_reason_returns_the_stripped_value(monkeypatch: pytest.MonkeyPatch) 
     assert gate.env_reason() == "reviewed, main's own ignores"
 
 
-def test_env_reason_rejects_whitespace_only(monkeypatch: pytest.MonkeyPatch) -> None:
-    """⚠️ A blank reason must NOT satisfy the hatch — same rule as `# complexity-ok: <reason>`."""
+@pytest.fixture
+def str_actual_env_reason_rejects_whitespace_only(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange the case below.
+
+    ⚠️ A blank reason must NOT satisfy the hatch — same rule as `# complexity-ok: <reason>`.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     _local_shell(monkeypatch)
     monkeypatch.setenv("GATE_CHANGE_OK", "   ")
-    str_actual = gate.env_reason()
+    return gate.env_reason()
+
+
+def test_env_reason_whitespace_only_is_a_str(
+    str_actual_env_reason_rejects_whitespace_only: str,
+) -> None:
+    """Env reason whitespace only is a str."""
+    str_actual = str_actual_env_reason_rejects_whitespace_only
+
     assert isinstance(str_actual, str)
+
+
+def test_env_reason_whitespace_only_is_empty(
+    str_actual_env_reason_rejects_whitespace_only: str,
+) -> None:
+    """Env reason whitespace only is empty."""
+    str_actual = str_actual_env_reason_rejects_whitespace_only
+
     assert not str_actual
 
 
@@ -211,16 +269,49 @@ def test_report_rejects_a_whitespace_only_gate_change_ok(monkeypatch: pytest.Mon
     )
 
 
-@pytest.mark.parametrize("str_marker", ["CI", "GITHUB_ACTIONS"])
-def test_env_reason_is_ignored_under_ci(
+@pytest.fixture
+def str_actual_env_reason_is_ignored_under_ci(
     monkeypatch: pytest.MonkeyPatch, *, str_marker: str
-) -> None:
-    """The hatch is LOCAL-ONLY: a CI runner exposing it must not be able to justify anything."""
+) -> str:
+    """Arrange the case below.
+
+    The hatch is LOCAL-ONLY: a CI runner exposing it must not be able to justify anything.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    str_marker : str
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     _local_shell(monkeypatch)
     monkeypatch.setenv("GATE_CHANGE_OK", "set by a workflow env: line, not by a reviewer")
     monkeypatch.setenv(str_marker, "true")
-    str_actual = gate.env_reason()
+    return gate.env_reason()
+
+
+@pytest.mark.parametrize("str_marker", ["CI", "GITHUB_ACTIONS"])
+def test_env_reason_under_ci_is_a_str(
+    str_actual_env_reason_is_ignored_under_ci: str, *, str_marker: str
+) -> None:
+    """Env reason under ci is a str."""
+    str_actual = str_actual_env_reason_is_ignored_under_ci
+
     assert isinstance(str_actual, str)
+
+
+@pytest.mark.parametrize("str_marker", ["CI", "GITHUB_ACTIONS"])
+def test_env_reason_under_ci_is_empty(
+    str_actual_env_reason_is_ignored_under_ci: str, *, str_marker: str
+) -> None:
+    """Env reason under ci is empty."""
+    str_actual = str_actual_env_reason_is_ignored_under_ci
+
     assert not str_actual
 
 
@@ -847,12 +938,39 @@ def test_gate_env_note_names_a_person_when_no_terminal(monkeypatch: pytest.Monke
     assert "a person must run that commit" in gate_env.no_terminal_note()
 
 
-def test_gate_env_note_is_empty_with_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
-    """With a terminal the hint is empty, so the message keeps its current text."""
-    monkeypatch.setattr(gate_env, "has_terminal", lambda: True)
+@pytest.fixture
+def str_actual_gate_env_note_is_empty_with(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange this case: with a terminal the hint is empty, so the message keeps its current text.
 
-    str_actual = gate_env.no_terminal_note()
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
+    monkeypatch.setattr(gate_env, "has_terminal", lambda: True)
+    return gate_env.no_terminal_note()
+
+
+def test_gate_env_note_with_a_terminal_is_a_str(
+    str_actual_gate_env_note_is_empty_with: str,
+) -> None:
+    """Gate env note with a terminal is a str."""
+    str_actual = str_actual_gate_env_note_is_empty_with
+
     assert isinstance(str_actual, str)
+
+
+def test_gate_env_note_with_a_terminal_is_empty(
+    str_actual_gate_env_note_is_empty_with: str,
+) -> None:
+    """Gate env note with a terminal is empty."""
+    str_actual = str_actual_gate_env_note_is_empty_with
+
     assert not str_actual
 
 
@@ -2423,16 +2541,47 @@ def test_branch_justified_trailer_on_a_merge_commit_justifies_nothing(
     assert (int_code, "ruff.toml" in capsys.readouterr().out) == (1, True)
 
 
-def test_local_run_ignores_a_bare_trailer_in_history(
+@pytest.fixture
+def str_actual_local_run_ignores_a_bare_trailer(
     path_branch: Path, *, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A local run reads no trailer as a blanket reason; only CI keeps that source."""
+) -> str:
+    """Arrange the case below.
+
+    A local run reads no trailer as a blanket reason; only CI keeps that source.
+
+    Parameters
+    ----------
+    path_branch : Path
+        Input of the arrangement.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     monkeypatch.setattr(gate, "pr_body_text", lambda: "")
     _stage(path_branch, str_name="tests/unit/test_a.py", str_text="X = 1\n")
     _commit_staged(path_branch, str_message=_STR_TRAILER)
+    return gate.justification_reason(_git_in(path_branch, "rev-parse", "main"))
 
-    str_actual = gate.justification_reason(_git_in(path_branch, "rev-parse", "main"))
+
+def test_local_run_bare_trailer_reason_is_a_str(
+    str_actual_local_run_ignores_a_bare_trailer: str,
+) -> None:
+    """Local run bare trailer reason is a str."""
+    str_actual = str_actual_local_run_ignores_a_bare_trailer
+
     assert isinstance(str_actual, str)
+
+
+def test_local_run_bare_trailer_reason_is_empty(
+    str_actual_local_run_ignores_a_bare_trailer: str,
+) -> None:
+    """Local run bare trailer reason is empty."""
+    str_actual = str_actual_local_run_ignores_a_bare_trailer
+
     assert not str_actual
 
 

@@ -7,10 +7,10 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.operations_summary import (
     BDI_OPERATIONS_SUMMARY,
@@ -47,39 +47,51 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {_RAW_ROWS}}}}}',
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
-def test_reader_targets_its_table_on_a_single_page() -> None:
-    """The URL names B3's table for the session, and one page is read."""
-    str_url = BdiOperationsSummaryReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_its_table_on_a() -> str:
+    """Arrange this case: the URL names B3's table for the session, and one page is read.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiOperationsSummaryReader(_DATE).build_url(1)
+
+
+def test_reader_targets_its_table_on_a_naming_stocksoperationsummary_2026_12_22_2026(
+    str_url_reader_targets_its_table_on_a: str,
+) -> None:
+    """Reader targets its table on a naming stocksoperationsummary 2026 12 22 2026."""
+    str_url = str_url_reader_targets_its_table_on_a
 
     assert "/StocksOperationSummary/2026-12-22/2026-12-22/" in str_url
+
+
+def test_reader_targets_its_table_on_a_single_page_reads_at_most_one_page() -> None:
+    """Reader targets its table on a single page reads at most one page."""
     assert BdiOperationsSummaryReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_every_column_declared_and_keyed() -> None:
-    """Each source column is typed by a declaration and the documented key is unique."""
+@pytest.fixture
+def arranged_read_returns_every_column_declared_and(_patch_download: None) -> tuple:
+    """Arrange the case below.
+
+    Each source column is typed by a declaration and the documented key is unique.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, set_source, set_declared, as arranged.
+    """
     df_out = BdiOperationsSummaryReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_OPERATIONS_SUMMARY.PROVENANCE_COLUMNS)
     set_declared = (
@@ -87,17 +99,70 @@ def test_read_returns_every_column_declared_and_keyed() -> None:
         | set(BdiOperationsSummaryReader.list_date_cols or ())
         | set(BdiOperationsSummaryReader.list_decimal_cols or ())
     )
+    return df_out, set_source, set_declared
 
+
+def test_read_returns_every_column_declared_and_keyed_returns_4_rows(
+    arranged_read_returns_every_column_declared_and: tuple,
+) -> None:
+    """Read returns every column declared and keyed returns 4 rows."""
+    df_out, _, _ = arranged_read_returns_every_column_declared_and
     assert len(df_out) == 4
+
+
+def test_source_declared_and_contract_columns_are_the_same(
+    arranged_read_returns_every_column_declared_and: tuple,
+) -> None:
+    """Source declared and contract columns are the same."""
+    _, set_source, set_declared = arranged_read_returns_every_column_declared_and
+
     assert set_source == set_declared == set(BDI_OPERATIONS_SUMMARY.tuple_required)
+
+
+def test_no_ticker_appears_twice(
+    arranged_read_returns_every_column_declared_and: tuple,
+) -> None:
+    """No ticker appears twice."""
+    df_out, _, _ = arranged_read_returns_every_column_declared_and
+
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
+
+
+def test_read_returns_every_column_declared_and_keyed_stamps_the_source_key(
+    arranged_read_returns_every_column_declared_and: tuple,
+) -> None:
+    """Read returns every column declared and keyed stamps the source key."""
+    df_out, _, _ = arranged_read_returns_every_column_declared_and
+
     assert (df_out["source_key"] == "bdi_operations_summary").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_names_are_published_as_served() -> None:
-    """The source quirk documented on the page survives the read."""
-    df_out = BdiOperationsSummaryReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: the source quirk documented on the page survives the read.
 
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiOperationsSummaryReader(_DATE).read()
+
+
+def test_names_are_published_as_served_tckr_symb_of_the_first_row_is_lote_padrao(
+    df_out: pd.DataFrame,
+) -> None:
+    """Names are published as served tckr symb of the first row is lote padrao."""
     assert df_out["TCKR_SYMB"].iloc[0] == "LOTE PADRAO "
+
+
+def test_names_are_published_as_served_value_in_thousand_of_the_first_row_is_15700554_17(
+    df_out: pd.DataFrame,
+) -> None:
+    """Names are published as served value in thousand of the first row is 15700554 17."""
     assert df_out["VALUE_IN_THOUSAND"].iloc[0] == Decimal("15700554.17")

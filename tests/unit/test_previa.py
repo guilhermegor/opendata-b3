@@ -11,9 +11,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.previa import BDI_PREVIA
 from opendata_b3.daily_bulletin import BdiPreviaReader
@@ -276,56 +277,130 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, dict_table: dict) -> None:
     dict_table : dict
         The payload's ``table`` object.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _url: json.dumps({"table": dict_table}).encode("utf-8"))
 
 
-def test_reader_targets_a_single_page_and_two_levels() -> None:
-    """One page of ``Previa``, with one column per level of children."""
-    str_url = BdiPreviaReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_a_single_page_and() -> str:
+    """Arrange this case: one page of ``Previa``, with one column per level of children.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiPreviaReader(_DATE).build_url(1)
+
+
+def test_reader_targets_a_single_page_and_two_ending_in_previa_2026_12_22_2026(
+    str_url_reader_targets_a_single_page_and: str,
+) -> None:
+    """Reader targets a single page and two ending in previa 2026 12 22 2026."""
+    str_url = str_url_reader_targets_a_single_page_and
 
     assert str_url.endswith("/Previa/2026-12-22/2026-12-22/1/1000")
+
+
+def test_reader_targets_a_single_page_and_two_levels_reads_at_most_one_page() -> None:
+    """Reader targets a single page and two levels reads at most one page."""
     assert BdiPreviaReader.int_max_pages == 1
+
+
+def test_read_bdipreviareader_tuple_child_cols_is_preview_index_code() -> None:
+    """Read bdipreviareader tuple child cols is preview index code."""
     assert BdiPreviaReader.tuple_child_cols == ("PREVIEW", "INDEX_CODE")
 
 
-def test_read_stacks_the_filled_preview_typed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Only the second preview had rows, and ``IMOB`` came empty in it; no date column."""
-    _serve(monkeypatch, dict_table=_TABLE_1222)
+@pytest.fixture
+def df_out_read_stacks_the_filled_preview_typed(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
 
-    df_out = BdiPreviaReader(_DATE).read()
+    Only the second preview had rows, and ``IMOB`` came empty in it; no date column.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _serve(monkeypatch, dict_table=_TABLE_1222)
+    return BdiPreviaReader(_DATE).read()
+
+
+def test_read_stacks_the_filled_preview_typed_keeps_the_column_order(
+    df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
+) -> None:
+    """Read stacks the filled preview typed keeps the column order."""
+    df_out = df_out_read_stacks_the_filled_preview_typed
 
     assert list(df_out.columns) == list(BDI_PREVIA.tuple_required) + list(
         BDI_PREVIA.PROVENANCE_COLUMNS
     )
+
+
+def test_read_stacks_the_filled_preview_typed_preview_is_second(
+    df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
+) -> None:
+    """Read stacks the filled preview typed preview is second."""
+    df_out = df_out_read_stacks_the_filled_preview_typed
     assert df_out["PREVIEW"].unique().tolist() == [_SECOND]
+
+
+def test_read_stacks_the_filled_preview_typed_index_code_is_ibrx_util(
+    df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
+) -> None:
+    """Read stacks the filled preview typed index code is ibrx util."""
+    df_out = df_out_read_stacks_the_filled_preview_typed
     assert df_out["INDEX_CODE"].unique().tolist() == ["IBRX", "UTIL"]
+
+
+def test_read_stacks_the_filled_preview_typed_qty_theoretical_is_typed_int64(
+    df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
+) -> None:
+    """Read stacks the filled preview typed qty theoretical is typed int64."""
+    df_out = df_out_read_stacks_the_filled_preview_typed
     assert df_out["QTY_THEORETICAL"].dtype.name == "Int64"
+
+
+def test_read_stacks_the_filled_preview_stock_participation_holds_only_decimals(
+    df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
+) -> None:
+    """Read stacks the filled preview stock participation holds only decimals."""
+    df_out = df_out_read_stacks_the_filled_preview_typed
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["STOCK_PARTICIPATION"])
 
 
-def test_the_first_preview_had_itag_empty(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Which index comes empty changes between previews."""
+@pytest.fixture
+def df_out_the_first_preview_had_itag_empty(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange this case: which index comes empty changes between previews.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _serve(monkeypatch, dict_table=_TABLE_1201)
+    return BdiPreviaReader(date(2026, 12, 1)).read()
 
-    df_out = BdiPreviaReader(date(2026, 12, 1)).read()
 
-    assert df_out["PREVIEW"].unique().tolist() == ["1ª Prévia dos Índices"]
-    assert df_out["INDEX_CODE"].unique().tolist() == ["IBRX"]
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("PREVIEW", ["1ª Prévia dos Índices"]), ("INDEX_CODE", ["IBRX"])]
+)
+def test_the_first_preview_had_itag_empty_reads_each_column_as_sent(
+    df_out_the_first_preview_had_itag_empty: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """The first preview had itag empty reads each column as sent."""
+    df_out = df_out_the_first_preview_had_itag_empty
+    assert df_out[str_col].unique().tolist() == expected
 
 
 def test_a_portfolio_that_does_not_sum_to_100_is_published_as_sent(

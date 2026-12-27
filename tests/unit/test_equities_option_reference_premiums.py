@@ -9,10 +9,11 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
+import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     equities_option_reference_premiums as module,
@@ -48,41 +49,130 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("PE261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
-def test_build_url_uses_two_digit_year_date() -> None:
-    """The URL names ``PE`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
-    str_url = EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).build_url()
+@pytest.fixture
+def str_url_build_url_uses_two_digit_year() -> str:
+    """Arrange the case below.
+
+    The URL names ``PE`` + yymmdd + ``.ex_`` under the pregao download endpoint.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).build_url()
+
+
+def test_build_url_uses_two_digit_year_date_ending_in_filelist_pe261204_ex(
+    str_url_build_url_uses_two_digit_year: str,
+) -> None:
+    """Build url uses two digit year date ending in filelist pe261204 ex."""
+    str_url = str_url_build_url_uses_two_digit_year
 
     assert str_url.endswith("?filelist=PE261204.ex_")
+
+
+def test_build_url_is_under_the_pregao_download_base(
+    str_url_build_url_uses_two_digit_year: str,
+) -> None:
+    """Build url is under the pregao download base."""
+    str_url = str_url_build_url_uses_two_digit_year
+
     assert module.PREGAO_DOWNLOAD_BASE in str_url
 
 
-def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Prices are exact Decimals, dates are dates, the header date lands on every row."""
+@pytest.fixture
+def df_out_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
+
+    Prices are exact Decimals, dates are dates, the header date lands on every row.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _serve(monkeypatch, list_lines=_LINES)
+    return EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()
 
-    df_out = EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()
 
+def test_read_types_every_column_returns_4_rows(
+    df_out_read_types_every_column: pd.DataFrame,
+) -> None:
+    """Read types every column returns 4 rows."""
+    df_out = df_out_read_types_every_column
     assert len(df_out) == 4
+
+
+def test_every_row_carries_the_generation_date(
+    df_out_read_types_every_column: pd.DataFrame,
+) -> None:
+    """Every row carries the generation date."""
+    df_out = df_out_read_types_every_column
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].tolist() == [date(2026, 12, 4)] * 4
+
+
+def test_read_types_every_column_codigo_da_opcao_is_a1mda315(
+    df_out_read_types_every_column: pd.DataFrame,
+) -> None:
+    """Read types every column codigo da opcao is a1mda315."""
+    df_out = df_out_read_types_every_column
     assert df_out["CODIGO_DA_OPCAO"].tolist()[0] == "A1MDA315"
-    assert df_out["TIPO_DE_OPCAO"].tolist() == ["C", "C", "V", "V"]
-    assert df_out["MODELO_DE_OPCAO"].tolist() == ["E", "E", "E", "A"]
-    assert df_out["DATA_DE_VENCIMENTO"].iloc[0] == date(2027, 1, 15)
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("TIPO_DE_OPCAO", ["C", "C", "V", "V"]),
+        ("MODELO_DE_OPCAO", ["E", "E", "E", "A"]),
+        (
+            "PREMIO_DE_REFERENCIA",
+            [Decimal("28.13"), Decimal("32.74"), Decimal("0.17"), Decimal("0.2")],
+        ),
+    ],
+)
+def test_read_types_every_column_reads_each_column_as_sent(
+    df_out_read_types_every_column: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Read types every column reads each column as sent."""
+    df_out = df_out_read_types_every_column
+    assert df_out[str_col].tolist() == expected
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("DATA_DE_VENCIMENTO", date(2027, 1, 15)),
+        ("VOLATILIDADE_POR_PRECO_DE_EXERCICIO", Decimal("50.93663598411")),
+    ],
+)
+def test_read_types_every_column_reads_each_expected_value(
+    df_out_read_types_every_column: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Read types every column reads each expected value."""
+    df_out = df_out_read_types_every_column
+    assert df_out[str_col].iloc[0] == expected
+
+
+def test_read_types_every_column_preco_de_exercicio_is_9_86(
+    df_out_read_types_every_column: pd.DataFrame,
+) -> None:
+    """Read types every column preco de exercicio is 9 86."""
+    df_out = df_out_read_types_every_column
     assert df_out["PRECO_DE_EXERCICIO"].tolist()[2] == Decimal("9.86")
-    assert df_out["PREMIO_DE_REFERENCIA"].tolist() == [
-        Decimal("28.13"),
-        Decimal("32.74"),
-        Decimal("0.17"),
-        Decimal("0.2"),
-    ]
-    assert df_out["VOLATILIDADE_POR_PRECO_DE_EXERCICIO"].iloc[0] == Decimal("50.93663598411")
+
+
+def test_no_value_is_missing(df_out_read_types_every_column: pd.DataFrame) -> None:
+    """No value is missing."""
+    df_out = df_out_read_types_every_column
     assert not df_out.isna().any().any()
 
 

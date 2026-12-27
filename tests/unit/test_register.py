@@ -148,31 +148,25 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiRegisterReader(_DATE).read()
 
 
-def test_values_are_exact_and_the_first_row_is_with_rpt_dt_of_the_first_row(
+def test_values_are_exact_and_the_first_row_is_rpt_dt_of_the_first_row_is_date(
     df_out: pd.DataFrame,
 ) -> None:
-    """Values are exact and the first row is with rpt dt of the first row."""
+    """Values are exact and the first row is rpt dt of the first row is date."""
     assert df_out["RPT_DT"].iloc[0] == _DATE
 
 
-def test_values_are_exact_and_the_first_row_is_with_tckr_symb_of_the_first_row(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("TCKR_SYMB", "DIM"), ("REGISTER_VOLUME", "40000000")]
+)
+def test_values_are_exact_and_the_first_row_is_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Values are exact and the first row is with tckr symb of the first row."""
-    assert str(df_out["TCKR_SYMB"].iloc[0]) == "DIM"
+    """Values are exact and the first row is reads each expected value."""
+    assert str(df_out[str_col].iloc[0]) == expected
 
 
-def test_values_are_exact_and_the_first_row_is_with_register_volume_of_the_first_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact and the first row is with register volume of the first row."""
-    assert str(df_out["REGISTER_VOLUME"].iloc[0]) == "40000000"
-
-
-def test_values_are_exact_and_the_first_row_with_register_volume_of_the_second_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact and the first row with register volume of the second row."""
+def test_read_register_volume_of_the_second_row_is_8451752761_21(df_out: pd.DataFrame) -> None:
+    """Read register volume of the second row is 8451752761 21."""
     assert df_out["REGISTER_VOLUME"].iloc[1] == Decimal("8451752761.21")
 
 

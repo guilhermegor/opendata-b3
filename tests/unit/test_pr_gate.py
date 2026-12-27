@@ -235,12 +235,11 @@ def arranged_failing_axis_names_its_checks() -> tuple:
     return dict_axes, dict_failing
 
 
-def test_failing_axis_names_its_checks_with_tests(
+def test_failing_axis_names_its_checks_tests_is_failure(
     arranged_failing_axis_names_its_checks: tuple,
 ) -> None:
-    """Failing axis names its checks with tests."""
+    """Failing axis names its checks tests is failure."""
     dict_axes, _ = arranged_failing_axis_names_its_checks
-
     assert dict_axes["tests"] == "failure"
 
 
@@ -365,12 +364,11 @@ def arranged_real_analyses_still_win_over_the() -> tuple:
     return dict_axes, dict_failing
 
 
-def test_real_analyses_still_win_over_the_sentinel_with_code_scanning(
+def test_real_analyses_still_win_over_the_sentinel_code_scanning_is_failure(
     arranged_real_analyses_still_win_over_the: tuple,
 ) -> None:
-    """Real analyses still win over the sentinel with code scanning."""
+    """Real analyses still win over the sentinel code scanning is failure."""
     dict_axes, _ = arranged_real_analyses_still_win_over_the
-
     assert dict_axes["code scanning"] == "failure"
 
 

@@ -306,8 +306,8 @@ def test_reader_targets_a_single_page_and_two_levels_reads_at_most_one_page() ->
     assert BdiPreviaReader.int_max_pages == 1
 
 
-def test_reader_targets_a_single_page_and_two_levels_with_child_cols() -> None:
-    """Reader targets a single page and two levels with child cols."""
+def test_read_bdipreviareader_tuple_child_cols_is_preview_index_code() -> None:
+    """Read bdipreviareader tuple child cols is preview index code."""
     assert BdiPreviaReader.tuple_child_cols == ("PREVIEW", "INDEX_CODE")
 
 
@@ -342,39 +342,35 @@ def test_read_stacks_the_filled_preview_typed_keeps_the_column_order(
     )
 
 
-def test_read_stacks_the_filled_preview_typed_with_the_preview_values(
+def test_read_stacks_the_filled_preview_typed_preview_is_second(
     df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
 ) -> None:
-    """Read stacks the filled preview typed with the preview values."""
+    """Read stacks the filled preview typed preview is second."""
     df_out = df_out_read_stacks_the_filled_preview_typed
-
     assert df_out["PREVIEW"].unique().tolist() == [_SECOND]
 
 
-def test_read_stacks_the_filled_preview_typed_with_the_index_code_values(
+def test_read_stacks_the_filled_preview_typed_index_code_is_ibrx_util(
     df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
 ) -> None:
-    """Read stacks the filled preview typed with the index code values."""
+    """Read stacks the filled preview typed index code is ibrx util."""
     df_out = df_out_read_stacks_the_filled_preview_typed
-
     assert df_out["INDEX_CODE"].unique().tolist() == ["IBRX", "UTIL"]
 
 
-def test_read_stacks_the_filled_preview_typed_typing_qty_theoretical(
+def test_read_stacks_the_filled_preview_typed_qty_theoretical_is_typed_int64(
     df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
 ) -> None:
-    """Read stacks the filled preview typed typing qty theoretical."""
+    """Read stacks the filled preview typed qty theoretical is typed int64."""
     df_out = df_out_read_stacks_the_filled_preview_typed
-
     assert df_out["QTY_THEORETICAL"].dtype.name == "Int64"
 
 
-def test_read_stacks_the_filled_preview_with_decimal_values_in_stock_participation(
+def test_read_stacks_the_filled_preview_stock_participation_holds_only_decimals(
     df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
 ) -> None:
-    """Read stacks the filled preview with decimal values in stock participation."""
+    """Read stacks the filled preview stock participation holds only decimals."""
     df_out = df_out_read_stacks_the_filled_preview_typed
-
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["STOCK_PARTICIPATION"])
 
 
@@ -396,22 +392,15 @@ def df_out_the_first_preview_had_itag_empty(monkeypatch: pytest.MonkeyPatch) -> 
     return BdiPreviaReader(date(2026, 12, 1)).read()
 
 
-def test_the_first_preview_had_itag_empty_with_the_preview_values(
-    df_out_the_first_preview_had_itag_empty: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("PREVIEW", ["1ª Prévia dos Índices"]), ("INDEX_CODE", ["IBRX"])]
+)
+def test_the_first_preview_had_itag_empty_reads_each_column_as_sent(
+    df_out_the_first_preview_had_itag_empty: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """The first preview had itag empty with the preview values."""
+    """The first preview had itag empty reads each column as sent."""
     df_out = df_out_the_first_preview_had_itag_empty
-
-    assert df_out["PREVIEW"].unique().tolist() == ["1ª Prévia dos Índices"]
-
-
-def test_the_first_preview_had_itag_empty_with_the_index_code_values(
-    df_out_the_first_preview_had_itag_empty: pd.DataFrame,
-) -> None:
-    """The first preview had itag empty with the index code values."""
-    df_out = df_out_the_first_preview_had_itag_empty
-
-    assert df_out["INDEX_CODE"].unique().tolist() == ["IBRX"]
+    assert df_out[str_col].unique().tolist() == expected
 
 
 def test_a_portfolio_that_does_not_sum_to_100_is_published_as_sent(

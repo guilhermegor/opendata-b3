@@ -340,13 +340,11 @@ def test_call_with_backoff_reraises_when_exhausted(list_waits: list[float]) -> N
         call_with_backoff(_Flaky(int_failures=9), cls_policy=cls_policy)
 
 
-def test_call_with_backoff_waits_between_attempts(list_waits: list[float]) -> None:
+def test_call_waits_is_0_5(list_waits: list[float]) -> None:
     """The exhausted policy waited once."""
     cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.5)
-
     with contextlib.suppress(OSError):
         call_with_backoff(_Flaky(int_failures=9), cls_policy=cls_policy)
-
     assert list_waits == [0.5]
 
 

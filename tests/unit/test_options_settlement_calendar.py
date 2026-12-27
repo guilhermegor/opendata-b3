@@ -43,21 +43,19 @@ def df_out_reads_every_year_with_real_dates() -> pd.DataFrame:
     return OptionsSettlementCalendarReader._to_frame(str_html)
 
 
-def test_reads_every_year_with_real_dates_keeps_the_column_order(
+def test_reads_every_year_columns_are_in_the_expected_order(
     df_out_reads_every_year_with_real_dates: pd.DataFrame,
 ) -> None:
-    """Reads every year with real dates keeps the column order."""
+    """Reads every year columns are in the expected order."""
     df_out = df_out_reads_every_year_with_real_dates
-
     assert list(df_out.columns) == ["MES", "DIA", "DETALHE"]
 
 
-def test_reads_every_year_with_real_dates_with_the_dia_values(
+def test_reads_every_year_with_real_dates_dia_is_datetime_date_2026_1_16(
     df_out_reads_every_year_with_real_dates: pd.DataFrame,
 ) -> None:
-    """Reads every year with real dates with the dia values."""
+    """Reads every year with real dates dia is datetime date 2026 1 16."""
     df_out = df_out_reads_every_year_with_real_dates
-
     assert df_out["DIA"].tolist() == [
         datetime.date(2026, 1, 16),
         datetime.date(2026, 1, 14),
@@ -65,12 +63,11 @@ def test_reads_every_year_with_real_dates_with_the_dia_values(
     ]
 
 
-def test_reads_every_year_with_real_dates_with_detalhe_of_the_second_row(
+def test_read_detalhe_of_the_second_row_is_vencimento_de_op_es_sobre(
     df_out_reads_every_year_with_real_dates: pd.DataFrame,
 ) -> None:
-    """Reads every year with real dates with detalhe of the second row."""
+    """Read detalhe of the second row is vencimento de op es sobre."""
     df_out = df_out_reads_every_year_with_real_dates
-
     assert df_out["DETALHE"].iloc[1] == "Vencimento de opções sobre ações"
 
 
@@ -108,10 +105,11 @@ def df_out_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> pd.DataFra
     return OptionsSettlementCalendarReader().read()
 
 
-def test_read_stamps_provenance_with_one_row(df_out_read_stamps_provenance: pd.DataFrame) -> None:
-    """Read stamps provenance with one row."""
+def test_read_stamps_provenance_returns_1_rows(
+    df_out_read_stamps_provenance: pd.DataFrame,
+) -> None:
+    """Read stamps provenance returns 1 rows."""
     df_out = df_out_read_stamps_provenance
-
     assert len(df_out) == 1
 
 

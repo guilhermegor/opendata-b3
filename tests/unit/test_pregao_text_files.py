@@ -61,39 +61,34 @@ def arranged_risk_formulas_reads_accented_names(monkeypatch: pytest.MonkeyPatch)
     return reader, df_out
 
 
-def test_risk_formulas_reads_accented_names_with_reader_build_url_endswith_filelist(
+def test_risk_formulas_reads_accented_names_build_url_ends_in_filelist_fr261207_zip(
     arranged_risk_formulas_reads_accented_names: tuple,
 ) -> None:
-    """Risk formulas reads accented names with reader build url endswith filelist."""
+    """Risk formulas reads accented names build url ends in filelist fr261207 zip."""
     reader, _ = arranged_risk_formulas_reads_accented_names
-
     assert reader.build_url().endswith("filelist=FR261207.zip")
 
 
-def test_risk_formulas_reads_accented_names_with_the_id_da_formula_de_values(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("ID_DA_FORMULA_DE_RISCO", [0, 7]),
+        ("NOME_DA_FORMULA_DE_RISCO", ["Sem Risco", "Opção Índice"]),
+    ],
+)
+def test_risk_formulas_reads_accented_names_reads_each_column_as_sent(
+    arranged_risk_formulas_reads_accented_names: tuple, *, str_col: str, expected: object
+) -> None:
+    """Risk formulas reads accented names reads each column as sent."""
+    _, df_out = arranged_risk_formulas_reads_accented_names
+    assert df_out[str_col].tolist() == expected
+
+
+def test_risk_formulas_reads_accented_names_data_is_date(
     arranged_risk_formulas_reads_accented_names: tuple,
 ) -> None:
-    """Risk formulas reads accented names with the id da formula de values."""
+    """Risk formulas reads accented names data is date."""
     _, df_out = arranged_risk_formulas_reads_accented_names
-
-    assert df_out["ID_DA_FORMULA_DE_RISCO"].tolist() == [0, 7]
-
-
-def test_risk_formulas_reads_accented_names_with_the_nome_da_formula_de_values(
-    arranged_risk_formulas_reads_accented_names: tuple,
-) -> None:
-    """Risk formulas reads accented names with the nome da formula de values."""
-    _, df_out = arranged_risk_formulas_reads_accented_names
-
-    assert df_out["NOME_DA_FORMULA_DE_RISCO"].tolist() == ["Sem Risco", "Opção Índice"]
-
-
-def test_risk_formulas_reads_accented_names_with_the_data_values(
-    arranged_risk_formulas_reads_accented_names: tuple,
-) -> None:
-    """Risk formulas reads accented names with the data values."""
-    _, df_out = arranged_risk_formulas_reads_accented_names
-
     assert df_out["DATA"].unique().tolist() == [_DATE]
 
 
@@ -121,40 +116,28 @@ def arranged_mapping_otc_reads_nine_fields(monkeypatch: pytest.MonkeyPatch) -> t
     return reader, df_out
 
 
-def test_mapping_otc_reads_nine_fields_with_reader_build_url_endswith_filelist(
+def test_mapping_otc_reads_nine_fields_build_url_ends_in_filelist_mo261207_zip(
     arranged_mapping_otc_reads_nine_fields: tuple,
 ) -> None:
-    """Mapping otc reads nine fields with reader build url endswith filelist."""
+    """Mapping otc reads nine fields build url ends in filelist mo261207 zip."""
     reader, _ = arranged_mapping_otc_reads_nine_fields
-
     assert reader.build_url().endswith("filelist=MO261207.zip")
 
 
-def test_mapping_otc_reads_nine_fields_with_the_identificacao_do_instrumento_do(
-    arranged_mapping_otc_reads_nine_fields: tuple,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO", ["10010099"]),
+        ("ID_DO_FPR", [2923]),
+        ("DESCRICAO_DO_QUALIFICADOR", ["Ativo-objeto"]),
+    ],
+)
+def test_mapping_otc_reads_nine_fields_reads_each_column_as_sent(
+    arranged_mapping_otc_reads_nine_fields: tuple, *, str_col: str, expected: object
 ) -> None:
-    """Mapping otc reads nine fields with the identificacao do instrumento do."""
+    """Mapping otc reads nine fields reads each column as sent."""
     _, df_out = arranged_mapping_otc_reads_nine_fields
-
-    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO"].tolist() == ["10010099"]
-
-
-def test_mapping_otc_reads_nine_fields_with_the_id_do_fpr_values(
-    arranged_mapping_otc_reads_nine_fields: tuple,
-) -> None:
-    """Mapping otc reads nine fields with the id do fpr values."""
-    _, df_out = arranged_mapping_otc_reads_nine_fields
-
-    assert df_out["ID_DO_FPR"].tolist() == [2923]
-
-
-def test_mapping_otc_reads_nine_fields_with_the_descricao_do_qualificador_values(
-    arranged_mapping_otc_reads_nine_fields: tuple,
-) -> None:
-    """Mapping otc reads nine fields with the descricao do qualificador values."""
-    _, df_out = arranged_mapping_otc_reads_nine_fields
-
-    assert df_out["DESCRICAO_DO_QUALIFICADOR"].tolist() == ["Ativo-objeto"]
+    assert df_out[str_col].tolist() == expected
 
 
 def test_mapping_otc_rejects_wrong_width(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -192,31 +175,24 @@ def arranged_standardized_groups_reads_five_fields(monkeypatch: pytest.MonkeyPat
     return reader, df_out
 
 
-def test_standardized_groups_reads_five_with_reader_build_url_endswith_filelist(
+def test_standardized_groups_reads_five_build_url_ends_in_filelist_ai261207_zip(
     arranged_standardized_groups_reads_five_fields: tuple,
 ) -> None:
-    """Standardized groups reads five with reader build url endswith filelist."""
+    """Standardized groups reads five build url ends in filelist ai261207 zip."""
     reader, _ = arranged_standardized_groups_reads_five_fields
-
     assert reader.build_url().endswith("filelist=AI261207.zip")
 
 
-def test_standardized_groups_reads_five_fields_with_the_id_do_grupo_de_values(
-    arranged_standardized_groups_reads_five_fields: tuple,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("ID_DO_GRUPO_DE_INSTRUMENTOS", [5641]), ("IDENTIFICACAO_DO_INSTRUMENTO", ["10000001"])],
+)
+def test_standardized_groups_reads_five_fields_reads_each_column_as_sent(
+    arranged_standardized_groups_reads_five_fields: tuple, *, str_col: str, expected: object
 ) -> None:
-    """Standardized groups reads five fields with the id do grupo de values."""
+    """Standardized groups reads five fields reads each column as sent."""
     _, df_out = arranged_standardized_groups_reads_five_fields
-
-    assert df_out["ID_DO_GRUPO_DE_INSTRUMENTOS"].tolist() == [5641]
-
-
-def test_standardized_groups_reads_five_with_the_identificacao_do_instrumento_values(
-    arranged_standardized_groups_reads_five_fields: tuple,
-) -> None:
-    """Standardized groups reads five with the identificacao do instrumento values."""
-    _, df_out = arranged_standardized_groups_reads_five_fields
-
-    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist() == ["10000001"]
+    assert df_out[str_col].tolist() == expected
 
 
 @pytest.fixture
@@ -247,40 +223,43 @@ def arranged_group_parameters_types_dates_and_decimal(monkeypatch: pytest.Monkey
     return reader, df_out
 
 
-def test_group_parameters_types_dates_and_with_reader_build_url_endswith_filelist(
+def test_group_parameters_types_dates_and_build_url_ends_in_filelist_pg261207_zip(
     arranged_group_parameters_types_dates_and_decimal: tuple,
 ) -> None:
-    """Group parameters types dates and with reader build url endswith filelist."""
+    """Group parameters types dates and build url ends in filelist pg261207 zip."""
     reader, _ = arranged_group_parameters_types_dates_and_decimal
-
     assert reader.build_url().endswith("filelist=PG261207.zip")
 
 
-def test_group_parameters_types_dates_and_with_the_nome_da_classificacao_values(
-    arranged_group_parameters_types_dates_and_decimal: tuple,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("NOME_DA_CLASSIFICACAO", ["Financeiros", "TítulosPúblicos"]),
+        ("INDICADOR_MODELO_GENERICO", [0, 1]),
+    ],
+)
+def test_group_parameters_types_dates_and_reads_each_column_as_sent(
+    arranged_group_parameters_types_dates_and_decimal: tuple, *, str_col: str, expected: object
 ) -> None:
-    """Group parameters types dates and with the nome da classificacao values."""
+    """Group parameters types dates and reads each column as sent."""
     _, df_out = arranged_group_parameters_types_dates_and_decimal
+    assert df_out[str_col].tolist() == expected
 
-    assert df_out["NOME_DA_CLASSIFICACAO"].tolist() == ["Financeiros", "TítulosPúblicos"]
 
-
-def test_group_parameters_types_dates_and_with_the_data_inicial_do_intervalo_values(
-    arranged_group_parameters_types_dates_and_decimal: tuple,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS", date(2017, 6, 5)),
+        ("DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS", date(2018, 8, 15)),
+        ("LIMITE_DE_LIQUIDEZ", Decimal("12.5000")),
+    ],
+)
+def test_group_parameters_types_dates_and_reads_each_column_as_sent_by_case(
+    arranged_group_parameters_types_dates_and_decimal: tuple, *, str_col: str, expected: object
 ) -> None:
-    """Group parameters types dates and with the data inicial do intervalo values."""
+    """Group parameters types dates and reads each column as sent by case."""
     _, df_out = arranged_group_parameters_types_dates_and_decimal
-
-    assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2017, 6, 5)
-
-
-def test_group_parameters_types_dates_and_with_the_data_final_do_intervalo_values(
-    arranged_group_parameters_types_dates_and_decimal: tuple,
-) -> None:
-    """Group parameters types dates and with the data final do intervalo values."""
-    _, df_out = arranged_group_parameters_types_dates_and_decimal
-
-    assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2018, 8, 15)
+    assert df_out[str_col].tolist()[1] == expected
 
 
 def test_group_parameters_leave_an_absent_interval_start_null(
@@ -290,21 +269,3 @@ def test_group_parameters_leave_an_absent_interval_start_null(
     _, df_out = arranged_group_parameters_types_dates_and_decimal
 
     assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].isna().tolist() == [True, False]
-
-
-def test_group_parameters_types_dates_and_decimal_with_the_limite_de_liquidez_values(
-    arranged_group_parameters_types_dates_and_decimal: tuple,
-) -> None:
-    """Group parameters types dates and decimal with the limite de liquidez values."""
-    _, df_out = arranged_group_parameters_types_dates_and_decimal
-
-    assert df_out["LIMITE_DE_LIQUIDEZ"].tolist()[1] == Decimal("12.5000")
-
-
-def test_group_parameters_types_dates_and_with_the_indicador_modelo_generico_values(
-    arranged_group_parameters_types_dates_and_decimal: tuple,
-) -> None:
-    """Group parameters types dates and with the indicador modelo generico values."""
-    _, df_out = arranged_group_parameters_types_dates_and_decimal
-
-    assert df_out["INDICADOR_MODELO_GENERICO"].tolist() == [0, 1]

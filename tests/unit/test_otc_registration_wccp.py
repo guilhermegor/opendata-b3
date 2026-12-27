@@ -148,24 +148,16 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiOtcRegistrationWccpReader(_DATE).read()
 
 
-def test_values_are_exact_and_the_first_row_is_with_tckr_symb_of_the_first_row(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(("str_col", "expected"), [("TCKR_SYMB", "BOX"), ("FINANCIAL_VOL", "0")])
+def test_values_are_exact_and_the_first_row_is_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Values are exact and the first row is with tckr symb of the first row."""
-    assert str(df_out["TCKR_SYMB"].iloc[0]) == "BOX"
+    """Values are exact and the first row is reads each expected value."""
+    assert str(df_out[str_col].iloc[0]) == expected
 
 
-def test_values_are_exact_and_the_first_row_is_with_financial_vol_of_the_first_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact and the first row is with financial vol of the first row."""
-    assert str(df_out["FINANCIAL_VOL"].iloc[0]) == "0"
-
-
-def test_values_are_exact_and_the_first_row_is_with_financial_vol_of_the_second_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact and the first row is with financial vol of the second row."""
+def test_read_financial_vol_of_the_second_row_is_25746926317_54(df_out: pd.DataFrame) -> None:
+    """Read financial vol of the second row is 25746926317 54."""
     assert df_out["FINANCIAL_VOL"].iloc[1] == Decimal("25746926317.54")
 
 

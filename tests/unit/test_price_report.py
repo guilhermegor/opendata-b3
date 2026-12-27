@@ -60,10 +60,10 @@ def test_build_url_is_date_addressed() -> None:
     assert PriceReportReader(_SESSION).build_url().endswith("filelist=PR261207.zip")
 
 
-def test_read_yields_one_row_per_record_and_stamps_provenance_with_10_rows(
+def test_read_yields_one_row_per_record_and_stamps_provenance_returns_10_rows(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read yields one row per record and stamps provenance with 10 rows."""
+    """Read yields one row per record and stamps provenance returns 10 rows."""
     assert len(df_out) == 10
 
 
@@ -81,34 +81,30 @@ def test_read_returns_each_contract_column(df_out: pd.DataFrame, *, str_col: str
 
 
 @pytest.mark.parametrize("str_col", PRICE_REPORT.tuple_required)
-def test_read_yields_one_row_per_record_and_stamps_with_df_out_notna_for_each_col(
+def test_read_yields_one_row_per_record_and_stamps_each_col_has_a_value(
     df_out: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Read yields one row per record and stamps with df out notna for each col."""
+    """Read yields one row per record and stamps each col has a value."""
     assert df_out[str_col].notna().all(), str_col
 
 
-def test_read_yields_one_row_per_record_and_stamps_provenance_with_othr_id_tp(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(("str_col", "expected"), [("OTHR_ID_TP", "8"), ("MKT_IDR_CD", "BVMF")])
+def test_read_yields_one_row_per_record_and_stamps_provenance_holds_in_every_row(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Read yields one row per record and stamps provenance with othr id tp."""
-    assert (df_out["OTHR_ID_TP"] == "8").all()
+    """Read yields one row per record and stamps provenance holds in every row."""
+    assert (df_out[str_col] == expected).all()
 
 
-def test_read_yields_one_row_per_record_and_stamps_provenance_with_mkt_idr_cd(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read yields one row per record and stamps provenance with mkt idr cd."""
-    assert (df_out["MKT_IDR_CD"] == "BVMF").all()
-
-
-def test_trade_date_is_per_record_with_trad_dt(df_out: pd.DataFrame) -> None:
-    """Trade date is per record with trad dt."""
+def test_trade_date_is_per_record_trad_dt_is_2026_12_08(df_out: pd.DataFrame) -> None:
+    """Trade date is per record trad dt is 2026 12 08."""
     assert _row(df_out, str_ticker="BGIF27")["TRAD_DT"] == date(2026, 12, 8)
 
 
-def test_trade_date_is_per_record_with_trad_dt_tckr_symb(df_out: pd.DataFrame) -> None:
-    """Trade date is per record with trad dt tckr symb."""
+def test_trade_date_is_per_record_every_trad_dt_and_tckr_symb_is_session(
+    df_out: pd.DataFrame,
+) -> None:
+    """Trade date is per record every trad dt and tckr symb is session."""
     assert (df_out[df_out["TCKR_SYMB"] != "BGIF27"]["TRAD_DT"] == _SESSION).all()
 
 
@@ -152,22 +148,15 @@ def row_neg_negative_prices_are_kept_as_sent(df_out: pd.DataFrame) -> object:
     return _row(df_out, str_ticker="DAIK37Q40")
 
 
-def test_negative_prices_are_kept_as_sent_with_min_pric(
-    row_neg_negative_prices_are_kept_as_sent: object,
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("MIN_PRIC", Decimal("-0.115")), ("MIN_TRAD_LMT", Decimal("-4.115"))]
+)
+def test_negative_prices_are_kept_as_sent_reads_each_expected_value(
+    row_neg_negative_prices_are_kept_as_sent: object, *, str_col: str, expected: object
 ) -> None:
-    """Negative prices are kept as sent with min pric."""
+    """Negative prices are kept as sent reads each expected value."""
     row_neg = row_neg_negative_prices_are_kept_as_sent
-
-    assert row_neg["MIN_PRIC"] == Decimal("-0.115")
-
-
-def test_negative_prices_are_kept_as_sent_with_min_trad_lmt(
-    row_neg_negative_prices_are_kept_as_sent: object,
-) -> None:
-    """Negative prices are kept as sent with min trad lmt."""
-    row_neg = row_neg_negative_prices_are_kept_as_sent
-
-    assert row_neg["MIN_TRAD_LMT"] == Decimal("-4.115")
+    assert row_neg[str_col] == expected
 
 
 @pytest.fixture
@@ -192,10 +181,11 @@ def test_there_is_a_currency_column_per_amount(list_ccy: list) -> None:
     assert len(list_ccy) == 22
 
 
-def test_each_currency_is_null_with_its_amount(df_out: pd.DataFrame, *, list_ccy: list) -> None:
+def test_each_currency_is_missing_exactly_where_its_amount_is(
+    df_out: pd.DataFrame, *, list_ccy: list
+) -> None:
     """``<COL>_CCY`` is null with its amount."""
     df_amounts = df_out[[str_col.removesuffix("_CCY") for str_col in list_ccy]]
-
     assert (df_out[list_ccy].isna().to_numpy() == df_amounts.isna().to_numpy()).all()
 
 
@@ -241,37 +231,32 @@ def df_term_a_term_instrument_is_one_row(df_out: pd.DataFrame) -> pd.DataFrame:
     return df_out[df_out["TCKR_SYMB"] == "PETR4T"]
 
 
-def test_a_term_instrument_is_one_row_per_days_to_with_othr_id_of_the_first_row(
+def test_a_term_instrument_keeps_one_id_across_its_rows(
     df_term_a_term_instrument_is_one_row: pd.DataFrame,
 ) -> None:
-    """A term instrument is one row per days to with othr id of the first row."""
+    """A term instrument keeps one id across its rows."""
     df_term = df_term_a_term_instrument_is_one_row
-
     assert (df_term["OTHR_ID"] == df_term["OTHR_ID"].iloc[0]).all()
 
 
-def test_a_term_instrument_is_one_row_per_days_to_with_the_days_to_sttlm_values(
+def test_a_term_instrument_is_one_row_per_days_to_days_to_sttlm_is_150_197(
     df_term_a_term_instrument_is_one_row: pd.DataFrame,
 ) -> None:
-    """A term instrument is one row per days to with the days to sttlm values."""
+    """A term instrument is one row per days to days to sttlm is 150 197."""
     df_term = df_term_a_term_instrument_is_one_row
-
     assert df_term["DAYS_TO_STTLM"].tolist() == ["150", "197"]
 
 
-def test_a_term_instrument_is_one_row_per_days_to_settlement_with_days_to_sttlm(
-    df_out: pd.DataFrame,
-) -> None:
-    """A term instrument is one row per days to settlement with days to sttlm."""
+def test_only_the_term_rows_have_days_to_settlement(df_out: pd.DataFrame) -> None:
+    """Only the term rows have days to settlement."""
     assert df_out["DAYS_TO_STTLM"].isna().sum() == 8
 
 
-def test_a_term_instrument_is_one_row_per_days_to_settlement_with_mkt_data_strm_id(
+def test_every_term_row_has_the_stream_id_t(
     df_term_a_term_instrument_is_one_row: pd.DataFrame,
 ) -> None:
-    """A term instrument is one row per days to settlement with mkt data strm id."""
+    """Every term row has the stream id t."""
     df_term = df_term_a_term_instrument_is_one_row
-
     assert (df_term["MKT_DATA_STRM_ID"] == "T").all()
 
 
@@ -340,10 +325,10 @@ def test_only_one_record_has_non_regular_session_figures(
 
 
 @pytest.mark.usefixtures("list_cols_non_regular_session_figures_exist_only")
-def test_non_regular_session_figures_exist_only_where_sent_with_ntl_non_rglr_vol(
+def test_non_regular_session_figures_exist_only_where_sent_ntl_non_rglr_vol_is_1179_47(
     df_out: pd.DataFrame,
 ) -> None:
-    """Non regular session figures exist only where sent with ntl non rglr vol."""
+    """Non regular session figures exist only where sent ntl non rglr vol is 1179 47."""
     assert _row(df_out, str_ticker="PACB11")["NTL_NON_RGLR_VOL"] == Decimal("1179.47")
 
 

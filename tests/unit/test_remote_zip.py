@@ -264,12 +264,11 @@ def list_seen_get_range_sends_a_package_user(monkeypatch: pytest.MonkeyPatch) ->
     return list_seen
 
 
-def test_get_range_sends_a_package_user_agent_with_list_seen_0_startswith_opendata(
+def test_get_range_sends_a_package_user_agent_seen_starts_with_opendata_b3(
     list_seen_get_range_sends_a_package_user: list,
 ) -> None:
-    """Get range sends a package user agent with list seen 0 startswith opendata."""
+    """Get range sends a package user agent seen starts with opendata b3."""
     list_seen = list_seen_get_range_sends_a_package_user
-
     assert list_seen[0].startswith("opendata-b3/")
 
 
@@ -385,12 +384,11 @@ def test_a_short_body_is_replaced_by_the_full_one(
     assert bytes_body == b"0123456789"
 
 
-def test_short_body_is_retried_then_succeeds_with_2_rows(
+def test_short_body_is_retried_then_succeeds_calls_has_2_items(
     arranged_short_body_is_retried_then_succeeds: tuple,
 ) -> None:
-    """Short body is retried then succeeds with 2 rows."""
+    """Short body is retried then succeeds calls has 2 items."""
     list_calls, _ = arranged_short_body_is_retried_then_succeeds
-
     assert len(list_calls) == 2
 
 

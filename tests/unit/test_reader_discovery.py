@@ -228,21 +228,19 @@ def arranged_check_fails_when_a_page_is(tmp_path: Path) -> tuple:
     return bool_stale, bool_fresh
 
 
-def test_check_fails_when_a_page_is_added_without_regenerating_with_bool_stale(
+def test_check_fails_when_a_page_is_added_without_regenerating_stale_is_true(
     arranged_check_fails_when_a_page_is: tuple,
 ) -> None:
-    """Check fails when a page is added without regenerating with bool stale."""
+    """Check fails when a page is added without regenerating stale is true."""
     bool_stale, _ = arranged_check_fails_when_a_page_is
-
     assert bool_stale
 
 
-def test_check_fails_when_a_page_is_added_without_regenerating_with_bool_fresh(
+def test_check_fails_when_a_page_is_added_without_regenerating_fresh_is_true(
     arranged_check_fails_when_a_page_is: tuple,
 ) -> None:
-    """Check fails when a page is added without regenerating with bool fresh."""
+    """Check fails when a page is added without regenerating fresh is true."""
     _, bool_fresh = arranged_check_fails_when_a_page_is
-
     assert bool_fresh
 
 

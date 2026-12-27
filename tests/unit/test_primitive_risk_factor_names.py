@@ -134,30 +134,27 @@ def df_out_read_appends_names_and_keeps_raw(monkeypatch: pytest.MonkeyPatch) -> 
     return PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
 
-def test_read_appends_names_and_keeps_raw_fpr_nm_with_the_nome_do_fpr_values(
+def test_read_appends_names_and_keeps_raw_fpr_nm_nome_do_fpr_is_vlrapt4_cfc(
     df_out_read_appends_names_and_keeps_raw: pd.DataFrame,
 ) -> None:
-    """Read appends names and keeps raw fpr nm with the nome do fpr values."""
+    """Read appends names and keeps raw fpr nm nome do fpr is vlrapt4 cfc."""
     df_out = df_out_read_appends_names_and_keeps_raw
-
     assert df_out["NOME_DO_FPR"].tolist() == ["VLRAPT4", "CFC"]
 
 
-def test_read_appends_names_and_keeps_raw_fpr_nm_with_the_inferido_fpr_descr_values(
+def test_read_names_only_the_documented_factor(
     df_out_read_appends_names_and_keeps_raw: pd.DataFrame,
 ) -> None:
-    """Read appends names and keeps raw fpr nm with the inferido fpr descr values."""
+    """Read names only the documented factor."""
     df_out = df_out_read_appends_names_and_keeps_raw
-
     assert df_out["INFERIDO_FPR_DESCR"].isna().tolist() == [True, False]
 
 
-def test_read_appends_names_and_keeps_raw_with_inferido_fpr_descr_of_the_second_row(
+def test_read_inferido_fpr_descr_of_the_second_row_is_curva_de_commodities(
     df_out_read_appends_names_and_keeps_raw: pd.DataFrame,
 ) -> None:
-    """Read appends names and keeps raw with inferido fpr descr of the second row."""
+    """Read inferido fpr descr of the second row is curva de commodities."""
     df_out = df_out_read_appends_names_and_keeps_raw
-
     assert df_out["INFERIDO_FPR_DESCR"].iloc[1] == "Curva de commodities"
 
 
@@ -184,18 +181,16 @@ def df_out() -> pd.DataFrame:
     return name_factors(pd.Series(["CFC", "GLD", "CFHF11"]))
 
 
-def test_name_factors_flags_the_cf_reading_with_the_inferido_fpr_descr_fonte_values(
-    df_out: pd.DataFrame,
-) -> None:
-    """Name factors flags the cf reading with the inferido fpr descr fonte values."""
+def test_each_name_states_which_source_it_came_from(df_out: pd.DataFrame) -> None:
+    """Each name states which source it came from."""
     assert df_out["INFERIDO_FPR_DESCR_FONTE"].tolist()[:2] == [
         STR_SOURCE_EMAIL_READING,
         STR_SOURCE_EMAIL,
     ]
 
 
-def test_name_factors_flags_the_cf_with_missing_inferido_fpr_descr_fonte_of_the(
+def test_name_factors_flags_the_cf_inferido_fpr_descr_fonte_of_the_third_row_is_missing(
     df_out: pd.DataFrame,
 ) -> None:
-    """Name factors flags the cf with missing inferido fpr descr fonte of the."""
+    """Name factors flags the cf inferido fpr descr fonte of the third row is missing."""
     assert pd.isna(df_out["INFERIDO_FPR_DESCR_FONTE"].iloc[2])

@@ -144,10 +144,10 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiRepodebentureReader(_DATE).read()
 
 
-def test_read_concatenates_every_page_without_repeating_a_row_with_5_rows(
+def test_read_concatenates_every_page_without_repeating_a_row_returns_5_rows(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read concatenates every page without repeating a row with 5 rows."""
+    """Read concatenates every page without repeating a row returns 5 rows."""
     assert len(df_out) == 5
 
 
@@ -158,10 +158,8 @@ def test_no_row_is_repeated_across_pages(
     assert not df_out.duplicated(list(BDI_REPODEBENTURE.tuple_required)).any()
 
 
-def test_read_concatenates_every_page_without_repeating_a_row_with_tckr_symb(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read concatenates every page without repeating a row with tckr symb."""
+def test_read_tckr_symb_matches_bata11_in_2_rows(df_out: pd.DataFrame) -> None:
+    """Read tckr symb matches bata11 in 2 rows."""
     assert (df_out["TCKR_SYMB"] == "BATA11").sum() == 2
 
 
@@ -220,31 +218,27 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-def test_financial_value_keeps_the_source_with_financial_value_of_the_second_row(
+@pytest.mark.parametrize(
+    ("int_row", "expected"), [(1, Decimal("27990523.6")), (2, Decimal(19528886))]
+)
+def test_financial_value_keeps_the_source_reads_each_expected_value(
+    df_out: pd.DataFrame, *, int_row: int, expected: object
+) -> None:
+    """Financial value keeps the source reads each expected value."""
+    assert df_out["FINANCIAL_VALUE"].iloc[int_row] == expected
+
+
+def test_financial_value_keeps_the_source_financial_value_holds_only_decimals(
     df_out: pd.DataFrame,
 ) -> None:
-    """Financial value keeps the source with financial value of the second row."""
-    assert df_out["FINANCIAL_VALUE"].iloc[1] == Decimal("27990523.6")
-
-
-def test_financial_value_keeps_the_source_text_with_financial_value_of_the_third_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Financial value keeps the source text with financial value of the third row."""
-    assert df_out["FINANCIAL_VALUE"].iloc[2] == Decimal(19528886)
-
-
-def test_financial_value_keeps_the_source_with_decimal_values_in_financial_value(
-    df_out: pd.DataFrame,
-) -> None:
-    """Financial value keeps the source with decimal values in financial value."""
+    """Financial value keeps the source financial value holds only decimals."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["FINANCIAL_VALUE"])
 
 
-def test_financial_value_keeps_the_source_text_exactly_with_financial_value(
+def test_financial_value_keeps_the_source_text_exactly_financial_value_sums_to_776777308_88(
     df_out: pd.DataFrame,
 ) -> None:
-    """Financial value keeps the source text exactly with financial value."""
+    """Financial value keeps the source text exactly financial value sums to 776777308 88."""
     assert sum(df_out["FINANCIAL_VALUE"]) == Decimal("776777308.88")
 
 

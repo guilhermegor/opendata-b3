@@ -59,12 +59,11 @@ def path_bronze_given_path_keeps_the_artifact_after(tmp_path: Path) -> Path:
     return path_bronze
 
 
-def test_given_path_keeps_the_artifact_after_exit_with_path_bronze_is_dir(
+def test_given_path_keeps_the_artifact_after_exit_is_dir_is_true(
     path_bronze_given_path_keeps_the_artifact_after: Path,
 ) -> None:
-    """Given path keeps the artifact after exit with path bronze is dir."""
+    """Given path keeps the artifact after exit is dir is true."""
     path_bronze = path_bronze_given_path_keeps_the_artifact_after
-
     assert path_bronze.is_dir()
 
 

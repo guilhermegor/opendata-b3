@@ -218,31 +218,26 @@ def test_stamp_appends_provenance_after_the_source_columns_keeps_the_column_orde
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
 
 
-def test_stamp_appends_provenance_after_the_source_columns_with_the_code_values(
+def test_stamp_appends_provenance_after_the_source_columns_code_is_abc_def(
     df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
 ) -> None:
-    """Stamp appends provenance after the source columns with the code values."""
+    """Stamp appends provenance after the source columns code is abc def."""
     df_out = df_out_stamp_appends_provenance_after_the_source
-
     assert df_out["code"].tolist() == ["ABC", "DEF"]
 
 
-def test_stamp_appends_provenance_after_the_source_columns_with_content_hash(
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("content_hash", "deadbeef"), ("package_version", "1.2.3")]
+)
+def test_stamp_appends_provenance_after_the_source_columns_holds_in_every_row(
     df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
 ) -> None:
-    """Stamp appends provenance after the source columns with content hash."""
+    """Stamp appends provenance after the source columns holds in every row."""
     df_out = df_out_stamp_appends_provenance_after_the_source
-
-    assert (df_out["content_hash"] == "deadbeef").all()
-
-
-def test_stamp_appends_provenance_after_the_source_columns_with_package_version(
-    df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
-) -> None:
-    """Stamp appends provenance after the source columns with package version."""
-    df_out = df_out_stamp_appends_provenance_after_the_source
-
-    assert (df_out["package_version"] == "1.2.3").all()
+    assert (df_out[str_col] == expected).all()
 
 
 def test_stamp_appends_provenance_after_the_source_columns_stamps_the_url(
@@ -332,8 +327,8 @@ def test_stamp_handles_an_empty_frame_keeps_the_column_order(df_out: pd.DataFram
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
 
 
-def test_stamp_handles_an_empty_frame_with_0_rows(df_out: pd.DataFrame) -> None:
-    """Stamp handles an empty frame with 0 rows."""
+def test_stamp_handles_an_empty_frame_returns_0_rows(df_out: pd.DataFrame) -> None:
+    """Stamp handles an empty frame returns 0 rows."""
     assert len(df_out) == 0
 
 

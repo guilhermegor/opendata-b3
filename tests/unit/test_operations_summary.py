@@ -102,12 +102,11 @@ def arranged_read_returns_every_column_declared_and(_patch_download: None) -> tu
     return df_out, set_source, set_declared
 
 
-def test_read_returns_every_column_declared_and_keyed_with_4_rows(
+def test_read_returns_every_column_declared_and_keyed_returns_4_rows(
     arranged_read_returns_every_column_declared_and: tuple,
 ) -> None:
-    """Read returns every column declared and keyed with 4 rows."""
+    """Read returns every column declared and keyed returns 4 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
-
     assert len(df_out) == 4
 
 
@@ -155,15 +154,15 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiOperationsSummaryReader(_DATE).read()
 
 
-def test_names_are_published_as_served_with_tckr_symb_of_the_first_row(
+def test_names_are_published_as_served_tckr_symb_of_the_first_row_is_lote_padrao(
     df_out: pd.DataFrame,
 ) -> None:
-    """Names are published as served with tckr symb of the first row."""
+    """Names are published as served tckr symb of the first row is lote padrao."""
     assert df_out["TCKR_SYMB"].iloc[0] == "LOTE PADRAO "
 
 
-def test_names_are_published_as_served_with_value_in_thousand_of_the_first_row(
+def test_names_are_published_as_served_value_in_thousand_of_the_first_row_is_15700554_17(
     df_out: pd.DataFrame,
 ) -> None:
-    """Names are published as served with value in thousand of the first row."""
+    """Names are published as served value in thousand of the first row is 15700554 17."""
     assert df_out["VALUE_IN_THOUSAND"].iloc[0] == Decimal("15700554.17")

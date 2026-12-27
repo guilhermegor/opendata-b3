@@ -94,62 +94,53 @@ def test_read_types_the_six_field_records_keeps_the_column_order(
     assert list(df_out.columns) == list(OTHER_DAILY_LIQUIDITY_LIMITS.output_columns)
 
 
-def test_read_types_the_six_field_records_with_the_data_values(
+def test_read_types_the_six_field_records_data_is_2026_12_07(
     df_out_read_types_the_six_field_records: pd.DataFrame,
 ) -> None:
-    """Read types the six field records with the data values."""
+    """Read types the six field records data is 2026 12 07."""
     df_out = df_out_read_types_the_six_field_records
-
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
 
 
-def test_read_types_the_six_field_records_with_the_simbolo_do_instrumento_values(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("SIMBOLO_DO_INSTRUMENTO", ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]),
+        (
+            "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL",
+            [Decimal("0"), Decimal("15180"), Decimal("550"), Decimal("2290")],
+        ),
+    ],
+)
+def test_read_types_the_six_field_records_reads_each_column_as_sent(
+    df_out_read_types_the_six_field_records: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Read types the six field records reads each column as sent."""
+    df_out = df_out_read_types_the_six_field_records
+    assert df_out[str_col].tolist() == expected
+
+
+def test_read_types_the_six_field_identificacao_do_instrumento_is_100000071820(
     df_out_read_types_the_six_field_records: pd.DataFrame,
 ) -> None:
-    """Read types the six field records with the simbolo do instrumento values."""
+    """Read types the six field identificacao do instrumento is 100000071820."""
     df_out = df_out_read_types_the_six_field_records
-
-    assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]
-
-
-def test_read_types_the_six_field_with_the_identificacao_do_instrumento_values(
-    df_out_read_types_the_six_field_records: pd.DataFrame,
-) -> None:
-    """Read types the six field with the identificacao do instrumento values."""
-    df_out = df_out_read_types_the_six_field_records
-
     assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist()[-1] == "100000071820"
 
 
-def test_read_types_the_six_field_records_with_the_inferido_campo_5_values(
+def test_read_types_the_six_field_records_inferido_campo_5_is_0_4(
     df_out_read_types_the_six_field_records: pd.DataFrame,
 ) -> None:
-    """Read types the six field records with the inferido campo 5 values."""
+    """Read types the six field records inferido campo 5 is 0 4."""
     df_out = df_out_read_types_the_six_field_records
-
     assert df_out["INFERIDO_CAMPO_5"].tolist() == ["0"] * 4
 
 
-def test_read_types_the_six_field_with_the_inferido_limite_liquidez_adicional_values(
+def test_read_types_the_six_field_inferido_limite_liquidez_adicional_holds_only_decimals(
     df_out_read_types_the_six_field_records: pd.DataFrame,
 ) -> None:
-    """Read types the six field with the inferido limite liquidez adicional values."""
+    """Read types the six field inferido limite liquidez adicional holds only decimals."""
     df_out = df_out_read_types_the_six_field_records
-
-    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
-        Decimal("0"),
-        Decimal("15180"),
-        Decimal("550"),
-        Decimal("2290"),
-    ]
-
-
-def test_read_types_the_six_field_with_decimal_values_in_inferido_limite_liquidez(
-    df_out_read_types_the_six_field_records: pd.DataFrame,
-) -> None:
-    """Read types the six field with decimal values in inferido limite liquidez."""
-    df_out = df_out_read_types_the_six_field_records
-
     assert all(isinstance(v, Decimal) for v in df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"])
 
 
@@ -178,12 +169,11 @@ def df_out_limits_keep_the_fractional_part_exactly(
     return OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
-def test_limits_keep_the_fractional_with_the_inferido_limite_liquidez_adicional(
+def test_read_inferido_limite_liquidez_adicional_is_100_5000_9999999999999_9999_7(
     df_out_limits_keep_the_fractional_part_exactly: pd.DataFrame,
 ) -> None:
-    """Limits keep the fractional with the inferido limite liquidez adicional."""
+    """Read inferido limite liquidez adicional is 100 5000 9999999999999 9999 7."""
     df_out = df_out_limits_keep_the_fractional_part_exactly
-
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
         Decimal("100.5000"),
         Decimal("9999999999999.9999"),
@@ -191,12 +181,11 @@ def test_limits_keep_the_fractional_with_the_inferido_limite_liquidez_adicional(
     ]
 
 
-def test_limits_keep_the_fractional_with_inferido_limite_liquidez_adicional_of_the(
+def test_read_inferido_limite_liquidez_adicional_of_the_first_row_is_100_5000(
     df_out_limits_keep_the_fractional_part_exactly: pd.DataFrame,
 ) -> None:
-    """Limits keep the fractional with inferido limite liquidez adicional of the."""
+    """Read inferido limite liquidez adicional of the first row is 100 5000."""
     df_out = df_out_limits_keep_the_fractional_part_exactly
-
     assert str(df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].iloc[0]) == "100.5000"
 
 
@@ -220,31 +209,20 @@ def df_out_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> pd.Dat
     return OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
-def test_padded_fields_are_stripped_with_the_origem_do_instrumento_values(
-    df_out_padded_fields_are_stripped: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("ORIGEM_DO_INSTRUMENTO", ["8"]),
+        ("SIMBOLO_DO_INSTRUMENTO", ["DDIF27"]),
+        ("INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL", [Decimal("15180")]),
+    ],
+)
+def test_padded_fields_are_stripped_reads_each_column_as_sent(
+    df_out_padded_fields_are_stripped: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Padded fields are stripped with the origem do instrumento values."""
+    """Padded fields are stripped reads each column as sent."""
     df_out = df_out_padded_fields_are_stripped
-
-    assert df_out["ORIGEM_DO_INSTRUMENTO"].tolist() == ["8"]
-
-
-def test_padded_fields_are_stripped_with_the_simbolo_do_instrumento_values(
-    df_out_padded_fields_are_stripped: pd.DataFrame,
-) -> None:
-    """Padded fields are stripped with the simbolo do instrumento values."""
-    df_out = df_out_padded_fields_are_stripped
-
-    assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["DDIF27"]
-
-
-def test_padded_fields_are_stripped_with_the_inferido_limite_liquidez_adicional(
-    df_out_padded_fields_are_stripped: pd.DataFrame,
-) -> None:
-    """Padded fields are stripped with the inferido limite liquidez adicional."""
-    df_out = df_out_padded_fields_are_stripped
-
-    assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("15180")]
+    assert df_out[str_col].tolist() == expected
 
 
 @pytest.mark.parametrize(
@@ -325,21 +303,19 @@ def df_out_crlf_line_endings_are_accepted(monkeypatch: pytest.MonkeyPatch) -> pd
     return OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
-def test_crlf_line_endings_are_accepted_with_the_data_values(
+def test_crlf_line_endings_are_accepted_data_is_2026_12_07(
     df_out_crlf_line_endings_are_accepted: pd.DataFrame,
 ) -> None:
-    """Crlf line endings are accepted with the data values."""
+    """Crlf line endings are accepted data is 2026 12 07."""
     df_out = df_out_crlf_line_endings_are_accepted
-
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
 
 
-def test_crlf_line_endings_are_accepted_with_the_inferido_limite_liquidez_adicional(
+def test_crlf_line_endings_are_accepted_inferido_limite_liquidez_adicional_is_1_2(
     df_out_crlf_line_endings_are_accepted: pd.DataFrame,
 ) -> None:
-    """Crlf line endings are accepted with the inferido limite liquidez adicional."""
+    """Crlf line endings are accepted inferido limite liquidez adicional is 1 2."""
     df_out = df_out_crlf_line_endings_are_accepted
-
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("1"), Decimal("2")]
 
 

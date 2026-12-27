@@ -189,39 +189,31 @@ def arranged_money_keeps_the_source_text_exactly(_patch_download: None) -> tuple
     return df_out, df_cra
 
 
-def test_money_keeps_the_source_text_exactly_with_average_financial(
-    arranged_money_keeps_the_source_text_exactly: tuple,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("AVERAGE_FINANCIAL", Decimal("521129.88")), ("FINANCIAL_VALUE", Decimal("279846744.34"))],
+)
+def test_money_keeps_the_source_text_exactly_reads_each_expected_value(
+    arranged_money_keeps_the_source_text_exactly: tuple, *, str_col: str, expected: object
 ) -> None:
-    """Money keeps the source text exactly with average financial."""
+    """Money keeps the source text exactly reads each expected value."""
     _, df_cra = arranged_money_keeps_the_source_text_exactly
+    assert df_cra[str_col] == expected
 
-    assert df_cra["AVERAGE_FINANCIAL"] == Decimal("521129.88")
 
-
-def test_money_keeps_the_source_text_exactly_with_financial_value(
+def test_money_keeps_the_source_text_exactly_average_financial_of_the_first_row_is_12000000(
     arranged_money_keeps_the_source_text_exactly: tuple,
 ) -> None:
-    """Money keeps the source text exactly with financial value."""
-    _, df_cra = arranged_money_keeps_the_source_text_exactly
-
-    assert df_cra["FINANCIAL_VALUE"] == Decimal("279846744.34")
-
-
-def test_money_keeps_the_source_text_exactly_with_average_financial_of_the_first_row(
-    arranged_money_keeps_the_source_text_exactly: tuple,
-) -> None:
-    """Money keeps the source text exactly with average financial of the first row."""
+    """Money keeps the source text exactly average financial of the first row is 12000000."""
     df_out, _ = arranged_money_keeps_the_source_text_exactly
-
     assert df_out["AVERAGE_FINANCIAL"].iloc[0] == Decimal("12000000")
 
 
-def test_money_keeps_the_source_text_exactly_with_decimal_values_in_financial_value(
+def test_money_keeps_the_source_text_exactly_financial_value_holds_only_decimals(
     arranged_money_keeps_the_source_text_exactly: tuple,
 ) -> None:
-    """Money keeps the source text exactly with decimal values in financial value."""
+    """Money keeps the source text exactly financial value holds only decimals."""
     df_out, _ = arranged_money_keeps_the_source_text_exactly
-
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["FINANCIAL_VALUE"])
 
 

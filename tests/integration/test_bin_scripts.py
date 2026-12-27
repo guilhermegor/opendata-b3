@@ -3398,3 +3398,20 @@ def test_wire_corporate_ca_points_tls_at_the_union_bundle(tmp_path: Path) -> Non
 
     assert cls_result.stdout == str(tmp_path / "ca_bundle.pem"), cls_result.stderr
     assert (tmp_path / "ca_bundle.pem").read_text().count(str_begin) > 1
+
+
+def test_check_urls_hook_selects_files_the_way_the_script_does() -> None:
+    """The hook must filter on ``.py`` like the script, not on ``types: python``."""
+    path_config = Path(__file__).resolve().parents[2] / ".pre-commit-config.yaml"
+    _skip_unless(path_config.is_file(), str_reason="no pre-commit config in this tree")
+    dict_config = yaml.safe_load(path_config.read_text(encoding="utf-8"))
+    list_hooks = [
+        dict_hook
+        for dict_repo in dict_config["repos"]
+        for dict_hook in dict_repo["hooks"]
+        if dict_hook["id"] == "check-urls"
+    ]
+
+    assert len(list_hooks) == 1
+    assert list_hooks[0].get("files") == r"\.py$"
+    assert "types" not in list_hooks[0]

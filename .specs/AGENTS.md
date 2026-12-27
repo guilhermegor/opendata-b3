@@ -25,9 +25,8 @@ here means changing the gate and its guidance together, not editing this file al
 
 ## Rules
 
-These rules are guidance in this repository: the `bin/check_specs_structure.sh` checker
-and its `specs-structure` pre-commit hook have not been backported yet, so nothing
-enforces them until they are.
+`bin/check_specs_structure.sh --root .` enforces these rules, in the `specs-structure`
+pre-commit hook and in CI.
 
 - Nothing lives directly under `.specs/` besides `AGENTS.md`, `CLAUDE.md`, `features/`, `backlog/` and
   `_lessons/`. A stray top-level note fails by name.

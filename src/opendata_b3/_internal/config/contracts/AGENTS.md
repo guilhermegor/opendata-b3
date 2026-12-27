@@ -17,6 +17,25 @@ Contracts are grouped into section subpackages that mirror `src/opendata_b3/` on
 The section folder already names the macro-section, so the filename drops the redundant source
 prefix — `daily_bulletin/stocks_summary.py`, **not** `bdi_stocks_summary.py`.
 
+## Column names follow the source's own identifiers (#320)
+
+Never translate or invent a name.
+
+- **JSON API, BVBG XML, FIX-tag CSV**: the source identifier in `UPPER_SNAKE`
+  (`TckrSymb` → `TCKR_SYMB`, `SecurityIDSource` → `SECURITY_IDSOURCE`), converted mechanically by
+  `pascal_to_upper_snake`. An XML path uses the abbreviation B3's UP2DATA layout gives the field.
+- **Positional TXT and web pages**, which have no identifier: `UPPER_SNAKE` of the Portuguese
+  label in B3's layout or page, accents stripped, **prepositions kept** (`Limite de Liquidez` →
+  `LIMITE_DE_LIQUIDEZ`). `(+)` / `(-)` become `MAIS` / `MENOS`; B3's own typos stay.
+- **Inferred columns** (in no layout): `INFERIDO_` for Portuguese-label sources, `INFERRED_` for
+  ISO sources. `UNDOC_*` is not used.
+- **Columns a reader adds** (`INDEX_CODE`, `PLANILHA`, …) are not source columns.
+- **Exception, misleading BDI identifiers**: where B3 reuses an identifier with another meaning
+  (`Sales` holds the purchase share), the column says what it holds, through
+  `dict_field_renames`, and the dataset's page shows B3's identifier next to it. It covers
+  `BdiDiOver`, `BdiEconomicIndicators`, `BdiHistoricalExchange`, `BdiStock`,
+  `BdiSharesInvesVolum` and `BdiSharesInvesVolumMonthly`.
+
 ## ⛔ FIRST: confirm the layout source WITH THE USER, before writing the file
 
 **Standing user rule (2026-08-01), non-negotiable:** *"always when starting the implementation of a

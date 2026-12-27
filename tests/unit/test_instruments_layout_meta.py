@@ -81,11 +81,11 @@ def test_read_parses_layout_rows_with_canonical_names_and_provenance(
     df_out = InstrumentsLayoutMetaReader().read()
 
     # Trailing blank row is dropped — only the three real fields remain.
-    assert list(df_out["FIELD_NAME"]) == ["ReportDate", "TickerSymbol", "CFICode"]
+    assert list(df_out["CAMPO"]) == ["ReportDate", "TickerSymbol", "CFICode"]
     # The canonical column derives from the tag abbreviation, matching the instruments contract.
     assert list(df_out["CANONICAL_COLUMN"]) == ["RPT_DT", "TCKR_SYMB", "CFICD"]
-    assert list(df_out["COLUMN_ORDER"]) == [1, 2, 16]
-    assert list(df_out["BVBG_PATH"]) == ["<RptParams>", "<EqtyInf>", "<EqtyInf>"]
+    assert list(df_out["COLUNA"]) == [1, 2, 16]
+    assert list(df_out["CAMPO_NO_BVBG_028"]) == ["<RptParams>", "<EqtyInf>", "<EqtyInf>"]
     # Provenance travels with the snapshot.
     assert (df_out["source_key"] == "instruments_layout_meta").all()
     assert "content_hash" in df_out.columns

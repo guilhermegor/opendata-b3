@@ -28,14 +28,14 @@ O _reader_ abre o `.ex_` como ZIP em memória e **nunca o executa**.
 
 | Coluna | Tipo | Campo do documento |
 |---|---|---|
-| `DATA_GERACAO_ARQUIVO` | `date` | Data de geração do arquivo (primeira linha, repetida em cada linha) |
-| `CODIGO_OPCAO` | `string` | Código da opção |
-| `TIPO_OPCAO` | `string` | Tipo de opção (`C` compra, `V` venda) |
-| `MODELO_OPCAO` | `string` | Modelo de opção (`A` americana, `E` europeia) |
-| `DATA_VENCIMENTO` | `date` | Data de vencimento |
-| `PRECO_EXERCICIO` | `Decimal` | Preço de exercício |
-| `PREMIO_REFERENCIA` | `Decimal` | Prêmio de referência |
-| `VOLATILIDADE_POR_PRECO_EXERCICIO` | `Decimal` | Volatilidade por preço de exercício |
+| `DATA_DE_GERACAO_DO_ARQUIVO` | `date` | Data de geração do arquivo (primeira linha, repetida em cada linha) |
+| `CODIGO_DA_OPCAO` | `string` | Código da opção |
+| `TIPO_DE_OPCAO` | `string` | Tipo de opção (`C` compra, `V` venda) |
+| `MODELO_DE_OPCAO` | `string` | Modelo de opção (`A` americana, `E` europeia) |
+| `DATA_DE_VENCIMENTO` | `date` | Data de vencimento |
+| `PRECO_DE_EXERCICIO` | `Decimal` | Preço de exercício |
+| `PREMIO_DE_REFERENCIA` | `Decimal` | Prêmio de referência |
+| `VOLATILIDADE_POR_PRECO_DE_EXERCICIO` | `Decimal` | Volatilidade por preço de exercício |
 
 ## Conferência com o arquivo real
 
@@ -54,5 +54,5 @@ from datetime import date
 from opendata_b3.search_trading_session import EquitiesOptionReferencePremiumsReader
 
 df = EquitiesOptionReferencePremiumsReader(date_ref=date(2026, 12, 4)).read()
-print(df[["CODIGO_OPCAO", "PRECO_EXERCICIO", "PREMIO_REFERENCIA"]].head())
+print(df[["CODIGO_DA_OPCAO", "PRECO_DE_EXERCICIO", "PREMIO_DE_REFERENCIA"]].head())
 ```

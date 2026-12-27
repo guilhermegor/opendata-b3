@@ -31,11 +31,11 @@ de 27/11 a 23/12/2026) é o contrato.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
-| `INVESTOR_TYPE` | `str` | Tipo de investidor. |
-| `PURCHASE_VLM` | `Decimal` | Compras, em **milhares de reais**. |
-| `PURCHASE_PARTICIPATION` | `Decimal` | Participação, em %, sobre **compras mais vendas**. |
-| `SALES_VLM` | `Decimal` | Vendas, em **milhares de reais**. |
-| `SALES_PARTICIPATION` | `Decimal` | Participação, em %, sobre **compras mais vendas**. |
+| `INVESTOR_TYPE` | `str` | Tipo de investidor (`TckrSymb` na fonte). |
+| `PURCHASE_VLM` | `Decimal` | Compras, em **milhares de reais** (`Purchase` na fonte). |
+| `PURCHASE_PARTICIPATION` | `Decimal` | Participação, em %, sobre **compras mais vendas** (`Sales` na fonte). |
+| `SALES_VLM` | `Decimal` | Vendas, em **milhares de reais** (`Partmil` na fonte). |
+| `SALES_PARTICIPATION` | `Decimal` | Participação, em %, sobre **compras mais vendas** (`PartPer` na fonte). |
 | `REFERENCE_DATE` | `date` | Até quando os valores acumulam. |
 
 Medido nas 19 sessões:

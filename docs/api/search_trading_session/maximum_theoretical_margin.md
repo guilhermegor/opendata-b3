@@ -29,17 +29,17 @@ contra sessões de `28/11/2025` a `07/12/2026`. Não é o `RILMargemMaxima.xls` 
 
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
-| `DT_REF` | Data do cabeçalho | `datetime.date` |
-| `INSTRM_ID` | Identificação do instrumento | texto |
-| `INSTRM_ORIGIN` | Origem da identificação | texto |
-| `CLRG_HOUSE_ID` | Câmara (`BVMF`) | texto |
-| `REF_PRIC` | Preço de referência | `Decimal` |
-| `TCKR_SYMB` | Código de negociação | texto |
-| `HLDG_DAY` | Dia de manutenção | `Int64` |
-| `MAX_THEOR_MRGN_BUY_PHI1` | Margem teórica máxima, compra, Phi1 | `Decimal` anulável |
-| `MAX_THEOR_MRGN_SELL_PHI1` | Margem teórica máxima, venda, Phi1 | `Decimal` anulável |
-| `MIN_MRGN_CRDT_COLTRL_PHI1` | Valor mínimo de garantia, Phi1 | `Decimal` anulável |
-| `MIN_MRGN_CRDT_COLTRL_PHI2` | Valor mínimo de garantia, Phi2 | `Decimal` anulável |
+| `DATA` | Data do cabeçalho | `datetime.date` |
+| `IDENTIFICACAO_DO_INSTRUMENTO` | Identificação do instrumento | texto |
+| `ORIGEM_DO_INSTRUMENTO` | Origem da identificação | texto |
+| `IDENTIFICACAO_DA_CAMARA` | Câmara (`BVMF`) | texto |
+| `PRECO_DE_REFERENCIA` | Preço de referência | `Decimal` |
+| `CODIGO_DE_NEGOCIACAO` | Código de negociação | texto |
+| `HOLDING_DAY` | Dia de manutenção | `Int64` |
+| `MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1` | Margem teórica máxima, compra, Phi1 | `Decimal` anulável |
+| `MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1` | Margem teórica máxima, venda, Phi1 | `Decimal` anulável |
+| `VALOR_MINIMO_DE_CREDITO_DE_MARGEM_COLATERAL_PHI1` | Valor mínimo de garantia, Phi1 | `Decimal` anulável |
+| `VALOR_MINIMO_DE_CREDITO_DE_MARGEM_COLATERAL_PHI2` | Valor mínimo de garantia, Phi2 | `Decimal` anulável |
 
 A vírgula decimal vira ponto como texto, antes da tipagem; valores negativos existem.
 

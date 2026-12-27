@@ -1,8 +1,8 @@
 """B3 derivatives market — swap market rates (``TS{yymmdd}.ex_``).
 
 One record per curve vertex, fixed-width (72 characters), laid out as in B3's ``TaxaSwap.xls``
-document. ``THEORETICAL_RATE`` is the document's signed field with 7 implied decimals, as an
-exact :class:`~decimal.Decimal`; ``VERTEX_CODE`` keeps its zero padding as text.
+document. ``TAXA_TEORICA`` is the document's signed field with 7 implied decimals, as an
+exact :class:`~decimal.Decimal`; ``CODIGO_DO_VERTICE`` keeps its zero padding as text.
 """
 
 from __future__ import annotations
@@ -23,36 +23,36 @@ class DerivativesMarketSwapMarketRatesReader(_BasePregaoFixedWidthReader):
     cls_contract = DERIVATIVES_MARKET_SWAP_MARKET_RATES
     # (column, start, end), 1-based inclusive, straight from the layout document.
     tuple_fields = (
-        ("TRANSACTION_ID", 1, 6),
-        ("TRANSACTION_COMPLEMENT", 7, 9),
-        ("RECORD_TYPE", 10, 11),
-        ("FILE_DATE", 12, 19),
-        ("FORWARD_CURVE_CODE", 20, 21),
-        ("RATE_CODE", 22, 26),
-        ("RATE_DESCRIPTION", 27, 41),
-        ("CALENDAR_DAYS", 42, 46),
-        ("DRAW_COUNT", 47, 51),
-        ("RATE_SIGN", 52, 52),
-        ("THEORETICAL_RATE", 53, 66),
-        ("VERTEX_TYPE", 67, 67),
-        ("VERTEX_CODE", 68, 72),
+        ("IDENTIFICACAO_DA_TRANSACAO", 1, 6),
+        ("COMPLEMENTO_DA_TRANSACAO", 7, 9),
+        ("TIPO_DE_REGISTRO", 10, 11),
+        ("DATA_DE_GERACAO_DO_ARQUIVO", 12, 19),
+        ("CODIGO_DAS_CURVAS_A_TERMO", 20, 21),
+        ("CODIGO_DA_TAXA", 22, 26),
+        ("DESCRICAO_DA_TAXA", 27, 41),
+        ("NUMERO_DE_DIAS_CORRIDOS_DA_TAXA_DE_JURO", 42, 46),
+        ("NUMERO_DE_SAQUES_DA_TAXA_DE_JURO", 47, 51),
+        ("SINAL_DA_TAXA_TEORICA", 52, 52),
+        ("TAXA_TEORICA", 53, 66),
+        ("CARACTERISTICA_DO_VERTICE", 67, 67),
+        ("CODIGO_DO_VERTICE", 68, 72),
     )
-    dict_implied_decimals = {"THEORETICAL_RATE": 7}
-    dict_signs = {"THEORETICAL_RATE": "RATE_SIGN"}
+    dict_implied_decimals = {"TAXA_TEORICA": 7}
+    dict_signs = {"TAXA_TEORICA": "SINAL_DA_TAXA_TEORICA"}
     dict_dtypes = {
-        "TRANSACTION_ID": "string",
-        "TRANSACTION_COMPLEMENT": "string",
-        "RECORD_TYPE": "string",
-        "FORWARD_CURVE_CODE": "string",
-        "RATE_CODE": "string",
-        "RATE_DESCRIPTION": "string",
-        "CALENDAR_DAYS": "Int64",
-        "DRAW_COUNT": "Int64",
-        "VERTEX_TYPE": "string",
-        "VERTEX_CODE": "string",
+        "IDENTIFICACAO_DA_TRANSACAO": "string",
+        "COMPLEMENTO_DA_TRANSACAO": "string",
+        "TIPO_DE_REGISTRO": "string",
+        "CODIGO_DAS_CURVAS_A_TERMO": "string",
+        "CODIGO_DA_TAXA": "string",
+        "DESCRICAO_DA_TAXA": "string",
+        "NUMERO_DE_DIAS_CORRIDOS_DA_TAXA_DE_JURO": "Int64",
+        "NUMERO_DE_SAQUES_DA_TAXA_DE_JURO": "Int64",
+        "CARACTERISTICA_DO_VERTICE": "string",
+        "CODIGO_DO_VERTICE": "string",
     }
-    list_date_cols = ("FILE_DATE",)
-    list_decimal_cols = ("THEORETICAL_RATE",)
+    list_date_cols = ("DATA_DE_GERACAO_DO_ARQUIVO",)
+    list_decimal_cols = ("TAXA_TEORICA",)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

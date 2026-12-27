@@ -34,16 +34,16 @@ O layout de referência é a planilha **Layout Limites de Liquidez Diária**
 publicada em "Layout dos arquivos" da Pesquisa por Pregão. É o **único** layout de limites de
 liquidez que a B3 publica e descreve o arquivo `LD`; não existe layout próprio para o `LA`. A saída
 tem sete colunas: as cinco primeiras (`DATA` e os quatro identificadores) seguem os rótulos da
-planilha (sem acento e sem conectivos); as duas últimas não existem nela e levam o prefixo
+planilha (sem acento); as duas últimas não existem nela e levam o prefixo
 `INFERIDO_`.
 
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
 | `DATA` | Data (primeira linha, repetida em toda linha) | `datetime.date` |
-| `IDENTIFICACAO_CAMARA` | Identificação da Câmara (`BVMF` nos arquivos observados) | texto |
-| `ORIGEM_INSTRUMENTO` | Origem do Instrumento (`8` nos arquivos observados) | texto |
-| `IDENTIFICACAO_INSTRUMENTO` | Identificação do Instrumento | texto |
-| `SIMBOLO_INSTRUMENTO` | Símbolo do Instrumento | texto |
+| `IDENTIFICACAO_DA_CAMARA` | Identificação da Câmara (`BVMF` nos arquivos observados) | texto |
+| `ORIGEM_DO_INSTRUMENTO` | Origem do Instrumento (`8` nos arquivos observados) | texto |
+| `IDENTIFICACAO_DO_INSTRUMENTO` | Identificação do Instrumento | texto |
+| `SIMBOLO_DO_INSTRUMENTO` | Símbolo do Instrumento | texto |
 | `INFERIDO_CAMPO_5` | **Fora do layout da B3** — quinto campo, sempre `0` | texto |
 | `INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL` | **Fora do layout da B3** — sexto campo, limite adicional (precisão `13.4` **presumida**, emprestada do `Limite de Liquidez` do `LD`; todo valor observado é inteiro) | `decimal.Decimal` |
 

@@ -97,13 +97,13 @@ def test_margin_scenarios_rescale_amounts_and_strip_names(monkeypatch: pytest.Mo
     _patch(monkeypatch, _nested({"CENLIQWEB.txt": _CN}))
     df_out = DerivativesMarketMarginScenariosReader(_SESSION).read()
 
-    assert df_out["DT_REF"].unique().tolist() == [_SESSION]
-    assert df_out["FPR_NM"].tolist() == ["BLBT39", "ABEV3"]
-    assert df_out["VAL"].tolist() == [Decimal("38.6700"), Decimal("-1.2345")]
-    assert df_out["SCNRO_FACTR"].tolist() == [Decimal("0.0000")] * 2
-    assert df_out["VRTX_CD"].tolist() == [109, 21]
-    assert df_out["SCNRO_ID"].tolist() == [9998, 10000]
-    assert df_out["SHOCK_TP"].tolist() == ["M", "A"]
+    assert df_out["DATA"].unique().tolist() == [_SESSION]
+    assert df_out["NOME_DO_FPR"].tolist() == ["BLBT39", "ABEV3"]
+    assert df_out["VALOR"].tolist() == [Decimal("38.6700"), Decimal("-1.2345")]
+    assert df_out["FATOR_CENARIO_OPCAO_COM_AJUSTE"].tolist() == [Decimal("0.0000")] * 2
+    assert df_out["VERTICE_CODIGO_DA_DISTRIBUICAO"].tolist() == [109, 21]
+    assert df_out["ID_DO_CENARIO"].tolist() == [9998, 10000]
+    assert df_out["TIPO_DE_CHOQUE"].tolist() == ["M", "A"]
 
 
 def test_margin_scenarios_url_and_malformed_amount(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -125,14 +125,18 @@ def test_maximum_margin_flattens_one_row_per_holding_day(monkeypatch: pytest.Mon
     df_out = MaximumTheoreticalMarginReader(_SESSION).read()
 
     assert len(df_out) == 3
-    assert df_out["DT_REF"].unique().tolist() == [_SESSION]
-    assert df_out["INSTRM_ID"].tolist() == ["10000001", "10000001", "10000002"]
-    assert df_out["HLDG_DAY"].tolist() == [1, 2, 1]
-    assert df_out["REF_PRIC"].tolist() == [Decimal("12.3456"), Decimal("12.3456"), Decimal("0")]
-    assert df_out["MAX_THEOR_MRGN_BUY_PHI1"].iloc[0] == Decimal("1.5")
-    assert df_out["MAX_THEOR_MRGN_SELL_PHI1"].iloc[0] == Decimal("-2.25")
-    assert df_out["MAX_THEOR_MRGN_BUY_PHI1"].isna().tolist() == [False, True, True]
-    assert df_out["TCKR_SYMB"].tolist() == ["PETR4", "PETR4", "BRL"]
+    assert df_out["DATA"].unique().tolist() == [_SESSION]
+    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist() == ["10000001", "10000001", "10000002"]
+    assert df_out["HOLDING_DAY"].tolist() == [1, 2, 1]
+    assert df_out["PRECO_DE_REFERENCIA"].tolist() == [
+        Decimal("12.3456"),
+        Decimal("12.3456"),
+        Decimal("0"),
+    ]
+    assert df_out["MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1"].iloc[0] == Decimal("1.5")
+    assert df_out["MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1"].iloc[0] == Decimal("-2.25")
+    assert df_out["MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1"].isna().tolist() == [False, True, True]
+    assert df_out["CODIGO_DE_NEGOCIACAO"].tolist() == ["PETR4", "PETR4", "BRL"]
 
 
 @pytest.mark.parametrize(

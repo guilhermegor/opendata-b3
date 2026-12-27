@@ -13,7 +13,12 @@ import zipfile
 
 import pytest
 
-from opendata_b3._internal.utils.zip_extractor import list_member_names, peek_member
+from opendata_b3._internal.utils.zip_extractor import (
+    extract_all,
+    extract_members,
+    list_member_names,
+    peek_member,
+)
 
 
 @pytest.fixture
@@ -50,3 +55,33 @@ def test_peek_member_raises_on_a_missing_member(_path_zip: Path) -> None:
     """An absent member fails loudly instead of returning empty bytes."""
     with pytest.raises(KeyError):
         peek_member(_path_zip, "absent.txt", 4)
+
+
+@pytest.fixture
+def _path_hostile_zip(tmp_path: Path) -> Path:
+    """Write an archive whose member name climbs out of the extraction directory."""
+    path_zip = tmp_path / "hostile.zip"
+    with zipfile.ZipFile(path_zip, "w") as cls_zip:
+        cls_zip.writestr("../outside.csv", "from the archive")
+    (tmp_path / "outside.csv").write_text("already here")
+    return path_zip
+
+
+def test_extract_all_returns_the_path_written_not_the_member_name(
+    _path_hostile_zip: Path, tmp_path: Path
+) -> None:
+    """A ``..`` member must not hand the caller a file outside the destination."""
+    path_dest = tmp_path / "dest"
+
+    assert extract_all(_path_hostile_zip, path_dest) == [path_dest / "outside.csv"]
+
+
+def test_extract_members_returns_the_path_written_not_the_member_name(
+    _path_hostile_zip: Path, tmp_path: Path
+) -> None:
+    """The same guarantee for a named member."""
+    path_dest = tmp_path / "dest"
+
+    assert extract_members(_path_hostile_zip, path_dest, ["../outside.csv"]) == [
+        path_dest / "outside.csv"
+    ]

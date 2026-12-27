@@ -53,7 +53,7 @@ def name_factors(ser_mnemonic: pd.Series) -> pd.DataFrame:
     Parameters
     ----------
     ser_mnemonic : pd.Series
-        Raw ``FPR_NM`` values; never modified.
+        Raw ``NOME_DO_FPR`` values; never modified.
 
     Returns
     -------

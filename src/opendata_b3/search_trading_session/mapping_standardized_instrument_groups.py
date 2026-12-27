@@ -26,15 +26,18 @@ from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePre
 
 
 _INT_DOCUMENTED_FIELDS = 9
-_LIST_BOUND_COLS = ("MATRTY_INTRVL_START_DT", "MATRTY_INTRVL_END_DT")
+_LIST_BOUND_COLS = (
+    "DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS",
+    "DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS",
+)
 
 
 class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
     """Reader for B3's standardized instrument groups mapping file.
 
-    Codes are exact: every ``*_ID`` column, ``INDPNDT_FPR_INDCTR`` and the two inferred
-    (not in B3's layout) fields are nullable ``Int64``; the maturity interval bounds are
-    ``datetime.date`` (empty for most rows, so nullable). No column is a decimal quantity.
+    Codes are exact: every ``*_ID`` column, ``INDICADOR_FPR_INDEPENDENTE_MODELO_GENERICO`` and the
+    two inferred (not in B3's layout) fields are nullable ``Int64``; the maturity interval bounds
+    are ``datetime.date`` (empty for most rows, so nullable). No column is a decimal quantity.
 
     Parameters
     ----------
@@ -53,30 +56,30 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
     cls_contract = MAPPING_STANDARDIZED_INSTRUMENT_GROUPS
     str_member = "MapeamentoGruposInstrumentosPadronizados.txt"
     list_columns = (
-        "RCRD_TP",
-        "INSTRM_GRP_ID",
-        "RISK_FRMLA_ID",
-        "FPR_ID",
-        "QLFR_ID",
-        "QLFR_DESC",
-        "MATRTY_INTRVL_START_DT",
-        "MATRTY_INTRVL_END_DT",
-        "INDPNDT_FPR_INDCTR",
+        "TIPO",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS",
+        "ID_DA_FORMULA_DE_RISCO",
+        "ID_DO_FPR",
+        "ID_DO_QUALIFICADOR",
+        "DESCRICAO_DO_QUALIFICADOR",
+        "DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS",
+        "DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS",
+        "INDICADOR_FPR_INDEPENDENTE_MODELO_GENERICO",
         "INFERIDO_CLASSE_TRATAMENTO_FPR",
         "INFERIDO_ID_CONJUNTO_FPR",
     )
     dict_dtypes = {
-        "RCRD_TP": "string",
-        "INSTRM_GRP_ID": "Int64",
-        "RISK_FRMLA_ID": "Int64",
-        "FPR_ID": "Int64",
-        "QLFR_ID": "Int64",
-        "QLFR_DESC": "string",
-        "INDPNDT_FPR_INDCTR": "Int64",
+        "TIPO": "string",
+        "ID_DO_GRUPO_DE_INSTRUMENTOS": "Int64",
+        "ID_DA_FORMULA_DE_RISCO": "Int64",
+        "ID_DO_FPR": "Int64",
+        "ID_DO_QUALIFICADOR": "Int64",
+        "DESCRICAO_DO_QUALIFICADOR": "string",
+        "INDICADOR_FPR_INDEPENDENTE_MODELO_GENERICO": "Int64",
         "INFERIDO_CLASSE_TRATAMENTO_FPR": "Int64",
         "INFERIDO_ID_CONJUNTO_FPR": "Int64",
     }
-    list_date_cols = ("DT_REF", *_LIST_BOUND_COLS)
+    list_date_cols = ("DATA", *_LIST_BOUND_COLS)
 
     def build_url(self) -> str:
         """Return the download URL for :attr:`date_ref`.

@@ -31,8 +31,8 @@ caminhar anos para trás um pregão por vez, em vez de ficar preso a uma janela 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
 | `RPT_DT` | `date` | Pregão a que a taxa se refere. |
-| `ASST` | `str` | Mercadoria/ativo associado (`DOL`, `BGI`, `OZ1`, …). |
-| `TCKR_SYMB` | `str` | Instrumento financeiro (`RTDOLD1`, `RTDOLD2`, `RTDOLCL`, …). |
+| `ASST` | `str` | Mercadoria/ativo associado (`DOL`, `BGI`, `OZ1`, …); `TckrSymb` na fonte. |
+| `TCKR_SYMB` | `str` | Instrumento financeiro (`RTDOLD1`, `RTDOLD2`, `RTDOLCL`, …); `Symb` na fonte. |
 | `ECNC_IND_DESC` | `str` | Descrição do indicador econômico. |
 | `PRIC_VAL` | `Decimal` | Valor da taxa, exato, na escala publicada pela fonte. |
 

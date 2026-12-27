@@ -34,11 +34,11 @@ _INSTRUMENT_FIELDS = 6
 _MTM_FIELDS = 7
 _FLAT_COLUMNS: tuple[str, ...] = MAXIMUM_THEORETICAL_MARGIN.tuple_required
 _DECIMAL_COLS: tuple[str, ...] = (
-    "REF_PRIC",
-    "MAX_THEOR_MRGN_BUY_PHI1",
-    "MAX_THEOR_MRGN_SELL_PHI1",
-    "MIN_MRGN_CRDT_COLTRL_PHI1",
-    "MIN_MRGN_CRDT_COLTRL_PHI2",
+    "PRECO_DE_REFERENCIA",
+    "MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1",
+    "MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1",
+    "VALOR_MINIMO_DE_CREDITO_DE_MARGEM_COLATERAL_PHI1",
+    "VALOR_MINIMO_DE_CREDITO_DE_MARGEM_COLATERAL_PHI2",
 )
 
 
@@ -108,13 +108,13 @@ class MaximumTheoreticalMarginReader(_BasePregaoReader):
     str_source_key = "maximum_theoretical_margin"
     cls_contract = MAXIMUM_THEORETICAL_MARGIN
     dict_dtypes = {
-        "INSTRM_ID": "string",
-        "INSTRM_ORIGIN": "string",
-        "CLRG_HOUSE_ID": "string",
-        "TCKR_SYMB": "string",
-        "HLDG_DAY": "Int64",
+        "IDENTIFICACAO_DO_INSTRUMENTO": "string",
+        "ORIGEM_DO_INSTRUMENTO": "string",
+        "IDENTIFICACAO_DA_CAMARA": "string",
+        "CODIGO_DE_NEGOCIACAO": "string",
+        "HOLDING_DAY": "Int64",
     }
-    list_date_cols = ("DT_REF",)
+    list_date_cols = ("DATA",)
     list_decimal_cols = _DECIMAL_COLS
 
     def build_url(self) -> str:

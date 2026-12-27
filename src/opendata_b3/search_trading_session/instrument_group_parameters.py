@@ -78,7 +78,6 @@ class InstrumentGroupParametersReader(_BasePregaoTextReader):
         "PRAZO_DE_LIQUIDACAO_NO_VENCIMENTO": "Int64",
         "INDICADOR_MODELO_GENERICO": "Int64",
     }
-    str_header_date_col = "DATA"
     list_date_cols = ("DATA", *_LIST_BOUND_COLS)
     list_decimal_cols = ("LIMITE_DE_LIQUIDEZ",)
 

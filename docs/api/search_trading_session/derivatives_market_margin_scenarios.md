@@ -29,16 +29,16 @@ O layout vem de `CenariosdeMargemparaAtivosLiquidos-Atualizado.xlsx` (aba
 
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
-| `DT_REF` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
-| `RCRD_TP` | Tipo do registro (fixo `02`) | texto |
-| `FPR_NM` | Nome do FPR (15 posições; os espaços à direita são removidos) | texto |
-| `VRTX_CD` | Código do vértice | `Int64` |
-| `SCNRO_ID` | ID do cenário (9998 neutro, 9999 alta, 10000 baixa) | `Int64` |
-| `VAL` | Valor do FPR (17.4: inteiro com sinal, quatro casas decimais) | `Decimal` |
-| `SCNRO_FACTR` | Fator (fixo zero no layout) | `Decimal` |
-| `SCNRO_SHOCK_POS` | Choque (+) (fixo zero no layout) | `Decimal` |
-| `SCNRO_SHOCK_NEG` | Choque (-) (fixo zero no layout) | `Decimal` |
-| `SHOCK_TP` | Tipo de choque (`A` aditivo, `M` multiplicativo) | texto |
+| `DATA` | Data do registro de cabeçalho, repetida em toda linha | `datetime.date` |
+| `TIPO_DE_REGISTRO` | Tipo do registro (fixo `02`) | texto |
+| `NOME_DO_FPR` | Nome do FPR (15 posições; os espaços à direita são removidos) | texto |
+| `VERTICE_CODIGO_DA_DISTRIBUICAO` | Código do vértice | `Int64` |
+| `ID_DO_CENARIO` | ID do cenário (9998 neutro, 9999 alta, 10000 baixa) | `Int64` |
+| `VALOR` | Valor do FPR (17.4: inteiro com sinal, quatro casas decimais) | `Decimal` |
+| `FATOR_CENARIO_OPCAO_COM_AJUSTE` | Fator (fixo zero no layout) | `Decimal` |
+| `CHOQUE_CENARIO_MAIS_OPCAO_COM_AJUSTE` | Choque (+) (fixo zero no layout) | `Decimal` |
+| `CHOQUE_CENARIO_MENOS_OPCAO_COM_AJUSTE` | Choque (-) (fixo zero no layout) | `Decimal` |
+| `TIPO_DE_CHOQUE` | Tipo de choque (`A` aditivo, `M` multiplicativo) | texto |
 
 Os valores são reescalados como texto (inteiro dividido por 10^4), sem passar por `float`. A escala
 de quatro casas foi confirmada contra a tabela `MarginScenarios` do BDI, igual linha a linha ao
@@ -46,7 +46,7 @@ arquivo em `07/12/2026`; o arquivo baixa 788 KB em uma requisição, contra 137 
 
 ### Diferenças entre o documento e o arquivo real
 
-- Nenhuma divergência de campos. `SCNRO_FACTR`, `SCNRO_SHOCK_POS` e `SCNRO_SHOCK_NEG` são zero em
+- Nenhuma divergência de campos. `FATOR_CENARIO_OPCAO_COM_AJUSTE`, `CHOQUE_CENARIO_MAIS_OPCAO_COM_AJUSTE` e `CHOQUE_CENARIO_MENOS_OPCAO_COM_AJUSTE` são zero em
   100% dos registros, como o layout declara; seguem no contrato para que uma mudança futura apareça.
 
 ---

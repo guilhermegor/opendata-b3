@@ -28,27 +28,27 @@ conferido contra o arquivo real de `04/12/2026` (3.642 registros).
 
 | Coluna | Campo do layout | Tipo |
 |--------|-----------------|------|
-| `DT_REF` | Data do registro de cabeçalho (`dd/mm/aaaa`), repetida em toda linha | `datetime.date` |
-| `RCRD_TP` | Tipo do registro (fixo `02`) | texto |
-| `FPR_ID` | ID do FPR | `Int64` |
-| `FPR_NM` | Nome do FPR | texto |
-| `VAR_FRMT` | Formato de variação (1 percentual, 2 _basis points_) | `Int64` |
-| `FPR_GRP_ID` | ID do grupo de FPR | `Int64` anulável |
-| `INDCTR_CHMBR_ID` | Câmara do indicador (fixo `BVMF`) | texto |
-| `INDCTR_INSTRM_ID` | Identificação do instrumento do indicador | texto |
-| `INDCTR_INSTRM_ORIGIN` | Origem do instrumento (4 ISIN, 8 _symbol_, H _clearinghouse_) | texto |
+| `DATA` | Data do registro de cabeçalho (`dd/mm/aaaa`), repetida em toda linha | `datetime.date` |
+| `TIPO` | Tipo do registro (fixo `02`) | texto |
+| `ID_DO_FPR` | ID do FPR | `Int64` |
+| `NOME_DO_FPR` | Nome do FPR | texto |
+| `FORMATO_DE_VARIACAO` | Formato de variação (1 percentual, 2 _basis points_) | `Int64` |
+| `ID_DO_GRUPO_DE_FPR` | ID do grupo de FPR | `Int64` anulável |
+| `IDENTIFICACAO_DA_CAMARA_DO_INDICADOR` | Câmara do indicador (fixo `BVMF`) | texto |
+| `IDENTIFICACAO_DO_INSTRUMENTO_DO_INDICADOR` | Identificação do instrumento do indicador | texto |
+| `ORIGEM_DO_INSTRUMENTO_DO_INDICADO` | Origem do instrumento (4 ISIN, 8 _symbol_, H _clearinghouse_) | texto |
 | `BASE` | Base | `Int64` |
-| `INTRPLTN_BASE` | Base de interpolação | `Int64` |
-| `CAPTLZTN_CRIT` | Critério de capitalização (0 exponencial, 1 linear, 2 preço) | `Int64` |
+| `BASE_DE_INTERPOLACAO` | Base de interpolação | `Int64` |
+| `CRITERIO_DE_CAPITALIZACAO` | Critério de capitalização (0 exponencial, 1 linear, 2 preço) | `Int64` |
 
-Nenhuma coluna é decimal. Os identificadores ficam exatos: `FPR_ID` como inteiro e o instrumento
+Nenhuma coluna é decimal. Os identificadores ficam exatos: `ID_DO_FPR` como inteiro e o instrumento
 do indicador como texto, pois pode ser um ISIN.
 
 ### Nome legível do fator (colunas `INFERIDO_`)
 
-No layout da B3, `FPR_NM` é `Alfanumérico(15)` — um mnemônico (`PRE`, `VLPETR4`), não uma
+No layout da B3, `NOME_DO_FPR` é `Alfanumérico(15)` — um mnemônico (`PRE`, `VLPETR4`), não uma
 descrição, e nenhum arquivo da B3 traz o nome descritivo. Por isso `read()` **acrescenta** duas
-colunas, sem layout oficial (prefixo `INFERIDO_`) e sem alterar nenhuma linha nem o `FPR_NM` cru:
+colunas, sem layout oficial (prefixo `INFERIDO_`) e sem alterar nenhuma linha nem o `NOME_DO_FPR` cru:
 
 | Coluna | Conteúdo |
 |--------|----------|
@@ -67,9 +67,9 @@ para ver como cada fator é aplicado, não faz parte desta leitura.
 
 ### Diferenças entre o documento e o arquivo real
 
-- `FPR_GRP_ID` vem vazio em 154 dos 3.642 registros; o documento não declara o campo como opcional.
-- `BASE` e `INTRPLTN_BASE` valem `0` na maioria dos registros (3.461); o documento diz "252 ou 360".
-- `RCRD_TP`, `INDCTR_CHMBR_ID` e `INDCTR_INSTRM_ORIGIN` são constantes no arquivo observado.
+- `ID_DO_GRUPO_DE_FPR` vem vazio em 154 dos 3.642 registros; o documento não declara o campo como opcional.
+- `BASE` e `BASE_DE_INTERPOLACAO` valem `0` na maioria dos registros (3.461); o documento diz "252 ou 360".
+- `TIPO`, `IDENTIFICACAO_DA_CAMARA_DO_INDICADOR` e `ORIGEM_DO_INSTRUMENTO_DO_INDICADO` são constantes no arquivo observado.
 
 ---
 

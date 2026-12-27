@@ -75,12 +75,16 @@ def test_read_types_every_column_and_keeps_header_date(monkeypatch: pytest.Monke
     df_out = PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
     assert list(df_out.columns)[:12] == list(PRIMITIVE_RISK_FACTORS.tuple_required)
-    assert df_out["DT_REF"].unique().tolist() == [date(2026, 12, 4)]
-    assert df_out["FPR_ID"].tolist() == [1422, 2941, 7496]
-    assert df_out["INDCTR_INSTRM_ID"].tolist() == ["200000008810", "10008788", "100000133782"]
-    assert df_out["FPR_GRP_ID"].isna().tolist() == [False, False, True]
+    assert df_out["DATA"].unique().tolist() == [date(2026, 12, 4)]
+    assert df_out["ID_DO_FPR"].tolist() == [1422, 2941, 7496]
+    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO_DO_INDICADOR"].tolist() == [
+        "200000008810",
+        "10008788",
+        "100000133782",
+    ]
+    assert df_out["ID_DO_GRUPO_DE_FPR"].isna().tolist() == [False, False, True]
     assert df_out["BASE"].tolist() == [0, 360, 0]
-    assert str(df_out["FPR_ID"].dtype) == "Int64"
+    assert str(df_out["ID_DO_FPR"].dtype) == "Int64"
 
 
 def test_url_uses_two_digit_year_date() -> None:
@@ -131,5 +135,5 @@ def test_read_keeps_a_leading_quote_and_unicode_line_separators(
     _patch_download(monkeypatch, str_text)
     df_out = PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
-    assert df_out["FPR_NM"].tolist() == ['"QUOTED', "SEP\u2028X"]
-    assert df_out["INDCTR_INSTRM_ID"].tolist() == ["A\x85B", "C"]
+    assert df_out["NOME_DO_FPR"].tolist() == ['"QUOTED', "SEP\u2028X"]
+    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO_DO_INDICADOR"].tolist() == ["A\x85B", "C"]

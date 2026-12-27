@@ -79,14 +79,19 @@ def test_read_types_every_column_and_keeps_undocumented_fields(
     df_out = MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()
 
     assert list(df_out.columns)[:12] == list(MAPPING_STANDARDIZED_INSTRUMENT_GROUPS.tuple_required)
-    assert df_out["DT_REF"].unique().tolist() == [date(2026, 12, 4)]
-    assert df_out["INSTRM_GRP_ID"].tolist() == [3524, 9665, 26889, 27025]
-    assert df_out["QLFR_DESC"].tolist()[2] == "Taxa de Juros"
-    assert df_out["MATRTY_INTRVL_START_DT"].tolist()[1] == date(2017, 4, 17)
-    assert df_out["MATRTY_INTRVL_START_DT"].tolist()[3] == date(2017, 6, 5)
-    assert df_out["MATRTY_INTRVL_END_DT"].tolist()[1] == date(2018, 8, 15)
-    assert df_out["MATRTY_INTRVL_END_DT"].isna().tolist() == [True, False, True, True]
-    assert df_out["INDPNDT_FPR_INDCTR"].tolist() == [0, 0, 0, 1]
+    assert df_out["DATA"].unique().tolist() == [date(2026, 12, 4)]
+    assert df_out["ID_DO_GRUPO_DE_INSTRUMENTOS"].tolist() == [3524, 9665, 26889, 27025]
+    assert df_out["DESCRICAO_DO_QUALIFICADOR"].tolist()[2] == "Taxa de Juros"
+    assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2017, 4, 17)
+    assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[3] == date(2017, 6, 5)
+    assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2018, 8, 15)
+    assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].isna().tolist() == [
+        True,
+        False,
+        True,
+        True,
+    ]
+    assert df_out["INDICADOR_FPR_INDEPENDENTE_MODELO_GENERICO"].tolist() == [0, 0, 0, 1]
     assert df_out["INFERIDO_CLASSE_TRATAMENTO_FPR"].tolist() == [0, 0, 2, 1]
     assert df_out["INFERIDO_ID_CONJUNTO_FPR"].tolist() == [0, 0, 1, 0]
     assert str(df_out["INFERIDO_CLASSE_TRATAMENTO_FPR"].dtype) == "Int64"
@@ -104,8 +109,8 @@ def test_ambiguous_first_bound_is_read_day_first(monkeypatch: pytest.MonkeyPatch
     )
     df_out = MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()
 
-    assert df_out["MATRTY_INTRVL_START_DT"].tolist() == [date(2017, 6, 5)]
-    assert df_out["MATRTY_INTRVL_END_DT"].tolist() == [date(2018, 8, 7)]
+    assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist() == [date(2017, 6, 5)]
+    assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist() == [date(2018, 8, 7)]
 
 
 def test_url_uses_two_digit_year_date() -> None:
@@ -126,12 +131,12 @@ def test_nine_field_record_reads_with_null_undocumented_fields(
     df_out = MappingStandardizedInstrumentGroupsReader(date(2025, 12, 1)).read()
 
     assert list(df_out.columns)[:12] == list(MAPPING_STANDARDIZED_INSTRUMENT_GROUPS.tuple_required)
-    assert df_out["DT_REF"].unique().tolist() == [date(2025, 12, 1)]
-    assert df_out["INDPNDT_FPR_INDCTR"].tolist() == [0, 1]
+    assert df_out["DATA"].unique().tolist() == [date(2025, 12, 1)]
+    assert df_out["INDICADOR_FPR_INDEPENDENTE_MODELO_GENERICO"].tolist() == [0, 1]
     assert df_out["INFERIDO_CLASSE_TRATAMENTO_FPR"].isna().all()
     assert df_out["INFERIDO_ID_CONJUNTO_FPR"].isna().all()
     assert str(df_out["INFERIDO_CLASSE_TRATAMENTO_FPR"].dtype) == "Int64"
-    assert df_out["MATRTY_INTRVL_END_DT"].tolist()[1] == date(2018, 8, 15)
+    assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2018, 8, 15)
 
 
 @pytest.mark.parametrize(

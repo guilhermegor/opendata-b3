@@ -41,11 +41,11 @@ def test_reads_both_tables_with_datetimes() -> None:
     """Both tables are read; the group comes from the header, the stamp is a datetime."""
     str_html = _table("Arquivos - Clearing B3", [_ROW_A]) + _table("Cenários de risco", [_ROW_B])
     df_out = Reader._to_frame(str_html)
-    assert list(df_out.columns) == ["INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO"]
+    assert list(df_out.columns) == ["INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "ATUALIZACAO"]
     assert df_out["INFERIDO_GRUPO"].tolist() == ["Arquivos - Clearing B3", "Cenários de risco"]
     assert df_out["ARQUIVOS_CLEARING_B3"].tolist() == [_ROW_A[0], _ROW_B[0]]
-    assert df_out["DATA_ATUALIZACAO"].iloc[0] == datetime.datetime(2026, 12, 9, 18, 27)
-    assert df_out["DATA_ATUALIZACAO"].iloc[1] == datetime.datetime(2022, 4, 1, 2, 20)
+    assert df_out["ATUALIZACAO"].iloc[0] == datetime.datetime(2026, 12, 9, 18, 27)
+    assert df_out["ATUALIZACAO"].iloc[1] == datetime.datetime(2022, 4, 1, 2, 20)
 
 
 def test_header_drift_raises() -> None:
@@ -157,5 +157,5 @@ def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     str_page = _table("G", [_ROW_A]) + _table("H", [_ROW_B])
     assert (df_out["url"] == SEARCH_BY_TRADING_SESSION_URL).all()
     assert (df_out["content_hash"] == hashlib.sha256(str_page.encode()).hexdigest()).all()
-    assert {"ARQUIVOS_CLEARING_B3", "DATA_ATUALIZACAO", "updated_at"} <= set(df_out.columns)
+    assert {"ARQUIVOS_CLEARING_B3", "ATUALIZACAO", "updated_at"} <= set(df_out.columns)
     assert df_out["updated_at"].notna().all()

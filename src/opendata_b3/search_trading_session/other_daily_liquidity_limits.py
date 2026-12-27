@@ -59,21 +59,20 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
     str_source_key = "other_daily_liquidity_limits"
     cls_contract = OTHER_DAILY_LIQUIDITY_LIMITS
     str_member = "LLDAdicional.txt"
-    str_header_date_col = "DATA"
     bool_records_required = True
     list_columns = (
-        "IDENTIFICACAO_CAMARA",
-        "ORIGEM_INSTRUMENTO",
-        "IDENTIFICACAO_INSTRUMENTO",
-        "SIMBOLO_INSTRUMENTO",
+        "IDENTIFICACAO_DA_CAMARA",
+        "ORIGEM_DO_INSTRUMENTO",
+        "IDENTIFICACAO_DO_INSTRUMENTO",
+        "SIMBOLO_DO_INSTRUMENTO",
         "INFERIDO_CAMPO_5",
         "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL",
     )
     dict_dtypes = {
-        "IDENTIFICACAO_CAMARA": "string",
-        "ORIGEM_INSTRUMENTO": "string",
-        "IDENTIFICACAO_INSTRUMENTO": "string",
-        "SIMBOLO_INSTRUMENTO": "string",
+        "IDENTIFICACAO_DA_CAMARA": "string",
+        "ORIGEM_DO_INSTRUMENTO": "string",
+        "IDENTIFICACAO_DO_INSTRUMENTO": "string",
+        "SIMBOLO_DO_INSTRUMENTO": "string",
         "INFERIDO_CAMPO_5": "string",
     }
     list_date_cols = ("DATA",)

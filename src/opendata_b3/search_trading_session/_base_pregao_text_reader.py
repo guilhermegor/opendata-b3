@@ -72,7 +72,7 @@ class _BasePregaoTextReader(_BasePregaoReader):
     str_member: str = None  # type: ignore[assignment]
     list_columns: Sequence[str] = None  # type: ignore[assignment]
 
-    str_header_date_col: str = "DT_REF"
+    str_header_date_col: str = "DATA"
     str_header_date_format: str = "%d/%m/%Y"
     str_header_type: str = "01"
     str_body_type: str = "02"
@@ -135,7 +135,7 @@ class _BasePregaoTextReader(_BasePregaoReader):
         Returns
         -------
         str
-            ``DT_REF;<columns…>`` then one line per body record, the date in ISO form. Fields are
+            ``DATA;<columns…>`` then one line per body record, the date in ISO form. Fields are
             quoted where CSV needs it, so the read returns what the file says.
 
         Raises

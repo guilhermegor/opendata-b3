@@ -77,8 +77,8 @@ def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> No
 
     assert list(df_out.columns) == list(OTHER_DAILY_LIQUIDITY_LIMITS.output_columns)
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
-    assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]
-    assert df_out["IDENTIFICACAO_INSTRUMENTO"].tolist()[-1] == "100000071820"
+    assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["DI1F27", "DDIF27", "DDIF30", "DDIF28"]
+    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist()[-1] == "100000071820"
     assert df_out["INFERIDO_CAMPO_5"].tolist() == ["0"] * 4
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
         Decimal("0"),
@@ -108,8 +108,8 @@ def test_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> None:
     """Whitespace around a field is dropped from the output, not kept in the strings."""
     _patch_download(monkeypatch, "07/12/2026\nBVMF; 8;409614; DDIF27 ;0; 15180 \n")
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
-    assert df_out["ORIGEM_INSTRUMENTO"].tolist() == ["8"]
-    assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["DDIF27"]
+    assert df_out["ORIGEM_DO_INSTRUMENTO"].tolist() == ["8"]
+    assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["DDIF27"]
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("15180")]
 
 
@@ -170,7 +170,7 @@ def test_blank_lines_between_records_are_skipped(monkeypatch: pytest.MonkeyPatch
     """A blank line between valid records is ignored, as in the sibling ``LD`` reader."""
     _patch_download(monkeypatch, "07/12/2026\nBVMF;8;1;A;0;1\n\nBVMF;8;2;B;0;2\n")
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
-    assert df_out["SIMBOLO_INSTRUMENTO"].tolist() == ["A", "B"]
+    assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["A", "B"]
 
 
 def test_crlf_line_endings_are_accepted(monkeypatch: pytest.MonkeyPatch) -> None:

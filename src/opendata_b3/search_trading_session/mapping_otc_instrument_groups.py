@@ -63,7 +63,6 @@ class MappingOtcInstrumentGroupsReader(_BasePregaoTextReader):
         "ID_DO_QUALIFICADOR": "Int64",
         "DESCRICAO_DO_QUALIFICADOR": "string",
     }
-    str_header_date_col = "DATA"
     list_date_cols = ("DATA",)
 
     def build_url(self) -> str:

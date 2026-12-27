@@ -33,13 +33,13 @@ from opendata_b3.search_trading_session._base_pregao_reader import (
 
 
 _LIST_FIELDS: tuple[str, ...] = (
-    "CODIGO_OPCAO",
-    "TIPO_OPCAO",
-    "MODELO_OPCAO",
-    "DATA_VENCIMENTO",
-    "PRECO_EXERCICIO",
-    "PREMIO_REFERENCIA",
-    "VOLATILIDADE_POR_PRECO_EXERCICIO",
+    "CODIGO_DA_OPCAO",
+    "TIPO_DE_OPCAO",
+    "MODELO_DE_OPCAO",
+    "DATA_DE_VENCIMENTO",
+    "PRECO_DE_EXERCICIO",
+    "PREMIO_DE_REFERENCIA",
+    "VOLATILIDADE_POR_PRECO_DE_EXERCICIO",
 )
 
 
@@ -49,15 +49,15 @@ class EquitiesOptionReferencePremiumsReader(_BasePregaoReader):
     str_source_key = "equities_option_reference_premiums"
     cls_contract = EQUITIES_OPTION_REFERENCE_PREMIUMS
     dict_dtypes = {
-        "CODIGO_OPCAO": "string",
-        "TIPO_OPCAO": "string",
-        "MODELO_OPCAO": "string",
+        "CODIGO_DA_OPCAO": "string",
+        "TIPO_DE_OPCAO": "string",
+        "MODELO_DE_OPCAO": "string",
     }
-    list_date_cols = ("DATA_GERACAO_ARQUIVO", "DATA_VENCIMENTO")
+    list_date_cols = ("DATA_DE_GERACAO_DO_ARQUIVO", "DATA_DE_VENCIMENTO")
     list_decimal_cols = (
-        "PRECO_EXERCICIO",
-        "PREMIO_REFERENCIA",
-        "VOLATILIDADE_POR_PRECO_EXERCICIO",
+        "PRECO_DE_EXERCICIO",
+        "PREMIO_DE_REFERENCIA",
+        "VOLATILIDADE_POR_PRECO_DE_EXERCICIO",
     )
 
     def build_url(self) -> str:
@@ -88,7 +88,7 @@ class EquitiesOptionReferencePremiumsReader(_BasePregaoReader):
         Returns
         -------
         pathlib.Path
-            A CSV with ``DATA_GERACAO_ARQUIVO`` (the first line of the text) on every row.
+            A CSV with ``DATA_DE_GERACAO_DO_ARQUIVO`` (the first line of the text) on every row.
 
         Raises
         ------
@@ -119,7 +119,7 @@ class EquitiesOptionReferencePremiumsReader(_BasePregaoReader):
         path_csv = path_download.with_name(path_download.name + ".csv")
         with path_csv.open("w", encoding="utf-8", newline="") as file_csv:
             writer = csv.writer(file_csv, delimiter=self.str_csv_sep)
-            writer.writerow(["DATA_GERACAO_ARQUIVO", *_LIST_FIELDS])
+            writer.writerow(["DATA_DE_GERACAO_DO_ARQUIVO", *_LIST_FIELDS])
             for int_line, str_line in enumerate(list_lines[1:], start=2):
                 list_cells = str_line.split(";")
                 if len(list_cells) != len(_LIST_FIELDS):

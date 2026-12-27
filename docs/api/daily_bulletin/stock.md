@@ -42,7 +42,7 @@ em todas as linhas lidas.
 |--------|------|-----------|
 | `RPT_DT` | `date` | Data de referência das informações de estoque. |
 | `DT_REF` | `date` | Coluna oculta da fonte; repete `RPT_DT`. |
-| `INSTRUMENT_TYPE` | `string` | Tipo de instrumento financeiro (`CDB`, `LCA`, `CRI`, …). |
+| `INSTRUMENT_TYPE` | `string` | Tipo de instrumento financeiro (`CDB`, `LCA`, `CRI`, …); `TckrSymb` na fonte. |
 | `QUANTITY_ISSUED` | `Decimal` | Quantidade total emitida para o tipo. |
 | `QUANTITY_MARKET` | `Decimal` | Quantidade em mercado: depositada menos a que está em tesouraria. |
 | `QUANTITY_DEPOSITED` | `Decimal` | Quantidade total depositada para o tipo. |

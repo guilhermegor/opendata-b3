@@ -49,6 +49,24 @@ reprova um parágrafo em outro idioma; para uma exceção, escreva `docs-lang:ok
 A descrição do projeto é uma só no `pyproject.toml`, no `mkdocs.yml` e no campo _About_ do GitHub. O
 `bin/check_description_sync.sh` confere as três (o _About_, só com `GH_TOKEN` definido).
 
+## Nomes das colunas
+
+O nome da coluna segue o identificador da própria fonte, na língua da fonte. Nunca traduza nem
+invente um nome.
+
+- **API JSON, XML BVBG e CSV com tags FIX:** o identificador da fonte em `UPPER_SNAKE`
+  (`TckrSymb` vira `TCKR_SYMB`, `SecurityIDSource` vira `SECURITY_IDSOURCE`). Num caminho XML vale
+  a abreviação que o layout UP2DATA da B3 dá ao campo.
+- **TXT posicional e página web,** que não têm identificador: `UPPER_SNAKE` do rótulo em português
+  do layout ou da página, sem acentos e **com as preposições** (`Limite de Liquidez` vira
+  `LIMITE_DE_LIQUIDEZ`). `(+)` e `(-)` viram `MAIS` e `MENOS`; erros de grafia da B3 ficam.
+- **Coluna inferida,** fora do layout da B3: prefixo `INFERIDO_` em fonte com rótulo em português,
+  `INFERRED_` em fonte ISO. A página diz que a coluna não está no layout e mostra a evidência.
+- **Exceção, identificador enganoso no BDI:** quando a B3 reaproveita um identificador com outro
+  significado (`Sales` traz a participação das compras), a coluna diz o que contém e a página
+  mostra o identificador da B3 ao lado dela. Vale para `BdiDiOver`, `BdiEconomicIndicators`,
+  `BdiHistoricalExchange`, `BdiStock`, `BdiSharesInvesVolum` e `BdiSharesInvesVolumMonthly`.
+
 ## Verificando o pacote construído
 
 Antes de abrir um PR de release, confirme que o _wheel_ realmente constrói e importa — isto pega

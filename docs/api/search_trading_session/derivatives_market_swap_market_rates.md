@@ -28,18 +28,18 @@ O download é um ZIP com um `.ex_`, um executável autoextraível cujo final é 
 
 | Coluna | Tipo | Campo do documento |
 |---|---|---|
-| `TRANSACTION_ID` | `string` | Identificação da transação (sequência, com zeros à esquerda) |
-| `TRANSACTION_COMPLEMENT` | `string` | Complemento da transação (fixo `001`) |
-| `RECORD_TYPE` | `string` | Tipo de registro (fixo `01`) |
-| `FILE_DATE` | `date` | Data de geração do arquivo |
-| `FORWARD_CURVE_CODE` | `string` | Código das curvas a termo |
-| `RATE_CODE` | `string` | Código da taxa |
-| `RATE_DESCRIPTION` | `string` | Descrição da taxa |
-| `CALENDAR_DAYS` | `Int64` | Número de dias corridos da taxa de juro |
-| `DRAW_COUNT` | `Int64` | Número de saques da taxa de juro |
-| `THEORETICAL_RATE` | `Decimal` | Taxa teórica, já com o sinal |
-| `VERTEX_TYPE` | `string` | Característica do vértice (`F` fixo, `M` móvel) |
-| `VERTEX_CODE` | `string` | Código do vértice (zeros à esquerda preservados) |
+| `IDENTIFICACAO_DA_TRANSACAO` | `string` | Identificação da transação (sequência, com zeros à esquerda) |
+| `COMPLEMENTO_DA_TRANSACAO` | `string` | Complemento da transação (fixo `001`) |
+| `TIPO_DE_REGISTRO` | `string` | Tipo de registro (fixo `01`) |
+| `DATA_DE_GERACAO_DO_ARQUIVO` | `date` | Data de geração do arquivo |
+| `CODIGO_DAS_CURVAS_A_TERMO` | `string` | Código das curvas a termo |
+| `CODIGO_DA_TAXA` | `string` | Código da taxa |
+| `DESCRICAO_DA_TAXA` | `string` | Descrição da taxa |
+| `NUMERO_DE_DIAS_CORRIDOS_DA_TAXA_DE_JURO` | `Int64` | Número de dias corridos da taxa de juro |
+| `NUMERO_DE_SAQUES_DA_TAXA_DE_JURO` | `Int64` | Número de saques da taxa de juro |
+| `TAXA_TEORICA` | `Decimal` | Taxa teórica, já com o sinal |
+| `CARACTERISTICA_DO_VERTICE` | `string` | Característica do vértice (`F` fixo, `M` móvel) |
+| `CODIGO_DO_VERTICE` | `string` | Código do vértice (zeros à esquerda preservados) |
 
 A taxa teórica vem em dois campos: o sinal (`+`/`-`) e 14 dígitos com **7 casas decimais
 implícitas**. O _reader_ junta os dois em um `Decimal` exato (`-00001771580000` vira
@@ -55,5 +55,5 @@ from datetime import date
 from opendata_b3.search_trading_session import DerivativesMarketSwapMarketRatesReader
 
 df = DerivativesMarketSwapMarketRatesReader(date_ref=date(2026, 12, 4)).read()
-print(df[["RATE_DESCRIPTION", "CALENDAR_DAYS", "THEORETICAL_RATE"]].head())
+print(df[["DESCRICAO_DA_TAXA", "NUMERO_DE_DIAS_CORRIDOS_DA_TAXA_DE_JURO", "TAXA_TEORICA"]].head())
 ```

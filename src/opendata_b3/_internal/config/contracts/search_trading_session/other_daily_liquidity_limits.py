@@ -7,8 +7,8 @@ the **only** layout the page publishes for the liquidity limits and it describes
 
 The file is headerless: a first line holding only the session date (``dd/mm/aaaa``, the layout's
 ``Data``), then one record per instrument. Column names follow B3's layout labels (accents
-dropped, connectives removed): ``IDENTIFICACAO_CAMARA``, ``ORIGEM_INSTRUMENTO``,
-``IDENTIFICACAO_INSTRUMENTO`` and ``SIMBOLO_INSTRUMENTO``. The last two fields are not in the
+dropped): ``IDENTIFICACAO_DA_CAMARA``, ``ORIGEM_DO_INSTRUMENTO``,
+``IDENTIFICACAO_DO_INSTRUMENTO`` and ``SIMBOLO_DO_INSTRUMENTO``. The last two fields are not in the
 layout and take the ``INFERIDO_`` prefix: ``INFERIDO_CAMPO_5`` (text) and
 ``INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL`` (an exact ``Decimal``; the ``13.4`` precision is assumed,
 borrowed from the ``LD`` limit, since no layout covers this field and every observed value is an
@@ -59,10 +59,10 @@ OTHER_DAILY_LIQUIDITY_LIMITS = FileContract(
     "other_daily_liquidity_limits",
     (
         "DATA",
-        "IDENTIFICACAO_CAMARA",
-        "ORIGEM_INSTRUMENTO",
-        "IDENTIFICACAO_INSTRUMENTO",
-        "SIMBOLO_INSTRUMENTO",
+        "IDENTIFICACAO_DA_CAMARA",
+        "ORIGEM_DO_INSTRUMENTO",
+        "IDENTIFICACAO_DO_INSTRUMENTO",
+        "SIMBOLO_DO_INSTRUMENTO",
         "INFERIDO_CAMPO_5",
         "INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL",
     ),

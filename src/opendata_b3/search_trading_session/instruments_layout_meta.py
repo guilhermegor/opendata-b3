@@ -58,12 +58,12 @@ _LAYOUT_XLSX_URL = (
 # Source (Portuguese) header column → canonical snapshot column. Only the columns the snapshot
 # keeps; the sheet's remaining columns (examples, descriptions, notes) are dropped.
 _COLUMN_RENAMES = {
-    "Coluna": "COLUMN_ORDER",
-    "Campo": "FIELD_NAME",
-    "Abreviação do Campo": "FIELD_ABBREVIATION",
-    "Card.": "CARDINALITY",
-    "Tipo de Dado": "DATA_TYPE",
-    "Campo no BVBG.028": "BVBG_PATH",
+    "Coluna": "COLUNA",
+    "Campo": "CAMPO",
+    "Abreviação do Campo": "ABREVIACAO_DO_CAMPO",
+    "Card.": "CARD",
+    "Tipo de Dado": "TIPO_DE_DADO",
+    "Campo no BVBG.028": "CAMPO_NO_BVBG_028",
 }
 
 
@@ -119,9 +119,9 @@ class InstrumentsLayoutMetaReader(IngestionReader):
         Returns
         -------
         pd.DataFrame
-            One row per declared field: ``COLUMN_ORDER`` (Int64), ``FIELD_NAME``,
-            ``FIELD_ABBREVIATION``, ``CANONICAL_COLUMN``, ``CARDINALITY``, ``DATA_TYPE``,
-            ``BVBG_PATH``, plus the provenance columns.
+            One row per declared field: ``COLUNA`` (Int64), ``CAMPO``,
+            ``ABREVIACAO_DO_CAMPO``, ``CANONICAL_COLUMN``, ``CARD``, ``TIPO_DE_DADO``,
+            ``CAMPO_NO_BVBG_028``, plus the provenance columns.
 
         Raises
         ------
@@ -168,19 +168,19 @@ class InstrumentsLayoutMetaReader(IngestionReader):
         """
         df_snapshot = df_raw[list(_COLUMN_RENAMES)].rename(columns=_COLUMN_RENAMES)
         # Drop the sheet's trailing/blank rows — a real field row always names a field.
-        df_snapshot = df_snapshot[df_snapshot["FIELD_NAME"].notna()].copy()
-        df_snapshot["CANONICAL_COLUMN"] = df_snapshot["FIELD_ABBREVIATION"].map(
+        df_snapshot = df_snapshot[df_snapshot["CAMPO"].notna()].copy()
+        df_snapshot["CANONICAL_COLUMN"] = df_snapshot["ABREVIACAO_DO_CAMPO"].map(
             pascal_to_upper_snake
         )
-        df_snapshot = apply_dtypes(df_snapshot, dict_dtypes={"COLUMN_ORDER": "Int64"})
+        df_snapshot = apply_dtypes(df_snapshot, dict_dtypes={"COLUNA": "Int64"})
         return df_snapshot[
             [
-                "COLUMN_ORDER",
-                "FIELD_NAME",
-                "FIELD_ABBREVIATION",
+                "COLUNA",
+                "CAMPO",
+                "ABREVIACAO_DO_CAMPO",
                 "CANONICAL_COLUMN",
-                "CARDINALITY",
-                "DATA_TYPE",
-                "BVBG_PATH",
+                "CARD",
+                "TIPO_DE_DADO",
+                "CAMPO_NO_BVBG_028",
             ]
         ]

@@ -25,8 +25,8 @@ tipado**: uma linha por campo declarado, já com o **nome de coluna canônico** 
 que os _readers_ de dados derivam os seus — `pascal_to_upper_snake` da abreviação da _tag_ BVBG.028
 (`TckrSymb` → `TCKR_SYMB`, `CFICd` → `CFICD`).
 
-Colunas do _snapshot_: `COLUMN_ORDER` (`Int64`), `FIELD_NAME`, `FIELD_ABBREVIATION`,
-`CANONICAL_COLUMN`, `CARDINALITY`, `DATA_TYPE`, `BVBG_PATH`, mais as seis colunas de proveniência
+Colunas do _snapshot_: `COLUNA` (`Int64`), `CAMPO`, `ABREVIACAO_DO_CAMPO`,
+`CANONICAL_COLUMN`, `CARD`, `TIPO_DE_DADO`, `CAMPO_NO_BVBG_028`, mais as seis colunas de proveniência
 (incluindo `content_hash` da planilha bruta).
 
 Como a fonte é uma planilha, o _reader_ reaproveita o _seam_ tabular (`read_table`, com o cabeçalho
@@ -51,7 +51,7 @@ então não recebe `date_ref`.
 from opendata_b3.search_trading_session import InstrumentsLayoutMetaReader
 
 df = InstrumentsLayoutMetaReader().read()
-print(df[["COLUMN_ORDER", "FIELD_NAME", "CANONICAL_COLUMN", "BVBG_PATH"]].head())
+print(df[["COLUNA", "CAMPO", "CANONICAL_COLUMN", "CAMPO_NO_BVBG_028"]].head())
 ```
 
 ### Manter a planilha bruta (camada _bronze_)

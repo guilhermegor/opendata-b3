@@ -9,9 +9,11 @@ The file is a ``;`` CSV of two record kinds under a 3-field header
 by ten ``MTM`` records (one per holding day). The reader flattens them to one row per
 (instrument, holding day).
 
-Columns: ``DT_REF``, ``INSTRM_ID``, ``INSTRM_ORIGIN``, ``CLRG_HOUSE_ID``, ``REF_PRIC``,
-``TCKR_SYMB``, ``HLDG_DAY``, ``MAX_THEOR_MRGN_BUY_PHI1``, ``MAX_THEOR_MRGN_SELL_PHI1``,
-``MIN_MRGN_CRDT_COLTRL_PHI1`` and ``MIN_MRGN_CRDT_COLTRL_PHI2``.
+Columns: ``DATA``, ``IDENTIFICACAO_DO_INSTRUMENTO``, ``ORIGEM_DO_INSTRUMENTO``,
+``IDENTIFICACAO_DA_CAMARA``, ``PRECO_DE_REFERENCIA``, ``CODIGO_DE_NEGOCIACAO``, ``HOLDING_DAY``,
+``MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1``, ``MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1``,
+``VALOR_MINIMO_DE_CREDITO_DE_MARGEM_COLATERAL_PHI1`` and
+``VALOR_MINIMO_DE_CREDITO_DE_MARGEM_COLATERAL_PHI2``.
 
 This is a **full-column** contract.
 """
@@ -25,17 +27,17 @@ MAXIMUM_THEORETICAL_MARGIN = FileContract(
     "Pesquisa por Pregão Maximum Theoretical Margin",
     "maximum_theoretical_margin",
     (
-        "DT_REF",
-        "INSTRM_ID",
-        "INSTRM_ORIGIN",
-        "CLRG_HOUSE_ID",
-        "REF_PRIC",
-        "TCKR_SYMB",
-        "HLDG_DAY",
-        "MAX_THEOR_MRGN_BUY_PHI1",
-        "MAX_THEOR_MRGN_SELL_PHI1",
-        "MIN_MRGN_CRDT_COLTRL_PHI1",
-        "MIN_MRGN_CRDT_COLTRL_PHI2",
+        "DATA",
+        "IDENTIFICACAO_DO_INSTRUMENTO",
+        "ORIGEM_DO_INSTRUMENTO",
+        "IDENTIFICACAO_DA_CAMARA",
+        "PRECO_DE_REFERENCIA",
+        "CODIGO_DE_NEGOCIACAO",
+        "HOLDING_DAY",
+        "MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1",
+        "MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1",
+        "VALOR_MINIMO_DE_CREDITO_DE_MARGEM_COLATERAL_PHI1",
+        "VALOR_MINIMO_DE_CREDITO_DE_MARGEM_COLATERAL_PHI2",
     ),
     (),
     bool_full_column=True,

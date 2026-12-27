@@ -67,7 +67,7 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
     str_member: str = None  # type: ignore[assignment]
     list_columns: Sequence[str] = None  # type: ignore[assignment]
 
-    str_header_date_col: str = "FILE_DATE"
+    str_header_date_col: str = "DATA"
     str_header_date_format: str = "%d/%m/%Y"
     bool_records_required: bool = False
 
@@ -125,7 +125,7 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
         Returns
         -------
         str
-            ``FILE_DATE;<columns…>`` then one line per record, the date in ISO form.
+            ``DATA;<columns…>`` then one line per record, the date in ISO form.
 
         Raises
         ------

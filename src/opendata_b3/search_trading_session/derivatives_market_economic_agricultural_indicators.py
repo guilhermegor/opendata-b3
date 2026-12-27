@@ -2,9 +2,9 @@
 
 One record per indicator and session date, fixed-width (109 characters), laid out as in B3's
 ``Indica.xls`` document. The value's decimal count is a field of its own on every record, so
-``VALOR_INDICADOR_DATA`` is the signed digits divided by ``10 ** NUMERO_DECIMAIS_VALOR``, as an
-exact :class:`~decimal.Decimal`. The file holds the previous session too, so
-``DATA_GERACAO_ARQUIVO`` may carry two dates.
+``VALOR_DO_INDICADOR_NA_DATA`` is the signed digits divided by ``10 **
+NUMERO_DE_DECIMAIS_DO_VALOR``, as an exact :class:`~decimal.Decimal`. The file holds the previous
+session too, so ``DATA_DE_GERACAO_DO_ARQUIVO`` may carry two dates.
 """
 
 from __future__ import annotations
@@ -46,28 +46,30 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
     # sign (47) + 24 digits (48-71) so the base folds the sign; the filler (74-109) is skipped
     # (the width check lives in _parse_line, which trims it before the base slices).
     tuple_fields = (
-        ("IDENTIFICACAO_TRANSACAO", 1, 6),
-        ("COMPLEMENTO_TRANSACAO", 7, 9),
-        ("TIPO_REGISTRO", 10, 11),
-        ("DATA_GERACAO_ARQUIVO", 12, 19),
-        ("GRUPO_INDICADOR", 20, 21),
-        ("CODIGO_INDICADOR", 22, 46),
-        ("SINAL_VALOR_INDICADOR_DATA", 47, 47),
-        ("VALOR_INDICADOR_DATA", 48, 71),
-        ("NUMERO_DECIMAIS_VALOR", 72, 73),
+        ("IDENTIFICACAO_DA_TRANSACAO", 1, 6),
+        ("COMPLEMENTO_DA_TRANSACAO", 7, 9),
+        ("TIPO_DE_REGISTRO", 10, 11),
+        ("DATA_DE_GERACAO_DO_ARQUIVO", 12, 19),
+        ("GRUPO_DO_INDICADOR", 20, 21),
+        ("CODIGO_DO_INDICADOR", 22, 46),
+        ("SINAL_DO_VALOR_DO_INDICADOR_NA_DATA", 47, 47),
+        ("VALOR_DO_INDICADOR_NA_DATA", 48, 71),
+        ("NUMERO_DE_DECIMAIS_DO_VALOR", 72, 73),
     )
-    dict_implied_decimals = {"VALOR_INDICADOR_DATA": 0}  # real scale is per row, see _parse_line
-    dict_signs = {"VALOR_INDICADOR_DATA": "SINAL_VALOR_INDICADOR_DATA"}
+    dict_implied_decimals = {
+        "VALOR_DO_INDICADOR_NA_DATA": 0
+    }  # real scale is per row, see _parse_line
+    dict_signs = {"VALOR_DO_INDICADOR_NA_DATA": "SINAL_DO_VALOR_DO_INDICADOR_NA_DATA"}
     dict_dtypes = {
-        "IDENTIFICACAO_TRANSACAO": "string",
-        "COMPLEMENTO_TRANSACAO": "string",
-        "TIPO_REGISTRO": "string",
-        "GRUPO_INDICADOR": "string",
-        "CODIGO_INDICADOR": "string",
-        "NUMERO_DECIMAIS_VALOR": "Int64",
+        "IDENTIFICACAO_DA_TRANSACAO": "string",
+        "COMPLEMENTO_DA_TRANSACAO": "string",
+        "TIPO_DE_REGISTRO": "string",
+        "GRUPO_DO_INDICADOR": "string",
+        "CODIGO_DO_INDICADOR": "string",
+        "NUMERO_DE_DECIMAIS_DO_VALOR": "Int64",
     }
-    list_date_cols = ("DATA_GERACAO_ARQUIVO",)
-    list_decimal_cols = ("VALOR_INDICADOR_DATA",)
+    list_date_cols = ("DATA_DE_GERACAO_DO_ARQUIVO",)
+    list_decimal_cols = ("VALOR_DO_INDICADOR_NA_DATA",)
 
     def _parse_line(self, str_line: str, int_row: int, list_out_cols: list[str]) -> list[str]:
         """Slice one record, fold the sign, then apply the record's own decimal count.
@@ -98,19 +100,21 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
             )
         list_cells = super()._parse_line(str_line[:_FIELDS_WIDTH], int_row, list_out_cols)
         dict_cells = dict(zip(list_out_cols, list_cells, strict=True))
-        str_places = dict_cells["NUMERO_DECIMAIS_VALOR"]
+        str_places = dict_cells["NUMERO_DE_DECIMAIS_DO_VALOR"]
         if not str_places.isascii() or not str_places.isdigit():
-            raise ValueError(f"line {int_row}: NUMERO_DECIMAIS_VALOR not numeric: {str_places!r}")
+            raise ValueError(
+                f"line {int_row}: NUMERO_DE_DECIMAIS_DO_VALOR not numeric: {str_places!r}"
+            )
         if int(str_places) > _MAX_DECIMALS:
             raise ValueError(
-                f"line {int_row}: NUMERO_DECIMAIS_VALOR {str_places} exceeds the "
+                f"line {int_row}: NUMERO_DE_DECIMAIS_DO_VALOR {str_places} exceeds the "
                 f"{_MAX_DECIMALS} value digits"
             )
         # the base, with 0 implied places, returns "-"? + bare digits (no "+", no "."), so the
         # per-row scale is applied here in a single further pass
-        str_value = dict_cells["VALOR_INDICADOR_DATA"]
+        str_value = dict_cells["VALOR_DO_INDICADOR_NA_DATA"]
         str_sign = "-" if str_value.startswith("-") else ""
-        dict_cells["VALOR_INDICADOR_DATA"] = str_sign + _insert_decimal_point(
+        dict_cells["VALOR_DO_INDICADOR_NA_DATA"] = str_sign + _insert_decimal_point(
             str_value.lstrip("-"), int(str_places)
         )
         return [dict_cells[str_name] for str_name in list_out_cols]

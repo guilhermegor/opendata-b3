@@ -39,6 +39,8 @@ PR_EVENTS = ("pull_request", "pull_request_target")
 FILTERS = ("branches", "branches-ignore", "paths", "paths-ignore")
 BASE_BRANCH = "main"
 CHECK_RUN_CONTEXTS = ("Review threads answered",)
+RE_STATUS_CALL = re.compile(r"\b(always|cancelled|failure|success)\(\)")
+STATUS_ON_A_CLEAN_RUN = {"always()": True, "cancelled()": False, "failure()": False}
 RE_TOKEN = re.compile(r"'[^']*'|\|\||&&|[()]")
 RE_COMPARISON = re.compile(r"^(github\.[a-z_.]+)\s*(==|!=)\s*'([^']*)'$")
 RE_STARTS_WITH = re.compile(r"^startsWith\(\s*(github\.[a-z_.]+)\s*,\s*'([^']*)'\s*\)$")
@@ -60,13 +62,31 @@ def split_top(str_expr: str, *, str_op: str) -> list:
         The operands; the whole expression when the operator is absent.
     """
     list_parts, int_depth, int_start = [], 0, 0
-    for match in RE_TOKEN.finditer(str_expr):
-        str_piece = match.group()
+    for cls_match in RE_TOKEN.finditer(str_expr):
+        str_piece = cls_match.group()
         int_depth += (str_piece == "(") - (str_piece == ")")
         if str_piece == str_op and int_depth == 0:
-            list_parts.append(str_expr[int_start : match.start()])
-            int_start = match.end()
+            list_parts.append(str_expr[int_start : cls_match.start()])
+            int_start = cls_match.end()
     return [*list_parts, str_expr[int_start:]]
+
+
+def all_of(list_values: list) -> bool | None:
+    """Return the conjunction of values that may be unknown.
+
+    Parameters
+    ----------
+    list_values : list
+        Items: ``True``, ``False`` or ``None``.
+
+    Returns
+    -------
+    bool or None
+        ``False`` when one is false, else ``None`` when one is unknown.
+    """
+    if False in list_values:
+        return False
+    return None if None in list_values else True
 
 
 def eval_atom(str_atom: str, *, dict_context: dict) -> bool | None:
@@ -86,12 +106,18 @@ def eval_atom(str_atom: str, *, dict_context: dict) -> bool | None:
     """
     if str_atom.lower() in {"true", "false"}:
         return str_atom.lower() == "true"
-    if match := RE_COMPARISON.match(str_atom):
-        str_value = dict_context.get(match.group(1))
-        return None if str_value is None else (str_value == match.group(3)) == (match[2] == "==")
-    if match := RE_STARTS_WITH.match(str_atom):
-        str_value = dict_context.get(match.group(1))
-        return None if str_value is None else str_value.startswith(match.group(2))
+    if str_atom == "success()" or str_atom in STATUS_ON_A_CLEAN_RUN:
+        return (STATUS_ON_A_CLEAN_RUN | dict_context).get(str_atom)
+    if cls_match := RE_COMPARISON.match(str_atom):
+        str_value = dict_context.get(cls_match.group(1))
+        return (
+            None
+            if str_value is None
+            else (str_value == cls_match.group(3)) == (cls_match[2] == "==")
+        )
+    if cls_match := RE_STARTS_WITH.match(str_atom):
+        str_value = dict_context.get(cls_match.group(1))
+        return None if str_value is None else str_value.startswith(cls_match.group(2))
     return None
 
 
@@ -114,13 +140,13 @@ def eval_if(str_expr: str, *, dict_context: dict) -> bool | None:
     for str_op, bool_settles in (("||", True), ("&&", False)):
         list_parts = split_top(str_expr, str_op=str_op)
         if len(list_parts) > 1:
-            set_values = {eval_if(s, dict_context=dict_context) for s in list_parts}
+            set_values = {eval_if(str_part, dict_context=dict_context) for str_part in list_parts}
             if bool_settles in set_values:
                 return bool_settles
             return None if None in set_values else not bool_settles
     if str_expr.startswith("!"):
-        value = eval_if(str_expr[1:], dict_context=dict_context)
-        return None if value is None else not value
+        bool_value = eval_if(str_expr[1:], dict_context=dict_context)
+        return None if bool_value is None else not bool_value
     if str_expr.startswith("(") and str_expr.endswith(")"):
         return eval_if(str_expr[1:-1], dict_context=dict_context)
     return eval_atom(str_expr, dict_context=dict_context)
@@ -147,22 +173,6 @@ def eval_job_if(obj_if: object, *, dict_context: dict) -> bool | None:
     return eval_if(str_expr, dict_context=dict_context)
 
 
-def if_always_true(obj_if: object) -> bool:
-    """Return whether a job `if:` is certain to hold on a pull_request event.
-
-    Parameters
-    ----------
-    obj_if : object
-        The job's ``if:`` value, ``None`` when it has none.
-
-    Returns
-    -------
-    bool
-        ``True`` when the job is certain to run on a pull request.
-    """
-    return eval_job_if(obj_if, dict_context={"github.event_name": "pull_request"}) is True
-
-
 class UnsupportedError(Exception):
     """A workflow shape this gate cannot expand; reported per workflow, never fatal."""
 
@@ -186,7 +196,7 @@ def pr_event_keys(dict_on: object) -> list:
         dict_on = dict.fromkeys(dict_on)
     if not isinstance(dict_on, dict):
         return []
-    return [k for k in PR_EVENTS if k in dict_on]
+    return [str_event for str_event in PR_EVENTS if str_event in dict_on]
 
 
 def event_configs(obj_on: object) -> dict:
@@ -249,9 +259,13 @@ def branches_cover_base(branches: object) -> bool:
         ``True`` only for a string or list naming the base branch with no ``!`` entry.
     """
     list_branches = [branches] if isinstance(branches, str) else branches
-    if not isinstance(list_branches, list) or not all(isinstance(b, str) for b in list_branches):
+    if not isinstance(list_branches, list) or not all(
+        isinstance(str_branch, str) for str_branch in list_branches
+    ):
         return False
-    return BASE_BRANCH in list_branches and not any(b.startswith("!") for b in list_branches)
+    return BASE_BRANCH in list_branches and not any(
+        str_branch.startswith("!") for str_branch in list_branches
+    )
 
 
 def event_unfiltered(dict_event: dict | None) -> bool:
@@ -268,7 +282,7 @@ def event_unfiltered(dict_event: dict | None) -> bool:
         ``True`` when nothing narrows which PRs or pushes trigger it.
     """
     dict_event = dict_event or {}
-    set_filters = {k for k in FILTERS if k in dict_event}
+    set_filters = {str_filter for str_filter in FILTERS if str_filter in dict_event}
     if branches_cover_base(dict_event.get("branches")):
         set_filters.discard("branches")
     if set_filters:
@@ -325,66 +339,63 @@ def expand_name(str_name: str, *, dict_job: dict) -> list:
     if "include" in dict_matrix or "exclude" in dict_matrix:
         raise UnsupportedError(f"job '{str_name}': matrix include/exclude is not expandable")
     list_keys = list(dict_matrix)
-    if not all(isinstance(dict_matrix[k], list) for k in list_keys):
+    if not all(isinstance(dict_matrix[str_key], list) for str_key in list_keys):
         raise UnsupportedError(f"job '{str_name}': a non-list matrix dimension is not expandable")
     if "matrix." not in str_name:
         return [
-            f"{str_name} ({', '.join(matrix_text(v) for v in t)})"
-            for t in itertools.product(*(dict_matrix[k] for k in list_keys))
+            f"{str_name} ({', '.join(map(matrix_text, tuple_vals))})"
+            for tuple_vals in itertools.product(*(dict_matrix[str_key] for str_key in list_keys))
         ]
     list_names = []
-    for tuple_vals in itertools.product(*(dict_matrix[k] for k in list_keys)):
+    for tuple_vals in itertools.product(*(dict_matrix[str_key] for str_key in list_keys)):
         str_out = str_name
         for str_key, str_val in zip(list_keys, tuple_vals, strict=True):
             str_out = re.sub(
                 r"\$\{\{\s*matrix\.%s\s*\}\}".replace("%s", re.escape(str_key)),
-                matrix_text(str_val),
+                matrix_text(str_val).replace("\\", r"\\"),
                 str_out,
             )
         list_names.append(str_out)
     return list_names
 
 
-def job_flags(str_file: str, *, dict_job_map: dict, flag_wf: bool) -> dict:
-    """{job id: unconditional}; a job that `needs` a conditional job is conditional too.
+def job_runs(dict_job_map: dict, *, str_id: str, dict_context: dict) -> bool | None:
+    """Return whether a job runs in one event, on a run where nothing fails or is cancelled.
+
+    As on GitHub, a job whose needed jobs were skipped is skipped too, unless its ``if:`` calls
+    a status function such as ``always()``.
 
     Parameters
     ----------
-    str_file : str
-        The workflow's file name.
     dict_job_map : dict
         The workflow's ``jobs:`` mapping.
-    flag_wf : bool
-        Whether the workflow itself runs on every PR.
+    str_id : str
+        The job.
+    dict_context : dict
+        Context field to its value.
 
     Returns
     -------
-    dict
-        Job id to whether that job runs on every PR.
-
-    Raises
-    ------
-    UnsupportedError
-        When a job calls a reusable workflow.
+    bool or None
+        ``None`` when the workflow files do not say.
     """
-    dict_flag = {}
-    for str_id, dict_job in dict_job_map.items():
-        if "uses" in dict_job:
-            raise UnsupportedError(
-                f"reusable-workflow job '{str_id}' is unsupported; "
-                "add its emitted check names to the policy file by hand"
-            )
-        dict_flag[str_id] = flag_wf and if_always_true(dict_job.get("if"))
-    flag_changed = True
-    while flag_changed:
-        flag_changed = False
-        for str_id, dict_job in dict_job_map.items():
-            list_needs = dict_job.get("needs") or []
-            list_needs = [list_needs] if isinstance(list_needs, str) else list_needs
-            if dict_flag[str_id] and not all(dict_flag.get(n, False) for n in list_needs):
-                dict_flag[str_id] = False
-                flag_changed = True
-    return dict_flag
+    if str_id not in dict_job_map:
+        return False
+    dict_job = dict_job_map[str_id]
+    list_needs = dict_job.get("needs") or []
+    list_needs = [list_needs] if isinstance(list_needs, str) else list_needs
+    bool_needs = all_of(
+        [
+            job_runs(dict_job_map, str_id=str_need, dict_context=dict_context)
+            for str_need in list_needs
+        ]
+    )
+    bool_if = eval_job_if(
+        dict_job.get("if"), dict_context=dict_context | {"success()": bool_needs}
+    )
+    if RE_STATUS_CALL.search(str(dict_job.get("if"))):
+        return bool_if
+    return all_of([bool_needs, bool_if])
 
 
 def load_workflow(path_file: pathlib.Path) -> dict:
@@ -417,13 +428,23 @@ def job_names(dict_job_map: dict, *, str_id: str) -> list:
     -------
     list
         The check names, several when the job has a matrix.
+
+    Raises
+    ------
+    UnsupportedError
+        When the job calls a reusable workflow, whose jobs are named elsewhere.
     """
     dict_job = dict_job_map[str_id]
+    if "uses" in dict_job:
+        raise UnsupportedError(
+            f"reusable-workflow job '{str_id}' is unsupported; "
+            "add its emitted check names to the policy file by hand"
+        )
     return expand_name(str(dict_job.get("name", str_id)), dict_job=dict_job)
 
 
 def pr_jobs(path_dir: pathlib.Path) -> tuple:
-    """Return ({emitted name: unconditional on every PR}, [per-workflow problems]).
+    """Return ({emitted name: unconditional on every PR}, [per-job problems]).
 
     Parameters
     ----------
@@ -433,25 +454,29 @@ def pr_jobs(path_dir: pathlib.Path) -> tuple:
     Returns
     -------
     tuple
-        Check name to whether it runs on every PR, then one message per
-        workflow that could not be expanded.
+        Check name to whether it runs on every PR, then one message per job whose
+        check names could not be told.
     """
     dict_jobs, list_problems = {}, []
+    dict_context = {"github.event_name": "pull_request"}
     for path_file in sorted(path_dir.glob("*.y*ml")):
         dict_wf = load_workflow(path_file)
         dict_on = dict_wf.get("on", dict_wf.get(True))
         if not pr_event_keys(dict_on):
             continue
         dict_job_map = dict_wf.get("jobs") or {}
-        try:
-            dict_flag = job_flags(
-                path_file.name, dict_job_map=dict_job_map, flag_wf=pr_trigger_unfiltered(dict_on)
+        bool_every_pr = pr_trigger_unfiltered(dict_on)
+        for str_id in dict_job_map:
+            bool_always = bool_every_pr and (
+                job_runs(dict_job_map, str_id=str_id, dict_context=dict_context) is True
             )
-            for str_id in dict_job_map:
-                for str_name in job_names(dict_job_map, str_id=str_id):
-                    dict_jobs[str_name] = dict_jobs.get(str_name, False) or dict_flag[str_id]
-        except UnsupportedError as exc:
-            list_problems.append(f"{path_file.name}: {exc}")
+            try:
+                list_names = job_names(dict_job_map, str_id=str_id)
+            except UnsupportedError as cls_exc:
+                list_problems.append(f"{path_file.name}: {cls_exc}")
+                continue
+            for str_name in list_names:
+                dict_jobs[str_name] = dict_jobs.get(str_name, False) or bool_always
     return dict_jobs, list_problems
 
 
@@ -474,7 +499,9 @@ def posts_check_run(path_file: pathlib.Path, *, str_name: str) -> bool:
     set_events = trigger_events(dict_wf.get("on", dict_wf.get(True)))
     if not set_events & {"pull_request", "pull_request_target", "workflow_run"}:
         return False
-    return any(job_posts(d, str_name=str_name) for d in (dict_wf.get("jobs") or {}).values())
+    return any(
+        job_posts(obj_job, str_name=str_name) for obj_job in (dict_wf.get("jobs") or {}).values()
+    )
 
 
 def job_posts(obj_job: object, *, str_name: str) -> bool:
@@ -494,7 +521,9 @@ def job_posts(obj_job: object, *, str_name: str) -> bool:
     """
     list_steps = obj_job.get("steps") or [] if isinstance(obj_job, dict) else []
     return any(
-        step_posts_check_run(d, str_name=str_name) for d in list_steps if isinstance(d, dict)
+        step_posts_check_run(obj_step, str_name=str_name)
+        for obj_step in list_steps
+        if isinstance(obj_step, dict)
     )
 
 
@@ -514,7 +543,9 @@ def step_posts_check_run(dict_step: dict, *, str_name: str) -> bool:
         ``True`` when a non-comment command both posts and names it.
     """
     str_run = "\n".join(
-        s for s in str(dict_step.get("run", "")).splitlines() if not s.lstrip().startswith("#")
+        str_line
+        for str_line in str(dict_step.get("run", "")).splitlines()
+        if not str_line.lstrip().startswith("#")
     )
     str_esc = re.escape(str_name)
     re_name = re.compile(rf"""(?<!\w)name=(["']){str_esc}\1|"name={str_esc}\"""")
@@ -540,7 +571,7 @@ def trigger_events(obj_on: object) -> set:
     if isinstance(obj_on, str):
         return {obj_on}
     if isinstance(obj_on, (list, dict)):
-        return {str(e) for e in obj_on}
+        return {str(obj_event) for obj_event in obj_on}
     return set()
 
 
@@ -567,8 +598,8 @@ def emitting_files(path_dir: pathlib.Path) -> tuple:
                     continue
                 for str_name in job_names(dict_job_map, str_id=str_id):
                     dict_files.setdefault(str_name, set()).add(path_file.name)
-        except UnsupportedError as exc:
-            list_problems.append(f"{path_file.name}: {exc}")
+        except UnsupportedError as cls_exc:
+            list_problems.append(f"{path_file.name}: {cls_exc}")
         for str_name in CHECK_RUN_CONTEXTS:
             if posts_check_run(path_file, str_name=str_name):
                 dict_files.setdefault(str_name, set()).add(path_file.name)
@@ -620,7 +651,7 @@ def read_policy(path_file: pathlib.Path) -> dict:
     for int_no, str_line in enumerate(path_file.read_text(encoding="utf-8").splitlines(), 1):
         if not str_line.strip() or str_line.lstrip().startswith("#"):
             continue
-        list_parts = [p.strip() for p in str_line.split("|", 2)]
+        list_parts = [str_part.strip() for str_part in str_line.split("|", 2)]
         if (
             len(list_parts) != POLICY_FIELDS
             or list_parts[0] not in dict_policy
@@ -629,7 +660,7 @@ def read_policy(path_file: pathlib.Path) -> dict:
             sys.exit(
                 f"::error file={path_file},line={int_no}::need `optional|external|name|reason`"
             )
-        if any(list_parts[1] in dict_policy[k] for k in dict_policy):
+        if any(list_parts[1] in dict_policy[str_kind] for str_kind in dict_policy):
             sys.exit(
                 f"::error file={path_file},line={int_no}::duplicate or conflicting "
                 f"policy line for '{list_parts[1]}'"
@@ -701,7 +732,7 @@ def live_required() -> dict:
     for dict_rule in gh_json(f"repos/{current_repo()}/rules/branches/main"):
         if dict_rule["type"] == "required_status_checks":
             list_chk = dict_rule["parameters"]["required_status_checks"]
-            dict_live["ruleset"] |= {c["context"] for c in list_chk}
+            dict_live["ruleset"] |= {dict_check["context"] for dict_check in list_chk}
     return dict_live
 
 
@@ -740,7 +771,7 @@ def read_expected(path_file: pathlib.Path) -> dict:
     dict_raw = json.loads(path_file.read_text(encoding="utf-8"))
     if set(dict_raw) != {"classic", "ruleset"}:
         sys.exit(f"::error file={path_file}::need exactly the keys classic and ruleset")
-    return {k: set(v) for k, v in dict_raw.items()}
+    return {str_layer: set(list_names) for str_layer, list_names in dict_raw.items()}
 
 
 def compare_live(dict_exp: dict, *, dict_live: dict) -> list:
@@ -785,7 +816,7 @@ def compare(set_req: set, *, dict_jobs: dict, dict_policy: dict) -> list:
         One message per disagreement.
     """
     list_err = []
-    set_always = {n for n, f in dict_jobs.items() if f}
+    set_always = {str_name for str_name, bool_always in dict_jobs.items() if bool_always}
     for str_name in sorted(set_req - set_always - set(dict_policy["external"])):
         list_err.append(f"required but no unconditional PR job emits it: {str_name}")
     for str_name in sorted(set_always - set_req - set(dict_policy["optional"])):
@@ -810,12 +841,12 @@ def live_read() -> dict:
     return dict_live
 
 
-def read_or_skip(args: argparse.Namespace) -> tuple:
+def read_or_skip(cls_args: argparse.Namespace) -> tuple:
     """Return (expected, live-or-None, exit code or None); the API is read only under --live.
 
     Parameters
     ----------
-    args : argparse.Namespace
+    cls_args : argparse.Namespace
         The parsed command line.
 
     Returns
@@ -827,13 +858,13 @@ def read_or_skip(args: argparse.Namespace) -> tuple:
     try:
         if yaml is None:
             raise ValueError("PyYAML is not installed")
-        dict_exp = read_expected(pathlib.Path(args.expected))
-        return dict_exp, (live_read() if args.live else None), None
-    except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as exc:
+        dict_exp = read_expected(pathlib.Path(cls_args.expected))
+        return dict_exp, (live_read() if cls_args.live else None), None
+    except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as cls_exc:
         if os.environ.get("REQUIRED_CHECKS_SYNC_REQUIRED") == "1":
-            print(f"::error::cannot read ({exc}); failing closed", file=sys.stderr)
+            print(f"::error::cannot read ({cls_exc}); failing closed", file=sys.stderr)
             return None, None, 1
-        print(f"SKIPPED (loudly): cannot read ({exc}). Nothing was checked.")
+        print(f"SKIPPED (loudly): cannot read ({cls_exc}). Nothing was checked.")
         return None, None, 0
 
 
@@ -851,7 +882,11 @@ def new_pr_events(dict_wf: dict) -> list:
         ``pull_request`` and ``pull_request_target``, each only when nothing filters it.
     """
     dict_on = event_configs(dict_wf.get("on", dict_wf.get(True)))
-    return [k for k in PR_EVENTS if k in dict_on and event_unfiltered(dict_on[k])]
+    return [
+        str_event
+        for str_event in PR_EVENTS
+        if str_event in dict_on and event_unfiltered(dict_on[str_event])
+    ]
 
 
 def new_pr_contexts(dict_wf: dict, *, dict_events_by_name: dict) -> list:
@@ -871,39 +906,14 @@ def new_pr_contexts(dict_wf: dict, *, dict_events_by_name: dict) -> list:
         with a branch filter is no way in: it matches the PR's own branch, which can be any.
     """
     dict_relay = event_configs(dict_wf.get("on", dict_wf.get(True))).get("workflow_run") or {}
-    bool_filtered = any(k in dict_relay for k in FILTERS)
+    bool_filtered = any(str_filter in dict_relay for str_filter in FILTERS)
     list_sources = [] if bool_filtered else dict_relay.get("workflows") or []
     list_sources = [list_sources] if isinstance(list_sources, str) else list_sources
-    return [{"github.event_name": s} for s in new_pr_events(dict_wf)] + [
+    return [{"github.event_name": str_event} for str_event in new_pr_events(dict_wf)] + [
         {"github.event_name": "workflow_run", "github.event.workflow_run.event": str_event}
         for str_source in list_sources
         for str_event in dict_events_by_name.get(str_source, [])
     ]
-
-
-def job_reachable(dict_job_map: dict, *, str_id: str, dict_context: dict) -> bool:
-    """Return whether a job, and every job it needs, may run in one event.
-
-    Parameters
-    ----------
-    dict_job_map : dict
-        The workflow's ``jobs:`` mapping.
-    str_id : str
-        The job.
-    dict_context : dict
-        Context field to its value.
-
-    Returns
-    -------
-    bool
-        ``False`` only when an ``if:`` is known to be false; an unknown one counts as reachable.
-    """
-    dict_job = dict_job_map.get(str_id) or {}
-    list_needs = dict_job.get("needs") or []
-    list_needs = [list_needs] if isinstance(list_needs, str) else list_needs
-    return eval_job_if(dict_job.get("if"), dict_context=dict_context) is not False and all(
-        job_reachable(dict_job_map, str_id=s, dict_context=dict_context) for s in list_needs
-    )
 
 
 def posts_on_new_pr(dict_wf: dict, *, str_name: str, dict_events_by_name: dict) -> bool:
@@ -924,9 +934,11 @@ def posts_on_new_pr(dict_wf: dict, *, str_name: str, dict_events_by_name: dict) 
         ``True`` when a job that such an event can reach posts it.
     """
     dict_job_map = dict_wf.get("jobs") or {}
-    list_posting = [s for s, d in dict_job_map.items() if job_posts(d, str_name=str_name)]
+    list_posting = [
+        str_id for str_id, obj_job in dict_job_map.items() if job_posts(obj_job, str_name=str_name)
+    ]
     return any(
-        job_reachable(dict_job_map, str_id=str_id, dict_context=dict_context)
+        job_runs(dict_job_map, str_id=str_id, dict_context=dict_context) is not False
         for dict_context in new_pr_contexts(dict_wf, dict_events_by_name=dict_events_by_name)
         for str_id in list_posting
     )
@@ -947,29 +959,35 @@ def check_run_producers(set_req: set, *, path_workflows: pathlib.Path) -> list:
     list
         One message per required check-run that no workflow posts for every new PR.
     """
-    dict_workflows = {p.name: load_workflow(p) for p in sorted(path_workflows.glob("*.y*ml"))}
+    dict_workflows = {
+        path_file.name: load_workflow(path_file)
+        for path_file in sorted(path_workflows.glob("*.y*ml"))
+    }
     dict_events_by_name = {
         dict_wf.get("name", str_file): new_pr_events(dict_wf)
         for str_file, dict_wf in dict_workflows.items()
     }
     return [
-        f"required check-run '{n}' is posted by no workflow in {path_workflows} that every new "
-        "PR reaches"
-        for n in CHECK_RUN_CONTEXTS
-        if n in set_req
+        f"required check-run '{str_name}' is posted by no workflow in {path_workflows} "
+        "that every new PR reaches"
+        for str_name in CHECK_RUN_CONTEXTS
+        if str_name in set_req
         and not any(
-            posts_on_new_pr(d, str_name=n, dict_events_by_name=dict_events_by_name)
-            for d in dict_workflows.values()
+            posts_on_new_pr(dict_wf, str_name=str_name, dict_events_by_name=dict_events_by_name)
+            for dict_wf in dict_workflows.values()
         )
     ]
 
 
-def check_required_list(args: argparse.Namespace) -> int:
+def check_required_list(cls_args: argparse.Namespace) -> int:
     """Generated-project mode: every name in a plain list must be emitted unconditionally.
+
+    A job whose names cannot be told fails nothing by itself: if it was the producer of a
+    required name, that name is reported as missing, and the job beside it.
 
     Parameters
     ----------
-    args : argparse.Namespace
+    cls_args : argparse.Namespace
         The parsed command line, with ``required_list``.
 
     Returns
@@ -980,22 +998,31 @@ def check_required_list(args: argparse.Namespace) -> int:
     if yaml is None:
         print("::error::PyYAML is not installed", file=sys.stderr)
         return 1
-    list_lines = pathlib.Path(args.required_list).read_text(encoding="utf-8").splitlines()
-    set_req = {s.strip() for s in list_lines if s.strip() and not s.lstrip().startswith("#")}
-    dict_jobs, list_problems = pr_jobs(pathlib.Path(args.workflows))
-    list_err = list_problems + compare(
+    list_lines = pathlib.Path(cls_args.required_list).read_text(encoding="utf-8").splitlines()
+    set_req = {
+        str_line.strip()
+        for str_line in list_lines
+        if str_line.strip() and not str_line.lstrip().startswith("#")
+    }
+    dict_jobs, list_problems = pr_jobs(pathlib.Path(cls_args.workflows))
+    list_err = compare(
         set_req,
         dict_jobs=dict_jobs,
         dict_policy={
-            "optional": {n: "" for n, f in dict_jobs.items() if f},
-            "external": {n: "" for n in CHECK_RUN_CONTEXTS if n in set_req},
+            "optional": {
+                str_name: "" for str_name, bool_always in dict_jobs.items() if bool_always
+            },
+            "external": {str_name: "" for str_name in CHECK_RUN_CONTEXTS if str_name in set_req},
         },
     )
-    list_err += check_run_producers(set_req, path_workflows=pathlib.Path(args.workflows))
+    list_err += check_run_producers(set_req, path_workflows=pathlib.Path(cls_args.workflows))
+    str_level = "error" if list_err else "notice"
+    for str_msg in list_problems:
+        print(f"::{str_level}::not checked: {str_msg}", file=sys.stderr)
     for str_msg in list_err:
         print(f"::error::{str_msg}", file=sys.stderr)
     print(f"findings={len(list_err)}")
-    print(f"Compared {args.required_list} with the workflow files; the live ruleset was not read.")
+    print(f"Compared {cls_args.required_list} with the workflow files, not with the live ruleset.")
     return 1 if list_err else 0
 
 
@@ -1007,23 +1034,23 @@ def main() -> int:
     int
         The exit code: 0 in sync or skipped, 1 otherwise.
     """
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--workflows", default=".github/workflows")
-    parser.add_argument("--policy", default="bin/ci/required_checks_policy.txt")
-    parser.add_argument("--expected", default=".github/required-checks.json")
-    parser.add_argument("--live", action="store_true", help="compare the JSON with the API")
-    parser.add_argument(
+    cls_parser = argparse.ArgumentParser()
+    cls_parser.add_argument("--workflows", default=".github/workflows")
+    cls_parser.add_argument("--policy", default="bin/ci/required_checks_policy.txt")
+    cls_parser.add_argument("--expected", default=".github/required-checks.json")
+    cls_parser.add_argument("--live", action="store_true", help="compare the JSON with the API")
+    cls_parser.add_argument(
         "--required-list",
         help="generated-project mode: bin/required-checks.txt; only direction 1 is checked",
     )
-    args = parser.parse_args()
-    if args.required_list:
-        return check_required_list(args)
-    dict_exp, dict_live, int_rc = read_or_skip(args)
+    cls_args = cls_parser.parse_args()
+    if cls_args.required_list:
+        return check_required_list(cls_args)
+    dict_exp, dict_live, int_rc = read_or_skip(cls_args)
     if int_rc is not None:
         return int_rc
-    if args.live:
-        dict_files, list_problems = emitting_files(pathlib.Path(args.workflows))
+    if cls_args.live:
+        dict_files, list_problems = emitting_files(pathlib.Path(cls_args.workflows))
         list_err = (
             compare_live(dict_exp, dict_live=dict_live)
             + inactive_emitters(
@@ -1034,14 +1061,16 @@ def main() -> int:
             + list_problems
         )
     else:
-        dict_jobs, list_problems = pr_jobs(pathlib.Path(args.workflows))
+        dict_jobs, list_problems = pr_jobs(pathlib.Path(cls_args.workflows))
         set_req = dict_exp["classic"] | dict_exp["ruleset"]
         list_err = (
             list_problems
             + compare(
-                set_req, dict_jobs=dict_jobs, dict_policy=read_policy(pathlib.Path(args.policy))
+                set_req,
+                dict_jobs=dict_jobs,
+                dict_policy=read_policy(pathlib.Path(cls_args.policy)),
             )
-            + check_run_producers(set_req, path_workflows=pathlib.Path(args.workflows))
+            + check_run_producers(set_req, path_workflows=pathlib.Path(cls_args.workflows))
         )
     for str_msg in list_err:
         print(f"::error::{str_msg}", file=sys.stderr)

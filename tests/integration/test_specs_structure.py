@@ -7,8 +7,8 @@ import subprocess
 import pytest
 
 
-_SCRIPT = Path(__file__).resolve().parents[2] / "bin" / "check_specs_structure.sh"
-_BASH = shutil.which("bash") or "bash"
+_PATH_SCRIPT = Path(__file__).resolve().parents[2] / "bin" / "check_specs_structure.sh"
+_STR_BASH = shutil.which("bash") or "bash"
 
 
 @pytest.fixture
@@ -24,7 +24,9 @@ def path_feature(tmp_path: Path) -> Path:
     path_feature.mkdir(parents=True)
     (tmp_path / ".specs" / "CLAUDE.md").write_bytes(b"@AGENTS.md\n")
     (path_feature / "design.md").write_bytes(b"# One thing\n")
-    (path_feature / "tasks.md").write_bytes(b"- [ ] a\n-  [~] feat/b\n1.\t[x] c\n")
+    (path_feature / "tasks.md").write_bytes(
+        b"- [ ] a\n-  [~] feat/b\n1.\t[x] c\n- [Design](design.md)\n- [Plan][plan]\n"
+    )
     (path_feature / "pr.md").write_bytes(b"body\n")
     (path_feature / "pr-1-ready.md").write_bytes(b"body\n")
     return path_feature
@@ -44,7 +46,7 @@ def _check(*tuple_args: str) -> subprocess.CompletedProcess:
         The finished run.
     """
     return subprocess.run(  # noqa: S603 - fixed argv
-        [_BASH, str(_SCRIPT), *tuple_args],
+        [_STR_BASH, str(_PATH_SCRIPT), *tuple_args],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         encoding="utf-8",
@@ -53,7 +55,7 @@ def _check(*tuple_args: str) -> subprocess.CompletedProcess:
 
 
 def test_a_valid_tree_passes(path_feature: Path) -> None:
-    """Task markers may follow several spaces or a tab, as Markdown allows."""
+    """Task markers may follow several spaces or a tab, and a list of links has none."""
     cls_run = _check("--root", str(path_feature.parents[2]))
 
     assert (cls_run.returncode, "layout is valid" in cls_run.stdout) == (0, True)

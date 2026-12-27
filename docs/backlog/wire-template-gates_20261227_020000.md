@@ -15,5 +15,5 @@ Branch: `chore/263-wire-template-gates`, empilhada sobre `chore/263-bin-gates-sy
 
 ## Fora, por outro motivo
 
-- `check_comment_language`: 29 achados hoje.
+- `check_comment_language`: ainda acusa comentários antigos.
 - Gates do #348 e perguntas em aberto para o dono.

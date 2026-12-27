@@ -13,6 +13,9 @@ so the frame is far wider than the three own fields suggest.
 The lifecycle — download, raw-artifact retention, XML flattening, contract, types, provenance —
 is inherited from ``_base_instruments_file_reader._BaseInstrumentsFileReader``, which also
 supplies those common columns. Only the projection is declared here.
+
+``_DICT_PATHS``: Column to path, relative to the <OTCInf> sub-block. Derived from B3's catalog
+v2.6 (block anchor 4.11), cross-checked against the taxonomy sheet and a real IN file.
 """
 
 from __future__ import annotations
@@ -25,16 +28,12 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <OTCInf> sub-block. Derived from B3's catalog v2.6 (block anchor
-# 4.11), cross-checked against the taxonomy sheet and a real IN file.
 _DICT_PATHS: dict[str, str] = {
     "CTRCT_TP": "CtrctTp",
     "FNGB_IND": "FngbInd",
     "TRAD_ORGN_CD": "TradOrgnCd",
 }
 
-# Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
-# other column stays source text for fidelity, typed downstream. This block declares neither.
 _LIST_DATE_COLS: tuple[str, ...] = ()
 _LIST_DECIMAL_COLS: tuple[str, ...] = ()
 

@@ -35,6 +35,33 @@ meaningless in a datalake, and ``DESC`` is a reserved word in most SQL engines.
 and releases each record once projected, so a per-type read no longer pays for the whole 660 MB
 artifact: measured against a real ``IN260729``, a 2-row ``FICInf`` read peaks at ~1.13 GB against
 the consolidated reader's ~1.86 GB, where both previously cost ~3.0–3.6 GB.
+
+``_ROW_TAG``: Local name of the repeating instrument-record element, confirmed against a live IN
+file: BVBG.028 wraps each instrument in <Instrm> (not the guessed <InstrmRcrd>).
+
+``_RE_SNAPSHOT_STAMP``: B3 publishes the session's instruments file more than once a day, and
+ships every snapshot in the same archive. Each one declares when it was generated in its
+BizFileHdr, within the first kilobyte — so the snapshot can be dated without parsing the ~660 MB
+body.
+
+``_DECLARED_COUNT_PATH``: Beside the generation time, the same header block declares how many
+records the snapshot carries (`<Instrm>` is a "message" in ISO-20022 terms). Verified equal to
+the parsed count on both snapshots of IN260729: 183.174 and 183.164. It is what tells a truncated
+download apart from a quiet session — the seam takes the path, never the tag name.
+
+``_COMMON_PATHS``: The per-record blocks that sit *outside* InstrmInf and are therefore common to
+every instrument type: report parameters, the instrument identification, and the common
+attributes. All 13 were observed on all 183,164 records of a real IN file (issue #143's fixture),
+which is why a per-type reader inherits them rather than each redeclaring its own identity
+columns.
+
+``_COMMON_DATE_COLS``: Date columns of the common block — declared here so a subclass never
+restates them.
+
+In every per-type reader, a leaf reached through a reference container (UndrlygInstrmId,
+TrgtInstrmId, AsstSttlmInd, OptnExrcInstrmId) is qualified by that container, because those
+references repeat the ISO-20022 identification shape of the record itself: a bare Tp/Prtry would
+be one field wearing a different name in every reader of this one file.
 """
 
 from __future__ import annotations
@@ -67,29 +94,15 @@ from opendata_b3._internal.utils.zip_extractor import (
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 
 
-# Distribution name (hyphenated) for importlib.metadata — NOT the import package name.
 _DISTRIBUTION_NAME: str = "opendata-b3"
 
-# Local name of the repeating instrument-record element, confirmed against a live IN file:
-# BVBG.028 wraps each instrument in <Instrm> (not the guessed <InstrmRcrd>).
 _ROW_TAG: str = "Instrm"
 
-# B3 publishes the session's instruments file more than once a day, and ships every snapshot in
-# the same archive. Each one declares when it was generated in its BizFileHdr, within the first
-# kilobyte — so the snapshot can be dated without parsing the ~660 MB body.
 _RE_SNAPSHOT_STAMP: re.Pattern[bytes] = re.compile(rb"<CreDtAndTm>([^<]+)</CreDtAndTm>")
 _HEADER_PROBE_BYTES: int = 4096
 
-# Beside the generation time, the same header block declares how many records the snapshot carries
-# (`<Instrm>` is a "message" in ISO-20022 terms). Verified equal to the parsed count on both
-# snapshots of IN260729: 183.174 and 183.164. It is what tells a truncated download apart from a
-# quiet session — the seam takes the path, never the tag name.
 _DECLARED_COUNT_PATH: str = "BizGrpDtls/TtlNbOfMsg"
 
-# The per-record blocks that sit *outside* InstrmInf and are therefore common to every
-# instrument type: report parameters, the instrument identification, and the common attributes.
-# All 13 were observed on all 183,164 records of a real IN file (issue #143's fixture), which is
-# why a per-type reader inherits them rather than each redeclaring its own identity columns.
 _COMMON_PATHS: dict[str, str] = {
     "RPT_DT": "RptParams/RptDtAndTm/Dt",
     "ACTVTY_IND": "RptParams/ActvtyInd",
@@ -106,11 +119,8 @@ _COMMON_PATHS: dict[str, str] = {
     "INSTRM_DESC": "FinInstrmAttrCmon/Desc",
 }
 
-# Date columns of the common block — declared here so a subclass never restates them.
 _COMMON_DATE_COLS: tuple[str, ...] = ("RPT_DT",)
 
-# Class attributes every concrete reader must define; checked at subclass-creation time so a
-# reader that forgets one fails loudly when the class is imported, not deep inside read().
 _REQUIRED_ATTRS: tuple[str, ...] = ("str_source_key", "cls_contract")
 
 
@@ -281,6 +291,13 @@ class _BaseInstrumentsFileReader(IngestionReader):
     projection: either :attr:`str_sub_block` + :attr:`dict_own_paths` (a per-type reader) or
     :attr:`dict_paths` outright (the consolidated reader, which spans every type).
 
+    ``str_sub_block``: How this reader projects the file. A per-type reader names its sub-block
+    and that block's own fields; a reader spanning every type supplies whole paths and drops the
+    common columns.
+
+    ``str_row_tag``: Local name of the repeating record; another BVBG message (029 holds <Inds>)
+    overrides it.
+
     Attributes
     ----------
     str_source_key : str
@@ -308,18 +325,14 @@ class _BaseInstrumentsFileReader(IngestionReader):
         extracted XML.
     """
 
-    # Required — bare annotations so the __init_subclass__ guard reports a clear error.
     str_source_key: str
     cls_contract: FileContract
 
-    # How this reader projects the file. A per-type reader names its sub-block and that block's
-    # own fields; a reader spanning every type supplies whole paths and drops the common columns.
     str_sub_block: str | None = None
     dict_own_paths: Mapping[str, str] = {}  # noqa: RUF012 - immutable by convention, never mutated
     dict_common_paths: Mapping[str, str] = _COMMON_PATHS
     dict_full_paths: Mapping[str, tuple[str, ...]] | None = None
     dict_joins: Mapping[str, tuple[str, str, str]] = {}  # noqa: RUF012 - never mutated
-    # Local name of the repeating record; another BVBG message (029 holds <Inds>) overrides it.
     str_row_tag: str = _ROW_TAG
     flatten_xml: XmlFlattener | None = None
 

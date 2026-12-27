@@ -45,6 +45,10 @@ _REQUIRED_TEXT_ATTRS: tuple[str, ...] = (
 class _BasePregaoTextReader(_BasePregaoReader):
     """Base for a trading-session ``.txt`` with a ``01`` header record and ``02`` body rows.
 
+    ``str_source_key``: The parent's creation-time guard also runs for this intermediate base, so
+    the attributes it requires get inert placeholders here; _REQUIRED_TEXT_ATTRS rejects a
+    subclass keeping one.
+
     Attributes
     ----------
     str_member : str
@@ -64,8 +68,6 @@ class _BasePregaoTextReader(_BasePregaoReader):
         names itself in the header declares 3). The date is always the second field.
     """
 
-    # The parent's creation-time guard also runs for this intermediate base, so the attributes it
-    # requires get inert placeholders here; _REQUIRED_TEXT_ATTRS rejects a subclass keeping one.
     str_source_key: str = None  # type: ignore[assignment]
     cls_contract: FileContract = None  # type: ignore[assignment]
     dict_dtypes: dict[str, str] = None  # type: ignore[assignment]

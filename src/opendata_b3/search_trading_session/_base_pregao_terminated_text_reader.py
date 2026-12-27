@@ -44,6 +44,10 @@ _REQUIRED_TERMINATED_ATTRS: tuple[str, ...] = (
 class _BasePregaoTerminatedTextReader(_BasePregaoReader):
     """Base for a trading-session ``.txt`` with a bare-date first line and delimited records.
 
+    ``str_source_key``: The parent's creation-time guard also runs for this intermediate base, so
+    the attributes it requires get inert placeholders here; _REQUIRED_TERMINATED_ATTRS rejects a
+    subclass keeping one.
+
     Attributes
     ----------
     str_member : str
@@ -59,9 +63,6 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
         frame.
     """
 
-    # The parent's creation-time guard also runs for this intermediate base, so the attributes it
-    # requires get inert placeholders here; _REQUIRED_TERMINATED_ATTRS rejects a subclass keeping
-    # one.
     str_source_key: str = None  # type: ignore[assignment]
     cls_contract: FileContract = None  # type: ignore[assignment]
     dict_dtypes: dict[str, str] = None  # type: ignore[assignment]

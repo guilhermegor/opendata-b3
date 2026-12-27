@@ -5,6 +5,10 @@ holding a ZIP holding the headerless ``LLDAdicional.txt``. It shares the ZIP-in-
 first line of the ``LD`` file, so the lifecycle lives in
 ``_base_pregao_terminated_text_reader._BasePregaoTerminatedTextReader``; unlike ``LD`` its records
 carry six fields and **no** ``;`` terminator, so only ``_split_record`` is replaced here.
+
+``_RE_LIMIT``: A plain non-negative decimal: no sign, exponent, NaN or Infinity, all of which
+Decimal accepts (and the typing step would turn NaN into a missing value). The 13.4 precision is
+not enforced: it is assumed from LD, so a longer value should load, not fail.
 """
 
 from __future__ import annotations
@@ -20,9 +24,6 @@ from opendata_b3.search_trading_session._base_pregao_terminated_text_reader impo
 )
 
 
-# A plain non-negative decimal: no sign, exponent, NaN or Infinity, all of which Decimal accepts
-# (and the typing step would turn NaN into a missing value). The 13.4 precision is not enforced:
-# it is assumed from LD, so a longer value should load, not fail.
 _RE_LIMIT = re.compile(r"[0-9]+(?:\.[0-9]+)?")
 
 

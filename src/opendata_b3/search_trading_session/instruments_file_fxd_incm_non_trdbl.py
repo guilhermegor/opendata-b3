@@ -16,6 +16,18 @@ Prefer this reader over the consolidated
 :class:`~opendata_b3.search_trading_session.instruments_file.InstrumentsFileReader` when you want
 one instrument type with all of its own fields; prefer the consolidated one when you want every
 type sharing B3's published 52-column layout.
+
+``_DICT_PATHS``: Column to path, relative to the <FxdIncmNonTrdblInf> sub-block. Derived from
+B3's catalog v2.6 (block anchor 4.20), cross-checked against the taxonomy sheet and a real IN
+file. A monetary column carries its `Ccy` attribute as a companion — ISO-20022 puts the unit in
+an attribute of the amount, so a text-only read would lose the currency of every value.   Seven
+declared fields were absent from the reconciled session (EARLY_RED_DT, PERPTL_DBNR_INITL_PMT,
+PMT_PRDCTY_TP, SPCFCTN_NM and the three TRGT_INSTRM_ID leaves). All are [0..1], or sit under the
+[0..*] TrgtInstrmId container, so the absence is legitimate non-population — they are mapped so a
+session that does carry them reads.
+
+``_DICT_PATHS``: Present in the live file but newer than the 2017 catalog, whose neighbouring row
+is the clipped IntrstRateCrrctnT. The taxonomy sheet does list it.
 """
 
 from __future__ import annotations
@@ -28,15 +40,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <FxdIncmNonTrdblInf> sub-block. Derived from B3's catalog v2.6
-# (block anchor 4.20), cross-checked against the taxonomy sheet and a real IN file. A monetary
-# column carries its `Ccy` attribute as a companion — ISO-20022 puts the unit in an attribute of
-# the amount, so a text-only read would lose the currency of every value.
-#
-# Seven declared fields were absent from the reconciled session (EARLY_RED_DT,
-# PERPTL_DBNR_INITL_PMT, PMT_PRDCTY_TP, SPCFCTN_NM and the three TRGT_INSTRM_ID leaves). All are
-# [0..1], or sit under the [0..*] TrgtInstrmId container, so the absence is legitimate
-# non-population — they are mapped so a session that does carry them reads.
 _DICT_PATHS: dict[str, str] = {
     "ASST_ADDTL_COLL_TP": "AsstAddtlCollTp",
     "ASST_COLL_TP": "AsstCollTp",
@@ -60,8 +63,6 @@ _DICT_PATHS: dict[str, str] = {
     "FRST_PRIC_CCY": "FrstPric/@Ccy",
     "INDX_PCTG": "IndxPctg",
     "INTRST_RATE": "IntrstRate",
-    # Present in the live file but newer than the 2017 catalog, whose neighbouring row is the
-    # clipped IntrstRateCrrctnT. The taxonomy sheet does list it.
     "INTRST_RATE_CRRCTN_TM_BASE": "IntrstRateCrrctnTmBase",
     "INTRST_RATE_CRRCTN_TP": "IntrstRateCrrctnTp",
     "ISIN": "ISIN",
@@ -91,8 +92,6 @@ _DICT_PATHS: dict[str, str] = {
     "XPRTN_DT": "XprtnDt",
 }
 
-# Dates -> datetime.date; money/quantity/rate -> exact Decimal (never binary float). Every other
-# column stays source text for fidelity, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = (
     "ASST_REGN_DT",
     "BASE_DT",

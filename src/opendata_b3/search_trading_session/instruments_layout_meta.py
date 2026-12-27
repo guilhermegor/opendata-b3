@@ -20,6 +20,14 @@ The metadata is a **spreadsheet**, so this reuses the tabular seam (``read_table
 header sits on the second row — the first is the sheet title — hence ``int_header_row=1``) rather
 than the XML seam. It implements the ``IngestionReader`` port directly; the layout is a current
 snapshot, so there is no ``date_ref``.
+
+``_LAYOUT_XLSX_URL``: B3's authoritative BVBG.028 field-mapping spreadsheet (the "para UP2DATA"
+layout). A B3 URL move is a single-point-of-change here — the drift job would fail to download
+and simply skip, never false-report drift.
+
+``_COLUMN_RENAMES``: Source (Portuguese) header column → canonical snapshot column. Only the
+columns the snapshot keeps; the sheet's remaining columns (examples, descriptions, notes) are
+dropped.
 """
 
 from __future__ import annotations
@@ -48,16 +56,11 @@ from opendata_b3._internal.utils.text import pascal_to_upper_snake
 
 _DISTRIBUTION_NAME = "opendata-b3"
 
-# B3's authoritative BVBG.028 field-mapping spreadsheet (the "para UP2DATA" layout). A B3 URL move
-# is a single-point-of-change here — the drift job would fail to download and simply skip, never
-# false-report drift.
 _LAYOUT_XLSX_URL = (
     "https://www.b3.com.br/data/files/1A/45/CC/29/4C11881036DB3088AC094EA8/"
     "BVBG.028%20para%20UP2DATA.xlsx"
 )
 
-# Source (Portuguese) header column → canonical snapshot column. Only the columns the snapshot
-# keeps; the sheet's remaining columns (examples, descriptions, notes) are dropped.
 _COLUMN_RENAMES = {
     "Coluna": "COLUNA",
     "Campo": "CAMPO",
@@ -158,6 +161,8 @@ class InstrumentsLayoutMetaReader(IngestionReader):
     def _build_snapshot(df_raw: pd.DataFrame) -> pd.DataFrame:
         """Select, rename, drop blank rows, derive canonical names, and type the layout frame.
 
+        Drop the sheet's trailing/blank rows — a real field row always names a field.
+
         Parameters
         ----------
         df_raw : pd.DataFrame
@@ -169,7 +174,6 @@ class InstrumentsLayoutMetaReader(IngestionReader):
             The clean layout snapshot (source columns only; provenance is stamped by the caller).
         """
         df_snapshot = df_raw[list(_COLUMN_RENAMES)].rename(columns=_COLUMN_RENAMES)
-        # Drop the sheet's trailing/blank rows — a real field row always names a field.
         df_snapshot = df_snapshot[df_snapshot["CAMPO"].notna()].copy()
         df_snapshot["CANONICAL_COLUMN"] = df_snapshot["ABREVIACAO_DO_CAMPO"].map(
             pascal_to_upper_snake

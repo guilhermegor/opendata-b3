@@ -16,6 +16,12 @@ The lifecycle — download, raw-artifact retention, XML flattening, contract, ty
 is inherited from ``_base_instruments_file_reader._BaseInstrumentsFileReader``, which also
 supplies the record-level columns common to every instrument type (report date, identification,
 common attributes). Only the projection is declared here.
+
+``_DICT_PATHS``: Column to path, relative to the <NtlBdInf> sub-block. Derived from B3's catalog
+v2.6 (block anchor 4.14) where it declares a field, and from the taxonomy sheet for the four
+fields the 2017 catalog predates; all 12 confirmed against a real IN file. A monetary column
+carries its `Ccy` attribute as a companion — ISO-20022 puts the unit in an attribute of the
+amount, so a text-only read would lose the currency of every price.
 """
 
 from __future__ import annotations
@@ -28,11 +34,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <NtlBdInf> sub-block. Derived from B3's catalog v2.6 (block
-# anchor 4.14) where it declares a field, and from the taxonomy sheet for the four fields the 2017
-# catalog predates; all 12 confirmed against a real IN file. A monetary column carries its `Ccy`
-# attribute as a companion — ISO-20022 puts the unit in an attribute of the amount, so a text-only
-# read would lose the currency of every price.
 _DICT_PATHS: dict[str, str] = {
     "BASE_DT": "BaseDt",
     "BASE_DT_PRIC": "BaseDtPric",
@@ -50,8 +51,6 @@ _DICT_PATHS: dict[str, str] = {
     "SELIC_CD": "SelicCd",
 }
 
-# Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
-# other column stays source text for fidelity, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = ("BASE_DT", "ISSE_DT", "MTRTY_DT")
 _LIST_DECIMAL_COLS: tuple[str, ...] = ("BASE_DT_PRIC", "MTRTY_VAL")
 

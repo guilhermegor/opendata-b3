@@ -5,6 +5,9 @@ One record per indicator and session date, fixed-width (109 characters), laid ou
 ``VALOR_DO_INDICADOR_NA_DATA`` is the signed digits divided by ``10 **
 NUMERO_DE_DECIMAIS_DO_VALOR``, as an exact :class:`~decimal.Decimal`. The file holds the previous
 session too, so ``DATA_DE_GERACAO_DO_ARQUIVO`` may carry two dates.
+
+A record is 109 characters in B3's layout: 73 of fields and a 36-character filler. The value
+field holds 24 digits, and B3 documents 00 to 11 decimal places.
 """
 
 from __future__ import annotations
@@ -20,9 +23,9 @@ from opendata_b3.search_trading_session._base_pregao_fixed_width_reader import (
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 
 
-_RECORD_WIDTH = 109  # B3 layout: 73 field characters + a 36-character filler
+_RECORD_WIDTH = 109
 _FIELDS_WIDTH = 73
-_MAX_DECIMALS = 24  # the value field holds 24 digits; B3 documents 00-11
+_MAX_DECIMALS = 24
 
 
 @type_checker
@@ -93,6 +96,10 @@ def _require_places_fit(str_places: str, *, int_row: int) -> None:
 class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidthReader):
     """Reader for the economic and agricultural indicators file of a trading session.
 
+    ``tuple_fields``: (column, start, end), 1-based inclusive. The document's 25-wide value field
+    is split in sign (47) + 24 digits (48-71) so the base folds the sign; the filler (74-109) is
+    skipped (the width check lives in _parse_line, which trims it before the base slices).
+
     Parameters
     ----------
     date_ref : datetime.date
@@ -108,9 +115,6 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
 
     str_source_key = "derivatives_market_economic_agricultural_indicators"
     cls_contract = DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS
-    # (column, start, end), 1-based inclusive. The document's 25-wide value field is split in
-    # sign (47) + 24 digits (48-71) so the base folds the sign; the filler (74-109) is skipped
-    # (the width check lives in _parse_line, which trims it before the base slices).
     tuple_fields = (
         ("IDENTIFICACAO_DA_TRANSACAO", 1, 6),
         ("COMPLEMENTO_DA_TRANSACAO", 7, 9),
@@ -122,9 +126,7 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
         ("VALOR_DO_INDICADOR_NA_DATA", 48, 71),
         ("NUMERO_DE_DECIMAIS_DO_VALOR", 72, 73),
     )
-    dict_implied_decimals = {
-        "VALOR_DO_INDICADOR_NA_DATA": 0
-    }  # real scale is per row, see _parse_line
+    dict_implied_decimals = {"VALOR_DO_INDICADOR_NA_DATA": 0}
     dict_signs = {"VALOR_DO_INDICADOR_NA_DATA": "SINAL_DO_VALOR_DO_INDICADOR_NA_DATA"}
     dict_dtypes = {
         "IDENTIFICACAO_DA_TRANSACAO": "string",

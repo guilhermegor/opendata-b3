@@ -44,6 +44,9 @@ A concrete reader is tiny — it names its file code off the shared
             return f"{PREGAO_DOWNLOAD_BASE}?filelist=IN{self.date_ref:%y%m%d}.zip"
 
 ZIP sources additionally override :meth:`locate_table` to extract and pick the member.
+
+``PREGAO_DOWNLOAD_BASE``: Root every trading-session download serves from. Declared once for the
+whole section so a reader composes its endpoint off it instead of repeating the host.
 """
 
 from __future__ import annotations
@@ -72,14 +75,9 @@ from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3._internal.utils.zip_extractor import extract_all_nested, find_member
 
 
-# Root every trading-session download serves from. Declared once for the whole section so a
-# reader composes its endpoint off it instead of repeating the host.
 PREGAO_DOWNLOAD_BASE: str = "https://www.b3.com.br/pesquisapregao/download"
 
-# Distribution name (hyphenated) for importlib.metadata — NOT the import package name.
 _DISTRIBUTION_NAME: str = "opendata-b3"
-# Class attributes every concrete reader must define; checked at subclass-creation time so a
-# reader that forgets one fails loudly when the class is imported, not deep inside read().
 _REQUIRED_ATTRS: tuple[str, ...] = ("str_source_key", "cls_contract", "dict_dtypes")
 
 
@@ -162,15 +160,11 @@ class _BasePregaoReader(IngestionReader):
         (default) reads the download itself.
     """
 
-    # Required — declared as bare annotations so an unset subclass raises AttributeError; the
-    # __init_subclass__ guard turns that into a clear error at class-definition time instead.
     str_source_key: str
     cls_contract: FileContract
     dict_dtypes: dict[str, str]
 
-    # Optional read knobs with sensible defaults; a subclass overrides only what differs.
     list_date_cols: Sequence[str] | None = None
-    # Columns coerced to exact Decimal — money and anything whose fractional part matters.
     list_decimal_cols: Sequence[str] | None = None
     str_sheet: str = ""
     str_csv_sep: str = ";"

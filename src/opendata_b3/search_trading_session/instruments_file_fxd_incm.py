@@ -15,6 +15,9 @@ Prefer this reader over the consolidated
 :class:`~opendata_b3.search_trading_session.instruments_file.InstrumentsFileReader` when you want
 one instrument type with all of its own fields; prefer the consolidated one when you want every
 type sharing B3's published 52-column layout.
+
+``_DICT_PATHS``: Column to path, relative to the <FxdIncmInf> sub-block. Generated from B3's
+BVBG.028 taxonomy and confirmed against a real IN file.
 """
 
 from __future__ import annotations
@@ -27,11 +30,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <FxdIncmInf> sub-block. Generated from B3's BVBG.028
-# taxonomy and confirmed against a real IN file. A leaf reached THROUGH a reference container
-# (UndrlygInstrmId, TrgtInstrmId, AsstSttlmInd) is always qualified by that container, because
-# those references repeat the ISO-20022 identification shape of the record itself — so a bare
-# Tp/Prtry would be one field wearing a different name in every reader of this one file (#165).
 _DICT_PATHS: dict[str, str] = {
     "ALLCN_RND_LOT": "AllcnRndLot",
     "DAYS_TO_STTLM": "DaysToSttlm",
@@ -48,8 +46,6 @@ _DICT_PATHS: dict[str, str] = {
     "UNDRLYG_INSTRM_ID_MKT_IDR_CD": "UndrlygInstrmId/PlcOfListg/MktIdrCd",
 }
 
-# Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
-# other column stays source text for fidelity, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = (
     "TRADG_END_DT",
     "TRADG_START_DT",

@@ -18,6 +18,15 @@ The download, the nested ZIP and the choice among snapshots are inherited from
 way). The base's instrument projection is unused; ``read`` is replaced because this message has
 three row tags and declares a message count (``TtlNbOfMsg`` = 1) that is not a record count — a
 truncated file fails at the XML parser instead, since it cannot close its elements.
+
+``_BLOCKS``: The three repeating blocks of <IndxRpt>, in catalog order (items 2.0, 3.0, 4.0).
+
+``_AMOUNTS``: Amounts whose currency is an attribute of the element (every one carries Ccy="BRL"
+live).
+
+``_PATHS``: Column -> alternative block-relative paths. IndxInf nests the security fields under
+SctyInf, IOPVInf and BDRInf hold them directly (and IndxInf's SttlmVal sits outside SctyInf), so
+each column lists both spellings and the first that resolves wins.
 """
 
 from __future__ import annotations
@@ -44,10 +53,8 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 
 
-# The three repeating blocks of <IndxRpt>, in catalog order (items 2.0, 3.0, 4.0).
 _BLOCKS: tuple[str, ...] = ("IndxInf", "IOPVInf", "BDRInf")
 
-# Amounts whose currency is an attribute of the element (every one carries Ccy="BRL" live).
 _AMOUNTS: dict[str, str] = {
     "OPNG_PRIC": "OpngPric",
     "MIN_PRIC": "MinPric",
@@ -60,9 +67,6 @@ _AMOUNTS: dict[str, str] = {
     "REF_PRIC": "RefPric",
 }
 
-# Column -> alternative block-relative paths. IndxInf nests the security fields under SctyInf,
-# IOPVInf and BDRInf hold them directly (and IndxInf's SttlmVal sits outside SctyInf), so each
-# column lists both spellings and the first that resolves wins.
 _PATHS: dict[str, tuple[str, ...]] = {
     "TCKR_SYMB": ("SctyInf/SctyId/TckrSymb", "SctyId/TckrSymb"),
     "OTHR_ID": ("SctyInf/FinInstrmId/OthrId/Id", "FinInstrmId/OthrId/Id"),

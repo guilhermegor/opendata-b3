@@ -25,6 +25,10 @@ stay in :class:`_BasePregaoReader`. A concrete reader declares only the layout::
 
 The whole member is decoded in memory — fine for the few-megabyte files of this family;
 stream line by line if a sibling ever ships hundreds of megabytes.
+
+``_REQUIRED_ATTRS``: Attributes a concrete reader must set. The parent's creation-time guard
+would reject this intermediate base itself, so the base holds empty placeholders and the check
+moves here.
 """
 
 from __future__ import annotations
@@ -40,8 +44,6 @@ from opendata_b3._internal.utils.zip_extractor import read_wrapped_text_member
 from opendata_b3.search_trading_session._base_pregao_reader import _BasePregaoReader
 
 
-# Attributes a concrete reader must set. The parent's creation-time guard would reject this
-# intermediate base itself, so the base holds empty placeholders and the check moves here.
 _REQUIRED_ATTRS: tuple[str, ...] = (
     "str_source_key",
     "cls_contract",

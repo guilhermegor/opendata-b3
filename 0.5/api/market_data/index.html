@@ -4051,6 +4051,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="b3_isin_detail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Detalhe de ISIN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -5162,7 +5190,7 @@
 <h1 id="dados-de-mercado"><strong>Dados de mercado</strong><a class="headerlink" href="#dados-de-mercado" title="Permanent link">&para;</a></h1>
 <p>A seção <code>opendata_b3.market_data</code> lê conjuntos de dados servidos pelos <em>proxies</em> do sistema de
 listados da B3 (<code>sistemaswebb3-listados.b3.com.br</code>). Hoje ela traz as <strong>carteiras teóricas</strong> dos
-índices Ibovespa, IBrA e IBrX 50 e o <strong>cadastro de companhias listadas</strong> (empresas, classificação setorial e proventos em dinheiro).</p>
+índices Ibovespa, IBrA e IBrX 50, o <strong>cadastro de companhias listadas</strong> (empresas, classificação setorial e proventos em dinheiro) e o <strong>detalhe de um título pelo ISIN</strong>.</p>
 <blockquote>
 <p><strong>Veja também:</strong> <a href="../">Visão geral da API</a> · <a href="../../usage/">Uso</a> · <a href="../../examples/">Exemplos</a></p>
 </blockquote>
@@ -5182,6 +5210,7 @@ listados da B3 (<code>sistemaswebb3-listados.b3.com.br</code>). Hoje ela traz as
 </li>
 <li><strong><a href="b3_industry_classification/">Classificação setorial</a></strong> — <code>B3IndustryClassificationReader</code>.</li>
 <li><strong><a href="b3_listed_cash_dividends/">Proventos em dinheiro</a></strong> — <code>B3ListedCashDividendsReader</code>.</li>
+<li><strong><a href="b3_isin_detail/">Detalhe de ISIN</a></strong> — <code>B3IsinDetailReader</code>.</li>
 </ul>
 <p>As três carteiras compartilham a mesma base e a mesma forma de resposta; só o código do índice muda.</p>
 <h2 id="paginacao-pelo-total-declarado">Paginação pelo total declarado<a class="headerlink" href="#paginacao-pelo-total-declarado" title="Permanent link">&para;</a></h2>
@@ -5222,6 +5251,10 @@ paginação. O idioma é fixo em <code>pt-br</code> e a verificação TLS fica l
 <tr>
 <td>Classificação setorial</td>
 <td><code>industry_classification.json</code></td>
+</tr>
+<tr>
+<td>Detalhe de ISIN</td>
+<td><code>b3_isin_detail_&lt;ISIN&gt;.json</code></td>
 </tr>
 </tbody>
 </table>

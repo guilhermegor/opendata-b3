@@ -639,9 +639,7 @@ def main(list_argv: list) -> int:
             0 for a dry run, a self-skip or a clean apply; 1 when ``--apply`` could not finish.
     """
     path_root, path_blueprintx, bool_apply = _parse_args(list_argv)
-    str_tier, dict_sources, str_skip = drift.managed_sources(
-        path_root, path_blueprintx=path_blueprintx
-    )
+    str_skip = drift.managed_sources(path_root, path_blueprintx=path_blueprintx)[2]
     if str_skip is not None:
         print(str_skip)
         return 0
@@ -652,6 +650,42 @@ def main(list_argv: list) -> int:
             f"{path_blueprintx}, so there is no merge base. Nothing was changed."
         )
         return 0
+    if not bool_apply:
+        return _update(path_root, path_blueprintx=path_blueprintx, bool_apply=False)
+    path_lock = _attempts_file(path_root, str_branch="lock")
+    try:
+        path_lock.touch(exist_ok=False)
+    except FileExistsError:
+        print(
+            f"ERROR: another update is running in {path_root}, or one was killed. If none is "
+            f"running, delete {path_lock} and run this again; nothing was changed."
+        )
+        return 1
+    try:
+        return _update(path_root, path_blueprintx=path_blueprintx, bool_apply=True)
+    finally:
+        path_lock.unlink()
+
+
+def _update(path_root: pathlib.Path, *, path_blueprintx: pathlib.Path, bool_apply: bool) -> int:
+    """Plan the update and print it; with ``bool_apply``, perform it.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root, with a stamp the checkout knows.
+    path_blueprintx : pathlib.Path
+        Root of a BlueprintX checkout.
+    bool_apply : bool
+        Write the plan. The caller holds the lock, from before the plan to after the stamp.
+
+    Returns
+    -------
+    int
+            0 for a dry run or a clean apply; 1 when the apply could not finish.
+    """
+    str_tier, dict_sources, _ = drift.managed_sources(path_root, path_blueprintx=path_blueprintx)
+    str_commit = drift.read_commit(path_root)
     list_unmapped = drift.unmapped_relpaths(
         path_root, path_blueprintx=path_blueprintx, str_tier=str_tier
     )

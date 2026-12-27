@@ -994,6 +994,67 @@ def test_an_interrupted_update_is_not_resumed_over_a_resolution(
     assert (path_project / "a.txt").read_text(encoding="utf-8") == "resolved\n"
 
 
+def test_resuming_an_interrupted_update_reports_a_failure(
+    interrupted_update: tuple[Path, Path],
+) -> None:
+    """The refusal is an error status, not a quiet success."""
+    path_project, path_bx = interrupted_update
+
+    assert _update(path_project, "--apply", path_bx=path_bx) == 1
+
+
+@pytest.fixture
+def locked_project(tmp_path: Path) -> tuple[Path, Path]:
+    """Return a project where another update holds the lock.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, pathlib.Path)
+            The project root and the checkout root.
+    """
+    path_project, path_bx, _ = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
+    )
+    (path_project / ".git/template-update-merges-lock").touch()
+    return path_project, path_bx
+
+
+def test_a_second_update_at_the_same_time_is_refused(locked_project: tuple[Path, Path]) -> None:
+    """Two updates in one worktree would write the same files and share one record."""
+    path_project, path_bx = locked_project
+
+    assert _update(path_project, "--apply", path_bx=path_bx) == 1
+
+
+def test_a_refused_second_update_writes_nothing(locked_project: tuple[Path, Path]) -> None:
+    """The files stay as the running update left them."""
+    path_project, path_bx = locked_project
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "base\n"
+
+
+def test_a_refused_second_update_leaves_the_lock(locked_project: tuple[Path, Path]) -> None:
+    """Only the update that took the lock may release it."""
+    path_project, path_bx = locked_project
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / ".git/template-update-merges-lock").exists()
+
+
+def test_a_finished_update_releases_the_lock(tmp_path: Path) -> None:
+    """The next update can run."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert not (path_project / ".git/template-update-merges-lock").exists()
+
+
 def test_an_interrupted_update_keeps_the_stamp(interrupted_update: tuple[Path, Path]) -> None:
     """A run that does not know what was written never claims the update is complete."""
     path_project, path_bx = interrupted_update

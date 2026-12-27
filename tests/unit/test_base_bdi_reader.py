@@ -137,7 +137,8 @@ def test_read_requests_each_page_as_a_json_post(monkeypatch: pytest.MonkeyPatch)
     assert list_calls == [(b"{}", "application/json")]
 
 
-def test_read_paginates_until_an_empty_page(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_read_paginates_until_an_empty_page() -> None:
     """Pages are concatenated, and the empty page ends the loop rather than being appended."""
     df_out = _SampleBdiReader(_DATE).read()
 
@@ -145,7 +146,8 @@ def test_read_paginates_until_an_empty_page(_patch_pages: None) -> None:
     assert df_out["TCKR_SYMB"].tolist() == ["PETR4", "VALE3", "ITUB4", "BBAS3"]
 
 
-def test_single_page_is_the_default_and_stops_after_page_one(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_single_page_is_the_default_and_stops_after_page_one() -> None:
     """A reader that does not declare pagination reads exactly one page.
 
     32 of the 38 BDI datasets are single-page, so this is the safe default: it cannot
@@ -195,7 +197,8 @@ def test_an_echoing_endpoint_is_not_multiplied(monkeypatch: pytest.MonkeyPatch) 
     assert len(df_out) == 2, "the echoed page must be read once, not once per page number"
 
 
-def test_read_maps_positional_values_onto_named_columns(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_read_maps_positional_values_onto_named_columns() -> None:
     """Values arrive as positional arrays; ``columns`` is what gives them names.
 
     The regression this guards is silent column misalignment — the worst failure mode here,
@@ -208,7 +211,8 @@ def test_read_maps_positional_values_onto_named_columns(_patch_pages: None) -> N
     assert df_out.loc[df_out["TCKR_SYMB"] == "PETR4", "VLM_TRADED_DAY"].iloc[0] == 1.5
 
 
-def test_read_applies_declared_dtypes(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_read_applies_declared_dtypes() -> None:
     """Declared dtypes are enforced, never left to pandas' inference."""
     df_out = _SampleBdiReader(_DATE).read()
 
@@ -216,7 +220,8 @@ def test_read_applies_declared_dtypes(_patch_pages: None) -> None:
     assert str(df_out["VLM_TRADED_DAY"].dtype) == "float64"
 
 
-def test_read_stamps_provenance(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_read_stamps_provenance() -> None:
     """Rows carry the source URL they came from and the dataset's source key."""
     df_out = _SampleBdiReader(_DATE).read()
 
@@ -224,7 +229,8 @@ def test_read_stamps_provenance(_patch_pages: None) -> None:
     assert df_out["source_key"].iloc[0] == _CONTRACT.str_source_key
 
 
-def test_raw_json_pages_are_kept_when_path_raw_is_set(_patch_pages: None, tmp_path: Path) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_raw_json_pages_are_kept_when_path_raw_is_set(tmp_path: Path) -> None:
     """Every raw JSON page survives the read — this is the datalake's bronze record.
 
     The whole point of persisting the untouched payload is that a *future* parser version can
@@ -233,8 +239,6 @@ def test_raw_json_pages_are_kept_when_path_raw_is_set(_patch_pages: None, tmp_pa
 
     Parameters
     ----------
-    _patch_pages : None
-        Fixture patching the download seam.
     tmp_path : pathlib.Path
         pytest-provided directory standing in for a bronze-layer location.
     """
@@ -302,7 +306,8 @@ def test_content_hash_covers_every_page_not_just_the_first(
     assert str_hash_before != str_hash_after
 
 
-def test_default_workspace_leaves_no_pages_behind(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_default_workspace_leaves_no_pages_behind() -> None:
     """Without path_raw the pages are temporary — nothing persists."""
     cls_reader = _SampleBdiReader(_DATE)
     df_out = cls_reader.read()
@@ -706,9 +711,8 @@ def test_a_full_child_raises_but_a_full_total_does_not(monkeypatch: pytest.Monke
         _One(_DATE).read()
 
 
-def test_raw_pages_of_other_tables_and_sessions_are_kept_apart(
-    _patch_pages: None, tmp_path: Path
-) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_raw_pages_of_other_tables_and_sessions_are_kept_apart(tmp_path: Path) -> None:
     """One directory holds two tables and two sessions; the same read replaces its own files."""
 
     class _OtherTableReader(_SampleBdiReader):

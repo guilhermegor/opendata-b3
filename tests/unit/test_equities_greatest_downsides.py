@@ -72,7 +72,8 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiEquitiesGreatestDownsidesReader.int_max_pages == 1
 
 
-def test_read_returns_each_row_once_keyed_by_ticker(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_each_row_once_keyed_by_ticker() -> None:
     """Four rows, four distinct tickers."""
     df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
 
@@ -80,7 +81,8 @@ def test_read_returns_each_row_once_keyed_by_ticker(_patch_download: None) -> No
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the four source columns, the fifth unnamed value dropped."""
     df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
 
@@ -90,7 +92,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert str(df_out["COD"].dtype) == "string"
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
     set_provenance = set(BDI_EQUITIES_GREATEST_DOWNSIDES.PROVENANCE_COLUMNS)
@@ -104,7 +107,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_price_and_oscillation_are_exact_decimals(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_price_and_oscillation_are_exact_decimals() -> None:
     """Price and oscillation equal the source's printed digits as Decimal, sign kept."""
     df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
 
@@ -114,7 +118,8 @@ def test_price_and_oscillation_are_exact_decimals(_patch_download: None) -> None
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["OSCILLATION_DESC"])
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
 
@@ -131,8 +136,9 @@ def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     assert not hasattr(opendata_b3, "BdiEquitiesGreatestDownsidesReader")
 
 
+@pytest.mark.usefixtures("_patch_download")
 def test_decimals_come_from_source_text_not_a_float_round_trip(
-    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(

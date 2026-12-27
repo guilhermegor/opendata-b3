@@ -96,7 +96,8 @@ def test_reader_sorts_by_every_column_but_the_report_date() -> None:
     )
 
 
-def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_concatenates_every_page_without_repeating_a_row() -> None:
     """All pages are read; an instrument with two trades on one date keeps both rows."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
@@ -105,7 +106,8 @@ def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: N
     assert (df_out["TCKR_SYMB"] == "BATA11").sum() == 2
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the contract's columns, typed as declared, plus provenance."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
@@ -119,14 +121,16 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["COMMITMENT_DATE"].iloc[2] == date(2027, 1, 18)
 
 
-def test_no_column_is_null(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_no_column_is_null() -> None:
     """The source populates all seven columns on every row."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
     assert not df_out[list(BDI_REPODEBENTURE.tuple_required)].isna().any().any()
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiRepodebentureReader(_DATE).read()
     set_provenance = set(BDI_REPODEBENTURE.PROVENANCE_COLUMNS)
@@ -140,7 +144,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_financial_value_keeps_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_financial_value_keeps_the_source_text_exactly() -> None:
     """The BRL value equals the source's printed digits; an integer stays an exact Decimal."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
@@ -150,7 +155,8 @@ def test_financial_value_keeps_the_source_text_exactly(_patch_download: None) ->
     assert sum(df_out["FINANCIAL_VALUE"]) == Decimal("776777308.88")
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiRepodebentureReader(_DATE).read()
 

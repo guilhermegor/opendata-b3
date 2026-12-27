@@ -64,7 +64,8 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_run_returns_typed_contract_validated_frame(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_run_returns_typed_contract_validated_frame() -> None:
     """read() yields the source columns typed as declared, plus provenance columns."""
     df_out = _SampleReader().read()
 
@@ -75,7 +76,8 @@ def test_run_returns_typed_contract_validated_frame(_patch_download: None) -> No
     assert df_out["amount"].tolist() == [1.50, 2.25]
 
 
-def test_run_stamps_source_url_provenance(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_run_stamps_source_url_provenance() -> None:
     """Every stamped row carries the exact source URL read() fetched from."""
     df_out = _SampleReader().read()
 
@@ -149,9 +151,8 @@ def test_base_contract_type_is_filecontract() -> None:
     assert isinstance(_SampleReader.cls_contract, FileContract)
 
 
-def test_raw_downloads_of_other_files_and_sessions_are_kept_apart(
-    _patch_download: None, tmp_path: Path
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_raw_downloads_of_other_files_and_sessions_are_kept_apart(tmp_path: Path) -> None:
     """Two file codes and two sessions keep their files; a hostile name stays inside."""
     path_raw = tmp_path / "raw"
     for str_name in (

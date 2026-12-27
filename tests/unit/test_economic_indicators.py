@@ -92,7 +92,8 @@ def test_reader_targets_the_economic_indicators_endpoint_in_one_page() -> None:
     assert BdiEconomicIndicatorsReader.str_sort is None
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The seven source columns arrive typed as declared, in the source order."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -103,7 +104,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert all(isinstance(cls_v, str) for cls_v in df_out["INDC_SYMB"])
 
 
-def test_asset_code_is_not_published_as_a_ticker(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_asset_code_is_not_published_as_a_ticker() -> None:
     """The API's ``TckrSymb`` holds the asset code and is renamed ``ASST``."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -111,7 +113,8 @@ def test_asset_code_is_not_published_as_a_ticker(_patch_download: None) -> None:
     assert df_out["ASST"].tolist()[:2] == ["ARB", "ARB"]
 
 
-def test_values_are_exact_not_approximate(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_values_are_exact_not_approximate() -> None:
     """Decimals equal the source text; a whole number stays whole."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -120,7 +123,8 @@ def test_values_are_exact_not_approximate(_patch_download: None) -> None:
     assert df_out["INDX_VAL"].iloc[2] == Decimal("1619.0835")
 
 
-def test_source_irregularities_are_kept_as_sent(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_source_irregularities_are_kept_as_sent() -> None:
     """Repeated indicators, two segment spellings and a padded description are not normalised."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -132,7 +136,8 @@ def test_source_irregularities_are_kept_as_sent(_patch_download: None) -> None:
     assert "Cotação Ptax 800 de venda " in df_out["INDC_DESC"].tolist()
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
     set_provenance = set(BDI_ECONOMIC_INDICATORS.PROVENANCE_COLUMNS)
@@ -158,7 +163,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:7]) == list(BDI_ECONOMIC_INDICATORS.tuple_required)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the page URL."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 

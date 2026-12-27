@@ -85,7 +85,8 @@ def test_build_url_uses_two_digit_year_date() -> None:
     assert module.PREGAO_DOWNLOAD_BASE in reader.build_url()
 
 
-def test_read_applies_per_record_decimals_and_sign(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_applies_per_record_decimals_and_sign() -> None:
     """The value is digits / 10**decimals per record; sign kept; source column names."""
     df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
 

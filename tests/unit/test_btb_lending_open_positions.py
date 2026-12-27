@@ -121,7 +121,8 @@ def test_reader_is_declared_paginated_and_sorted() -> None:
     )
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the contract's columns, typed as declared, plus provenance."""
     df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
 
@@ -136,7 +137,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["BALANCE"])
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype.
 
     The contract lists only what a consumer depends on, so a source column outside it still
@@ -160,7 +162,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     )
 
 
-def test_read_preserves_the_source_values(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_preserves_the_source_values() -> None:
     """Values land under the right names — the positional mapping is not scrambled."""
     df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
     dict_petr = df_out[df_out["TCKR_SYMB"] == "PETR4"].iloc[0]
@@ -170,7 +173,8 @@ def test_read_preserves_the_source_values(_patch_download: None) -> None:
     assert dict_petr["BALANCE"] == Decimal("48089000.55")
 
 
-def test_money_columns_are_exact_not_approximate(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_money_columns_are_exact_not_approximate() -> None:
     """Average price and balance equal the source **exactly** — no tolerance, no drift.
 
     This is the assertion a ``float64`` column cannot pass. Parsed as a binary float, the
@@ -187,7 +191,8 @@ def test_money_columns_are_exact_not_approximate(_patch_download: None) -> None:
     assert sum(df_out["BALANCE"]) == Decimal("108055200.65")
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
 

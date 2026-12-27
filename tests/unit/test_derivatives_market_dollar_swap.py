@@ -71,7 +71,8 @@ def test_build_url_without_date_raises() -> None:
         DerivativesMarketDollarSwapReader().build_url()
 
 
-def test_read_folds_sign_and_scales_every_decimal(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_folds_sign_and_scales_every_decimal() -> None:
     """The rate is a signed 7-place Decimal; factors have 15 places; the value 7 places."""
     df_out = DerivativesMarketDollarSwapReader(date(2026, 12, 4)).read()
 
@@ -101,7 +102,8 @@ def test_read_folds_sign_and_scales_every_decimal(_patch_download: None) -> None
     assert df_out["FATOR_DE_DESCONTO_TAXA_OPERACIONAL_BASICA"].tolist()[3] == Decimal("0")
 
 
-def test_read_types_codes_dates_and_days(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_types_codes_dates_and_days() -> None:
     """Codes stay text with their padding, dates are dates, the term is an integer."""
     df_out = DerivativesMarketDollarSwapReader(date(2026, 12, 4)).read()
 

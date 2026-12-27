@@ -83,7 +83,8 @@ def test_reader_is_declared_single_page_and_unsorted() -> None:
     assert BdiRepurchaseDealingsReader.str_sort is None
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the contract's columns, typed as declared, plus provenance."""
     df_out = BdiRepurchaseDealingsReader(_DATE).read()
 
@@ -96,14 +97,16 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["RPT_DT"].iloc[0] == _DATE
 
 
-def test_instrument_type_is_unique_per_session(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_instrument_type_is_unique_per_session() -> None:
     """One row per instrument type and reference date."""
     df_out = BdiRepurchaseDealingsReader(_DATE).read()
 
     assert not df_out.duplicated(["RPT_DT", "TCKR_SYMB"]).any()
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiRepurchaseDealingsReader(_DATE).read()
     set_provenance = set(BDI_REPURCHASE_DEALINGS.PROVENANCE_COLUMNS)
@@ -117,7 +120,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_money_keeps_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_money_keeps_the_source_text_exactly() -> None:
     """Average and total financial value equal the source's printed digits, as ``Decimal``.
 
     Integer-valued money (``12000000``) and decimal money (``521129.88``) are both exact.
@@ -132,7 +136,8 @@ def test_money_keeps_the_source_text_exactly(_patch_download: None) -> None:
     assert sum(df_out["FINANCIAL_VALUE"]) == Decimal("315390071.03")
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiRepurchaseDealingsReader(_DATE).read()
 

@@ -71,7 +71,8 @@ def test_reader_targets_its_table_and_reads_one_page() -> None:
     assert BdiIndexesIbovGreatestDownsidesReader.int_max_pages == 1
 
 
-def test_read_returns_every_row_with_the_contract_columns(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_every_row_with_the_contract_columns() -> None:
     """All 7 rows survive, the fifth unnamed value dropped, tickers as text."""
     df_out = BdiIndexesIbovGreatestDownsidesReader(_DATE).read()
 
@@ -82,7 +83,8 @@ def test_read_returns_every_row_with_the_contract_columns(_patch_download: None)
     assert (df_out["source_key"] == "bdi_indexes_ibov_greatest_downsides").all()
 
 
-def test_numbers_are_exact_decimals_from_the_source_text(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_numbers_are_exact_decimals_from_the_source_text() -> None:
     """Both numeric columns hold Decimal values equal to the source's printed digits."""
     df_out = BdiIndexesIbovGreatestDownsidesReader(_DATE).read()
 

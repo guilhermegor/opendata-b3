@@ -69,7 +69,8 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesCropStatisticsCoffee45Reader.int_max_pages == 1
 
 
-def test_read_returns_each_row_once_despite_the_echoing_endpoint(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_each_row_once_despite_the_echoing_endpoint() -> None:
     """Two rows, two distinct crops — the echoed pages are never requested."""
     df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
 
@@ -77,7 +78,8 @@ def test_read_returns_each_row_once_despite_the_echoing_endpoint(_patch_download
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the eight source columns, the ninth unnamed value dropped."""
     df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
 
@@ -89,7 +91,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["DES_AGIO"].iloc[1] == 278
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_45.PROVENANCE_COLUMNS)
@@ -103,7 +106,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_share_keeps_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_share_keeps_the_source_text_exactly() -> None:
     """The share equals the source's printed digits — no binary-float noise."""
     df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
 
@@ -112,7 +116,8 @@ def test_share_keeps_the_source_text_exactly(_patch_download: None) -> None:
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PERCE"])
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
 

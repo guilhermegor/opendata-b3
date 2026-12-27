@@ -40,7 +40,7 @@ _WHOLE_SHARE_ROW = '[["Investidor Estrangeiro",510422358,31,519353494,31.54,null
 
 
 @pytest.fixture
-def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     """Serve one response body at the download seam.
 
     Parameters
@@ -85,9 +85,9 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     return _install
 
 
-def test_read_names_columns_after_b3_labels(_serve: Callable[..., None]) -> None:
+def test_read_names_columns_after_b3_labels(serve: Callable[..., None]) -> None:
     """``Sales`` is the purchase share and ``Partmil`` the sales volume."""
-    _serve(_RAW_ROWS)
+    serve(_RAW_ROWS)
     df_out = BdiSharesInvesVolumReader(date(2026, 12, 22)).read()
 
     assert list(df_out.columns[:6]) == list(BDI_SHARES_INVES_VOLUM.tuple_required)
@@ -97,17 +97,17 @@ def test_read_names_columns_after_b3_labels(_serve: Callable[..., None]) -> None
     assert df_out["SALES_PARTICIPATION"].iloc[0] == Decimal("12.72")
 
 
-def test_reference_date_comes_from_the_text(_serve: Callable[..., None]) -> None:
+def test_reference_date_comes_from_the_text(serve: Callable[..., None]) -> None:
     """The figures run up to 2026-12-18 although the session asked for is 2026-12-22."""
-    _serve(_RAW_ROWS)
+    serve(_RAW_ROWS)
     df_out = BdiSharesInvesVolumReader(date(2026, 12, 22)).read()
 
     assert (df_out["REFERENCE_DATE"] == date(2026, 12, 18)).all()
 
 
-def test_shares_are_over_purchases_plus_sales(_serve: Callable[..., None]) -> None:
+def test_shares_are_over_purchases_plus_sales(serve: Callable[..., None]) -> None:
     """Each share is the volume over the sum of all purchases and all sales."""
-    _serve(_RAW_ROWS)
+    serve(_RAW_ROWS)
     df_out = BdiSharesInvesVolumReader(date(2026, 12, 22)).read()
     decimal_total = sum(df_out["PURCHASE_VLM"]) + sum(df_out["SALES_VLM"])
 
@@ -116,18 +116,18 @@ def test_shares_are_over_purchases_plus_sales(_serve: Callable[..., None]) -> No
         assert abs(cls_row.PURCHASE_PARTICIPATION - decimal_share) <= Decimal("0.01")
 
 
-def test_a_whole_number_share_is_still_a_decimal(_serve: Callable[..., None]) -> None:
+def test_a_whole_number_share_is_still_a_decimal(serve: Callable[..., None]) -> None:
     """The source sends ``31`` without a fractional part."""
-    _serve(_WHOLE_SHARE_ROW)
+    serve(_WHOLE_SHARE_ROW)
     df_out = BdiSharesInvesVolumReader(date(2026, 12, 2)).read()
 
     assert df_out["PURCHASE_PARTICIPATION"].iloc[0] == Decimal("31")
     assert isinstance(df_out["PURCHASE_PARTICIPATION"].iloc[0], Decimal)
 
 
-def test_text_of_another_shape_fails(_serve: Callable[..., None]) -> None:
+def test_text_of_another_shape_fails(serve: Callable[..., None]) -> None:
     """A synthetic text without the date is an error, never a guessed date."""
-    _serve(_RAW_ROWS, "Dados acumulados do mês.")
+    serve(_RAW_ROWS, "Dados acumulados do mês.")
 
     with pytest.raises(ValueError, match="no reference date"):
         BdiSharesInvesVolumReader(date(2026, 12, 22)).read()

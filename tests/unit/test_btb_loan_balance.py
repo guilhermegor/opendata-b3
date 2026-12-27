@@ -170,7 +170,8 @@ def test_reader_asks_b3_for_a_row_unique_sort() -> None:
     assert BdiBtbLoanBalanceReader(_DATE).build_url(2).endswith("/2/1000?sort=TckrSymb,Market")
 
 
-def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_concatenates_every_page_without_repeating_a_row() -> None:
     """All pages are read and every (ticker, market) pair appears once."""
     df_out = BdiBtbLoanBalanceReader(_DATE).read()
 
@@ -178,7 +179,8 @@ def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: N
     assert not df_out.duplicated(["TCKR_SYMB", "MARKET"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the contract's columns, typed as declared, plus provenance."""
     df_out = BdiBtbLoanBalanceReader(_DATE).read()
 
@@ -191,7 +193,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["RPT_DT"].iloc[0] == _DATE
 
 
-def test_group_header_columns_are_all_null(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_group_header_columns_are_all_null() -> None:
     """``DNR`` and ``TKR`` are table group headers: present, typed and empty on every row."""
     df_out = BdiBtbLoanBalanceReader(_DATE).read()
 
@@ -200,7 +203,8 @@ def test_group_header_columns_are_all_null(_patch_download: None) -> None:
     assert str(df_out["DNR"].dtype) == "string"
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiBtbLoanBalanceReader(_DATE).read()
     set_provenance = set(BDI_BTB_LOAN_BALANCE.PROVENANCE_COLUMNS)
@@ -214,7 +218,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_rates_and_volume_keep_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_rates_and_volume_keep_the_source_text_exactly() -> None:
     """Rates and BRL volume equal the source's printed digits — no binary-float noise.
 
     ``0.19949999999999998`` is how the source prints the rate; it is kept, not rounded, and an
@@ -230,7 +235,8 @@ def test_rates_and_volume_keep_the_source_text_exactly(_patch_download: None) ->
     assert sum(df_out["BRLVALUE"]) == Decimal("87268073.51")
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiBtbLoanBalanceReader(_DATE).read()
 

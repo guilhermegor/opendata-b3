@@ -77,7 +77,8 @@ def test_reader_targets_the_endpoint_in_one_page() -> None:
     assert BdiCoeInventoryReader.str_sort is None
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The source columns arrive typed as declared, in the source order."""
     df_out = BdiCoeInventoryReader(_DATE).read()
     int_n = len(BDI_COE_INVENTORY.tuple_required)
@@ -88,7 +89,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-def test_values_are_exact_and_the_first_row_is_untouched(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_values_are_exact_and_the_first_row_is_untouched() -> None:
     """Decimals equal the source text, never a binary float."""
     df_out = BdiCoeInventoryReader(_DATE).read()
 
@@ -97,7 +99,8 @@ def test_values_are_exact_and_the_first_row_is_untouched(_patch_download: None) 
     assert df_out["FINANCIAL_VOL"].iloc[0] == Decimal("105135701898.63")
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiCoeInventoryReader(_DATE).read()
     set_provenance = set(BDI_COE_INVENTORY.PROVENANCE_COLUMNS)
@@ -125,7 +128,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     )
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the page URL."""
     df_out = BdiCoeInventoryReader(_DATE).read()
 

@@ -44,7 +44,8 @@ def test_build_url_is_date_addressed() -> None:
     assert IndexReportReader(_SESSION).build_url().endswith("filelist=IR261204.zip")
 
 
-def test_read_stacks_the_three_blocks_and_stamps_provenance(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stacks_the_three_blocks_and_stamps_provenance() -> None:
     """Each block occurrence is one row, labelled with its block, dated and stamped."""
     df_out = IndexReportReader(_SESSION).read()
 
@@ -58,7 +59,8 @@ def test_read_stacks_the_three_blocks_and_stamps_provenance(_patch_download: Non
         assert df_out[str_col].notna().all(), str_col
 
 
-def test_each_block_fills_only_the_columns_it_declares(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_each_block_fills_only_the_columns_it_declares() -> None:
     """A column outside a block's catalog table stays null on that block's rows."""
     df_out = IndexReportReader(_SESSION).read()
     df_idx, df_iopv, df_bdr = (
@@ -74,7 +76,8 @@ def test_each_block_fills_only_the_columns_it_declares(_patch_download: None) ->
     assert df_idx["REF_PRIC"].isna().all()
 
 
-def test_amounts_are_exact_decimals_with_their_currency(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_amounts_are_exact_decimals_with_their_currency() -> None:
     """Amounts are ``Decimal``; the currency attribute rides beside each, as a 3-letter code."""
     df_out = IndexReportReader(_SESSION).read()
 
@@ -89,7 +92,8 @@ def test_amounts_are_exact_decimals_with_their_currency(_patch_download: None) -
         assert df_out.loc[~series_present, str_col].isna().all(), str_col
 
 
-def test_optional_amounts_missing_in_the_file_read_as_null(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_optional_amounts_missing_in_the_file_read_as_null() -> None:
     """``SttlmVal`` and ``TradAvrgPric`` are ``[0..1]``: records without them keep a null."""
     df_idx = IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
 
@@ -97,7 +101,8 @@ def test_optional_amounts_missing_in_the_file_read_as_null(_patch_download: None
     assert df_idx["TRAD_AVRG_PRIC"].isna().sum() == 1
 
 
-def test_negative_share_counts_are_kept_as_sent(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_negative_share_counts_are_kept_as_sent() -> None:
     """The live file sends negative constituent counts; they are not clamped or dropped."""
     df_idx = IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
 

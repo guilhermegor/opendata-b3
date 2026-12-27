@@ -140,7 +140,8 @@ def test_reader_is_declared_paginated_with_a_unique_sort() -> None:
     assert BdiBtbRenewalsReader(_DATE).build_url(2).endswith("/2/1000?sort=TradeNumber")
 
 
-def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_concatenates_every_page_without_repeating_a_row() -> None:
     """All pages are read and every trade number appears once."""
     df_out = BdiBtbRenewalsReader(_DATE).read()
 
@@ -148,7 +149,8 @@ def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: N
     assert not df_out["TRADE_NUMBER"].duplicated().any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the contract's columns, typed as declared."""
     df_out = BdiBtbRenewalsReader(_DATE).read()
 
@@ -160,7 +162,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["DT_REF"].iloc[0] == _DATE
 
 
-def test_group_header_columns_are_all_null(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_group_header_columns_are_all_null() -> None:
     """``BORROWER`` and ``LENDER`` are table group headers: present, typed and empty."""
     df_out = BdiBtbRenewalsReader(_DATE).read()
 
@@ -169,7 +172,8 @@ def test_group_header_columns_are_all_null(_patch_download: None) -> None:
     assert str(df_out["LENDER"].dtype) == "string"
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiBtbRenewalsReader(_DATE).read()
     set_provenance = set(BDI_BTB_RENEWALS.PROVENANCE_COLUMNS)
@@ -183,7 +187,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_value_and_rate_keep_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_value_and_rate_keep_the_source_text_exactly() -> None:
     """Financial value and rate equal the source's printed digits, integers included."""
     df_out = BdiBtbRenewalsReader(_DATE).read()
 
@@ -193,7 +198,8 @@ def test_value_and_rate_keep_the_source_text_exactly(_patch_download: None) -> N
     assert sum(df_out["BTBCONTRACT_FINANCIAL_VALUE"]) == Decimal("3621.03")
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiBtbRenewalsReader(_DATE).read()
 

@@ -49,7 +49,7 @@ _RAW_ROWS = (
 
 
 @pytest.fixture
-def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     """Serve one response body at the download seam.
 
     Parameters
@@ -94,9 +94,9 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     return _install
 
 
-def test_read_returns_the_contract_columns_typed(_serve: Callable[..., None]) -> None:
+def test_read_returns_the_contract_columns_typed(serve: Callable[..., None]) -> None:
     """Every source column arrives, in order, the due date as a ``date``."""
-    _serve(_RAW_ROWS)
+    serve(_RAW_ROWS)
     df_out = BdiStocksTradedStrategiesReader(date(2026, 12, 22)).read()
 
     assert list(df_out.columns[:13]) == list(BDI_STOCKS_TRADED_STRATEGIES.tuple_required)
@@ -106,18 +106,18 @@ def test_read_returns_the_contract_columns_typed(_serve: Callable[..., None]) ->
     assert df_out["NNEG"].iloc[0] == 1
 
 
-def test_one_strategy_has_a_buy_and_a_sell_row(_serve: Callable[..., None]) -> None:
+def test_one_strategy_has_a_buy_and_a_sell_row(serve: Callable[..., None]) -> None:
     """``TCKR_SYMB`` repeats; ``ID_SER`` tells the rows apart."""
-    _serve(_RAW_ROWS)
+    serve(_RAW_ROWS)
     df_out = BdiStocksTradedStrategiesReader(date(2026, 12, 22)).read()
 
     assert df_out["TCKR_SYMB"].iloc[0] == df_out["TCKR_SYMB"].iloc[1]
     assert set(df_out["SPECIFICATION"].iloc[:2]) == {"COMPRA", "VENDA"}
 
 
-def test_prices_are_exact_decimals_and_can_be_negative(_serve: Callable[..., None]) -> None:
+def test_prices_are_exact_decimals_and_can_be_negative(serve: Callable[..., None]) -> None:
     """A negative strategy price and a fractional strike keep the source's digits."""
-    _serve(_RAW_ROWS)
+    serve(_RAW_ROWS)
     df_out = BdiStocksTradedStrategiesReader(date(2026, 12, 22)).read()
 
     assert df_out["MAXI"].iloc[2] == Decimal("-3.25")

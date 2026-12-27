@@ -84,7 +84,8 @@ def test_reader_targets_the_di_over_endpoint_in_one_page() -> None:
     assert BdiDiOverReader.str_sort is None
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The six source columns arrive typed as declared, in the source order."""
     df_out = BdiDiOverReader(_DATE).read()
 
@@ -96,7 +97,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col]), str_col
 
 
-def test_count_is_not_published_as_a_ticker(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_count_is_not_published_as_a_ticker() -> None:
     """The API's ``TckrSymb`` holds the number of operations and is renamed ``NMBR_OPS``."""
     df_out = BdiDiOverReader(_DATE).read()
 
@@ -104,7 +106,8 @@ def test_count_is_not_published_as_a_ticker(_patch_download: None) -> None:
     assert df_out["NMBR_OPS"].tolist() == [4, 9, 0, 2]
 
 
-def test_values_are_exact_not_approximate(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_values_are_exact_not_approximate() -> None:
     """Decimals equal the source text, whole numbers and cents included."""
     df_out = BdiDiOverReader(_DATE).read()
 
@@ -114,9 +117,8 @@ def test_values_are_exact_not_approximate(_patch_download: None) -> None:
     assert df_out["DAILY_FACTOR"].iloc[2] == Decimal("0")
 
 
-def test_a_null_volume_is_missing_and_the_rest_of_the_row_survives(
-    _patch_download: None,
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_a_null_volume_is_missing_and_the_rest_of_the_row_survives() -> None:
     """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
 
     The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
@@ -133,7 +135,8 @@ def test_a_null_volume_is_missing_and_the_rest_of_the_row_survives(
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["FINANCIAL_VOLUME"].dropna())
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiDiOverReader(_DATE).read()
     set_provenance = set(BDI_DI_OVER.PROVENANCE_COLUMNS)
@@ -159,7 +162,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:6]) == list(BDI_DI_OVER.tuple_required)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the page URL."""
     df_out = BdiDiOverReader(_DATE).read()
 

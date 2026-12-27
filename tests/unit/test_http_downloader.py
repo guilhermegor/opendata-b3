@@ -37,7 +37,7 @@ class _FakeResponse:
 
 
 @pytest.fixture
-def _capture_request(monkeypatch: pytest.MonkeyPatch) -> list[Request]:
+def capture_request(monkeypatch: pytest.MonkeyPatch) -> list[Request]:
     """Capture the request the seam builds instead of sending it."""
     list_seen: list[Request] = []
 
@@ -52,18 +52,18 @@ def _capture_request(monkeypatch: pytest.MonkeyPatch) -> list[Request]:
 
 
 def test_download_file_issues_a_get_when_no_payload_is_given(
-    _capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], tmp_path: Path
 ) -> None:
     """The default stays a plain GET with no body — the shape every existing caller relies on."""
     http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out.json")
 
-    cls_request = _capture_request[0]
+    cls_request = capture_request[0]
     assert cls_request.get_method() == "GET"
     assert cls_request.data is None
 
 
 def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
-    _capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], tmp_path: Path
 ) -> None:
     """A payload turns the request into a POST that carries the body and its declared type.
 
@@ -77,14 +77,14 @@ def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
         str_content_type="application/json",
     )
 
-    cls_request = _capture_request[0]
+    cls_request = capture_request[0]
     assert cls_request.get_method() == "POST"
     assert cls_request.data == b"{}"
     assert cls_request.get_header("Content-type") == "application/json"
 
 
 def test_download_file_sends_no_content_type_when_the_caller_declares_none(
-    _capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], tmp_path: Path
 ) -> None:
     """The seam never infers what the bytes mean — an undeclared type is simply not sent.
 
@@ -95,18 +95,18 @@ def test_download_file_sends_no_content_type_when_the_caller_declares_none(
         "https://example.com/x", path_dest=tmp_path / "out.bin", bytes_payload=b"raw"
     )
 
-    assert _capture_request[0].get_header("Content-type") is None
+    assert capture_request[0].get_header("Content-type") is None
 
 
 def test_download_file_sends_the_user_agent_the_caller_declares(
-    _capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], tmp_path: Path
 ) -> None:
     """A declared User-Agent is sent; some B3 hosts refuse urllib's default."""
     http_downloader.download_file(
         "https://example.com/x", path_dest=tmp_path / "out", str_user_agent="opendata-b3/1.0"
     )
 
-    assert _capture_request[0].get_header("User-agent") == "opendata-b3/1.0"
+    assert capture_request[0].get_header("User-agent") == "opendata-b3/1.0"
 
 
 def test_redirect_of_a_real_response_raises_an_http_error() -> None:
@@ -145,17 +145,16 @@ def test_download_file_closes_the_http_error_it_wraps(
 
 
 def test_download_file_sends_no_user_agent_by_default(
-    _capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], tmp_path: Path
 ) -> None:
     """Other readers send the request they sent before."""
     http_downloader.download_file("https://example.com/x", path_dest=tmp_path / "out")
 
-    assert _capture_request[0].get_header("User-agent") is None
+    assert capture_request[0].get_header("User-agent") is None
 
 
-def test_download_file_writes_the_response_body(
-    _capture_request: list[Request], tmp_path: Path
-) -> None:
+@pytest.mark.usefixtures("capture_request")
+def test_download_file_writes_the_response_body(tmp_path: Path) -> None:
     """The response body reaches disk untouched, POST or GET."""
     path_out = http_downloader.download_file(
         "https://example.com/x", path_dest=tmp_path / "out.json", bytes_payload=b"{}"
@@ -165,7 +164,7 @@ def test_download_file_writes_the_response_body(
 
 
 @pytest.fixture
-def _count_failing_attempts(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+def count_failing_attempts(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     """Make every attempt fail with a transient error and record how many were made."""
     list_calls: list[int] = []
 
@@ -180,16 +179,16 @@ def _count_failing_attempts(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 
 def test_download_file_keeps_the_default_schedule_without_a_policy(
-    _count_failing_attempts: list[int], tmp_path: Path
+    count_failing_attempts: list[int], tmp_path: Path
 ) -> None:
     """Without a policy the download makes the historical 3 attempts, not 3 x 3."""
     with pytest.raises(OSError, match="boom"):
         http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out")
-    assert len(_count_failing_attempts) == 3
+    assert len(count_failing_attempts) == 3
 
 
 def test_download_file_honours_a_caller_policy(
-    _count_failing_attempts: list[int], tmp_path: Path
+    count_failing_attempts: list[int], tmp_path: Path
 ) -> None:
     """A caller policy replaces the default schedule: it alone sets the attempt count."""
     cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
@@ -197,11 +196,11 @@ def test_download_file_honours_a_caller_policy(
         http_downloader.download_file(
             "https://example.com/data", path_dest=tmp_path / "out", cls_retry_policy=cls_policy
         )
-    assert len(_count_failing_attempts) == 5
+    assert len(count_failing_attempts) == 5
 
 
 def test_downloader_for_binds_the_policy_only_when_given(
-    _count_failing_attempts: list[int], tmp_path: Path
+    count_failing_attempts: list[int], tmp_path: Path
 ) -> None:
     """``downloader_for(None)`` is the plain function; with a policy it carries it."""
     assert http_downloader.downloader_for(None) is http_downloader.download_file
@@ -210,7 +209,7 @@ def test_downloader_for_binds_the_policy_only_when_given(
         http_downloader.downloader_for(cls_policy)(
             "https://example.com/data", path_dest=tmp_path / "out"
         )
-    assert len(_count_failing_attempts) == 2
+    assert len(count_failing_attempts) == 2
 
 
 @pytest.mark.parametrize(
@@ -250,10 +249,10 @@ def _readers(cls_policy: RetryPolicy) -> list[object]:
 
 @pytest.mark.parametrize("int_index", range(4))
 def test_every_reader_download_site_honours_the_policy(
-    _count_failing_attempts: list[int], int_index: int
+    count_failing_attempts: list[int], int_index: int
 ) -> None:
     """Each reader hands its policy to the download: 5 attempts, not the default 3."""
     cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
     with pytest.raises(OSError, match="boom"):
         _readers(cls_policy)[int_index].read()  # type: ignore[attr-defined]
-    assert len(_count_failing_attempts) == 5
+    assert len(count_failing_attempts) == 5

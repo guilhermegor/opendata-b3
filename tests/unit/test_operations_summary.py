@@ -76,7 +76,8 @@ def test_reader_targets_its_table_on_a_single_page() -> None:
     assert BdiOperationsSummaryReader.int_max_pages == 1
 
 
-def test_read_returns_every_column_declared_and_keyed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_every_column_declared_and_keyed() -> None:
     """Each source column is typed by a declaration and the documented key is unique."""
     df_out = BdiOperationsSummaryReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_OPERATIONS_SUMMARY.PROVENANCE_COLUMNS)
@@ -92,7 +93,8 @@ def test_read_returns_every_column_declared_and_keyed(_patch_download: None) -> 
     assert (df_out["source_key"] == "bdi_operations_summary").all()
 
 
-def test_names_are_published_as_served(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_names_are_published_as_served() -> None:
     """The source quirk documented on the page survives the read."""
     df_out = BdiOperationsSummaryReader(_DATE).read()
 

@@ -84,7 +84,8 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesCropStatisticsCoffeeConilonReader.int_max_pages == 1
 
 
-def test_read_returns_each_row_once(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_each_row_once() -> None:
     """One row, one crop, no duplicated sort key."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 
@@ -92,7 +93,8 @@ def test_read_returns_each_row_once(_patch_download: None) -> None:
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the eight source columns, the ninth unnamed value dropped."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 
@@ -104,7 +106,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["DES_AGIO"].iloc[0] == 20
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON.PROVENANCE_COLUMNS)
@@ -118,7 +121,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_share_is_a_decimal(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_share_is_a_decimal() -> None:
     """The live share is an exact Decimal."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 
@@ -139,7 +143,8 @@ def test_share_keeps_the_source_text_including_trailing_zero(
     assert cls_share.as_tuple().exponent == -2
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 

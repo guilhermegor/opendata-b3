@@ -344,7 +344,7 @@ def _install_download(
 
 
 @pytest.fixture
-def _patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Serve the excerpt rows as two pages.
 
     Parameters
@@ -374,19 +374,20 @@ def test_reader_is_paginated_and_sorted_by_the_unique_ticker() -> None:
     assert BdiInstrumentsEquitiesReader.int_max_pages is None
 
 
-def test_read_follows_the_pages_until_the_first_empty_one(_patch_download: list[str]) -> None:
+def test_read_follows_the_pages_until_the_first_empty_one(patch_download: list[str]) -> None:
     """Two pages of rows are joined, and the empty third page ends the read."""
     df_out = BdiInstrumentsEquitiesReader(_DATE).read()
 
     assert len(df_out) == 10
-    assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in _patch_download] == [
+    assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in patch_download] == [
         "1",
         "2",
         "3",
     ]
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The 31 source columns arrive typed as declared, in the source order."""
     df_out = BdiInstrumentsEquitiesReader(_DATE).read()
 
@@ -398,7 +399,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: list[str]) -> 
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-def test_values_are_exact_not_approximate(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_values_are_exact_not_approximate() -> None:
     """Decimals equal the source text, whole numbers included."""
     df_out = BdiInstrumentsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -409,7 +411,8 @@ def test_values_are_exact_not_approximate(_patch_download: list[str]) -> None:
     assert df_out.loc["A1MDA315", "ALLCN_RND_LOT"] == 10
 
 
-def test_dates_drop_the_time_and_keep_the_no_end_sentinel(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_dates_drop_the_time_and_keep_the_no_end_sentinel() -> None:
     """An option expires at ``T20:59:59``; the date is the day, and ``9999-12-31`` is kept."""
     df_out = BdiInstrumentsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -419,7 +422,8 @@ def test_dates_drop_the_time_and_keep_the_no_end_sentinel(_patch_download: list[
     assert df_out.loc["003H11", "CORP_ACTN_START_DT"] == date(9999, 12, 31)
 
 
-def test_missing_values_stay_missing(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_missing_values_stay_missing() -> None:
     """A cash share has no option terms: they stay missing, never zero."""
     ser_row = BdiInstrumentsEquitiesReader(_DATE).read().set_index("TCKR_SYMB").loc["PETR4"]
 
@@ -427,7 +431,8 @@ def test_missing_values_stay_missing(_patch_download: list[str]) -> None:
         assert pd.isna(ser_row[str_col]), str_col
 
 
-def test_text_is_kept_as_sent(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_text_is_kept_as_sent() -> None:
     """Padding, accents and the lowercase flags reach the frame untouched."""
     df_out = BdiInstrumentsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -439,7 +444,8 @@ def test_text_is_kept_as_sent(_patch_download: list[str]) -> None:
     assert df_out.loc["AALR12", "CORP_GOVN_LVL_NM"] == "NOVO MERCADO"
 
 
-def test_a_row_with_only_leading_fields_keeps_them(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_a_row_with_only_leading_fields_keeps_them() -> None:
     """An option-exercise line carries a ticker, ISIN and settlement days, nothing else."""
     ser_row = BdiInstrumentsEquitiesReader(_DATE).read().set_index("TCKR_SYMB").loc["IBOVX169W2E"]
 
@@ -448,7 +454,8 @@ def test_a_row_with_only_leading_fields_keeps_them(_patch_download: list[str]) -
     assert pd.isna(ser_row["TRADG_CCY"])
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiInstrumentsEquitiesReader(_DATE).read()
     set_provenance = set(BDI_INSTRUMENTS_EQUITIES.PROVENANCE_COLUMNS)
@@ -474,7 +481,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:31]) == list(BDI_INSTRUMENTS_EQUITIES.tuple_required)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the first page's URL."""
     df_out = BdiInstrumentsEquitiesReader(_DATE).read()
 

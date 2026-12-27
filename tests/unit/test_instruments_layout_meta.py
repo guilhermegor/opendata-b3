@@ -74,9 +74,8 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(http_downloader, "download_file", _fake)
 
 
-def test_read_parses_layout_rows_with_canonical_names_and_provenance(
-    _patch_download: None,
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_parses_layout_rows_with_canonical_names_and_provenance() -> None:
     """Each field row becomes a layout row; the canonical column matches the library convention."""
     df_out = InstrumentsLayoutMetaReader().read()
 
@@ -91,7 +90,8 @@ def test_read_parses_layout_rows_with_canonical_names_and_provenance(
     assert "content_hash" in df_out.columns
 
 
-def test_canonical_columns_cover_the_instruments_contract(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_canonical_columns_cover_the_instruments_contract() -> None:
     """Every canonical name the reader derives is a real UPPER_SNAKE column (no empty/NaN)."""
     df_out = InstrumentsLayoutMetaReader().read()
 

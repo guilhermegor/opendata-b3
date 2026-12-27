@@ -60,7 +60,8 @@ def test_build_url_uses_two_digit_year_date() -> None:
     assert module.PREGAO_DOWNLOAD_BASE in str_url
 
 
-def test_read_types_every_column_and_keeps_sign_and_scale(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_types_every_column_and_keeps_sign_and_scale() -> None:
     """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
 

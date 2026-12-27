@@ -96,7 +96,8 @@ def test_build_url_uses_two_digit_year_date() -> None:
     assert str_url.endswith("?filelist=SecurityList261207.zip")
 
 
-def test_read_types_decimals_dates_and_keeps_all_columns(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_types_decimals_dates_and_keeps_all_columns() -> None:
     """Prices are Decimal, sentinels survive as dates, ids keep text, all 71 columns arrive."""
     df_out = TradableSecurityListReader(date(2026, 12, 7)).read()
 

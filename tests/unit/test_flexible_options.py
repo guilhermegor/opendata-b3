@@ -175,7 +175,8 @@ def test_read_paginates_until_the_first_empty_page(monkeypatch: pytest.MonkeyPat
     assert list(df_out["TCKR_SYMB"]) == [list_row[0] for list_row in _ROWS]
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The eight source columns arrive typed as declared, in the source order."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -192,7 +193,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])
 
 
-def test_fractional_prices_stay_exact(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_fractional_prices_stay_exact() -> None:
     """A price equals its source text, never a binary float (``9.3`` is not ``9.3000000…``)."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -201,7 +203,8 @@ def test_fractional_prices_stay_exact(_patch_download: None) -> None:
     assert df_out["AVRG_PREMIUM"].iloc[5] == Decimal("27932.7092")
 
 
-def test_the_unnamed_null_tail_is_trimmed_not_published(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
     """The ninth position is dropped: it is always null, and no column names it."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -220,7 +223,8 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
         BdiFlexibleOptionsReader(_DATE).read()
 
 
-def test_field_names_are_kept_as_the_source_sends_them(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_field_names_are_kept_as_the_source_sends_them() -> None:
     """No column is renamed: they follow the source's own identifiers."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -229,7 +233,8 @@ def test_field_names_are_kept_as_the_source_sends_them(_patch_download: None) ->
     assert not [str_col for str_col in df_out.columns if str_col.startswith("INFERIDO_")]
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
     set_provenance = set(BDI_FLEXIBLE_OPTIONS.PROVENANCE_COLUMNS)
@@ -256,13 +261,15 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:8]) == list(BDI_FLEXIBLE_OPTIONS.tuple_required)
 
 
-def test_the_contract_is_full_column(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_the_contract_is_full_column() -> None:
     """The contract pins the complete header, so the drift job flags a column B3 adds."""
     assert BDI_FLEXIBLE_OPTIONS.bool_full_column is True
     assert len(BDI_FLEXIBLE_OPTIONS.tuple_required) == len(_COLUMNS)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the first page URL."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 

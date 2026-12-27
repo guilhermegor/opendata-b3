@@ -78,7 +78,8 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiStocksSummaryReader.int_max_pages == 1
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the contract's columns, typed as declared, plus provenance."""
     df_out = BdiStocksSummaryReader(_DATE).read()
 
@@ -90,7 +91,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["VLM_TRADED_DAY"])
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype.
 
     The contract lists only what a consumer depends on, so a source column outside it — here
@@ -112,7 +114,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert str(df_out["COL_ORDER"].dtype) == "Int64"
 
 
-def test_read_preserves_the_source_values(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_preserves_the_source_values() -> None:
     """Values land under the right names — the positional mapping is not scrambled."""
     df_out = BdiStocksSummaryReader(_DATE).read()
     dict_petr = df_out[df_out["TCKR_SYMB"] == "PETR4"].iloc[0]
@@ -121,7 +124,8 @@ def test_read_preserves_the_source_values(_patch_download: None) -> None:
     assert dict_petr["VLM_TRADED_DAY"] == Decimal("1984223115.42")
 
 
-def test_traded_volume_is_exact_not_approximate(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_traded_volume_is_exact_not_approximate() -> None:
     """The traded volume equals the source **exactly** — no tolerance, no drift.
 
     This is the assertion a ``float64`` column cannot pass. Parsed as a binary float,
@@ -138,7 +142,8 @@ def test_traded_volume_is_exact_not_approximate(_patch_download: None) -> None:
     assert sum(df_out["VLM_TRADED_DAY"]) == Decimal("3217228025.52")
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiStocksSummaryReader(_DATE).read()
 

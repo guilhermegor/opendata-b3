@@ -100,7 +100,8 @@ def test_read_stops_at_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> 
     assert [str_url.rsplit("/", 2)[1] for str_url in list_urls] == ["1", "2"]
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The eight source columns arrive typed as declared, in the source order."""
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
 
@@ -138,7 +139,8 @@ def test_fractional_percentages_stay_exact(monkeypatch: pytest.MonkeyPatch) -> N
     assert df_out["PERCE_DESAGIO"].tolist() == [Decimal("0.5"), Decimal("4")]
 
 
-def test_the_unnamed_null_tail_is_trimmed_not_published(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
     """The ninth position is dropped: it is always null, and no column names it."""
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
 
@@ -155,7 +157,8 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
         BdiCnlValidLotsSettleReader(_DATE).read()
 
 
-def test_field_names_are_kept_as_the_source_sends_them(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_field_names_are_kept_as_the_source_sends_them() -> None:
     """``Base`` is not renamed to its label ``Ágio+``: columns follow the source's identifiers."""
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
 
@@ -164,7 +167,8 @@ def test_field_names_are_kept_as_the_source_sends_them(_patch_download: None) ->
     assert "AGIO_PLUS" not in df_out.columns
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
     set_provenance = set(BDI_CNL_VALID_LOTS_SETTLE.PROVENANCE_COLUMNS)
@@ -215,7 +219,8 @@ def test_an_added_column_flows_through_the_read(monkeypatch: pytest.MonkeyPatch)
     assert df_out["NON_STANDARD"].iloc[0] == 5  # undeclared: passes through as sent
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the first page URL."""
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
 

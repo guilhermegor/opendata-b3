@@ -736,3 +736,477 @@ def test_drift_sees_a_crlf_checkout_of_an_unchanged_file_as_same(tmp_path: Path)
     str_state = drift._content_state(path_ours, path_theirs=path_theirs, bytes_base=b"l1\nl2\n")
 
     assert str_state == "same"
+
+
+_PLACEHOLDER = {"src/project/mod.py": "l1\nl2\nl3\n"}
+_REAL = {"src/mypkg/__init__.py": "", "src/mypkg/mod.py": "l1\nl2\nl3\n"}
+
+
+def test_a_placeholder_package_change_merges_into_the_real_package(tmp_path: Path) -> None:
+    """The template's ``src/project/`` file lands in the project's ``src/<real_pkg>/``."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours=_REAL,
+        dict_theirs={"src/project/mod.py": "l1\nl2\nl3\nl4\n"},
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "src/mypkg/mod.py").read_text(encoding="utf-8") == "l1\nl2\nl3\nl4\n"
+
+
+def test_a_placeholder_package_change_never_creates_src_project(tmp_path: Path) -> None:
+    """No stray ``src/project/`` tree is emitted beside the real package."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours=_REAL,
+        dict_theirs={"src/project/mod.py": "l1\nl2\nl3\nl4\n"},
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert not (path_project / "src/project").exists()
+
+
+def test_the_pyproject_package_wins_over_the_src_listing(tmp_path: Path) -> None:
+    """``[tool.poetry] packages`` names the real package even when ``src/`` holds two."""
+    _write_all(
+        tmp_path,
+        dict_files={
+            "pyproject.toml": '[tool.poetry]\npackages = [{ include = "mypkg", from = "src" }]\n',
+            "src/mypkg/__init__.py": "",
+            "src/other/__init__.py": "",
+        },
+    )
+
+    assert drift.real_package(tmp_path) == "mypkg"
+
+
+def test_an_ambiguous_src_has_no_real_package(tmp_path: Path) -> None:
+    """Two packages and no pyproject hint: the name is not guessed."""
+    _write_all(tmp_path, dict_files={"src/a/__init__.py": "", "src/b/__init__.py": ""})
+
+    assert drift.real_package(tmp_path) is None
+
+
+@pytest.fixture
+def unmapped_run(tmp_path: Path, *, capsys: pytest.CaptureFixture) -> tuple[Path, str]:
+    """Apply an update to a project whose real package cannot be determined.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, str)
+            The project root and what the updater printed.
+    """
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base={**_PLACEHOLDER, "a.txt": "l1\nl2\n"},
+        dict_ours={"README.md": "x\n", "a.txt": "l1\nl2\n"},
+        dict_theirs={"src/project/mod.py": "new\n", "a.txt": "l1\nl2\nl3\n"},
+    )
+    _update(path_project, "--apply", path_bx=path_bx)
+    return path_project, capsys.readouterr().out
+
+
+def test_an_undeterminable_package_prints_a_warning(unmapped_run: tuple[Path, str]) -> None:
+    """The unmapped placeholder files are reported loudly, not skipped silently."""
+    assert "WARNING" in unmapped_run[1]
+
+
+def test_an_undeterminable_package_writes_no_placeholder_tree(
+    unmapped_run: tuple[Path, str],
+) -> None:
+    """No ``src/`` tree is created when the package name is unknown."""
+    assert not (unmapped_run[0] / "src").exists()
+
+
+def test_an_undeterminable_package_still_updates_other_files(
+    unmapped_run: tuple[Path, str],
+) -> None:
+    """A file that does not depend on the package name is updated as usual."""
+    assert (unmapped_run[0] / "a.txt").read_text(encoding="utf-8") == "l1\nl2\nl3\n"
+
+
+def test_an_undeterminable_package_keeps_the_stamp(tmp_path: Path) -> None:
+    """The stamp never moves past package files that were left out of the comparison."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base={**_PLACEHOLDER, **_BASE},
+        dict_ours=_BASE,
+        dict_theirs={"src/project/mod.py": "new\n", "a.txt": "new\n"},
+    )
+    str_before = drift.read_commit(path_project)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+@pytest.fixture
+def remapped_project(tmp_path: Path) -> tuple[Path, Path]:
+    """Stop an update on an unknown package, then declare the package in ``pyproject.toml``.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, pathlib.Path)
+            The project root, on the update branch, and the checkout root.
+    """
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours={
+            "src/one/__init__.py": "",
+            "src/two/__init__.py": "",
+            "src/two/mod.py": "mine\n",
+        },
+        dict_theirs={"src/project/mod.py": "new\n"},
+    )
+    _update(path_project, "--apply", path_bx=path_bx)
+    _write(
+        path_project,
+        str_rel="pyproject.toml",
+        str_text='[[tool.poetry.packages]]\ninclude = "two"\nfrom = "src"\n',
+    )
+    return path_project, path_bx
+
+
+def test_a_merge_new_to_a_resumed_plan_is_written(remapped_project: tuple[Path, Path]) -> None:
+    """Naming the package after the first run still brings the template edit in."""
+    path_project, path_bx = remapped_project
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert "new\n" in (path_project / "src/two/mod.py").read_text(encoding="utf-8")
+
+
+def test_a_merge_new_to_a_resumed_plan_keeps_the_stamp(
+    remapped_project: tuple[Path, Path],
+) -> None:
+    """The conflict written on the second run blocks the stamp like one of the first run."""
+    path_project, path_bx = remapped_project
+    str_before = drift.read_commit(path_project)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+def test_a_resolution_equal_to_the_template_advances_the_stamp(tmp_path: Path) -> None:
+    """Taking the template's own text empties the plan, and the resume still finishes."""
+    path_project, path_bx, str_head = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
+    )
+    _update(path_project, "--apply", path_bx=path_bx)
+    (path_project / "a.txt").write_text("new\n", encoding="utf-8")
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_head
+
+
+def test_markers_in_an_untracked_file_that_left_the_plan_keep_the_stamp(tmp_path: Path) -> None:
+    """Git lists no untracked file, so the merge record is what still finds the conflict."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours={"src/one/__init__.py": ""},
+        dict_theirs={"src/project/mod.py": "new\n"},
+    )
+    _write(path_project, str_rel="src/one/mod.py", str_text="mine\n")
+    str_before = drift.read_commit(path_project)
+    _update(path_project, "--apply", path_bx=path_bx)
+    _write_all(
+        path_project,
+        dict_files={
+            "pyproject.toml": '[[tool.poetry.packages]]\ninclude = "two"\nfrom = "src"\n',
+            "src/two/__init__.py": "",
+        },
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+def _raise_disk_full(*_tuple_args: object, **_dict_kwargs: object) -> None:
+    """Stand in for a step of the update that the disk refuses.
+
+    Raises
+    ------
+    OSError
+        Always.
+    """
+    raise OSError("disk full")
+
+
+@pytest.fixture(params=["a.txt\n", "other.txt\n"], ids=["file-recorded", "file-not-recorded"])
+def str_old_record(request: pytest.FixtureRequest) -> str:
+    """Return a merge record left by an earlier run on a branch of the same name.
+
+    Returns
+    -------
+    str
+            One that names the file under test, or one that does not.
+    """
+    return request.param
+
+
+@pytest.fixture(params=["_write_plan", "_record_merges", "_enter_branch"])
+def interrupted_update(
+    tmp_path: Path,
+    *,
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    str_old_record: str,
+) -> tuple[Path, Path]:
+    """Stop an update in one of its steps, with the update branch checked out.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, pathlib.Path)
+            The project root and the checkout root.
+    """
+    path_project, path_bx, str_head = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
+    )
+    str_short = _git(path_bx, "rev-parse", "--short=10", str_head)
+    path_record = path_project / f".git/template-update-merges-chore-template-update-{str_short}"
+    path_record.write_text(str_old_record, encoding="utf-8")
+    with monkeypatch.context() as cls_patch:
+        cls_patch.setattr(updater, request.param, _raise_disk_full)
+        with pytest.raises(OSError, match="disk full"):
+            _update(path_project, "--apply", path_bx=path_bx)
+    _git(path_project, "switch", "-q", "-C", f"chore/template-update-{str_short}")
+    (path_project / "a.txt").write_text("resolved\n", encoding="utf-8")
+    return path_project, path_bx
+
+
+def test_an_interrupted_update_is_not_resumed_over_a_resolution(
+    interrupted_update: tuple[Path, Path],
+) -> None:
+    """Whatever step failed, the next run leaves the file alone."""
+    path_project, path_bx = interrupted_update
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "resolved\n"
+
+
+def test_an_interrupted_update_keeps_the_stamp(interrupted_update: tuple[Path, Path]) -> None:
+    """A run that does not know what was written never claims the update is complete."""
+    path_project, path_bx = interrupted_update
+    str_before = drift.read_commit(path_project)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+def test_deleting_the_branch_of_an_interrupted_update_allows_a_new_one(
+    interrupted_update: tuple[Path, Path],
+) -> None:
+    """The way out the error names works: the merge is written on the new branch."""
+    path_project, path_bx = interrupted_update
+    str_branch = _git(path_project, "branch", "--show-current")
+    (path_project / "a.txt").write_text("mine\n", encoding="utf-8")
+    _git(path_project, "switch", "-q", "--detach")
+    _git(path_project, "branch", "-q", "-D", str_branch)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert "new\n" in (path_project / "a.txt").read_text(encoding="utf-8")
+
+
+def test_a_failed_record_write_keeps_the_previous_record(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The record is replaced whole: a write that fails half way leaves the old one."""
+    path_record = tmp_path / "record"
+    path_record.write_bytes(b"a.txt\nb.txt\n")
+
+    def _fail(path_self: Path, *_tuple_args: object, **_dict_kwargs: object) -> None:
+        path_self.write_bytes(b"a.txt\n")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_text", _fail)
+    with pytest.raises(OSError, match="disk full"):
+        updater._record_merges(path_record, set_merges={"a.txt", "b.txt", "c.txt"})
+
+    assert path_record.read_bytes() == b"a.txt\nb.txt\n"
+
+
+def test_a_resolution_that_restores_the_original_text_is_accepted(tmp_path: Path) -> None:
+    """Keeping the project's own text is a valid resolution, and is not merged again."""
+    path_project, path_bx, str_head = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
+    )
+    _update(path_project, "--apply", path_bx=path_bx)
+    (path_project / "a.txt").write_text("mine\n", encoding="utf-8")
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_head
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "mine\n"
+
+
+def test_a_later_update_leaves_the_earlier_branch_resumable(tmp_path: Path) -> None:
+    """Each update branch keeps its own record, so a second update does not erase the first."""
+    path_project, path_bx, str_head = _conflict_then_resolve(tmp_path)
+    str_first = _git(path_project, "branch", "--show-current")
+    _commit_all(path_project, str_message="first update")
+    _git(path_project, "switch", "-q", "-")
+    _write(path_bx / _COMMON, str_rel="a.txt", str_text="newer\n")
+    _commit_all(path_bx, str_message="template moves again")
+    _update(path_project, "--apply", path_bx=path_bx)
+    _commit_all(path_project, str_message="second update")
+    _git(path_project, "switch", "-q", str_first)
+    _git(path_bx, "checkout", "-q", str_head)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_head
+
+
+def test_resuming_without_a_record_of_the_merges_is_refused(tmp_path: Path) -> None:
+    """Without the record a hand-made resolution could be overwritten, so nothing runs."""
+    path_project, path_bx, _ = _conflict_then_resolve(tmp_path)
+    next((path_project / ".git").glob("template-update-merges-*")).unlink()
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "resolved\n"
+
+
+def test_the_drift_summary_says_the_package_was_not_compared(
+    tmp_path: Path, *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With the package files left out, a clean report does not read as a full comparison."""
+    monkeypatch.setattr(drift, "_report_removed", lambda *_tuple_args, **_dict_kwargs: False)
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base={**_PLACEHOLDER, **_BASE},
+        dict_ours=_BASE,
+        dict_theirs={"src/project/mod.py": "new\n", **_BASE},
+    )
+
+    drift.main(["--root", str(path_project), "--blueprintx-root", str(path_bx)])
+
+    assert "(not every check ran)" in capsys.readouterr().out
+
+
+def test_markers_outside_the_new_plan_still_keep_the_stamp(tmp_path: Path) -> None:
+    """A conflicted file that a mapping change dropped from the plan still blocks a resume."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours={"src/one/__init__.py": "", "src/one/mod.py": "mine\n"},
+        dict_theirs={"src/project/mod.py": "new\n"},
+    )
+    str_before = drift.read_commit(path_project)
+    _update(path_project, "--apply", path_bx=path_bx)
+    _write_all(
+        path_project,
+        dict_files={
+            "pyproject.toml": '[[tool.poetry.packages]]\ninclude = "two"\nfrom = "src"\n',
+            "src/two/__init__.py": "",
+        },
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+@pytest.mark.parametrize(
+    "str_toml",
+    [
+        '[tool.poetry]\npackages = "mypkg"\n',
+        '[tool.poetry]\npackages = ["mypkg"]\n',
+        '[tool.poetry]\npackages = [{ include = "mypkg*", from = "src" }]\n',
+        '[tool.poetry]\npackages = [{ include = "mypkg/sub", from = "src" }]\n',
+    ],
+)
+def test_a_malformed_packages_entry_is_not_trusted(tmp_path: Path, *, str_toml: str) -> None:
+    """A non-table, glob, or sub-path ``include`` falls back to the single ``src/`` package."""
+    _write_all(tmp_path, dict_files={"pyproject.toml": str_toml, "src/mypkg/__init__.py": ""})
+
+    assert drift.real_package(tmp_path) == "mypkg"
+
+
+def test_a_declared_package_missing_on_disk_is_not_replaced_by_a_guess(tmp_path: Path) -> None:
+    """A valid entry whose directory is gone yields ``None``, not the lone other package."""
+    _write_all(
+        tmp_path,
+        dict_files={
+            "pyproject.toml": '[tool.poetry]\npackages = [{ include = "mypkg", from = "src" }]\n',
+            "src/utils/__init__.py": "",
+        },
+    )
+
+    assert drift.real_package(tmp_path) is None
+
+
+def test_a_non_table_tool_poetry_falls_back_to_the_listing(tmp_path: Path) -> None:
+    """``[tool] poetry = "x"`` is valid TOML but not a table; it must not crash."""
+    _write_all(
+        tmp_path,
+        dict_files={"pyproject.toml": '[tool]\npoetry = "x"\n', "src/mypkg/__init__.py": ""},
+    )
+
+    assert drift.real_package(tmp_path) == "mypkg"
+
+
+def test_a_non_utf8_pyproject_falls_back_to_the_listing(tmp_path: Path) -> None:
+    """Invalid UTF-8 is a ``ValueError``; it must not crash the tool."""
+    _write_all(tmp_path, dict_files={"src/mypkg/__init__.py": ""})
+    (tmp_path / "pyproject.toml").write_bytes(b"\xff\xfe")
+
+    assert drift.real_package(tmp_path) == "mypkg"
+
+
+def test_a_slash_spelled_src_from_still_names_the_package(tmp_path: Path) -> None:
+    """``from = "./src/"`` is the same directory as ``"src"``."""
+    _write_all(
+        tmp_path,
+        dict_files={
+            "pyproject.toml": (
+                '[tool.poetry]\npackages = [{ include = "mypkg", from = "./src/" }]\n'
+            ),
+            "src/mypkg/__init__.py": "",
+            "src/other/__init__.py": "",
+        },
+    )
+
+    assert drift.real_package(tmp_path) == "mypkg"
+
+
+def test_removed_files_follow_the_real_package(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A file the template dropped from ``src/project/`` is found under ``src/<real_pkg>/``."""
+    _write_all(
+        tmp_path,
+        dict_files={
+            "src/mypkg/__init__.py": "",
+            "src/mypkg/mod.py": "a\n",
+            "src/mypkg/old.py": "b\n",
+        },
+    )
+    monkeypatch.setattr(
+        drift,
+        "stamped_sources",
+        lambda *_a, **_k: {"src/project/mod.py": "t/mod.py", "src/project/old.py": "t/old.py"},
+    )
+    monkeypatch.setattr(drift, "renamed_sources", lambda *_a, **_k: {})
+
+    dict_removed = drift.removed_files(
+        tmp_path,
+        path_blueprintx_root=tmp_path,
+        str_commit="x",
+        str_tier="lib-minimal",
+        dict_now={"src/mypkg/mod.py": "t/mod.py"},
+    )
+
+    assert dict_removed == {"src/mypkg/old.py": []}

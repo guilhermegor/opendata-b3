@@ -536,6 +536,35 @@ def test_name_listed_in_internal_all_is_charged_even_when_unbound_visibly(
     assert "'Priv'" in _sole(_load_gate().check_package(path_init))
 
 
+def test_internal_all_inside_a_block_is_not_trusted(tmp_path: Path) -> None:
+    """An ``__all__`` under an ``if`` may not exist, and the star import then brings all."""
+    path_init = _tree(
+        tmp_path,
+        str_init='from ._internal.config import *\n__all__ = ["Priv"]\n',
+        dict_files={
+            "_internal/__init__.py": "",
+            "_internal/config.py": "Priv = 1\nif False:\n    __all__ = []\n",
+        },
+    )
+    assert "'Priv'" in _sole(_load_gate().check_package(path_init))
+
+
+def test_a_write_through_the_globals_of_self_is_dynamic(tmp_path: Path) -> None:
+    """``self.__globals__`` reaches the module namespace when the method is called unbound."""
+    path_init = _tree(
+        tmp_path,
+        str_init='from ._internal.config import *\n__all__ = ["Priv"]\n',
+        dict_files={
+            "_internal/__init__.py": "",
+            "_internal/config.py": (
+                "class W:\n    def write(self):\n        self.__globals__['Priv'] = 1\n\n\n"
+                "W.write(lambda: None)\n"
+            ),
+        },
+    )
+    assert "'Priv'" in _sole(_load_gate().check_package(path_init))
+
+
 def test_internal_all_extended_after_assignment_is_not_trusted(tmp_path: Path) -> None:
     """A ``+=`` on ``__all__`` means the first assignment cannot exclude a name."""
     path_init = _tree(

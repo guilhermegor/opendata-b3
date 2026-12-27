@@ -32,7 +32,7 @@ def module_map(path_src: pathlib.Path) -> dict[str, pathlib.Path]:
 
     Returns
     -------
-    dict of str to pathlib.Path
+    dict[str, pathlib.Path]
         Dotted module name (``pkg.sub.mod``; a package ``__init__`` is the package) to file.
         When ``pkg.py`` and ``pkg/__init__.py`` both exist the package wins, as it does for
         the import system.
@@ -110,9 +110,10 @@ def imported_names(cls_tree: ast.AST, *, str_package: str) -> set[str]:
 
     Returns
     -------
-    set of str
+    set
         Absolute dotted names. A ``from pkg import name`` yields both ``pkg`` and
         ``pkg.name``, since ``name`` may be a submodule.
+        Items: ``str``.
     """
     set_names = set()
     for cls_node in ast.walk(cls_tree):
@@ -136,13 +137,14 @@ def with_ancestors(str_name: str, *, dict_modules: dict[str, pathlib.Path]) -> l
     ----------
     str_name : str
         Absolute dotted name.
-    dict_modules : dict of str to pathlib.Path
+    dict_modules : dict[str, pathlib.Path]
         Every module under ``src/``.
 
     Returns
     -------
-    list of str
+    list
         Each dotted prefix of the name that is a module under ``src/``.
+        Items: ``str``.
     """
     list_parts = str_name.split(".")
     list_prefixes = [".".join(list_parts[: int_end + 1]) for int_end in range(len(list_parts))]
@@ -192,13 +194,15 @@ def discovered_children(
         The parsed module.
     str_module : str
         The module's dotted name (the package itself for an ``__init__``).
-    dict_modules : dict of str to pathlib.Path
+    dict_modules : dict
         Every module under ``src/``.
+        Items: ``str to pathlib.Path``.
 
     Returns
     -------
-    list of str
+    list
         The direct, non-underscore children; empty unless the module calls a discovery helper.
+        Items: ``str``.
     """
     bool_discovers = any(
         isinstance(cls_node, ast.Call)
@@ -223,15 +227,17 @@ def reachable(dict_modules: dict[str, pathlib.Path], *, list_extra_roots: list[s
 
     Parameters
     ----------
-    dict_modules : dict of str to pathlib.Path
+    dict_modules : dict[str, pathlib.Path]
         Every module under ``src/``.
-    list_extra_roots : list of str
+    list_extra_roots : list
         Modules that count as roots besides the public ones (the allowlisted ones).
+        Items: ``str``.
 
     Returns
     -------
-    set of str
+    set
         Every module reached, the roots included.
+        Items: ``str``.
 
     Raises
     ------
@@ -272,8 +278,9 @@ def load_allowlist(path_allowlist: pathlib.Path) -> tuple[list[str], list[str]]:
 
     Returns
     -------
-    tuple of list of str
+    tuple
         The module patterns, then one problem message per entry that lacks a reason.
+        Items: ``list of str``.
     """
     list_patterns = []
     list_problems = []
@@ -299,15 +306,18 @@ def stale_patterns(list_patterns: list[str], *, list_dead: list[str]) -> list[st
 
     Parameters
     ----------
-    list_patterns : list of str
+    list_patterns : list
         Allowlist patterns.
-    list_dead : list of str
+        Items: ``str``.
+    list_dead : list
         The modules the public roots miss.
+        Items: ``str``.
 
     Returns
     -------
-    list of str
+    list
         One problem message per stale pattern.
+        Items: ``str``.
     """
     return [
         f"allowlist entry '{str_pattern}' matches no unreachable module: remove it"
@@ -323,17 +333,19 @@ def dead_modules(
 
     Parameters
     ----------
-    dict_modules : dict of str to pathlib.Path
+    dict_modules : dict[str, pathlib.Path]
         Every module under ``src/``.
-    list_patterns : list of str
+    list_patterns : list
         Allowlist patterns. An allowlisted module is loaded dynamically, so what it imports
         is reached too.
+        Items: ``str``.
 
     Returns
     -------
-    tuple of list of str
+    tuple
         The modules the public roots miss, then those still missed once the allowlisted
         ones are roots as well.
+        Items: ``list of str``.
     """
     list_dead = sorted(set(dict_modules) - reachable(dict_modules, list_extra_roots=[]))
     list_allowed = [
@@ -358,7 +370,7 @@ def audit(path_root: pathlib.Path, *, path_allowlist: pathlib.Path) -> tuple[lis
 
     Returns
     -------
-    tuple of list of str and int
+    tuple[list[str], int]
         One message per finding, then the number of modules checked.
     """
     dict_modules = module_map(path_root / "src")
@@ -383,8 +395,9 @@ def main(list_argv: list[str] | None = None) -> int:
 
     Parameters
     ----------
-    list_argv : list of str or None
+    list_argv : list or None
         Arguments; defaults to ``sys.argv[1:]``.
+        Items: ``str``.
 
     Returns
     -------

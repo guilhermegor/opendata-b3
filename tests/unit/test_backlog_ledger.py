@@ -4,6 +4,7 @@ Only the path-classification and ledger-validation seams are tested here — the
 (`merge-base`, `diff --cached`) belongs to an integration test, not a unit one.
 """
 
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -39,18 +40,19 @@ def _load(str_name: str) -> ModuleType:
 
 gate = _load("pr_gate")
 ledger = _load("check_backlog_ledger")
+gate_integrity = _load("check_gate_integrity")
 
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Start every test without the base branch that CI exports for a pull request.
+    """Start every test with no ``GATE_CHANGE_OK`` exported by the operator's shell.
 
     Parameters
     ----------
     monkeypatch : pytest.MonkeyPatch
-        Removes the variable, which ``default_branch`` reads before any git ref.
+        Removes the local override, which ``justification_reason`` reads before the PR body.
     """
-    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+    monkeypatch.delenv("GATE_CHANGE_OK", raising=False)
 
 
 def _first_problem(list_problems: list[str]) -> str:
@@ -343,6 +345,578 @@ def test_local_run_has_no_author_and_stays_enforced(monkeypatch: pytest.MonkeyPa
     assert ledger.is_bot_author(ledger.pr_author_login()) is False
 
 
+_RUFF_BASE = """
+select = [
+    "E",
+    "F",
+    "S",
+]
+ignore = [
+    "D206",
+]
+exclude = [
+    ".venv",
+]
+
+[lint.per-file-ignores]
+"bin/*.py" = [
+    "ERA001",
+]
+"""
+
+
+def test_hook_removal_is_detected() -> None:
+    """The should-fail witness: a hook present at the base and gone now is reported by name."""
+    str_old = "repos:\n  - hooks:\n      - id: check-complexity\n      - id: ruff\n"
+    str_new = "repos:\n  - hooks:\n      - id: ruff\n"
+    list_problems = gate_integrity.precommit_problems(
+        str_old, str_new=str_new, str_shown=".pre-commit-config.yaml"
+    )
+    assert list_problems == [".pre-commit-config.yaml: pre-commit hook 'check-complexity' removed"]
+
+
+def test_hook_reorder_is_not_a_removal() -> None:
+    """NEGATIVE CONTROL: moving a hook must not read as deleting and re-adding it."""
+    str_old = "- id: a\n- id: b\n"
+    str_new = "- id: b\n- id: a\n"
+    assert gate_integrity.precommit_problems(str_old, str_new=str_new, str_shown="x.yaml") == []
+
+
+def test_ruff_rule_removed_from_select() -> None:
+    """A rule dropped from [lint] select is a weakening."""
+    str_new = _RUFF_BASE.replace('    "S",\n', "")
+    list_problems = gate_integrity.ruff_toml_problems(
+        _RUFF_BASE, str_new=str_new, str_shown="ruff.toml"
+    )
+    assert "ruff.toml: rule 'S' removed from [lint] select" in list_problems
+
+
+def test_ruff_rule_added_to_ignore() -> None:
+    """A rule added to [lint] ignore is a weakening — the rule-level surface PR #306 avoided."""
+    str_new = _RUFF_BASE.replace('    "D206",\n', '    "D206",\n    "S608",\n')
+    list_problems = gate_integrity.ruff_toml_problems(
+        _RUFF_BASE, str_new=str_new, str_shown="ruff.toml"
+    )
+    assert "ruff.toml: rule 'S608' added to [lint] ignore" in list_problems
+
+
+def test_ruff_exclude_path_added() -> None:
+    """Re-excluding a tree that was being checked is a weakening."""
+    str_new = _RUFF_BASE.replace('    ".venv",\n', '    ".venv",\n    "src/chassis",\n')
+    list_problems = gate_integrity.ruff_toml_problems(
+        _RUFF_BASE, str_new=str_new, str_shown="ruff.toml"
+    )
+    assert "ruff.toml: path 'src/chassis' added to exclude" in list_problems
+
+
+def test_ruff_per_file_ignore_added_is_rule_level_and_flagged() -> None:
+    """A per-file-ignore is inherently rule-level for that glob — exactly what #306 avoided."""
+    str_old_pfi = '"bin/*.py" = [\n    "ERA001",\n]'
+    str_new_pfi = '"bin/*.py" = [\n    "ERA001",\n    "S608",\n]'
+    str_new = _RUFF_BASE.replace(str_old_pfi, str_new_pfi)
+    list_problems = gate_integrity.ruff_toml_problems(
+        _RUFF_BASE, str_new=str_new, str_shown="ruff.toml"
+    )
+    assert "ruff.toml: rule 'S608' added to per-file-ignores['bin/*.py']" in list_problems
+
+
+def test_ruff_toml_with_no_changes_reports_nothing() -> None:
+    """NEGATIVE CONTROL: an untouched (or purely additive-to-select) file passes clean."""
+    str_new = _RUFF_BASE.replace('    "S",\n', '    "S",\n    "B",\n')
+    assert (
+        gate_integrity.ruff_toml_problems(_RUFF_BASE, str_new=str_new, str_shown="ruff.toml") == []
+    )
+
+
+_MYPY_BASE = "[mypy]\nexclude = (?x)(^utils/typing/|_internal/utils/typing/)\n"
+
+
+def test_mypy_exclude_path_added() -> None:
+    """A new alternative added to [mypy] exclude is a weakening."""
+    str_new = _MYPY_BASE.rstrip() + "|^chassis/)\n"
+    list_problems = gate_integrity.mypy_ini_problems(
+        _MYPY_BASE, str_new=str_new, str_shown="mypy.ini"
+    )
+    assert any("chassis" in str_problem for str_problem in list_problems)
+
+
+def test_mypy_ignore_errors_section_added() -> None:
+    """A new [mypy-X] ignore_errors = True section re-hides a tree, same as blueprintx#190."""
+    str_new = _MYPY_BASE + "\n[mypy-chassis.*]\nignore_errors = True\n"
+    list_problems = gate_integrity.mypy_ini_problems(
+        _MYPY_BASE, str_new=str_new, str_shown="mypy.ini"
+    )
+    assert "mypy.ini: [mypy-chassis.*] ignore_errors = True added" in list_problems
+
+
+def test_mypy_ignore_errors_flipped_on_existing_section() -> None:
+    """The should-fail witness for blueprintx#313.
+
+    Flipping ``ignore_errors`` on a section that was ALREADY there — not just a brand new
+    one — must still be caught, by comparing the effective value rather than only scanning
+    sections added since the merge-base.
+    """
+    str_old = _MYPY_BASE + "\n[mypy-legacy_module]\nignore_errors = False\n"
+    str_new = _MYPY_BASE + "\n[mypy-legacy_module]\nignore_errors = True\n"
+    list_problems = gate_integrity.mypy_ini_problems(
+        str_old, str_new=str_new, str_shown="mypy.ini"
+    )
+    assert "mypy.ini: [mypy-legacy_module] ignore_errors = True added" in list_problems
+
+
+def test_mypy_ignore_errors_left_true_is_not_a_new_weakening() -> None:
+    """NEGATIVE CONTROL: a section already True on both sides is pre-existing, not a delta."""
+    str_old = _MYPY_BASE + "\n[mypy-legacy_module]\nignore_errors = True\n"
+    str_new = _MYPY_BASE + "\n[mypy-legacy_module]\nignore_errors = True\n"
+    assert gate_integrity.mypy_ini_problems(str_old, str_new=str_new, str_shown="mypy.ini") == []
+
+
+_PYTEST_BASE = (
+    "[pytest]\n"
+    "filterwarnings =\n"
+    "    error:Missing docstring for parameter.*:\n"
+    "    ignore::DeprecationWarning:PIL\n"
+)
+
+
+def test_pytest_filterwarnings_escalation_removed() -> None:
+    """Dropping an error: escalation quietly downgrades a docstring check to a warning."""
+    str_new = "[pytest]\nfilterwarnings =\n    ignore::DeprecationWarning:PIL\n"
+    list_problems = gate_integrity.pytest_ini_problems(
+        _PYTEST_BASE, str_new=str_new, str_shown="pytest.ini"
+    )
+    assert list_problems == [
+        "pytest.ini: filterwarnings escalation 'error:Missing docstring for parameter.*:' removed"
+    ]
+
+
+def test_pytest_ignore_entries_are_not_escalations() -> None:
+    """NEGATIVE CONTROL: removing an `ignore:` line is routine noise-tuning, not a weakening."""
+    str_new = _PYTEST_BASE.replace("    ignore::DeprecationWarning:PIL\n", "")
+    assert (
+        gate_integrity.pytest_ini_problems(_PYTEST_BASE, str_new=str_new, str_shown="pytest.ini")
+        == []
+    )
+
+
+def test_workflow_job_removed() -> None:
+    """A job dropped from a workflow's jobs: block is a check silently switched off."""
+    str_old = "jobs:\n  lint-shell:\n    runs-on: x\n  complexity:\n    runs-on: x\n"
+    str_new = "jobs:\n  complexity:\n    runs-on: x\n"
+    list_problems = gate_integrity.workflow_problems(
+        str_old, str_new=str_new, str_shown="tests.yml"
+    )
+    assert list_problems == ["tests.yml: workflow job 'lint-shell' removed"]
+
+
+def test_required_status_check_removed() -> None:
+    """A context dropped from REQUIRED_CHECKS is a weakening of the branch-protection ruleset."""
+    str_old = 'REQUIRED_CHECKS=(\n  "Review threads answered"\n  "lint-shell"\n)\n'
+    str_new = 'REQUIRED_CHECKS=(\n  "lint-shell"\n)\n'
+    list_problems = gate_integrity.required_checks_problems(
+        str_old, str_new=str_new, str_shown="enable_repo_rules.sh"
+    )
+    assert list_problems == [
+        "enable_repo_rules.sh: required status check 'Review threads answered' removed"
+    ]
+
+
+def test_deletion_flags_a_bin_ci_script() -> None:
+    """A quality-check script deleted outright is the bluntest form of weakening."""
+    list_changed = [("D", "bin/ci/check_actions.sh"), ("M", "README.md")]
+    list_problems = gate_integrity.deletion_problems(list_changed)
+    assert list_problems == ["bin/ci/check_actions.sh: quality-check script deleted"]
+
+
+def test_deletion_flags_a_bin_check_script() -> None:
+    """The template-side equivalent: bin/check_*.py / bin/lint_*.sh, not just bin/ci/."""
+    list_changed = [("D", "bin/check_typing.py")]
+    assert gate_integrity.deletion_problems(list_changed) == [
+        "bin/check_typing.py: quality-check script deleted"
+    ]
+
+
+def test_deletion_flags_a_watched_config_file() -> None:
+    """The should-fail witness for blueprintx#313.
+
+    Deleting ``ruff.toml`` outright — the most complete weakening possible — must be caught
+    even though no line-level rule diff exists to read, because there is no file left to
+    read one from.
+    """
+    list_changed = [("D", "ruff.toml"), ("M", "README.md")]
+    assert gate_integrity.deletion_problems(list_changed) == [
+        "ruff.toml: watched gate configuration deleted"
+    ]
+
+
+def test_deletion_flags_a_deleted_workflow() -> None:
+    """Same weakening, workflow-shaped: deleting the file removes every job at once."""
+    list_changed = [("D", ".github/workflows/tests.yml")]
+    assert gate_integrity.deletion_problems(list_changed) == [
+        ".github/workflows/tests.yml: watched gate configuration deleted"
+    ]
+
+
+def test_ordinary_source_file_is_not_dispatched() -> None:
+    """⚠️ THE SHOULD-PASS WITNESS.
+
+    This gate reads only the watched config basenames — an ordinary source file (where a
+    `# noqa: E501` line-level suppression would live) is structurally invisible to it, by
+    construction rather than by exception list.
+    """
+    assert Path("src/model/foo.py").name not in gate_integrity._DICT_DISPATCH
+
+
+def test_an_ordinary_source_file_is_not_a_watched_workflow_path() -> None:
+    """The second half of the should-pass witness: the path regex is blind to it too.
+
+    Split from its sibling rather than folded in (blueprintx#544): the dispatch table and
+    the workflow-path regex are two independent doors, and one assertion covering both
+    cannot say which one opened.
+    """
+    assert gate_integrity.RE_WORKFLOW_PATH.search("src/model/foo.py") is None
+
+
+def test_justification_reason_reads_the_pr_body(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A `gate-change-ok: <reason>` line in the PR body satisfies the escape hatch."""
+    str_event = _write_event(
+        tmp_path,
+        dict_payload={
+            "pull_request": {"body": "Removes a duplicate hook.\n\ngate-change-ok: dup"}
+        },
+    )
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str_event)
+    monkeypatch.setattr(gate_integrity, "_git", lambda _args: "")
+
+    assert gate_integrity.justification_reason("deadbeef") == "dup"
+
+
+@pytest.mark.parametrize(
+    "str_marker",
+    ["gate-change-ok:\n", "gate-change-ok:   \n"],
+    ids=["empty", "whitespace-only"],
+)
+def test_bare_marker_with_no_reason_does_not_satisfy(str_marker: str) -> None:
+    """The reason is REQUIRED, matching `# complexity-ok: <reason>` elsewhere in this repo."""
+    assert gate_integrity.RE_JUSTIFICATION.search(str_marker) is None
+
+
+def test_module_stem_strips_the_test_prefix() -> None:
+    """The repo's own naming convention IS the correlation signal — no directory mapping."""
+    assert gate_integrity.test_module_stem("tests/unit/test_decimals.py") == "decimals"
+
+
+def test_touched_code_stems_ignores_test_files_and_non_python() -> None:
+    """Only non-test .py files contribute a stem; a test file must never gate on itself."""
+    list_changed = [
+        ("M", "src/utils/decimals.py"),
+        ("M", "tests/unit/test_decimals.py"),
+        ("M", "README.md"),
+    ]
+    assert gate_integrity.touched_code_stems(list_changed) == frozenset({"decimals"})
+
+
+_TEST_OLD = '''
+def test_to_decimal_strict_truncates_by_default() -> None:
+	"""Truncation, not rounding, is the documented contract."""
+	assert to_decimal_strict("1.999", 2) == Decimal("1.99")
+
+
+def test_something_unrelated() -> None:
+	"""Untouched sibling test — must never appear in any finding."""
+	assert 1 == 1
+'''
+
+_TEST_NEW_WEAKENED = _TEST_OLD.replace(
+    'assert to_decimal_strict("1.999", 2) == Decimal("1.99")',
+    'assert to_decimal_strict("1.999", 2) == Decimal("2.00")',
+)
+
+
+@pytest.mark.parametrize(
+    ("str_fragment", "bool_present"),
+    [
+        ("test_to_decimal_strict_truncates_by_default", True),
+        ("expected value changed", True),
+        ("test_something_unrelated", False),
+    ],
+    ids=["names-the-test", "names-the-weakening", "does-not-name-the-innocent-test"],
+)
+def test_assertion_expected_value_changed_is_detected_and_names_the_test(
+    str_fragment: str, *, bool_present: bool
+) -> None:
+    """⚠️ THE SHOULD-FAIL WITNESS: the exact #323 shape — same call, new expected value."""
+    str_problem = _first_problem(
+        gate_integrity.test_assertion_problems(
+            _TEST_OLD, str_new=_TEST_NEW_WEAKENED, str_shown="tests/unit/test_decimals.py"
+        )
+    )
+
+    assert (str_fragment in str_problem) is bool_present
+
+
+def test_only_the_weakened_assertion_is_reported_not_a_cascade() -> None:
+    """Exactly one finding — the count claim, split out rather than dropped (#544).
+
+    Keeping it is what makes the "does-not-name-the-innocent-test" case above meaningful:
+    that case now reads the FIRST problem, so without this test a second problem naming
+    ``test_something_unrelated`` could hide behind it.
+    """
+    assert (
+        len(
+            gate_integrity.test_assertion_problems(
+                _TEST_OLD, str_new=_TEST_NEW_WEAKENED, str_shown="tests/unit/test_decimals.py"
+            )
+        )
+        == 1
+    )
+
+
+def test_assertion_unrelated_rewrite_is_not_flagged() -> None:
+    """NEGATIVE CONTROL: a line whose left-hand expression ALSO changed is not the #323 shape."""
+    str_new = _TEST_OLD.replace(
+        'assert to_decimal_strict("1.999", 2) == Decimal("1.99")',
+        'assert to_decimal_strict("1.999", 3) == Decimal("1.999")',
+    )
+    assert gate_integrity.test_assertion_problems(_TEST_OLD, str_new=str_new, str_shown="x") == []
+
+
+def test_assertion_operator_weakened_to_in_is_detected() -> None:
+    """The #289 shape: `==` (pins one value) replaced by `in` (pins a set, can't pin one)."""
+    str_old = 'def test_intent() -> None:\n\tassert resolve_intent(x) == "send"\n'
+    str_new = 'def test_intent() -> None:\n\tassert resolve_intent(x) in {"send", "reconcile"}\n'
+    list_problems = gate_integrity.test_assertion_problems(str_old, str_new=str_new, str_shown="x")
+    assert any("operator weakened from '==' to 'in'" in str_p for str_p in list_problems)
+
+
+def test_assert_equal_to_assert_true_is_detected() -> None:
+    """`assertTrue` cannot fail on the SHAPE `assertEqual` was pinning, only on falsiness."""
+    str_old = "def test_x(self) -> None:\n\tself.assertEqual(compute(), 42)\n"
+    str_new = "def test_x(self) -> None:\n\tself.assertTrue(compute())\n"
+    list_problems = gate_integrity.test_assertion_problems(str_old, str_new=str_new, str_shown="x")
+    assert any("assertEqual() -> assertTrue()" in str_p for str_p in list_problems)
+
+
+def test_pytest_raises_broadened_is_detected() -> None:
+    """A narrow, meaningful exception widened to the exception hierarchy's root catches nothing."""
+    str_old = "def test_x() -> None:\n\twith pytest.raises(ValueError):\n\t\tdo_thing()\n"
+    str_new = "def test_x() -> None:\n\twith pytest.raises(Exception):\n\t\tdo_thing()\n"
+    list_problems = gate_integrity.test_assertion_problems(str_old, str_new=str_new, str_shown="x")
+    assert any("pytest.raises broadened" in str_p for str_p in list_problems)
+
+
+def test_pytest_raises_removed_is_detected() -> None:
+    """Dropping the raises wrapper entirely stops asserting the error ever happens.
+
+    The removal reindents the wrapped body, so this is caught by the whole-file COUNT check
+    (``raises_count_decreased``), not the same-length line-replace pairing.
+    """
+    str_old = "def test_x() -> None:\n\twith pytest.raises(ValueError):\n\t\tdo_thing()\n"
+    str_new = "def test_x() -> None:\n\tdo_thing()\n"
+    list_problems = gate_integrity.test_assertion_problems(str_old, str_new=str_new, str_shown="x")
+    assert any("pytest.raises(...) count dropped" in str_p for str_p in list_problems)
+
+
+def test_deleted_test_is_detected() -> None:
+    """A test function gone at HEAD is as much a weakening as a gutted one."""
+    str_old = (
+        "def test_a() -> None:\n\tassert 1 == 1\n\n\ndef test_b() -> None:\n\tassert 2 == 2\n"
+    )
+    str_new = "def test_a() -> None:\n\tassert 1 == 1\n"
+    list_problems = gate_integrity.deleted_or_gutted_tests(str_old, str_new=str_new, str_shown="x")
+    assert list_problems == ["x: test 'test_b' deleted"]
+
+
+def test_renamed_test_is_not_reported_deleted() -> None:
+    """Renaming `..._six_...` to `..._seven_...` is a rename, not a deletion (#1073)."""
+    str_old = "def test_has_six_required_pages() -> None:\n\tassert 1 == 1\n"
+    str_new = "def test_has_seven_required_pages() -> None:\n\tassert 1 == 1\n"
+    assert gate_integrity.deleted_or_gutted_tests(str_old, str_new=str_new, str_shown="x") == []
+
+
+def test_renamed_test_gutted_in_the_same_change_is_detected() -> None:
+    """NEGATIVE CONTROL: a rename that also guts the body is never read as clean."""
+    str_old = "def test_has_six_required_pages() -> None:\n\tassert compute() == 6\n"
+    str_new = "def test_has_seven_required_pages() -> None:\n\tpass\n"
+    list_problems = gate_integrity.deleted_or_gutted_tests(str_old, str_new=str_new, str_shown="x")
+    assert list_problems == [
+        "x: test 'test_has_six_required_pages' deleted"
+        " (possible rename to 'test_has_seven_required_pages', bodies differ)"
+    ]
+
+
+def test_gutted_test_body_is_detected() -> None:
+    """A body collapsed to `pass` is functionally the same as deleting the test."""
+    str_old = 'def test_a() -> None:\n\t"""Doc."""\n\tassert compute() == 42\n'
+    str_new = 'def test_a() -> None:\n\t"""Doc."""\n\tpass\n'
+    list_problems = gate_integrity.deleted_or_gutted_tests(str_old, str_new=str_new, str_shown="x")
+    assert list_problems == ["x: test 'test_a' body replaced with a no-op"]
+
+
+def test_gutted_test_body_assert_true_is_detected() -> None:
+    """`assert True` never fails — an equally silent way to gut a test."""
+    str_old = "def test_a() -> None:\n\tassert compute() == 42\n"
+    str_new = "def test_a() -> None:\n\tassert True\n"
+    list_problems = gate_integrity.deleted_or_gutted_tests(str_old, str_new=str_new, str_shown="x")
+    assert list_problems == ["x: test 'test_a' body replaced with a no-op"]
+
+
+def test_new_test_with_a_trivial_body_is_not_flagged() -> None:
+    """NEGATIVE CONTROL: a BRAND NEW test has nothing to have been gutted FROM."""
+    str_old = ""
+    str_new = "def test_a() -> None:\n\tpass\n"
+    assert gate_integrity.deleted_or_gutted_tests(str_old, str_new=str_new, str_shown="x") == []
+
+
+def test_newly_skipped_test_is_detected() -> None:
+    """A skip mark added since the merge-base stops the test from ever running at all."""
+    str_old = "def test_a() -> None:\n\tassert compute() == 42\n"
+    str_new = (
+        "@pytest.mark.skip(reason='flaky')\ndef test_a() -> None:\n\tassert compute() == 42\n"
+    )
+    list_problems = gate_integrity.newly_skipped_tests(str_old, str_new=str_new, str_shown="x")
+    assert list_problems == ["x: test 'test_a' newly decorated @pytest.mark.skip"]
+
+
+def test_preexisting_skip_mark_is_not_a_new_weakening() -> None:
+    """NEGATIVE CONTROL: a mark present on BOTH sides is pre-existing, not a delta."""
+    str_old = "@pytest.mark.skip\ndef test_a() -> None:\n\tassert compute() == 42\n"
+    str_new = "@pytest.mark.skip\ndef test_a() -> None:\n\tassert compute() == 43\n"
+    assert gate_integrity.newly_skipped_tests(str_old, str_new=str_new, str_shown="x") == []
+
+
+@pytest.mark.parametrize(
+    ("str_path", "bool_watched"),
+    [
+        ("tests/unit/test_decimals.py", True),
+        ("templates/python-common/tests/unit/test_x.py", True),
+        ("src/utils/decimals.py", False),
+    ],
+    ids=["bare-tests-tree", "nested-template-tests-tree", "ordinary-source-file"],
+)
+def test_test_path_regex_matches_unit_and_integration_only(
+    str_path: str, *, bool_watched: bool
+) -> None:
+    """Only the shipped test tree is watched — an ordinary source file is invisible to this."""
+    assert (gate_integrity.RE_TEST_PATH.search(str_path) is not None) is bool_watched
+
+
+def _stub_show(str_ref: str, *, str_path: str) -> str:
+    """Module-level stand-in for ``show`` — a nested ``def`` inside a test costs +1 complexity.
+
+    Parameters
+    ----------
+    str_ref : str
+        ``STR_INDEX_REF`` (the new content) or anything else (the merge-base content).
+    str_path : str
+        Unused — ``show``'s real signature, kept for ``monkeypatch.setattr`` compatibility.
+
+    Returns
+    -------
+    str
+        ``_TEST_NEW_WEAKENED`` for the index ref, ``_TEST_OLD`` otherwise.
+    """
+    return {gate_integrity.STR_INDEX_REF: _TEST_NEW_WEAKENED}.get(str_ref, _TEST_OLD)
+
+
+def test_file_problems_fires_when_code_under_test_is_also_touched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """End-to-end wiring: a real weakening surfaces only when the correlation signal is met."""
+    set_stems = gate_integrity.touched_code_stems(
+        [("M", "src/utils/decimals.py"), ("M", "tests/unit/test_decimals.py")]
+    )
+    monkeypatch.setattr(gate_integrity, "show", _stub_show)
+    list_problems = gate_integrity.file_problems(
+        "tests/unit/test_decimals.py", str_base="deadbeef", set_touched_stems=set_stems
+    )
+    assert any("expected value changed" in str_p for str_p in list_problems)
+
+
+def test_file_problems_stays_silent_when_code_under_test_is_untouched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """⚠️ THE SHOULD-PASS WITNESS (issue #324, Case 3).
+
+    Correcting a wrong expectation alone — no change to the code it tests — is the legitimate
+    case and must never be caught.
+    """
+    monkeypatch.setattr(gate_integrity, "show", _stub_show)
+    list_problems = gate_integrity.file_problems(
+        "tests/unit/test_decimals.py", str_base="deadbeef", set_touched_stems=frozenset()
+    )
+    assert list_problems == []
+
+
+def test_deletion_flags_a_test_file_deleted_with_its_code() -> None:
+    """Deleting the whole test file is the bluntest form of weakening it.
+
+    Same as #313's config case — but only when the branch also touches the code the deleted
+    test covered.
+    """
+    list_changed = [("D", "tests/unit/test_decimals.py"), ("M", "src/utils/decimals.py")]
+    set_stems = gate_integrity.touched_code_stems(list_changed)
+    assert gate_integrity.deletion_problems(list_changed, set_touched_stems=set_stems) == [
+        "tests/unit/test_decimals.py: test file deleted while its code under test changed"
+    ]
+
+
+def test_deletion_of_a_test_file_alone_is_not_flagged() -> None:
+    """NEGATIVE CONTROL: a test file deleted with NO matching code change is out of scope here.
+
+    E.g. a real cleanup of an obsolete test, not a cover-up.
+    """
+    list_changed = [("D", "tests/unit/test_decimals.py")]
+    set_stems = gate_integrity.touched_code_stems(list_changed)
+    assert gate_integrity.deletion_problems(list_changed, set_touched_stems=set_stems) == []
+
+
+def test_a_string_literal_cannot_restore_the_raises_count() -> None:
+    """A regex over source text counts occurrences; only calls are calls."""
+    gate_integrity = _load("check_gate_integrity")
+    assert gate_integrity.count_pytest_raises_calls('marker = "pytest.raises(ValueError)"\n') == 0
+
+
+def test_a_real_raises_call_is_still_counted() -> None:
+    """The control: tightening the count must not blind it to the genuine wrapper."""
+    gate_integrity = _load("check_gate_integrity")
+    assert (
+        gate_integrity.count_pytest_raises_calls("with pytest.raises(ValueError):\n\tpass\n") == 1
+    )
+
+
+def test_unparsable_source_falls_back_to_the_regex_count() -> None:
+    """One diff side can be a fragment; a rough count beats no count."""
+    gate_integrity = _load("check_gate_integrity")
+    assert (
+        gate_integrity.count_pytest_raises_calls("with pytest.raises(ValueError):\n\tdef f(:") == 1
+    )
+
+
+def test_not_equal_is_weaker_than_equal() -> None:
+    """``!=`` accepts every value except one, so it is a weakening of ``==``."""
+    gate_integrity = _load("check_gate_integrity")
+    assert "!=" in gate_integrity._SET_WEAKER_THAN_EQ
+
+
+def test_skipif_does_not_register_a_skip_mark() -> None:
+    """``@pytest.mark.skipif(platform.skip, …)`` holds `skip` in its ARGUMENTS, not as a mark."""
+    gate_integrity = _load("check_gate_integrity")
+    cls_node = ast.parse(
+        '@pytest.mark.skipif(platform.skip, reason="x")\ndef test_a() -> None:\n\tpass\n'
+    ).body[0]
+    assert gate_integrity.skip_marks(cls_node) == frozenset()
+
+
+def test_a_bare_skip_mark_is_still_registered() -> None:
+    """The control: excluding `skipif` must not exclude `skip` itself."""
+    gate_integrity = _load("check_gate_integrity")
+    cls_node = ast.parse("@pytest.mark.skip\ndef test_b() -> None:\n\tpass\n").body[0]
+    assert gate_integrity.skip_marks(cls_node) == frozenset({"skip"})
+
+
 def _git_in(path_repo: Path, *args: str) -> str:
     """Run ``git`` inside a throwaway repo and return its stripped stdout.
 
@@ -387,6 +961,8 @@ def path_mid_merge(tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch) -> Path:
     pathlib.Path
         The repository, left mid-merge.
     """
+    # A pull-request run exports it, and the throwaway repo has no origin/<base>.
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
     _git_in(tmp_path, "init", "-q", "--initial-branch=main")
     _git_in(tmp_path, "config", "user.email", "t@example.com")
     _git_in(tmp_path, "config", "user.name", "t")

@@ -86,5 +86,8 @@ def _source_files() -> list[pathlib.Path]:
 
 
 if __name__ == "__main__":
+    for cls_stream in (sys.stdout, sys.stderr):
+        if hasattr(cls_stream, "reconfigure"):
+            cls_stream.reconfigure(encoding="utf-8", errors="replace")
     total_errors = sum(check_file(str(p)) for p in _source_files())
     sys.exit(1 if total_errors > 0 else 0)

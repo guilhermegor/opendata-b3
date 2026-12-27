@@ -98,7 +98,8 @@ class TradableSecurityListReader(_BasePregaoReader):
             raise ValueError("date_ref is required")
         return f"{PREGAO_DOWNLOAD_BASE}?filelist=SecurityList{self.date_ref:%y%m%d}.zip"
 
-    def locate_table(self, path_download: Path) -> Path:
+    @staticmethod
+    def locate_table(path_download: Path) -> Path:
         """Extract the nested archive and return its CSV, header in ``UPPER_SNAKE``.
 
         The JSON member is ignored.
@@ -119,9 +120,9 @@ class TradableSecurityListReader(_BasePregaoReader):
             If the nested archive does not hold exactly one CSV.
         """
         path_dir = path_download.parent / f"{path_download.name}_extracted"
-        list_paths = extract_all(path_download, path_dir)
+        list_paths = extract_all(path_download, path_dest_dir=path_dir)
         for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
-            list_paths += extract_all(path_inner, path_dir / path_inner.stem)
+            list_paths += extract_all(path_inner, path_dest_dir=path_dir / path_inner.stem)
         list_csv = [p for p in list_paths if p.suffix.lower() == ".csv"]
         if len(list_csv) != 1:
             raise ValueError(f"expected one CSV in {path_download.name}, got {len(list_csv)}")

@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import (
     BDI_DERIVATIVES_PRODUCTION_BATCH_FORMATION_45_COFFEE,
 )
@@ -44,7 +46,7 @@ _TRAILING_ZERO_ROWS = '[["MG - X - 1 - Y",0,1,2,0,3,7.10,null,null]]'
 
 
 @pytest.fixture
-def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
+def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
     """Return a setter that makes the download seam serve the given raw ``values`` text.
 
     Parameters
@@ -61,6 +63,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -98,7 +101,8 @@ def test_reader_is_declared_single_page() -> None:
     assert _READER.int_max_pages == 1
 
 
-def test_read_returns_each_row_once_despite_the_echoing_endpoint(_serve: Callable) -> None:
+@pytest.mark.usefixtures("serve")
+def test_read_returns_each_row_once_despite_the_echoing_endpoint() -> None:
     """Two rows, two distinct locations — the echoed pages are never requested."""
     df_out = _READER(_DATE).read()
 
@@ -106,7 +110,8 @@ def test_read_returns_each_row_once_despite_the_echoing_endpoint(_serve: Callabl
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_serve: Callable) -> None:
+@pytest.mark.usefixtures("serve")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the eight source columns, the ninth unnamed value dropped."""
     df_out = _READER(_DATE).read()
 
@@ -118,7 +123,8 @@ def test_read_returns_the_contract_columns_typed(_serve: Callable) -> None:
     assert df_out["DES_AGIO"].iloc[1] == 75
 
 
-def test_all_null_batch_quant_is_kept_not_dropped(_serve: Callable) -> None:
+@pytest.mark.usefixtures("serve")
+def test_all_null_batch_quant_is_kept_not_dropped() -> None:
     """The source column is null on every row; it stays, typed, rather than being dropped."""
     df_out = _READER(_DATE).read()
 
@@ -127,7 +133,8 @@ def test_all_null_batch_quant_is_kept_not_dropped(_serve: Callable) -> None:
     assert df_out["BATCH_QUANT"].isna().all()
 
 
-def test_every_source_column_is_explicitly_typed(_serve: Callable) -> None:
+@pytest.mark.usefixtures("serve")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = _READER(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_PRODUCTION_BATCH_FORMATION_45_COFFEE.PROVENANCE_COLUMNS)
@@ -139,7 +146,8 @@ def test_every_source_column_is_explicitly_typed(_serve: Callable) -> None:
     assert set_source_cols == set_declared
 
 
-def test_share_keeps_the_source_text_exactly(_serve: Callable) -> None:
+@pytest.mark.usefixtures("serve")
+def test_share_keeps_the_source_text_exactly() -> None:
     """The share equals the source's printed digits, noise included — never re-rounded."""
     df_out = _READER(_DATE).read()
 
@@ -148,16 +156,17 @@ def test_share_keeps_the_source_text_exactly(_serve: Callable) -> None:
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PERCE"])
 
 
-def test_share_trailing_zero_proves_text_not_float(_serve: Callable) -> None:
+def test_share_trailing_zero_proves_text_not_float(serve: Callable) -> None:
     """``7.10`` keeps its exponent: a float round-trip would collapse it to ``7.1``."""
-    _serve(_TRAILING_ZERO_ROWS)
+    serve(_TRAILING_ZERO_ROWS)
     cls_share = _READER(_DATE).read()["PERCE"].iloc[0]
 
     assert cls_share == Decimal("7.10")
     assert cls_share.as_tuple().exponent == -2
 
 
-def test_read_stamps_this_readers_source_key(_serve: Callable) -> None:
+@pytest.mark.usefixtures("serve")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = _READER(_DATE).read()
 
@@ -166,9 +175,6 @@ def test_read_stamps_this_readers_source_key(_serve: Callable) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiDerivativesProductionBatchFormation45CoffeeReader is _READER
     assert "BdiDerivativesProductionBatchFormation45CoffeeReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiDerivativesProductionBatchFormation45CoffeeReader")

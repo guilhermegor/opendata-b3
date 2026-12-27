@@ -275,7 +275,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_ISSUE,
         "#37",
     ),
-    "NegotiStrategi": ("Negociação de estratégias", "Resumo de ações", STATE_IMPLEMENTED, "stocks_traded_strategies"),
+    "NegotiStrategi": (
+        "Negociação de estratégias",
+        "Resumo de ações",
+        STATE_IMPLEMENTED,
+        "stocks_traded_strategies",
+    ),
     "OTCInventoryCCP": (
         "Estoque com CCP",
         "Derivativos de balcão",

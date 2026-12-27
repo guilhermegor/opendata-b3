@@ -51,7 +51,7 @@ def _nested_zip(str_text: str) -> bytes:
     return buf_outer.getvalue()
 
 
-def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
+def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     """Make ``download_file`` write the nested archive instead of hitting the network.
 
     Parameters
@@ -62,7 +62,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
         Content of the ``.txt`` the fake archive carries.
     """
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(_nested_zip(str_text))
         return path_dest
@@ -72,7 +72,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
 
 def test_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> None:
     """Six fields, no terminator: the date is broadcast and the limit is an exact decimal."""
-    _patch_download(monkeypatch, _TEXT)
+    _patch_download(monkeypatch, str_text=_TEXT)
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
     assert list(df_out.columns) == list(OTHER_DAILY_LIQUIDITY_LIMITS.output_columns)
@@ -93,7 +93,7 @@ def test_limits_keep_the_fractional_part_exactly(monkeypatch: pytest.MonkeyPatch
     """A ``13.4``-shaped value (``LD``'s precision, assumed here) reads exactly, not as float."""
     _patch_download(
         monkeypatch,
-        "07/12/2026\nBVMF;8;1;A;0;100.5000\nBVMF;8;2;B;0;9999999999999.9999\nBVMF;8;3;C;0;7\n",
+        str_text="07/12/2026\nBVMF;8;1;A;0;100.5000\nBVMF;8;2;B;0;9999999999999.9999\nBVMF;8;3;C;0;7\n",
     )
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [
@@ -106,7 +106,7 @@ def test_limits_keep_the_fractional_part_exactly(monkeypatch: pytest.MonkeyPatch
 
 def test_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> None:
     """Whitespace around a field is dropped from the output, not kept in the strings."""
-    _patch_download(monkeypatch, "07/12/2026\nBVMF; 8;409614; DDIF27 ;0; 15180 \n")
+    _patch_download(monkeypatch, str_text="07/12/2026\nBVMF; 8;409614; DDIF27 ;0; 15180 \n")
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
     assert df_out["ORIGEM_DO_INSTRUMENTO"].tolist() == ["8"]
     assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["DDIF27"]
@@ -118,10 +118,10 @@ def test_padded_fields_are_stripped(monkeypatch: pytest.MonkeyPatch) -> None:
     ["abc", "1,5", "NaN", "sNaN", "Infinity", "-5", "+7", "1E+3", ".5", "5.", "1.2.3"],
 )
 def test_limit_must_be_a_plain_non_negative_decimal(
-    monkeypatch: pytest.MonkeyPatch, str_limit: str
+    monkeypatch: pytest.MonkeyPatch, *, str_limit: str
 ) -> None:
     """A sign, exponent, ``NaN``, ``Infinity`` or non-number raises, never a missing value."""
-    _patch_download(monkeypatch, f"07/12/2026\nBVMF;8;1;A;0;{str_limit}\n")
+    _patch_download(monkeypatch, str_text=f"07/12/2026\nBVMF;8;1;A;0;{str_limit}\n")
     with pytest.raises(ValueError, match="line 2: limit .* is not a non-negative decimal"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
@@ -151,31 +151,31 @@ def test_build_url_requires_date_ref() -> None:
     ],
 )
 def test_malformed_record_fails_loudly(
-    monkeypatch: pytest.MonkeyPatch, str_row: str, str_match: str
+    monkeypatch: pytest.MonkeyPatch, *, str_row: str, str_match: str
 ) -> None:
     """A terminator, a value past the sixth field or a short record raises its own message."""
-    _patch_download(monkeypatch, f"07/12/2026\n{str_row}\n")
+    _patch_download(monkeypatch, str_text=f"07/12/2026\n{str_row}\n")
     with pytest.raises(ValueError, match=str_match):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
 def test_error_line_number_counts_blank_lines(monkeypatch: pytest.MonkeyPatch) -> None:
     """Blank lines are skipped but still counted, so the message names the file line."""
-    _patch_download(monkeypatch, "07/12/2026\n\nBVMF;8;1;A;0;1\n\n\nBVMF;8;2;B;0\n")
+    _patch_download(monkeypatch, str_text="07/12/2026\n\nBVMF;8;1;A;0;1\n\n\nBVMF;8;2;B;0\n")
     with pytest.raises(ValueError, match="line 6: 5 fields, expected 6"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
 def test_blank_lines_between_records_are_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
     """A blank line between valid records is ignored, as in the sibling ``LD`` reader."""
-    _patch_download(monkeypatch, "07/12/2026\nBVMF;8;1;A;0;1\n\nBVMF;8;2;B;0;2\n")
+    _patch_download(monkeypatch, str_text="07/12/2026\nBVMF;8;1;A;0;1\n\nBVMF;8;2;B;0;2\n")
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
     assert df_out["SIMBOLO_DO_INSTRUMENTO"].tolist() == ["A", "B"]
 
 
 def test_crlf_line_endings_are_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
     """CRLF line endings, including the date line, read like LF."""
-    _patch_download(monkeypatch, "07/12/2026\r\nBVMF;8;1;A;0;1\r\nBVMF;8;2;B;0;2\r\n")
+    _patch_download(monkeypatch, str_text="07/12/2026\r\nBVMF;8;1;A;0;1\r\nBVMF;8;2;B;0;2\r\n")
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
     assert df_out["INFERIDO_LIMITE_LIQUIDEZ_ADICIONAL"].tolist() == [Decimal("1"), Decimal("2")]
@@ -187,30 +187,30 @@ def test_crlf_line_endings_are_accepted(monkeypatch: pytest.MonkeyPatch) -> None
     ids=["padded", "bom"],
 )
 def test_date_line_padding_and_bom_are_tolerated(
-    monkeypatch: pytest.MonkeyPatch, str_date_line: str
+    monkeypatch: pytest.MonkeyPatch, *, str_date_line: str
 ) -> None:
     """Whitespace or a BOM around the date line does not make it an invalid date."""
-    _patch_download(monkeypatch, f"{str_date_line}\nBVMF;8;1;A;0;1\n")
+    _patch_download(monkeypatch, str_text=f"{str_date_line}\nBVMF;8;1;A;0;1\n")
     df_out = OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 7)]
 
 
 def test_first_line_must_be_a_date(monkeypatch: pytest.MonkeyPatch) -> None:
     """A first line that is not ``dd/mm/aaaa`` is rejected."""
-    _patch_download(monkeypatch, "01;07/12/2026\nBVMF;8;1;X;0;0\n")
+    _patch_download(monkeypatch, str_text="01;07/12/2026\nBVMF;8;1;X;0;0\n")
     with pytest.raises(ValueError, match="first line is not a date"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
 def test_empty_file_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     """A file with no lines at all raises instead of returning an empty frame."""
-    _patch_download(monkeypatch, "\n")
+    _patch_download(monkeypatch, str_text="\n")
     with pytest.raises(ValueError, match="empty file"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
 def test_date_line_without_records_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     """A file holding only the date line raises instead of returning an empty frame."""
-    _patch_download(monkeypatch, "07/12/2026\n")
+    _patch_download(monkeypatch, str_text="07/12/2026\n")
     with pytest.raises(ValueError, match="no records"):
         OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()

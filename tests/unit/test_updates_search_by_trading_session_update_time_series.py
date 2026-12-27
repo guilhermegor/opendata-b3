@@ -21,7 +21,7 @@ from opendata_b3.market_files.updates_search_by_trading_session_update_time_seri
 
 
 def _table(
-    str_group: str, list_rows: list[tuple[str, str]], str_tail: str = "Data|Atualização"
+    str_group: str, *, list_rows: list[tuple[str, str]], str_tail: str = "Data|Atualização"
 ) -> str:
     str_head = f'<th colspan="2">{str_group}</th>' + "".join(
         f"<th>{txt}</th>" for txt in str_tail.split("|")
@@ -39,7 +39,9 @@ _ROW_B = ("Cenários do Tipo Spot", "01/04/22 02:20")
 
 def test_reads_both_tables_with_datetimes() -> None:
     """Both tables are read; the group comes from the header, the stamp is a datetime."""
-    str_html = _table("Arquivos - Clearing B3", [_ROW_A]) + _table("Cenários de risco", [_ROW_B])
+    str_html = _table("Arquivos - Clearing B3", list_rows=[_ROW_A]) + _table(
+        "Cenários de risco", list_rows=[_ROW_B]
+    )
     df_out = Reader._to_frame(str_html)
     assert list(df_out.columns) == ["INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "ATUALIZACAO"]
     assert df_out["INFERIDO_GRUPO"].tolist() == ["Arquivos - Clearing B3", "Cenários de risco"]
@@ -51,19 +53,25 @@ def test_reads_both_tables_with_datetimes() -> None:
 def test_header_drift_raises() -> None:
     """A renamed header fails loudly instead of reading the wrong cells."""
     with pytest.raises(ContractError, match="expected 2 tables"):
-        Reader._to_frame(_table("G", [_ROW_A], "Data|Última"))
+        Reader._to_frame(_table("G", list_rows=[_ROW_A], str_tail="Data|Última"))
 
 
 def test_one_drifted_table_raises() -> None:
     """A single reshaped table fails the read instead of silently vanishing."""
-    str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B], "Data|Última")
+    str_html = _table("G1", list_rows=[_ROW_A]) + _table(
+        "G2", list_rows=[_ROW_B], str_tail="Data|Última"
+    )
     with pytest.raises(ContractError, match="found 1"):
         Reader._to_frame(str_html)
 
 
 def test_extra_table_raises() -> None:
     """A third matching table is not absorbed as file rows."""
-    str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B]) + _table("G3", [_ROW_A])
+    str_html = (
+        _table("G1", list_rows=[_ROW_A])
+        + _table("G2", list_rows=[_ROW_B])
+        + _table("G3", list_rows=[_ROW_A])
+    )
     with pytest.raises(ContractError, match="found 3"):
         Reader._to_frame(str_html)
 
@@ -71,13 +79,13 @@ def test_extra_table_raises() -> None:
 def test_unrelated_table_is_ignored() -> None:
     """A table without the header tail on the page does not disturb the two real ones."""
     str_other = "<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>"
-    str_html = str_other + _table("G1", [_ROW_A]) + _table("G2", [_ROW_B])
+    str_html = str_other + _table("G1", list_rows=[_ROW_A]) + _table("G2", list_rows=[_ROW_B])
     assert len(Reader._to_frame(str_html)) == 2
 
 
 def test_wider_row_raises() -> None:
     """The parser pads a table to its widest row, so a stray cell breaks the header match."""
-    str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B]).replace(
+    str_html = _table("G1", list_rows=[_ROW_A]) + _table("G2", list_rows=[_ROW_B]).replace(
         "<td>x</td>", "<td>x</td><td>y</td>"
     )
     with pytest.raises(ContractError, match=r"row 1 of 'G2' is wider"):
@@ -86,7 +94,7 @@ def test_wider_row_raises() -> None:
 
 def test_short_row_raises_naming_the_row() -> None:
     """A row missing its stamp cell is named, not read as an empty stamp."""
-    str_html = _table("G1", [_ROW_A]) + _table("G2", [_ROW_B]).replace(
+    str_html = _table("G1", list_rows=[_ROW_A]) + _table("G2", list_rows=[_ROW_B]).replace(
         "<td>x</td><td>01/04/22 02:20</td>", "<td>x</td>"
     )
     with pytest.raises(ContractError, match=r"row 1 of 'G2' has a blank"):
@@ -96,57 +104,65 @@ def test_short_row_raises_naming_the_row() -> None:
 def test_blank_file_name_raises() -> None:
     """A blank ``ARQUIVOS_CLEARING_B3`` is a layout change, not a file."""
     with pytest.raises(ContractError, match=r"row 1 of 'G1' has a blank"):
-        Reader._to_frame(_table("G1", [("", "09/12/26 18:27")]) + _table("G2", [_ROW_B]))
+        Reader._to_frame(
+            _table("G1", list_rows=[("", "09/12/26 18:27")]) + _table("G2", list_rows=[_ROW_B])
+        )
 
 
 def test_header_with_four_th_cells_is_read() -> None:
     """A header written as four separate ``<th>`` still takes its group from the first cell."""
     str_head = "<th>G1</th><th>G1</th><th>Data</th><th>Atualização</th>"
-    str_first = _table("G1", [_ROW_A]).replace(
+    str_first = _table("G1", list_rows=[_ROW_A]).replace(
         '<th colspan="2">G1</th><th>Data</th><th>Atualização</th>', str_head
     )
-    df_out = Reader._to_frame(str_first + _table("G2", [_ROW_B]))
+    df_out = Reader._to_frame(str_first + _table("G2", list_rows=[_ROW_B]))
     assert df_out["INFERIDO_GRUPO"].tolist() == ["G1", "G2"]
 
 
 def test_two_span_file_name_is_joined() -> None:
     """Portuguese and English spans of a name are joined by a space."""
-    str_first = _table("G1", [_ROW_A]).replace(
+    str_first = _table("G1", list_rows=[_ROW_A]).replace(
         f"<span>{_ROW_A[0]}</span>", "<span>Arquivo</span>\n <span>Index file</span>"
     )
-    df_out = Reader._to_frame(str_first + _table("G2", [_ROW_B]))
+    df_out = Reader._to_frame(str_first + _table("G2", list_rows=[_ROW_B]))
     assert df_out["ARQUIVOS_CLEARING_B3"].iloc[0] == "Arquivo Index file"
 
 
 def test_empty_table_warns_naming_the_group(caplog: pytest.LogCaptureFixture) -> None:
     """A table without file rows is logged by group name."""
     with caplog.at_level(logging.WARNING):
-        Reader._to_frame(_table("G1", []) + _table("G2", [_ROW_B]))
+        Reader._to_frame(_table("G1", list_rows=[]) + _table("G2", list_rows=[_ROW_B]))
     assert any("'G1'" in rec.getMessage() for rec in caplog.records)
 
 
 def test_table_without_body_rows_is_allowed() -> None:
     """A matching table with no rows contributes none, the other is still read."""
-    assert len(Reader._to_frame(_table("G1", []) + _table("G2", [_ROW_B]))) == 1
+    assert (
+        len(Reader._to_frame(_table("G1", list_rows=[]) + _table("G2", list_rows=[_ROW_B]))) == 1
+    )
 
 
 def test_both_tables_empty_raises() -> None:
     """Two header-only tables are an empty page, not an empty dataset."""
     with pytest.raises(ContractError, match="no file rows"):
-        Reader._to_frame(_table("G1", []) + _table("G2", []))
+        Reader._to_frame(_table("G1", list_rows=[]) + _table("G2", list_rows=[]))
 
 
 def test_bad_stamp_raises() -> None:
     """An ``Atualização`` that is not dd/mm/yy HH:MM is rejected."""
     with pytest.raises(ContractError, match="dd/mm/yy HH:MM"):
-        Reader._to_frame(_table("G", [("Arquivo", "2026-12-09")]) + _table("H", [_ROW_A]))
+        Reader._to_frame(
+            _table("G", list_rows=[("Arquivo", "2026-12-09")]) + _table("H", list_rows=[_ROW_A])
+        )
 
 
 def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     """``read`` downloads the page and appends the provenance columns."""
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
-        path_dest.write_text(_table("G", [_ROW_A]) + _table("H", [_ROW_B]), encoding="utf-8")
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
+        path_dest.write_text(
+            _table("G", list_rows=[_ROW_A]) + _table("H", list_rows=[_ROW_B]), encoding="utf-8"
+        )
         return path_dest
 
     monkeypatch.setattr(
@@ -154,7 +170,7 @@ def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     df_out = Reader().read()
     assert len(df_out) == 2
-    str_page = _table("G", [_ROW_A]) + _table("H", [_ROW_B])
+    str_page = _table("G", list_rows=[_ROW_A]) + _table("H", list_rows=[_ROW_B])
     assert (df_out["url"] == SEARCH_BY_TRADING_SESSION_URL).all()
     assert (df_out["content_hash"] == hashlib.sha256(str_page.encode()).hexdigest()).all()
     assert {"ARQUIVOS_CLEARING_B3", "ATUALIZACAO", "updated_at"} <= set(df_out.columns)

@@ -34,7 +34,7 @@ import sys
 _RE_FLOAT_DTYPE = re.compile(r"""["'](?:float(?:16|32|64|128)?|Float(?:32|64))["']""")
 
 # The line-scoped opt-out; must carry a reason after the colon.
-_ALLOW_TOKEN = "dtype-ok:"
+_ALLOW_MARKER = "dtype-ok:"
 
 # Trees exempt from the ban: the runtime type-checking engine (which names float as a *type*,
 # not a dtype) and this gate's own documentation of the banned spellings.
@@ -60,13 +60,13 @@ def check_file(str_path: str) -> int:
     ):
         if not _RE_FLOAT_DTYPE.search(str_line):
             continue
-        if _ALLOW_TOKEN in str_line:
+        if _ALLOW_MARKER in str_line:
             continue
         print(
             f"❌ {str_path}:{int_no}: {str_line.strip()}\n"
             f"   A binary float loses the source value irreversibly and silently. Use "
             f"list_decimal_cols (exact Decimal) or text. If the value is genuinely "
-            f"dimensionless, annotate the line:  # {_ALLOW_TOKEN} <reason>"
+            f"dimensionless, annotate the line:  # {_ALLOW_MARKER} <reason>"
         )
         int_errors += 1
     return int_errors

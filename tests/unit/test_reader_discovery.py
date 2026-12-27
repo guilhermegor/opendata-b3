@@ -34,7 +34,7 @@ def _load_generator() -> ModuleType:
 
 
 @pytest.fixture
-def package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def package(tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Create an importable ``sample_section`` package whose ``__init__`` lists nothing.
 
     Parameters
@@ -73,7 +73,7 @@ def _exports(path_pkg: Path) -> list[str]:
         The discovered export names.
     """
     importlib.invalidate_caches()
-    return discover_exports("sample_section", [str(path_pkg)], {})
+    return discover_exports("sample_section", iter_path=[str(path_pkg)], dict_namespace={})
 
 
 def test_discovery_picks_up_a_new_reader_module_with_no_list_edit(package: Path) -> None:
@@ -124,7 +124,7 @@ def _tree(path_root: Path) -> Path:
     return path_root
 
 
-def _sync(mod_gen: ModuleType, path_root: Path) -> None:
+def _sync(mod_gen: ModuleType, *, path_root: Path) -> None:
     """Write the generated files, as ``python bin/generate_reader_tables.py`` does.
 
     Parameters
@@ -142,7 +142,7 @@ def test_a_new_page_appears_in_readme_and_nav_after_regeneration(tmp_path: Path)
     """Adding one page adds its README bullet and nav entry, and nothing else changes."""
     mod_gen = _load_generator()
     path_root = _tree(tmp_path)
-    _sync(mod_gen, path_root)
+    _sync(mod_gen, path_root=path_root)
     (path_root / "docs/api/sec/two.md").write_text(
         "---\nnav: Two\nreadme: |\n  [`TwoReader`](u/two/) — the second.\n---\n\n# Two\n",
         encoding="utf-8",
@@ -163,7 +163,7 @@ def test_check_fails_when_a_page_is_added_without_regenerating(tmp_path: Path) -
     """The staleness check is red until the tables are regenerated, then green."""
     mod_gen = _load_generator()
     path_root = _tree(tmp_path)
-    _sync(mod_gen, path_root)
+    _sync(mod_gen, path_root=path_root)
     (path_root / "docs/api/sec/two.md").write_text(
         "---\nnav: Two\n---\n\n# Two\n", encoding="utf-8"
     )
@@ -171,7 +171,7 @@ def test_check_fails_when_a_page_is_added_without_regenerating(tmp_path: Path) -
     bool_stale = any(
         p.read_text(encoding="utf-8") != s for p, s in mod_gen.generate(path_root).items()
     )
-    _sync(mod_gen, path_root)
+    _sync(mod_gen, path_root=path_root)
     bool_fresh = all(
         p.read_text(encoding="utf-8") == s for p, s in mod_gen.generate(path_root).items()
     )
@@ -209,4 +209,4 @@ def test_a_nested_start_marker_is_an_error() -> None:
     str_text = "# readers:a:start\n# readers:b:start\n# readers:b:end\n"
 
     with pytest.raises(ValueError, match="inside open"):
-        mod_gen.rewrite(str_text, mod_gen._MKDOCS_MARKER, lambda s: [])
+        mod_gen.rewrite(str_text, pattern_marker=mod_gen._MKDOCS_MARKER, fn_render=lambda s: [])

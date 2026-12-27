@@ -53,6 +53,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -67,7 +68,8 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_read_publishes_the_glossary_semantics_not_the_api_naming(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_publishes_the_glossary_semantics_not_the_api_naming() -> None:
     """The asset lands in ``ASST`` and the instrument in ``TCKR_SYMB`` — the glossary's meaning.
 
     The endpoint names these two fields the other way round. Publishing its naming would make
@@ -81,7 +83,8 @@ def test_read_publishes_the_glossary_semantics_not_the_api_naming(_patch_downloa
     assert df_out["TCKR_SYMB"].tolist() == ["RTDOLD2", "RTDOLD1"]
 
 
-def test_read_strips_the_padding_the_source_puts_on_field_names(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_strips_the_padding_the_source_puts_on_field_names() -> None:
     """A padded source field yields an addressable column, not one with a trailing space.
 
     ``PricVal `` arrives padded on this table (and not on its siblings). Left alone it produces a
@@ -94,7 +97,8 @@ def test_read_strips_the_padding_the_source_puts_on_field_names(_patch_download:
     assert "PRIC_VAL" in df_out.columns
 
 
-def test_rates_keep_their_exact_source_scale(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_rates_keep_their_exact_source_scale() -> None:
     """An exchange rate stays an exact ``Decimal`` at the scale the source published it.
 
     The rate multiplies notionals, so its fractional part is the entire content. Measured on
@@ -107,7 +111,8 @@ def test_rates_keep_their_exact_source_scale(_patch_download: None) -> None:
     assert str(df_out["PRIC_VAL"].iloc[0]) == "5.0819"
 
 
-def test_read_types_the_session_date_and_stamps_provenance(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_types_the_session_date_and_stamps_provenance() -> None:
     """The report date is a real date and the rows carry where they came from."""
     df_out = BdiHistoricalExchangeReader(_DATE).read()
 

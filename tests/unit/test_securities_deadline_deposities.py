@@ -45,6 +45,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -71,7 +72,8 @@ def test_reader_targets_its_table_on_a_single_page() -> None:
     assert BdiSecuritiesDeadlineDepositiesReader.int_max_pages == 1
 
 
-def test_read_returns_every_column_declared(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_every_column_declared() -> None:
     """Each source column is typed by a declaration and the provenance key is stamped."""
     df_out = BdiSecuritiesDeadlineDepositiesReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_SECURITIES_DEADLINE_DEPOSITIES.PROVENANCE_COLUMNS)
@@ -87,14 +89,16 @@ def test_read_returns_every_column_declared(_patch_download: None) -> None:
     assert (df_out["source_key"] == "bdi_securities_deadline_deposities").all()
 
 
-def test_text_date_becomes_the_next_business_day(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_text_date_becomes_the_next_business_day() -> None:
     """``UpdateDate`` is text in the source and dated after the session."""
     df_out = BdiSecuritiesDeadlineDepositiesReader(_DATE).read()
 
     assert df_out["UPDATE_DATE"].iloc[0] == date(2026, 12, 4)
 
 
-def test_one_code_and_event_can_carry_two_names(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_one_code_and_event_can_carry_two_names() -> None:
     """(CODE, EARNINGS) alone is not a key: two real rows share it."""
     df_out = BdiSecuritiesDeadlineDepositiesReader(_DATE).read()
 

@@ -17,6 +17,7 @@ import pandas as pd
 from opendata_b3._internal.config.contracts.market_data.b3_listed_companies import (
     B3_LISTED_COMPANIES,
 )
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.tabular_reader import FileContract
 from opendata_b3.market_data._base_listed_companies_reader import (
@@ -74,12 +75,10 @@ class B3ListedCompaniesReader(_BaseListedCompaniesReader):
             If the source refuses the page size, a page is empty, the totals disagree or a row
             carries an unknown field.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
             list_rows, list_pages, str_url = self._read_pages(
-                fn_download, path_dir, {}, self.str_source_key
+                fn_download, path_dir=path_dir, dict_extra={}, str_tag=self.str_source_key
             )
             self._check_fields(list_rows)
             df_raw = pd.DataFrame(
@@ -89,9 +88,9 @@ class B3ListedCompaniesReader(_BaseListedCompaniesReader):
             df_raw["DATE_LISTING"] = df_raw["DATE_LISTING"].map(br_date_text)
             return self._finish(
                 df_raw,
-                str_url,
-                list_pages,
-                lambda df: apply_dtypes(
+                str_first_url=str_url,
+                list_pages=list_pages,
+                fn_type=lambda df: apply_dtypes(
                     df,
                     dict_dtypes={col: "str" for col in _COLUMNS.values() if col != "DATE_LISTING"},
                     list_date_cols=["DATE_LISTING"],

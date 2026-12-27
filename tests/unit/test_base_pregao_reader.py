@@ -32,7 +32,8 @@ class _SampleReader(_BasePregaoReader):
     cls_contract = _CONTRACT
     dict_dtypes = {"code": "string", "amount": "float64"}
 
-    def build_url(self) -> str:
+    @staticmethod
+    def build_url() -> str:
         """Return the (fake) source URL.
 
         Returns
@@ -51,10 +52,10 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     ----------
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary (where
-        ``run`` imports it lazily).
+        ``run`` looks it up).
     """
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(_FIXTURE_CSV)
         return path_dest
@@ -64,7 +65,8 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_run_returns_typed_contract_validated_frame(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_run_returns_typed_contract_validated_frame() -> None:
     """read() yields the source columns typed as declared, plus provenance columns."""
     df_out = _SampleReader().read()
 
@@ -75,7 +77,8 @@ def test_run_returns_typed_contract_validated_frame(_patch_download: None) -> No
     assert df_out["amount"].tolist() == [1.50, 2.25]
 
 
-def test_run_stamps_source_url_provenance(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_run_stamps_source_url_provenance() -> None:
     """Every stamped row carries the exact source URL read() fetched from."""
     df_out = _SampleReader().read()
 
@@ -88,7 +91,7 @@ def test_run_raises_contract_error_when_required_column_missing(
 ) -> None:
     """A payload missing a required column fails the contract before typing."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(b"code\nABC\n")  # 'amount' missing
         return path_dest
@@ -122,7 +125,8 @@ def test_missing_required_attr_raises_at_subclass_definition() -> None:
             cls_contract = _CONTRACT
             # dict_dtypes deliberately omitted
 
-            def build_url(self) -> str:
+            @staticmethod
+            def build_url() -> str:
                 return _FAKE_URL
 
 
@@ -139,7 +143,7 @@ def test_missing_required_attr_raises_at_subclass_definition() -> None:
         ("https://example.com/", "download"),
     ],
 )
-def test_url_filename_derivation(str_url: str, str_expected: str) -> None:
+def test_url_filename_derivation(str_url: str, *, str_expected: str) -> None:
     """url_filename takes filelist or the last path segment, falling back to 'download'."""
     assert url_filename(str_url) == str_expected
 
@@ -149,9 +153,8 @@ def test_base_contract_type_is_filecontract() -> None:
     assert isinstance(_SampleReader.cls_contract, FileContract)
 
 
-def test_raw_downloads_of_other_files_and_sessions_are_kept_apart(
-    _patch_download: None, tmp_path: Path
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_raw_downloads_of_other_files_and_sessions_are_kept_apart(tmp_path: Path) -> None:
     """Two file codes and two sessions keep their files; a hostile name stays inside."""
     path_raw = tmp_path / "raw"
     for str_name in (

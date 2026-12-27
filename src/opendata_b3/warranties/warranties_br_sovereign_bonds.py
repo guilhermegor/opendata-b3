@@ -91,7 +91,7 @@ _COLUMNS: tuple[str, ...] = (
 
 
 @type_checker
-def find_workbook_zip_url(str_html: str, str_page_url: str) -> str:
+def find_workbook_zip_url(str_html: str, *, str_page_url: str) -> str:
     """Return the absolute URL of the collateral workbook's ZIP on the *Garantias aceitas* page.
 
     The link is picked by its text (``Títulos Nacionais e Títulos soberanos Internacionais…``)
@@ -115,7 +115,7 @@ def find_workbook_zip_url(str_html: str, str_page_url: str) -> str:
     ContractError
         If the page has no such link, or has more than one with different targets.
     """
-    return find_zip_url(str_html, str_page_url, _LINK_TEXT)
+    return find_zip_url(str_html, str_page_url=str_page_url, str_link_text=_LINK_TEXT)
 
 
 @type_checker
@@ -138,11 +138,13 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
         If the sheet has no row, a blank ``ID``, ``ISIN`` or ``Vencimento``, or a
         ``Vencimento`` that is not a date.
     """
-    df_sheet = clean_sheet(df_raw, _SOURCE_COLUMNS, _COLUMNS)
-    require_filled(df_sheet, ("ID", "ISIN"))
+    df_sheet = clean_sheet(df_raw, tuple_source=_SOURCE_COLUMNS, tuple_columns=_COLUMNS)
+    require_filled(df_sheet, tuple_columns=("ID", "ISIN"))
     if df_sheet["VENCIMENTO"].isna().any():
         raise ContractError(["Vencimento is blank on at least one row"])
-    df_sheet["VENCIMENTO"] = df_sheet["VENCIMENTO"].map(lambda v: parse_date(v, "Vencimento"))
+    df_sheet["VENCIMENTO"] = df_sheet["VENCIMENTO"].map(
+        lambda v: parse_date(v, str_label="Vencimento")
+    )
     return apply_dtypes(
         df_sheet,
         dict_dtypes=dict.fromkeys([c for c in df_sheet.columns if c != "VENCIMENTO"], "str"),
@@ -181,24 +183,28 @@ class WarrantiesBrSovereignBondsReader(BaseWarrantiesReader):
         with raw_workspace(self.path_raw) as path_dir:
             str_zip_url, path_zip, list_xlsx = self._download_workbooks(
                 WARRANTIES_PAGE_URL,
-                lambda str_html: find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL),
-                path_dir,
-                WARRANTIES_BR_SOVEREIGN_BONDS.str_source_key,
+                fn_find=lambda str_html: find_workbook_zip_url(
+                    str_html, str_page_url=WARRANTIES_PAGE_URL
+                ),
+                path_dir=path_dir,
+                str_source_key=WARRANTIES_BR_SOVEREIGN_BONDS.str_source_key,
             )
             if len(list_xlsx) != 1:
                 raise ContractError([f"expected one .xlsx in {path_zip.name}, found {list_xlsx}"])
             df_raw = read_table(
                 list_xlsx[0],
-                resolve_sheet_name(list_xlsx[0], (_SHEET,)),
-                dict.fromkeys(_SOURCE_COLUMNS, "str"),
-                WARRANTIES_BR_SOVEREIGN_BONDS,
+                str_sheet=resolve_sheet_name(list_xlsx[0], tuple_known_names=(_SHEET,)),
+                dict_dtypes=dict.fromkeys(_SOURCE_COLUMNS, "str"),
+                cls_contract=WARRANTIES_BR_SOVEREIGN_BONDS,
             )
             df_typed = normalize_sheet(df_raw)
-            self._cls_logger.log_message(f"{_SOURCE_KEY}: {len(df_typed)} rows read", "info")
+            self._cls_logger.log_message(
+                f"{_SOURCE_KEY}: {len(df_typed)} rows read", str_level="info"
+            )
             return stamp_provenance(
                 df_typed,
-                str_zip_url,
-                WARRANTIES_BR_SOVEREIGN_BONDS,
-                hash_artifact(path_zip),
-                resolve_package_version(DISTRIBUTION_NAME),
+                str_url=str_zip_url,
+                cls_contract=WARRANTIES_BR_SOVEREIGN_BONDS,
+                str_content_hash=hash_artifact(path_zip),
+                str_package_version=resolve_package_version(DISTRIBUTION_NAME),
             )

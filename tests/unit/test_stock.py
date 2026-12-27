@@ -16,6 +16,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_STOCK
 from opendata_b3.daily_bulletin import BdiStockReader
 
@@ -77,7 +79,7 @@ _ROWS = [
 ]
 
 
-def _install_download(monkeypatch: pytest.MonkeyPatch, list_rows: list[list[object]]) -> None:
+def _install_download(monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[object]]) -> None:
     """Serve ``list_rows`` as page 1 of the endpoint and an empty page after it.
 
     Parameters
@@ -90,6 +92,7 @@ def _install_download(monkeypatch: pytest.MonkeyPatch, list_rows: list[list[obje
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -118,7 +121,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, _ROWS)
+    _install_download(monkeypatch, list_rows=_ROWS)
 
 
 def test_reader_targets_the_stock_endpoint_in_one_page() -> None:
@@ -130,7 +133,8 @@ def test_reader_targets_the_stock_endpoint_in_one_page() -> None:
     assert BdiStockReader.str_sort is None
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The nine source columns arrive typed as declared, in the source order."""
     df_out = BdiStockReader(_DATE).read()
 
@@ -143,7 +147,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-def test_instrument_type_is_not_published_as_a_ticker(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_instrument_type_is_not_published_as_a_ticker() -> None:
     """The API's ``TckrSymb`` holds an instrument type and is renamed ``INSTRUMENT_TYPE``."""
     df_out = BdiStockReader(_DATE).read()
 
@@ -151,7 +156,8 @@ def test_instrument_type_is_not_published_as_a_ticker(_patch_download: None) -> 
     assert df_out["INSTRUMENT_TYPE"].tolist() == ["CCB", "CFF", "CFA", "CDAWA", "CDB"]
 
 
-def test_values_are_exact_not_approximate(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_values_are_exact_not_approximate() -> None:
     """Decimals equal the source text: cents, fractional quantities and whole reais."""
     df_out = BdiStockReader(_DATE).read()
 
@@ -161,9 +167,8 @@ def test_values_are_exact_not_approximate(_patch_download: None) -> None:
     assert df_out["VOLUME_MARKET"].iloc[4] == Decimal("2943174365507")
 
 
-def test_null_values_stay_missing_and_the_rest_of_the_row_survives(
-    _patch_download: None,
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_null_values_stay_missing_and_the_rest_of_the_row_survives() -> None:
     """A null quantity, null volumes and a null count stay ``NA``, never ``0``."""
     df_out = BdiStockReader(_DATE).read().set_index("INSTRUMENT_TYPE")
 
@@ -176,7 +181,8 @@ def test_null_values_stay_missing_and_the_rest_of_the_row_survives(
     assert df_out.loc["CDB", "QUANTITY_INSTRUMENT"] == 142242010
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiStockReader(_DATE).read()
     set_provenance = set(BDI_STOCK.PROVENANCE_COLUMNS)
@@ -194,7 +200,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday or weekend returns no rows, and the read still honours the contract."""
-    _install_download(monkeypatch, [])
+    _install_download(monkeypatch, list_rows=[])
 
     df_out = BdiStockReader(date(2026, 11, 20)).read()
 
@@ -202,7 +208,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:9]) == list(BDI_STOCK.tuple_required)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the page URL."""
     df_out = BdiStockReader(_DATE).read()
 
@@ -212,9 +219,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiStockReader is BdiStockReader
     assert "BdiStockReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiStockReader")

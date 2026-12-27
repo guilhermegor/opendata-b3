@@ -81,7 +81,7 @@ def _local_name(cls_elem: Element) -> str:
 
 
 @type_checker
-def _children(cls_elem: Element, str_name: str) -> list[Element]:
+def _children(cls_elem: Element, *, str_name: str) -> list[Element]:
     """Return the direct children with a local name.
 
     Parameters
@@ -100,7 +100,7 @@ def _children(cls_elem: Element, str_name: str) -> list[Element]:
 
 
 @type_checker
-def _child_text(cls_elem: Element, str_name: str) -> str | None:
+def _child_text(cls_elem: Element, *, str_name: str) -> str | None:
     """Return the text of the first direct child with a local name.
 
     Parameters
@@ -115,11 +115,11 @@ def _child_text(cls_elem: Element, str_name: str) -> str | None:
     str or None
         The text, or ``None`` when there is no such child.
     """
-    return next((cls_child.text for cls_child in _children(cls_elem, str_name)), None)
+    return next((cls_child.text for cls_child in _children(cls_elem, str_name=str_name)), None)
 
 
 @type_checker
-def _add_text(cls_row: Element, str_tag: str, str_text: str | None) -> None:
+def _add_text(cls_row: Element, *, str_tag: str, str_text: str | None) -> None:
     """Append a text child, unless there is no text.
 
     Parameters
@@ -136,7 +136,7 @@ def _add_text(cls_row: Element, str_tag: str, str_text: str | None) -> None:
 
 
 @type_checker
-def _flatten_group(cls_rows: Element, cls_group: Element, str_msg: str) -> None:
+def _flatten_group(cls_rows: Element, *, cls_group: Element, str_msg: str) -> None:
     """Append one ``Row`` per tier and client category of a fee group.
 
     Parameters
@@ -153,11 +153,11 @@ def _flatten_group(cls_rows: Element, cls_group: Element, str_msg: str) -> None:
     ValueError
         If a tier does not hold exactly one price: a second one would be lost.
     """
-    str_grp = _child_text(cls_group, "FeeGrpMkt")
-    for cls_fee in _children(cls_group, "Fee"):
-        str_day = _child_text(cls_fee, "DayTradInd")
-        for cls_tier in _children(cls_fee, "TierAndCost"):
-            list_costs = _children(cls_tier, "CostInf")
+    str_grp = _child_text(cls_group, str_name="FeeGrpMkt")
+    for cls_fee in _children(cls_group, str_name="Fee"):
+        str_day = _child_text(cls_fee, str_name="DayTradInd")
+        for cls_tier in _children(cls_fee, str_name="TierAndCost"):
+            list_costs = _children(cls_tier, str_name="CostInf")
             if len(list_costs) != 1:
                 raise ValueError(
                     f"fee group {str_grp} has a tier with {len(list_costs)} prices, not one"
@@ -165,26 +165,32 @@ def _flatten_group(cls_rows: Element, cls_group: Element, str_msg: str) -> None:
             list_ctgy = [
                 cls_ctgy.text
                 for cls_cost in list_costs
-                for cls_dtls in _children(cls_cost, "ClntCtgyDtls")
-                for cls_ctgy in _children(cls_dtls, "ClntCtgy")
+                for cls_dtls in _children(cls_cost, str_name="ClntCtgyDtls")
+                for cls_ctgy in _children(cls_dtls, str_name="ClntCtgy")
             ]
             for str_ctgy in list_ctgy or [None]:
                 cls_row = SubElement(cls_rows, "Row")
                 cls_row.extend(cls_tier)
-                _add_text(cls_row, "MsgDefIdr", str_msg)
-                _add_text(cls_row, "FeeGrpMkt", str_grp)
-                _add_text(cls_row, "DayTradInd", str_day)
-                _add_text(cls_row, "ClntCtgy", str_ctgy)
+                _add_text(cls_row, str_tag="MsgDefIdr", str_text=str_msg)
+                _add_text(cls_row, str_tag="FeeGrpMkt", str_text=str_grp)
+                _add_text(cls_row, str_tag="DayTradInd", str_text=str_day)
+                _add_text(cls_row, str_tag="ClntCtgy", str_text=str_ctgy)
                 if str_msg == _MSG_WITH_NAMES:
-                    str_tp = _child_text(cls_tier, "FeeTp")
+                    str_tp = _child_text(cls_tier, str_name="FeeTp")
                     _add_text(
-                        cls_row, "InferredFeeGrpMktNm", _FEE_GRP_MKT_NAMES.get(str_grp or "")
+                        cls_row,
+                        str_tag="InferredFeeGrpMktNm",
+                        str_text=_FEE_GRP_MKT_NAMES.get(str_grp or ""),
                     )
-                    _add_text(cls_row, "InferredFeeTpNm", _FEE_TP_NAMES.get(str_tp or ""))
+                    _add_text(
+                        cls_row,
+                        str_tag="InferredFeeTpNm",
+                        str_text=_FEE_TP_NAMES.get(str_tp or ""),
+                    )
 
 
 @type_checker
-def _flatten(path_xml: Path, path_flat: Path) -> None:
+def _flatten(path_xml: Path, *, path_flat: Path) -> None:
     """Rewrite the nested fee tree as one ``Row`` element per priced combination.
 
     ``read_xml`` reads one record element with paths below it, while this file keeps the fee group
@@ -200,17 +206,17 @@ def _flatten(path_xml: Path, path_flat: Path) -> None:
     """
     cls_rows = Element("Rows")
     for cls_doc in parse(str(path_xml)).iter():
-        if _local_name(cls_doc) not in ("EqtsFeeInf", "EqtsFeePblcInf"):
+        if _local_name(cls_doc) not in {"EqtsFeeInf", "EqtsFeePblcInf"}:
             continue
         str_msg = cls_doc.tag.partition("}")[0].removeprefix("{urn:").removesuffix(".xsd")
         cls_rows.extend(
             cls_child
             for cls_child in cls_doc
-            if _local_name(cls_child) in ("RptParams", "VldtyPrd")
+            if _local_name(cls_child) in {"RptParams", "VldtyPrd"}
         )
         for cls_group in cls_doc.iter():
-            if _local_name(cls_group) in ("FeeInstrmInf", "FeeInf"):
-                _flatten_group(cls_rows, cls_group, str_msg)
+            if _local_name(cls_group) in {"FeeInstrmInf", "FeeInf"}:
+                _flatten_group(cls_rows, cls_group=cls_group, str_msg=str_msg)
     ElementTree(cls_rows).write(path_flat, encoding="utf-8")
 
 
@@ -243,23 +249,4 @@ class EquitiesFeePublicInformationReader(_BaseFeeFileReader):
     dict_full_paths = _PATHS
     list_date_cols = ("RPT_DT", "VLDTY_FR_DT", "VLDTY_TO_DT")
     list_decimal_cols = tuple(_TIER_AMOUNTS)
-
-    def _locate_xml(self, path_download: Path, path_dir: Path) -> Path:
-        """Extract the session's XML and return its flattened copy.
-
-        Parameters
-        ----------
-        path_download : pathlib.Path
-            The downloaded ``TX{yymmdd}.zip``.
-        path_dir : pathlib.Path
-            The workspace directory to extract into.
-
-        Returns
-        -------
-        pathlib.Path
-            The flattened XML, one ``Row`` element per output row.
-        """
-        path_xml = super()._locate_xml(path_download, path_dir)
-        path_flat = path_dir / f"{path_xml.stem}.flat.xml"
-        _flatten(path_xml, path_flat)
-        return path_flat
+    flatten_xml = staticmethod(_flatten)

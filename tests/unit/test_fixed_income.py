@@ -25,7 +25,7 @@ _LINES = [
 ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str]) -> None:
     """Serve ``list_lines`` wrapped as B3 serves it: ZIP > MZ-stubbed ZIP > text.
 
     Parameters
@@ -42,7 +42,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("RF261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -65,7 +65,7 @@ def test_build_url_requires_date() -> None:
 
 def test_read_types_every_column_and_keeps_header_date(monkeypatch: pytest.MonkeyPatch) -> None:
     """Prices and rates are exact Decimals, dates are dates, the header date reaches each row."""
-    _serve(monkeypatch, _LINES)
+    _serve(monkeypatch, list_lines=_LINES)
     df_out = FixedIncomeReader(date(2026, 12, 4)).read()
 
     assert len(df_out) == 2
@@ -80,13 +80,13 @@ def test_read_types_every_column_and_keeps_header_date(monkeypatch: pytest.Monke
 
 def test_read_rejects_malformed_record(monkeypatch: pytest.MonkeyPatch) -> None:
     """A record without 8 fields fails loudly."""
-    _serve(monkeypatch, [_LINES[0], "03BKETF11;20500815;5934"])
+    _serve(monkeypatch, list_lines=[_LINES[0], "03BKETF11;20500815;5934"])
     with pytest.raises(ValueError, match="fields"):
         FixedIncomeReader(date(2026, 12, 4)).read()
 
 
 def test_read_rejects_bad_header_date(monkeypatch: pytest.MonkeyPatch) -> None:
     """A first line that is not a YYYYMMDD date fails loudly."""
-    _serve(monkeypatch, ["not-a-date", _LINES[1]])
+    _serve(monkeypatch, list_lines=["not-a-date", _LINES[1]])
     with pytest.raises(ValueError, match="file date"):
         FixedIncomeReader(date(2026, 12, 4)).read()

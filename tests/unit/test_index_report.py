@@ -20,7 +20,7 @@ import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import INDEX_REPORT
-import opendata_b3._internal.utils.http_downloader as http_downloader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import IndexReportReader
 
 
@@ -32,7 +32,7 @@ _SESSION = date(2026, 12, 4)
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IR.zip`` where the reader expects it."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         shutil.copy(_FIXTURE, path_dest)
         return path_dest
 
@@ -44,7 +44,8 @@ def test_build_url_is_date_addressed() -> None:
     assert IndexReportReader(_SESSION).build_url().endswith("filelist=IR261204.zip")
 
 
-def test_read_stacks_the_three_blocks_and_stamps_provenance(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stacks_the_three_blocks_and_stamps_provenance() -> None:
     """Each block occurrence is one row, labelled with its block, dated and stamped."""
     df_out = IndexReportReader(_SESSION).read()
 
@@ -58,7 +59,8 @@ def test_read_stacks_the_three_blocks_and_stamps_provenance(_patch_download: Non
         assert df_out[str_col].notna().all(), str_col
 
 
-def test_each_block_fills_only_the_columns_it_declares(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_each_block_fills_only_the_columns_it_declares() -> None:
     """A column outside a block's catalog table stays null on that block's rows."""
     df_out = IndexReportReader(_SESSION).read()
     df_idx, df_iopv, df_bdr = (
@@ -74,7 +76,8 @@ def test_each_block_fills_only_the_columns_it_declares(_patch_download: None) ->
     assert df_idx["REF_PRIC"].isna().all()
 
 
-def test_amounts_are_exact_decimals_with_their_currency(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_amounts_are_exact_decimals_with_their_currency() -> None:
     """Amounts are ``Decimal``; the currency attribute rides beside each, as a 3-letter code."""
     df_out = IndexReportReader(_SESSION).read()
 
@@ -89,7 +92,8 @@ def test_amounts_are_exact_decimals_with_their_currency(_patch_download: None) -
         assert df_out.loc[~series_present, str_col].isna().all(), str_col
 
 
-def test_optional_amounts_missing_in_the_file_read_as_null(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_optional_amounts_missing_in_the_file_read_as_null() -> None:
     """``SttlmVal`` and ``TradAvrgPric`` are ``[0..1]``: records without them keep a null."""
     df_idx = IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
 
@@ -97,14 +101,15 @@ def test_optional_amounts_missing_in_the_file_read_as_null(_patch_download: None
     assert df_idx["TRAD_AVRG_PRIC"].isna().sum() == 1
 
 
-def test_negative_share_counts_are_kept_as_sent(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_negative_share_counts_are_kept_as_sent() -> None:
     """The live file sends negative constituent counts; they are not clamped or dropped."""
     df_idx = IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
 
     assert (df_idx[["RSNG_SHRS_NB", "FLNG_SHRS_NB", "STBL_SHRS_NB"]].dropna() < 0).any().any()
 
 
-def _fixture_without(monkeypatch: pytest.MonkeyPatch, tuple_blocks: tuple[str, ...]) -> None:
+def _fixture_without(monkeypatch: pytest.MonkeyPatch, *, tuple_blocks: tuple[str, ...]) -> None:
     """Serve the sample archive with the given blocks stripped from its XML."""
     with zipfile.ZipFile(_FIXTURE) as cls_outer:
         bytes_inner = cls_outer.read("IR261204.zip")
@@ -120,7 +125,7 @@ def _fixture_without(monkeypatch: pytest.MonkeyPatch, tuple_blocks: tuple[str, .
     with zipfile.ZipFile(buf_outer, "w") as cls_outer:
         cls_outer.writestr("IR261204.zip", buf_inner.getvalue())
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -132,10 +137,10 @@ def _fixture_without(monkeypatch: pytest.MonkeyPatch, tuple_blocks: tuple[str, .
     [(), ("BDRInf",), ("IndxInf",), ("IndxInf", "IOPVInf"), ("IOPVInf", "BDRInf")],
 )
 def test_decimal_columns_use_one_null_marker_and_other_types_survive(
-    monkeypatch: pytest.MonkeyPatch, tuple_absent: tuple[str, ...]
+    monkeypatch: pytest.MonkeyPatch, *, tuple_absent: tuple[str, ...]
 ) -> None:
     """Whatever blocks the file holds, nulls in Decimal columns are ``pd.NA``, never NaN."""
-    _fixture_without(monkeypatch, tuple_absent)
+    _fixture_without(monkeypatch, tuple_blocks=tuple_absent)
     df_out = IndexReportReader(_SESSION).read()
 
     for str_col in IndexReportReader.list_decimal_cols:
@@ -149,7 +154,7 @@ def test_decimal_columns_use_one_null_marker_and_other_types_survive(
 
 def test_a_file_with_no_block_at_all_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each block is ``[1..*]``: zero records overall is a bad file, not an empty session."""
-    _fixture_without(monkeypatch, ("IndxInf", "IOPVInf", "BDRInf"))
+    _fixture_without(monkeypatch, tuple_blocks=("IndxInf", "IOPVInf", "BDRInf"))
 
     with pytest.raises(ValueError, match="no IndxInf, IOPVInf or BDRInf"):
         IndexReportReader(_SESSION).read()

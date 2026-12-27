@@ -16,7 +16,7 @@ Usage::
 
     from opendata_b3.market_data import B3MonthlyTradingSummaryReader
 
-    df = B3MonthlyTradingSummaryReader("PETR", date(2026, 11, 1)).read()
+    df = B3MonthlyTradingSummaryReader("PETR", reference_month=date(2026, 11, 1)).read()
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ from opendata_b3._internal.config.contracts.market_data.b3_monthly_trading_summa
     B3_MONTHLY_TRADING_SUMMARY,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.html_table import parse_html_tables
 from opendata_b3._internal.utils.provenance import (
@@ -101,6 +102,7 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
     def __init__(
         self,
         company_code: str,
+        *,
         reference_month: date,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
@@ -153,11 +155,6 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         OSError
             If the download fails.
         """
-        from opendata_b3._internal.utils.http_downloader import (
-            _USER_AGENT,
-            downloader_for,
-        )
-
         str_url = MONTHLY_TRADING_SUMMARY_URL + "?" + self._query()
         str_version = resolve_package_version(_DISTRIBUTION_NAME)
         with raw_workspace(self.path_raw) as path_dir:
@@ -165,22 +162,24 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
                 f"{_SOURCE_KEY}_{self.company_code}_{self.reference_month:%Y%m}.html"
             )
             try:
-                downloader_for(self._cls_retry_policy)(
+                http_downloader.downloader_for(self._cls_retry_policy)(
                     str_url,
-                    path_page,
-                    str_user_agent=_USER_AGENT,
+                    path_dest=path_page,
+                    str_user_agent=http_downloader._USER_AGENT,
                 )
             except OSError as cls_err:
                 self._raise_refusal(cls_err)
                 raise
             df_typed = self._to_frame(path_page.read_text(encoding="latin-1"))
-            self._cls_logger.log_message(f"{_SOURCE_KEY}: {len(df_typed)} rows read", "info")
+            self._cls_logger.log_message(
+                f"{_SOURCE_KEY}: {len(df_typed)} rows read", str_level="info"
+            )
             return stamp_provenance(
                 df_typed,
-                str_url,
-                B3_MONTHLY_TRADING_SUMMARY,
-                hash_artifact(path_page),
-                str_version,
+                str_url=str_url,
+                cls_contract=B3_MONTHLY_TRADING_SUMMARY,
+                str_content_hash=hash_artifact(path_page),
+                str_package_version=str_version,
             )
 
     def _query(self) -> str:
@@ -247,8 +246,12 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
             If a title or header is not the expected one, a cell is not a number, the company
             rows do not add up to ``Total Geral`` or the frame violates the contract.
         """
-        list_company = self._read_section(str_html, _COMPANY_TITLE, "Mercado de Ações")
-        list_exchange = self._read_section(str_html, _EXCHANGE_TITLE, "Mercado")
+        list_company = self._read_section(
+            str_html, str_title=_COMPANY_TITLE, str_label="Mercado de Ações"
+        )
+        list_exchange = self._read_section(
+            str_html, str_title=_EXCHANGE_TITLE, str_label="Mercado"
+        )
         list_records = [
             [str_title, self.company_code, self.reference_month.isoformat(), *row]
             for str_title, list_rows in (
@@ -268,7 +271,7 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
                 raise ContractError([f"{str_col} is not a number: {list_bad[0]!r}"])
             df_raw[str_col] = df_raw[str_col].map(_br_decimal_text)
         self._check_total(df_raw[df_raw["INFERIDO_TABELA"] == _COMPANY_TITLE])
-        list_problems = find_contract_problems(df_raw, B3_MONTHLY_TRADING_SUMMARY)
+        list_problems = find_contract_problems(df_raw, cls_contract=B3_MONTHLY_TRADING_SUMMARY)
         if list_problems:
             raise ContractError(list_problems)
         return apply_dtypes(
@@ -283,7 +286,7 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
             list_decimal_cols=_VOLUME_COLS,
         )
 
-    def _read_section(self, str_html: str, str_title: str, str_label: str) -> list[list[str]]:
+    def _read_section(self, str_html: str, *, str_title: str, str_label: str) -> list[list[str]]:
         """Return the data rows under one table title, after checking its two header rows.
 
         Parameters

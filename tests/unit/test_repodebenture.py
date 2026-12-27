@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_REPODEBENTURE
 from opendata_b3.daily_bulletin import BdiRepodebentureReader
 
@@ -51,12 +53,13 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         dict_table = {
             "columns": [{"name": str_name} for str_name in _COLUMNS],
             "values": _PAGES.get(int_page, []),
@@ -96,7 +99,8 @@ def test_reader_sorts_by_every_column_but_the_report_date() -> None:
     )
 
 
-def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_concatenates_every_page_without_repeating_a_row() -> None:
     """All pages are read; an instrument with two trades on one date keeps both rows."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
@@ -105,7 +109,8 @@ def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: N
     assert (df_out["TCKR_SYMB"] == "BATA11").sum() == 2
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the contract's columns, typed as declared, plus provenance."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
@@ -119,14 +124,16 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["COMMITMENT_DATE"].iloc[2] == date(2027, 1, 18)
 
 
-def test_no_column_is_null(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_no_column_is_null() -> None:
     """The source populates all seven columns on every row."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
     assert not df_out[list(BDI_REPODEBENTURE.tuple_required)].isna().any().any()
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiRepodebentureReader(_DATE).read()
     set_provenance = set(BDI_REPODEBENTURE.PROVENANCE_COLUMNS)
@@ -140,7 +147,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_financial_value_keeps_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_financial_value_keeps_the_source_text_exactly() -> None:
     """The BRL value equals the source's printed digits; an integer stays an exact Decimal."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
@@ -150,7 +158,8 @@ def test_financial_value_keeps_the_source_text_exactly(_patch_download: None) ->
     assert sum(df_out["FINANCIAL_VALUE"]) == Decimal("776777308.88")
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiRepodebentureReader(_DATE).read()
 
@@ -160,9 +169,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the flat root export no longer exists."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiRepodebentureReader is BdiRepodebentureReader
     assert "BdiRepodebentureReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiRepodebentureReader")

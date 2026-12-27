@@ -45,7 +45,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("TS261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -60,7 +60,8 @@ def test_build_url_uses_two_digit_year_date() -> None:
     assert module.PREGAO_DOWNLOAD_BASE in str_url
 
 
-def test_read_types_every_column_and_keeps_sign_and_scale(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_types_every_column_and_keeps_sign_and_scale() -> None:
     """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
 

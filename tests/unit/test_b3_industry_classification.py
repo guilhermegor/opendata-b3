@@ -27,7 +27,7 @@ _TREE = [
 def test_read_flattens_tree_to_one_row_per_segment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Read flattens tree to one row per segment."""
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         path_dest.write_text(json.dumps(_TREE), encoding="utf-8")
         return path_dest
 
@@ -46,10 +46,10 @@ def test_read_flattens_tree_to_one_row_per_segment(monkeypatch: pytest.MonkeyPat
     "payload",
     [[], [{"sector": "X", "subSectors": [{"describle": "Y", "segment": "Zed"}]}]],
 )
-def test_read_drifted_tree_fails_loudly(monkeypatch: pytest.MonkeyPatch, payload: list) -> None:
+def test_read_drifted_tree_fails_loudly(monkeypatch: pytest.MonkeyPatch, *, payload: list) -> None:
     """A segment sent as a string, or an empty tree, raises instead of yielding bad rows."""
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         path_dest.write_text(json.dumps(payload), encoding="utf-8")
         return path_dest
 

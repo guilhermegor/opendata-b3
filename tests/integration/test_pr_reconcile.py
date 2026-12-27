@@ -103,7 +103,7 @@ def test_reconcile_merged_pr_deletes_branch_with_lease(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("str_live_sha", ["bbb222", ""])
 def test_reconcile_moved_or_deleted_branch_is_left_alone(
-    tmp_path: Path, str_live_sha: str
+    tmp_path: Path, *, str_live_sha: str
 ) -> None:
     """A branch that moved after the merge, or is already gone, is not pushed to.
 
@@ -147,7 +147,7 @@ def test_reconcile_unmerged_pr_is_ignored(tmp_path: Path) -> None:
         "git push",
     ],
 )
-def test_reconcile_failed_call_fails_the_run(tmp_path: Path, str_call: str) -> None:
+def test_reconcile_failed_call_fails_the_run(tmp_path: Path, *, str_call: str) -> None:
     """A call that fails (such as an unknown ``--json`` field) is never a silent no-op.
 
     Parameters

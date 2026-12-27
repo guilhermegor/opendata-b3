@@ -43,10 +43,12 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from pathlib import Path
 import re
+from typing import Protocol
 
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,
@@ -55,8 +57,8 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract
-from opendata_b3._internal.utils.typing import type_checker
-from opendata_b3._internal.utils.xml_reader import read_xml
+from opendata_b3._internal.utils.typing import ProtocolTypeCheckerMeta, type_checker
+from opendata_b3._internal.utils.xml_reader import XmlLayout, read_xml
 from opendata_b3._internal.utils.zip_extractor import (
     extract_members,
     list_member_names,
@@ -113,7 +115,7 @@ _REQUIRED_ATTRS: tuple[str, ...] = ("str_source_key", "cls_contract")
 
 
 @type_checker
-def _snapshot_stamp(path_zip: Path, str_member: str) -> str:
+def _snapshot_stamp(path_zip: Path, *, str_member: str) -> str:
     """Return the ``CreDtAndTm`` a snapshot declares in its header, without extracting it.
 
     The stamp is ISO-8601 (``2026-07-29T18:39:48``), so it sorts correctly as text — no parsing
@@ -138,12 +140,30 @@ def _snapshot_stamp(path_zip: Path, str_member: str) -> str:
         If the header does not declare one — without it there is no way to tell which snapshot
         is current, and picking the wrong one silently drops instruments.
     """
-    match_stamp = _RE_SNAPSHOT_STAMP.search(peek_member(path_zip, str_member, _HEADER_PROBE_BYTES))
+    match_stamp = _RE_SNAPSHOT_STAMP.search(
+        peek_member(path_zip, str_member=str_member, int_bytes=_HEADER_PROBE_BYTES)
+    )
     if match_stamp is None:
         raise ValueError(
             f"no <CreDtAndTm> in the first {_HEADER_PROBE_BYTES} bytes of {str_member}"
         )
     return match_stamp.group(1).decode()
+
+
+class XmlFlattener(Protocol, metaclass=ProtocolTypeCheckerMeta):
+    """The call shape of :attr:`_BaseInstrumentsFileReader.flatten_xml`."""
+
+    def __call__(self, path_xml: Path, *, path_flat: Path) -> None:
+        """Write the flattened copy of one XML.
+
+        Parameters
+        ----------
+        path_xml : pathlib.Path
+            The extracted XML.
+        path_flat : pathlib.Path
+            Where to write the flattened XML.
+        """
+        ...
 
 
 class _BaseInstrumentsFileReader(IngestionReader):
@@ -175,6 +195,9 @@ class _BaseInstrumentsFileReader(IngestionReader):
     list_decimal_cols : sequence of str
         Columns coerced to exact :class:`decimal.Decimal` — money, quantities and multipliers,
         never a binary float.
+    flatten_xml : callable or None
+        ``(path_xml, *, path_flat)``; when set, the file it writes is read in place of the
+        extracted XML.
     """
 
     # Required — bare annotations so the __init_subclass__ guard reports a clear error.
@@ -190,6 +213,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
     dict_joins: Mapping[str, tuple[str, str, str]] = {}  # noqa: RUF012 - never mutated
     # Local name of the repeating record; another BVBG message (029 holds <Inds>) overrides it.
     str_row_tag: str = _ROW_TAG
+    flatten_xml: XmlFlattener | None = None
 
     list_date_cols: Sequence[str] = ()
     list_decimal_cols: Sequence[str] = ()
@@ -219,6 +243,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
     def __init__(
         self,
         date_ref: date,
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -254,7 +279,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
 
     @property
     def dict_paths(self) -> dict[str, tuple[str, ...]]:
-        """Return the full column → alternative-paths map this reader flattens with.
+        """The full column → alternative-paths map this reader flattens with.
 
         Composed from the common per-record blocks plus this reader's own sub-block fields,
         each prefixed with ``InstrmInf/<sub_block>/``. A reader that spans every type (the
@@ -279,7 +304,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
 
     @property
     def dict_dtypes(self) -> dict[str, str]:
-        """Return the dtype map: text for every column that is not a date or a decimal.
+        """The dtype map: text for every column that is not a date or a decimal.
 
         Every column the source sends must be typed explicitly — never pandas' inference — so
         this is derived from :attr:`dict_paths` rather than restated per reader. Non-date,
@@ -299,7 +324,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
 
     @property
     def list_all_date_cols(self) -> tuple[str, ...]:
-        """Return the reader's date columns, including the common block's.
+        """The reader's date columns, including the common block's.
 
         Returns
         -------
@@ -311,7 +336,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
         ]
         return (*list_common, *self.list_date_cols)
 
-    def _locate_xml(self, path_download: Path, path_dir: Path) -> Path:
+    def _locate_xml(self, path_download: Path, *, path_dir: Path) -> Path:
         """Extract the ZIP and return the XML member of the session's **latest** snapshot.
 
         The download is a ZIP **inside** a ZIP, and the inner archive carries one XML per
@@ -331,7 +356,8 @@ class _BaseInstrumentsFileReader(IngestionReader):
         Returns
         -------
         pathlib.Path
-            The extracted XML file of the latest snapshot — the **only** member written to disk.
+            The extracted XML file of the latest snapshot — the **only** member written to disk —
+            or what :attr:`flatten_xml` made of it.
 
         Raises
         ------
@@ -352,10 +378,14 @@ class _BaseInstrumentsFileReader(IngestionReader):
             list_xml = [str_name for str_name in list_names if str_name.lower().endswith(".xml")]
             if list_xml:
                 dict_stamps = {
-                    str_name: _snapshot_stamp(path_archive, str_name) for str_name in list_xml
+                    str_name: _snapshot_stamp(path_archive, str_member=str_name)
+                    for str_name in list_xml
                 }
                 str_latest = max(dict_stamps, key=dict_stamps.__getitem__)
-                return extract_members(path_archive, path_dir, [str_latest])[0]
+                path_xml = extract_members(
+                    path_archive, path_dest_dir=path_dir, list_members=[str_latest]
+                )[0]
+                break
             list_zip = [
                 str_name
                 for str_name in list_names
@@ -364,7 +394,14 @@ class _BaseInstrumentsFileReader(IngestionReader):
             if not list_zip:
                 raise ValueError(f"no .xml member in {path_download.name}")
             set_seen.add(list_zip[0])
-            path_archive = extract_members(path_archive, path_dir, [list_zip[0]])[0]
+            path_archive = extract_members(
+                path_archive, path_dest_dir=path_dir, list_members=[list_zip[0]]
+            )[0]
+        if self.flatten_xml is None:
+            return path_xml
+        path_flat = path_dir / f"{path_xml.stem}.flat.xml"
+        self.flatten_xml(path_xml, path_flat=path_flat)
+        return path_flat
 
     def read(self) -> pd.DataFrame:
         """Fetch, flatten, and provenance-stamp this reader's projection of the file.
@@ -382,41 +419,36 @@ class _BaseInstrumentsFileReader(IngestionReader):
             When the archive holds no XML member; when a snapshot inside it does not declare its
             ``CreDtAndTm``; or when the chosen snapshot's declared record count is absent,
             non-numeric, or different from the number of records parsed (an incomplete download).
-
-        Notes
-        -----
-        The download seam is imported inside this method rather than at module load, so that
-        importing the package never triggers network setup — only a reader that runs pulls it in.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
-
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_download = downloader_for(self._cls_retry_policy)(
-                str_url, path_dir / url_filename(str_url)
+            path_download = http_downloader.downloader_for(self._cls_retry_policy)(
+                str_url, path_dest=path_dir / http_downloader.url_filename(str_url)
             )
             self._cls_logger.log_message(
-                f"downloaded {self.str_source_key} from {str_url}", "info"
+                f"downloaded {self.str_source_key} from {str_url}", str_level="info"
             )
-            path_xml = self._locate_xml(path_download, path_dir)
+            path_xml = self._locate_xml(path_download, path_dir=path_dir)
             df_typed = read_xml(
                 path_xml,
-                self.str_row_tag,
-                self.dict_paths,
-                self.dict_dtypes,
-                self.cls_contract,
+                cls_layout=XmlLayout(
+                    str_row_tag=self.str_row_tag,
+                    dict_paths=self.dict_paths,
+                    str_row_filter=None
+                    if self.str_sub_block is None
+                    else f"InstrmInf/{self.str_sub_block}",
+                    dict_joins=self.dict_joins,
+                    str_declared_count_path=_DECLARED_COUNT_PATH,
+                ),
+                dict_dtypes=self.dict_dtypes,
+                cls_contract=self.cls_contract,
                 list_date_cols=self.list_all_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
-                str_row_filter=(
-                    None if self.str_sub_block is None else f"InstrmInf/{self.str_sub_block}"
-                ),
-                dict_joins=self.dict_joins,
-                str_declared_count_path=_DECLARED_COUNT_PATH,
             )
             return stamp_provenance(
                 df_typed,
-                str_url,
-                self.cls_contract,
-                hash_artifact(path_download),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=str_url,
+                cls_contract=self.cls_contract,
+                str_content_hash=hash_artifact(path_download),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )

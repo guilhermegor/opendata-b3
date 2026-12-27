@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_ECONOMIC_INDICATORS
 from opendata_b3.daily_bulletin import BdiEconomicIndicatorsReader
 
@@ -39,7 +41,7 @@ _ROWS = [
 ]
 
 
-def _install_download(monkeypatch: pytest.MonkeyPatch, list_rows: list[list[object]]) -> None:
+def _install_download(monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[object]]) -> None:
     """Serve ``list_rows`` as page 1 of the endpoint and an empty page after it.
 
     Parameters
@@ -52,6 +54,7 @@ def _install_download(monkeypatch: pytest.MonkeyPatch, list_rows: list[list[obje
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -80,7 +83,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, _ROWS)
+    _install_download(monkeypatch, list_rows=_ROWS)
 
 
 def test_reader_targets_the_economic_indicators_endpoint_in_one_page() -> None:
@@ -92,7 +95,8 @@ def test_reader_targets_the_economic_indicators_endpoint_in_one_page() -> None:
     assert BdiEconomicIndicatorsReader.str_sort is None
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The seven source columns arrive typed as declared, in the source order."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -103,7 +107,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert all(isinstance(cls_v, str) for cls_v in df_out["INDC_SYMB"])
 
 
-def test_asset_code_is_not_published_as_a_ticker(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_asset_code_is_not_published_as_a_ticker() -> None:
     """The API's ``TckrSymb`` holds the asset code and is renamed ``ASST``."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -111,7 +116,8 @@ def test_asset_code_is_not_published_as_a_ticker(_patch_download: None) -> None:
     assert df_out["ASST"].tolist()[:2] == ["ARB", "ARB"]
 
 
-def test_values_are_exact_not_approximate(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_values_are_exact_not_approximate() -> None:
     """Decimals equal the source text; a whole number stays whole."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -120,7 +126,8 @@ def test_values_are_exact_not_approximate(_patch_download: None) -> None:
     assert df_out["INDX_VAL"].iloc[2] == Decimal("1619.0835")
 
 
-def test_source_irregularities_are_kept_as_sent(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_source_irregularities_are_kept_as_sent() -> None:
     """Repeated indicators, two segment spellings and a padded description are not normalised."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -132,7 +139,8 @@ def test_source_irregularities_are_kept_as_sent(_patch_download: None) -> None:
     assert "Cotação Ptax 800 de venda " in df_out["INDC_DESC"].tolist()
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
     set_provenance = set(BDI_ECONOMIC_INDICATORS.PROVENANCE_COLUMNS)
@@ -150,7 +158,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday or weekend returns no rows, and the read still honours the contract."""
-    _install_download(monkeypatch, [])
+    _install_download(monkeypatch, list_rows=[])
 
     df_out = BdiEconomicIndicatorsReader(date(2026, 11, 20)).read()
 
@@ -158,7 +166,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:7]) == list(BDI_ECONOMIC_INDICATORS.tuple_required)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the page URL."""
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
 
@@ -168,9 +177,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiEconomicIndicatorsReader is BdiEconomicIndicatorsReader
     assert "BdiEconomicIndicatorsReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiEconomicIndicatorsReader")

@@ -46,13 +46,14 @@ _ROWS = [
 
 def _serve(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     rows: list[list[object]],
     str_page: str | None = None,
     tuple_other: tuple[str, ...] = (),
 ) -> None:
     str_link = '<a href="../x/t.zip">Títulos Nacionais e Títulos soberanos Internacionais</a>'
 
-    def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         if not str_url.endswith(".zip"):
             path_dest.write_text(str_link if str_page is None else str_page, encoding="utf-8")
             return path_dest
@@ -73,8 +74,8 @@ def _serve(
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
 
 
-def _read(monkeypatch: pytest.MonkeyPatch, rows: list[list[object]] = _ROWS) -> pd.DataFrame:
-    _serve(monkeypatch, rows)
+def _read(monkeypatch: pytest.MonkeyPatch, *, rows: list[list[object]] = _ROWS) -> pd.DataFrame:
+    _serve(monkeypatch, rows=rows)
     return WarrantiesInternationalSecuritiesReader().read()
 
 
@@ -123,14 +124,14 @@ def test_adrs_and_us_stocks_have_no_maturity(monkeypatch: pytest.MonkeyPatch) ->
 
 def test_another_spreadsheet_in_the_zip_is_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
     """The reader wants one ``.xlsx``, so an extra file loses nothing."""
-    _serve(monkeypatch, _ROWS, tuple_other=("antigo.xls",))
+    _serve(monkeypatch, rows=_ROWS, tuple_other=("antigo.xls",))
 
     assert len(WarrantiesInternationalSecuritiesReader().read()) == len(_ROWS)
 
 
 def test_link_missing_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     """A page without the link fails the read."""
-    _serve(monkeypatch, _ROWS, str_page="<p>nada</p>")
+    _serve(monkeypatch, rows=_ROWS, str_page="<p>nada</p>")
 
     with pytest.raises(ContractError, match="expected one"):
         WarrantiesInternationalSecuritiesReader().read()
@@ -142,7 +143,7 @@ def test_blank_isin_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     list_row[3] = None
 
     with pytest.raises(ContractError, match="ISIN is blank"):
-        _read(monkeypatch, [list_row])
+        _read(monkeypatch, rows=[list_row])
 
 
 def test_a_date_that_is_not_a_date_raises(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -151,7 +152,7 @@ def test_a_date_that_is_not_a_date_raises(monkeypatch: pytest.MonkeyPatch) -> No
     list_row[5] = "amanhã"
 
     with pytest.raises(ContractError, match="Data de Vencimento"):
-        _read(monkeypatch, [list_row])
+        _read(monkeypatch, rows=[list_row])
 
 
 def test_a_whitespace_only_date_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -159,12 +160,14 @@ def test_a_whitespace_only_date_is_missing(monkeypatch: pytest.MonkeyPatch) -> N
     list_row = [*_ROWS[0]]
     list_row[5] = "   "
 
-    assert _read(monkeypatch, [list_row])["DATA_DE_VENCIMENTO"].isna().all()
+    assert _read(monkeypatch, rows=[list_row])["DATA_DE_VENCIMENTO"].isna().all()
 
 
-def test_raw_files_carry_the_source_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_raw_files_carry_the_source_key(
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
+) -> None:
     """Page, ZIP and workbook folder are named after the reader."""
-    _serve(monkeypatch, _ROWS)
+    _serve(monkeypatch, rows=_ROWS)
     WarrantiesInternationalSecuritiesReader(path_raw=tmp_path).read()
 
     list_names = [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]

@@ -28,8 +28,7 @@ import sys
 from typing import Any
 import urllib.request
 
-from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE
-from opendata_b3._internal.utils.retry import RetryPolicy
+from opendata_b3.config import RetryPolicy
 from opendata_b3.search_trading_session import (
     InstrumentsLayoutMetaReader,
     instruments_file as _inst,
@@ -66,7 +65,7 @@ _MAX_ISSUE_PAGES: int = 20
 
 
 def layout_drift(
-    str_label: str, frozenset_mapped: frozenset[str], frozenset_layout: frozenset[str]
+    str_label: str, *, frozenset_mapped: frozenset[str], frozenset_layout: frozenset[str]
 ) -> list[str]:
     """Compare the reader's mapped columns against B3's declared layout columns, both ways.
 
@@ -185,7 +184,11 @@ def collect_drift(int_timeout_s: int = 60) -> list[str] | None:
     if frozenset_layout is None:
         print("layout asset unavailable — skipping this run (not drift)", file=sys.stderr)
         return None
-    return layout_drift(INSTRUMENTS_FILE.str_name, mapped_columns(), frozenset_layout)
+    return layout_drift(
+        _inst.InstrumentsFileReader.cls_contract.str_name,
+        frozenset_mapped=mapped_columns(),
+        frozenset_layout=frozenset_layout,
+    )
 
 
 # ---------------------------------------------------------------------------------------------
@@ -218,7 +221,7 @@ def build_issue_body(list_problems: list[str]) -> str:
     )
 
 
-def _api(str_method: str, str_url: str, dict_body: dict | None = None) -> Any:  # noqa: ANN401
+def _api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> Any:  # noqa: ANN401
     """Call the GitHub API with the workflow token and decode the JSON reply.
 
     Parameters
@@ -296,7 +299,7 @@ def search_tracker(str_api: str) -> dict | None:
     while int_page <= _MAX_ISSUE_PAGES:
         list_page = _api(
             "GET",
-            f"{str_api}/issues?state=all&labels={_ISSUE_LABEL}"
+            str_url=f"{str_api}/issues?state=all&labels={_ISSUE_LABEL}"
             f"&per_page={_ISSUE_PAGE_SIZE}&page={int_page}",
         )
         if not list_page:
@@ -310,7 +313,7 @@ def search_tracker(str_api: str) -> dict | None:
     return None
 
 
-def upsert_issue(str_api: str, list_problems: list[str]) -> None:
+def upsert_issue(str_api: str, *, list_problems: list[str]) -> None:
     """Open the tracking issue, or update it in place if it already exists.
 
     Parameters
@@ -324,13 +327,17 @@ def upsert_issue(str_api: str, list_problems: list[str]) -> None:
     dict_existing = search_tracker(str_api)
     if dict_existing is not None:
         int_number = dict_existing["number"]
-        _api("PATCH", f"{str_api}/issues/{int_number}", {"body": str_body, "state": "open"})
+        _api(
+            "PATCH",
+            str_url=f"{str_api}/issues/{int_number}",
+            dict_body={"body": str_body, "state": "open"},
+        )
         print(f"updated drift issue #{int_number}", file=sys.stderr)
         return
     _api(
         "POST",
-        f"{str_api}/issues",
-        {"title": _ISSUE_TITLE, "body": str_body, "labels": [_ISSUE_LABEL]},
+        str_url=f"{str_api}/issues",
+        dict_body={"title": _ISSUE_TITLE, "body": str_body, "labels": [_ISSUE_LABEL]},
     )
     print("opened a new drift issue", file=sys.stderr)
 
@@ -360,7 +367,7 @@ def main() -> int:
         print("no GITHUB_REPOSITORY/GITHUB_TOKEN — reporting to stdout only", file=sys.stderr)
         return 0
     try:
-        upsert_issue(f"{_GH_API}/repos/{str_repo}", list_problems)
+        upsert_issue(f"{_GH_API}/repos/{str_repo}", list_problems=list_problems)
     except (OSError, ValueError) as cls_err:
         # The drift is already on stdout above, so a GitHub hiccup must not redden a job whose
         # whole contract is to report by opening an issue rather than by failing.

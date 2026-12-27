@@ -31,7 +31,7 @@ _LINES = [
 ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str]) -> None:
     """Serve ``list_lines`` wrapped as B3 serves it: ZIP > MZ-stubbed ZIP > text.
 
     Parameters
@@ -48,7 +48,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("PE261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -65,7 +65,7 @@ def test_build_url_uses_two_digit_year_date() -> None:
 
 def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
     """Prices are exact Decimals, dates are dates, the header date lands on every row."""
-    _serve(monkeypatch, _LINES)
+    _serve(monkeypatch, list_lines=_LINES)
 
     df_out = EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()
 
@@ -88,7 +88,7 @@ def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_read_rejects_a_record_with_the_wrong_field_count(monkeypatch: pytest.MonkeyPatch) -> None:
     """A record that is not seven fields fails loudly instead of shifting columns."""
-    _serve(monkeypatch, ["20261204", "A1MDA315;C;E;20270115;315.0;28.13"])
+    _serve(monkeypatch, list_lines=["20261204", "A1MDA315;C;E;20270115;315.0;28.13"])
 
     with pytest.raises(ValueError, match="line 2: 6 fields"):
         EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()
@@ -96,7 +96,7 @@ def test_read_rejects_a_record_with_the_wrong_field_count(monkeypatch: pytest.Mo
 
 def test_read_rejects_a_first_line_that_is_not_a_date(monkeypatch: pytest.MonkeyPatch) -> None:
     """The first line must be the AAAAMMDD reference date."""
-    _serve(monkeypatch, ["A1MDA315;C;E;20270115;315.0;28.13;50.9"])
+    _serve(monkeypatch, list_lines=["A1MDA315;C;E;20270115;315.0;28.13;50.9"])
 
     with pytest.raises(ValueError, match="does not match"):
         EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()
@@ -107,10 +107,10 @@ def test_read_rejects_a_first_line_that_is_not_a_date(monkeypatch: pytest.Monkey
     [(["2026111", *_LINES[1:]], "does not match"), (["20261204"], "no option")],
 )
 def test_read_rejects_a_truncated_file(
-    monkeypatch: pytest.MonkeyPatch, list_lines: list[str], str_match: str
+    monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str], str_match: str
 ) -> None:
     """A date that lost a digit, or a file with only the date, is not a session."""
-    _serve(monkeypatch, list_lines)
+    _serve(monkeypatch, list_lines=list_lines)
 
     with pytest.raises(ValueError, match=str_match):
         EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()

@@ -24,6 +24,6 @@ from opendata_b3._internal.utils.text import pascal_to_upper_snake
         ("Field1Name", "FIELD1_NAME"),  # digit -> upper boundary splits
     ],
 )
-def test_pascal_to_upper_snake(str_in: str, str_out: str) -> None:
+def test_pascal_to_upper_snake(str_in: str, *, str_out: str) -> None:
     """PascalCase/camelCase names snake-case correctly, acronyms and digits included."""
     assert pascal_to_upper_snake(str_in) == str_out

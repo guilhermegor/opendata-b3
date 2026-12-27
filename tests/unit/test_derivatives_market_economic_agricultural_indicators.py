@@ -48,7 +48,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("ID261207.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -57,7 +57,9 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _parse(str_line: str) -> list[str]:
     reader = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7))
-    return reader._parse_line(str_line, 1, list(reader.cls_contract.tuple_required))
+    return reader._parse_line(
+        str_line, int_row=1, list_out_cols=list(reader.cls_contract.tuple_required)
+    )
 
 
 @pytest.mark.parametrize(
@@ -71,7 +73,7 @@ def _parse(str_line: str) -> list[str]:
 )
 def test_parse_line_rejects_malformed_record(str_line: str) -> None:
     """Width, decimal-count and sign violations raise instead of corrupting the value."""
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"^line 1: "):
         _parse(str_line)
 
 
@@ -83,7 +85,8 @@ def test_build_url_uses_two_digit_year_date() -> None:
     assert module.PREGAO_DOWNLOAD_BASE in reader.build_url()
 
 
-def test_read_applies_per_record_decimals_and_sign(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_applies_per_record_decimals_and_sign() -> None:
     """The value is digits / 10**decimals per record; sign kept; source column names."""
     df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
 

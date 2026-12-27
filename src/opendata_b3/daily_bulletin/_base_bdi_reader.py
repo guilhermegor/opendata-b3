@@ -93,6 +93,7 @@ from typing import TypedDict
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
@@ -148,7 +149,7 @@ class _Table(TypedDict, total=False):
 
 
 @type_checker
-def _trim_unnamed_tail(list_values: list[object], int_cols: int) -> list[object]:
+def _trim_unnamed_tail(list_values: list[object], *, int_cols: int) -> list[object]:
     """Drop trailing row positions the header does not name, refusing to drop a real value.
 
     Some bulletin tables send rows **wider than their own header**: ``DailyAverageStocks``
@@ -301,6 +302,7 @@ class _BaseBdiReader(IngestionReader):
     def __init__(
         self,
         date_ref: date,
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
     ) -> None:
@@ -368,7 +370,7 @@ class _BaseBdiReader(IngestionReader):
         """
         with raw_workspace(self.path_raw) as path_dir:
             list_frames, list_pages, str_first_url = self._paginate(path_dir)
-            return self._finalize(list_frames, list_pages, str_first_url)
+            return self._finalize(list_frames, list_pages=list_pages, str_first_url=str_first_url)
 
     def _paginate(self, path_dir: Path) -> tuple[list[pd.DataFrame], list[Path], str]:
         """Loop :meth:`_read_page` in page order until the source is exhausted (or echoes).
@@ -395,11 +397,11 @@ class _BaseBdiReader(IngestionReader):
         int_ceiling = self.int_max_pages if self.int_max_pages is not None else _MAX_PAGES
 
         for int_page in range(1, int_ceiling + 1):
-            cls_page = self._read_page(int_page, path_dir)
+            cls_page = self._read_page(int_page, path_dir=path_dir)
             list_pages.append(cls_page.path_file)
             str_first_url = str_first_url or cls_page.str_url
 
-            if self._is_echoed_page(cls_page, str_prev_digest, int_page):
+            if self._is_echoed_page(cls_page, str_prev_digest=str_prev_digest, int_page=int_page):
                 break
             str_prev_digest = cls_page.str_digest
 
@@ -407,20 +409,21 @@ class _BaseBdiReader(IngestionReader):
                 break
             self._cls_logger.log_message(
                 f"{self.str_source_key}: page {int_page} fetched ({len(cls_page.df_rows)} rows)",
-                "info",
+                str_level="info",
             )
             list_frames.append(cls_page.df_rows)
         else:
             if self.int_max_pages is None:
                 self._cls_logger.log_message(
                     f"{self.str_source_key}: stopped at the {_MAX_PAGES}-page ceiling",
-                    "warning",
+                    str_level="warning",
                 )
         return list_frames, list_pages, str_first_url
 
     def _finalize(
         self,
         list_frames: list[pd.DataFrame],
+        *,
         list_pages: list[Path],
         str_first_url: str,
     ) -> pd.DataFrame:
@@ -455,25 +458,25 @@ class _BaseBdiReader(IngestionReader):
             if list_frames
             else pd.DataFrame(columns=list(self.cls_contract.tuple_required))
         )
-        list_problems = find_contract_problems(df_all, self.cls_contract)
+        list_problems = find_contract_problems(df_all, cls_contract=self.cls_contract)
         if list_problems:
             raise ContractError(list_problems)
 
         df_typed = apply_dtypes(
             df_all,
-            self.dict_dtypes,
+            dict_dtypes=self.dict_dtypes,
             list_date_cols=self.list_date_cols,
             list_decimal_cols=self.list_decimal_cols,
         )
         return stamp_provenance(
             df_typed,
-            str_first_url,
-            self.cls_contract,
-            hash_artifacts(list_pages),
-            resolve_package_version(_DISTRIBUTION_NAME),
+            str_url=str_first_url,
+            cls_contract=self.cls_contract,
+            str_content_hash=hash_artifacts(list_pages),
+            str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
         )
 
-    def _is_echoed_page(self, cls_page: _Page, str_prev_digest: str, int_page: int) -> bool:
+    def _is_echoed_page(self, cls_page: _Page, *, str_prev_digest: str, int_page: int) -> bool:
         """Return whether this page byte-for-byte repeats the previous one, logging if so.
 
         Some BDI endpoints ignore the page number and **echo the same rows for every page**. A
@@ -502,11 +505,11 @@ class _BaseBdiReader(IngestionReader):
         self._cls_logger.log_message(
             f"{self.str_source_key}: page {int_page} repeats page {int_page - 1} — "
             "endpoint is not paginated; stopping",
-            "warning",
+            str_level="warning",
         )
         return True
 
-    def _read_page(self, int_page: int, path_dir: Path) -> _Page:
+    def _read_page(self, int_page: int, *, path_dir: Path) -> _Page:
         """Download and parse a single page of this dataset's table — the atomic read unit.
 
         Fetches exactly one page to a file in ``path_dir`` (kept when :attr:`path_raw` is set),
@@ -525,18 +528,12 @@ class _BaseBdiReader(IngestionReader):
         -------
         _Page
             The page's file path, source URL, parsed rows, and content digest.
-
-        Notes
-        -----
-        The download seam is imported inside this method, not at module load, so importing the
-        package never triggers network setup — only a reader that actually runs pulls it in.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file
-
         str_url = self.build_url(int_page)
-        path_page = download_file(
+        path_page = http_downloader.download_file(
             str_url,
-            path_dir / f"{self.str_source_key}_{self.date_ref:%Y-%m-%d}_page_{int_page:04d}.json",
+            path_dest=path_dir
+            / f"{self.str_source_key}_{self.date_ref:%Y-%m-%d}_page_{int_page:04d}.json",
             bytes_payload=_REQUEST_PAYLOAD,
             str_content_type=_REQUEST_CONTENT_TYPE,
         )
@@ -607,7 +604,7 @@ class _BaseBdiReader(IngestionReader):
         return pd.concat(list_frames, ignore_index=True) if list_frames else pd.DataFrame()
 
     def _list_leaves(
-        self, dict_node: _Table, tuple_path: tuple[str, ...] = ()
+        self, dict_node: _Table, *, tuple_path: tuple[str, ...] = ()
     ) -> list[tuple[tuple[str, ...], _Table]]:
         """List the leaf tables of a nested table, each with the names of the children above it.
 
@@ -655,7 +652,7 @@ class _BaseBdiReader(IngestionReader):
         return [
             tuple_leaf
             for str_name, dict_child in zip(list_names, list_children, strict=True)
-            for tuple_leaf in self._list_leaves(dict_child, (*tuple_path, str_name))
+            for tuple_leaf in self._list_leaves(dict_child, tuple_path=(*tuple_path, str_name))
         ]
 
     def _frame_from_node(self, dict_table: _Table) -> pd.DataFrame:
@@ -703,5 +700,7 @@ class _BaseBdiReader(IngestionReader):
         # dtype=object keeps each value as parsed: left to infer, pandas widens a column of whole
         # numbers and nulls to float64 (96 becomes 96.0), which apply_dtypes refuses as lossy.
         return pd.DataFrame(
-            _trim_unnamed_tail(list_values, len(list_cols)), columns=list_cols, dtype=object
+            _trim_unnamed_tail(list_values, int_cols=len(list_cols)),
+            columns=list_cols,
+            dtype=object,
         )

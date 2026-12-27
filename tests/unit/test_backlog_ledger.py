@@ -322,7 +322,9 @@ def test_a_missing_event_file_resolves_to_no_author_at_all(
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "does_not_exist.json"))
     monkeypatch.setenv("GITHUB_ACTOR", "dependabot[bot]")
 
-    assert ledger.pr_author_login() == ""
+    str_actual = ledger.pr_author_login()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_unreadable_payload_exempts_nobody(

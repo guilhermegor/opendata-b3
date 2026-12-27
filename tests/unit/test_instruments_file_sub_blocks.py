@@ -82,7 +82,7 @@ _IDS = [cls_reader.__name__ for cls_reader, _, _ in _SUB_BLOCK_READERS]
 
 @pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
 def test_every_reader_declares_its_own_sub_block_and_source_key(
-    cls_reader: type[_BaseInstrumentsFileReader], str_block: str, str_key: str
+    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
 ) -> None:
     """Each per-type reader names the sub-block it projects and its own provenance source key."""
     cls_r = cls_reader(_DATE_REF)
@@ -94,7 +94,7 @@ def test_every_reader_declares_its_own_sub_block_and_source_key(
 
 @pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
 def test_every_reader_shares_the_one_instruments_file_url(
-    cls_reader: type[_BaseInstrumentsFileReader], str_block: str, str_key: str
+    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
 ) -> None:
     """The whole family reads one download — the same ``IN{yymmdd}.zip`` for the session."""
     assert cls_reader(_DATE_REF).build_url() == InstrumentsFileReader(_DATE_REF).build_url()
@@ -103,7 +103,7 @@ def test_every_reader_shares_the_one_instruments_file_url(
 
 @pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
 def test_sub_block_paths_are_prefixed_and_common_columns_inherited(
-    cls_reader: type[_BaseInstrumentsFileReader], str_block: str, str_key: str
+    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
 ) -> None:
     """Own fields resolve beneath the sub-block; the record-level common columns come free.
 
@@ -124,7 +124,7 @@ def test_sub_block_paths_are_prefixed_and_common_columns_inherited(
 
 @pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
 def test_every_mapped_column_is_explicitly_typed(
-    cls_reader: type[_BaseInstrumentsFileReader], str_block: str, str_key: str
+    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
 ) -> None:
     """No column reaches a datalake on pandas' inference — dates, decimals, then text.
 
@@ -147,7 +147,7 @@ def test_every_mapped_column_is_explicitly_typed(
 
 @pytest.mark.parametrize(("cls_reader", "str_block", "str_key"), _SUB_BLOCK_READERS, ids=_IDS)
 def test_contract_required_columns_are_all_mapped(
-    cls_reader: type[_BaseInstrumentsFileReader], str_block: str, str_key: str
+    cls_reader: type[_BaseInstrumentsFileReader], *, str_block: str, str_key: str
 ) -> None:
     """A contract cannot require a column the reader never maps — that would fail every read."""
     cls_r = cls_reader(_DATE_REF)

@@ -106,7 +106,7 @@ class FileContract(metaclass=TypeChecker):
 
     @property
     def output_columns(self) -> tuple[str, ...]:
-        """Return the full output shape: source-required columns then provenance columns.
+        """The full output shape: source-required columns then provenance columns.
 
         Returns
         -------
@@ -137,19 +137,46 @@ class ContractError(Exception, metaclass=TypeChecker):
         super().__init__("; ".join(list_problems))
 
 
+@dataclass(frozen=True)
+class RawLayout(metaclass=TypeChecker):
+    """How a CSV or Excel file is laid out, for :func:`read_table`.
+
+    Parameters
+    ----------
+    str_csv_sep : str, optional
+        CSV delimiter (default ``";"``); ignored otherwise.
+    list_columns : sequence of str, optional
+        CSV only: read **headerless** and assign these names in order. Ignored otherwise.
+    str_encoding : str, optional
+        CSV only: text encoding (default ``"utf-8-sig"`` so a leading BOM never corrupts the
+        first cell). Pass ``"ISO-8859-1"`` for Latin-1 exports. Ignored otherwise.
+    int_header_row : int, optional
+        Excel only: zero-based header-row index (default ``0``). Ignored otherwise.
+    int_csv_quoting : int, optional
+        CSV only: the :mod:`csv` quoting constant passed to the reader (default
+        ``csv.QUOTE_MINIMAL``, pandas' own default). Pass ``csv.QUOTE_NONE`` for external
+        ``;``-delimited regulatory dumps (e.g. CVM open data), where an upstream submitter's
+        stray ``"`` is literal text, not a field wrapper — the default engine would swallow the
+        delimiter and shift subsequent columns, corrupting the parse. Ignored otherwise.
+    """
+
+    str_csv_sep: str = ";"
+    list_columns: Sequence[str] | None = None
+    str_encoding: str = "utf-8-sig"
+    int_header_row: int = 0
+    int_csv_quoting: int = csv.QUOTE_MINIMAL
+
+
 @type_checker
 def read_table(
     path_file: Path,
+    *,
     str_sheet: str,
     dict_dtypes: dict[str, str],
     cls_contract: FileContract,
     list_date_cols: Sequence[str] | None = None,
     list_decimal_cols: Sequence[str] | None = None,
-    str_csv_sep: str = ";",
-    list_columns: Sequence[str] | None = None,
-    str_encoding: str = "utf-8-sig",
-    int_header_row: int = 0,
-    int_csv_quoting: int = csv.QUOTE_MINIMAL,
+    cls_layout: RawLayout | None = None,
 ) -> pd.DataFrame:
     """Read a file (Excel/CSV/JSON) into a typed, contract-validated DataFrame.
 
@@ -181,21 +208,8 @@ def read_table(
         Columns coerced to exact :class:`decimal.Decimal`. Use this for money and any other
         value whose fractional part carries meaning: a binary float dtype would destroy the
         source's exact value irreversibly and silently.
-    str_csv_sep : str, optional
-        CSV delimiter (default ``";"``); ignored otherwise.
-    list_columns : sequence of str, optional
-        CSV only: read **headerless** and assign these names in order. Ignored otherwise.
-    str_encoding : str, optional
-        CSV only: text encoding (default ``"utf-8-sig"`` so a leading BOM never corrupts the
-        first cell). Pass ``"ISO-8859-1"`` for Latin-1 exports. Ignored otherwise.
-    int_header_row : int, optional
-        Excel only: zero-based header-row index (default ``0``). Ignored otherwise.
-    int_csv_quoting : int, optional
-        CSV only: the :mod:`csv` quoting constant passed to the reader (default
-        ``csv.QUOTE_MINIMAL``, pandas' own default). Pass ``csv.QUOTE_NONE`` for external
-        ``;``-delimited regulatory dumps (e.g. CVM open data), where an upstream submitter's
-        stray ``"`` is literal text, not a field wrapper — the default engine would swallow the
-        delimiter and shift subsequent columns, corrupting the parse. Ignored otherwise.
+    cls_layout : RawLayout, optional
+        How a CSV or Excel file is laid out; the defaults of :class:`RawLayout` when omitted.
 
     Returns
     -------
@@ -214,22 +228,30 @@ def read_table(
     ``apply_dtypes`` cannot recover them afterwards. Reading as text is lossless — the
     declared dtype then coerces the exact source text.
     """
+    cls_raw = cls_layout or RawLayout()
     df_raw = _read_raw(
         path_file,
-        str_sheet,
-        "str",
-        str_csv_sep,
-        list_columns,
-        str_encoding,
-        int_header_row,
-        int_csv_quoting,
+        str_sheet=str_sheet,
+        str_dtype="str",
+        str_csv_sep=cls_raw.str_csv_sep,
+        list_columns=cls_raw.list_columns,
+        str_encoding=cls_raw.str_encoding,
+        int_header_row=cls_raw.int_header_row,
+        int_csv_quoting=cls_raw.int_csv_quoting,
     )
-    return _finalize(df_raw, dict_dtypes, list_date_cols, cls_contract, list_decimal_cols)
+    return _finalize(
+        df_raw,
+        dict_dtypes=dict_dtypes,
+        list_date_cols=list_date_cols,
+        cls_contract=cls_contract,
+        list_decimal_cols=list_decimal_cols,
+    )
 
 
 @type_checker
 def read_query(
     cls_connection: object,  # opaque DB-API connection; any driver's object is valid
+    *,
     str_sql: str,
     dict_dtypes: dict[str, str],
     cls_contract: FileContract,
@@ -270,12 +292,14 @@ def read_query(
         When the result violates ``cls_contract``.
     """
     df_raw = pd.read_sql_query(str_sql, cls_connection, params=list_params)
-    return _finalize(df_raw, dict_dtypes, list_date_cols, cls_contract)
+    return _finalize(
+        df_raw, dict_dtypes=dict_dtypes, list_date_cols=list_date_cols, cls_contract=cls_contract
+    )
 
 
 @type_checker
 def find_file_problems(
-    cls_contract: FileContract, path_file: Path, str_sheet: str, str_csv_sep: str = ";"
+    cls_contract: FileContract, *, path_file: Path, str_sheet: str, str_csv_sep: str = ";"
 ) -> list[str]:
     """Validate a file against its contract; return problems (never raises).
 
@@ -300,12 +324,12 @@ def find_file_problems(
     FileNotFoundError
         If the file does not exist (raised by the reader).
     """
-    df_raw = _read_raw(path_file, str_sheet, "str", str_csv_sep)
-    return find_contract_problems(df_raw, cls_contract)
+    df_raw = _read_raw(path_file, str_sheet=str_sheet, str_dtype="str", str_csv_sep=str_csv_sep)
+    return find_contract_problems(df_raw, cls_contract=cls_contract)
 
 
 @type_checker
-def find_contract_problems(df_input: pd.DataFrame, cls_contract: FileContract) -> list[str]:
+def find_contract_problems(df_input: pd.DataFrame, *, cls_contract: FileContract) -> list[str]:
     """Return the contract problems of an already-read frame (never raises).
 
     Parameters
@@ -339,7 +363,7 @@ def find_contract_problems(df_input: pd.DataFrame, cls_contract: FileContract) -
 
 
 @type_checker
-def resolve_sheet_name(path_file: Path, tuple_known_names: tuple[str, ...]) -> str:
+def resolve_sheet_name(path_file: Path, *, tuple_known_names: tuple[str, ...]) -> str:
     """Resolve which worksheet to read from a workbook whose sheet name varies by source.
 
     A **single-sheet** workbook uses that one sheet (whatever its name); a **multi-sheet**
@@ -387,6 +411,7 @@ def resolve_sheet_name(path_file: Path, tuple_known_names: tuple[str, ...]) -> s
 @type_checker
 def _finalize(
     df_raw: pd.DataFrame,
+    *,
     dict_dtypes: dict[str, str],
     list_date_cols: Sequence[str] | None,
     cls_contract: FileContract,
@@ -418,7 +443,7 @@ def _finalize(
     ContractError
         When the frame violates ``cls_contract``.
     """
-    list_problems = find_contract_problems(df_raw, cls_contract)
+    list_problems = find_contract_problems(df_raw, cls_contract=cls_contract)
     if list_problems:
         raise ContractError(list_problems)
     return apply_dtypes(
@@ -432,6 +457,7 @@ def _finalize(
 @type_checker
 def _read_raw(
     path_file: Path,
+    *,
     str_sheet: str,
     str_dtype: str | None,
     str_csv_sep: str,
@@ -503,7 +529,7 @@ def _read_raw(
     # An empty sheet name means "the first worksheet, whatever it is named" — external files
     # arrive with locale-dependent default sheet names such as Planilha1 or Sheet1, so read the
     # first sheet by position rather than guessing its name.
-    sheet_excel: str | int = 0 if str_sheet == "" else str_sheet
+    sheet_excel: str | int = str_sheet or 0
     return pd.read_excel(
         path_file,
         sheet_name=sheet_excel,
@@ -515,7 +541,7 @@ def _read_raw(
 
 @type_checker
 def iter_csv_chunks(
-    file_csv: io.BufferedIOBase, int_rows: int, str_csv_sep: str = ";"
+    file_csv: io.BufferedIOBase, *, int_rows: int, str_csv_sep: str = ";"
 ) -> Iterator[pd.DataFrame]:
     """Stream an open UTF-8 CSV as raw-text frames of at most ``int_rows`` rows.
 

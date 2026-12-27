@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_SUMMARY_VOLUME
 from opendata_b3.daily_bulletin import BdiDerivativesSummaryVolumeReader
 
@@ -41,6 +43,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -72,7 +75,8 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesSummaryVolumeReader.int_max_pages == 1
 
 
-def test_read_returns_each_row_once_keyed_by_order(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_each_row_once_keyed_by_order() -> None:
     """Four rows, four distinct COL_ORDER values and period labels."""
     df_out = BdiDerivativesSummaryVolumeReader(_DATE).read()
 
@@ -81,7 +85,8 @@ def test_read_returns_each_row_once_keyed_by_order(_patch_download: None) -> Non
     assert list(df_out["TCKR_SYMB"]) == ["Dia", "Mês", "Mês anterior", "Ano anterior"]
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the four source columns, the fifth unnamed value dropped."""
     df_out = BdiDerivativesSummaryVolumeReader(_DATE).read()
 
@@ -91,7 +96,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert str(df_out["COL_ORDER"].dtype) == "Int64"
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiDerivativesSummaryVolumeReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_SUMMARY_VOLUME.PROVENANCE_COLUMNS)
@@ -105,7 +111,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_totals_are_exact_decimals(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_totals_are_exact_decimals() -> None:
     """Totals equal the source's printed digits as Decimal, averages included."""
     df_out = BdiDerivativesSummaryVolumeReader(_DATE).read()
 
@@ -115,7 +122,8 @@ def test_totals_are_exact_decimals(_patch_download: None) -> None:
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["TOTAL_WITH_MINIS"])
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiDerivativesSummaryVolumeReader(_DATE).read()
 
@@ -124,16 +132,14 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiDerivativesSummaryVolumeReader is BdiDerivativesSummaryVolumeReader
     assert "BdiDerivativesSummaryVolumeReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiDerivativesSummaryVolumeReader")
 
 
+@pytest.mark.usefixtures("_patch_download")
 def test_decimals_come_from_source_text_not_a_float_round_trip(
-    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(

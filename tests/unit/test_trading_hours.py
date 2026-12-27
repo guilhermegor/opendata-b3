@@ -59,7 +59,7 @@ _CASES = [
 ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, str_html: str) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, str_html: str) -> None:
     """Make the download seam write ``str_html`` instead of fetching.
 
     Parameters
@@ -70,7 +70,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, str_html: str) -> None:
         The page the reader will "download".
     """
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_text(str_html, encoding="utf-8")
         return path_dest
@@ -80,7 +80,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, str_html: str) -> None:
     )
 
 
-def _read(monkeypatch: pytest.MonkeyPatch, cls_reader: type, str_fixture: str):  # noqa: ANN202
+def _read(monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, str_fixture: str):  # noqa: ANN202
     """Read a reader against a saved page.
 
     Parameters
@@ -97,16 +97,16 @@ def _read(monkeypatch: pytest.MonkeyPatch, cls_reader: type, str_fixture: str): 
     pandas.DataFrame
         What the reader returns.
     """
-    _serve(monkeypatch, (_FIXTURES / str_fixture).read_text(encoding="utf-8"))
+    _serve(monkeypatch, str_html=(_FIXTURES / str_fixture).read_text(encoding="utf-8"))
     return cls_reader().read()
 
 
 @pytest.mark.parametrize(("cls_reader", "str_fixture", "int_rows"), _CASES)
 def test_read_returns_the_declared_columns_and_every_row(
-    monkeypatch: pytest.MonkeyPatch, cls_reader: type, str_fixture: str, int_rows: int
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, str_fixture: str, int_rows: int
 ) -> None:
     """Every reader gives its contract columns, in order, one row per page row."""
-    df_out = _read(monkeypatch, cls_reader, str_fixture)
+    df_out = _read(monkeypatch, cls_reader=cls_reader, str_fixture=str_fixture)
 
     assert len(df_out) == int_rows
     assert list(df_out.columns[: len(cls_reader.cls_contract.tuple_required)]) == list(
@@ -121,7 +121,7 @@ def test_read_returns_the_declared_columns_and_every_row(
 
 def test_stocks_keeps_the_after_market_windows(monkeypatch: pytest.MonkeyPatch) -> None:
     """The three After-Market windows are columns, with their times."""
-    df_out = _read(monkeypatch, TradingHoursStocksReader, "stocks.html")
+    df_out = _read(monkeypatch, cls_reader=TradingHoursStocksReader, str_fixture="stocks.html")
 
     df_spot = df_out.iloc[0]
     assert df_spot["NEGOCIACAO_INICIO"] == "10:00"
@@ -137,7 +137,11 @@ def test_dashes_become_na_and_footnote_markers_leave_the_value(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A dash is not a time; ``09:00(1)`` is the time ``09:00`` with note 1."""
-    df_out = _read(monkeypatch, TradingHoursCommoditiesFuturesReader, "commodities.html")
+    df_out = _read(
+        monkeypatch,
+        cls_reader=TradingHoursCommoditiesFuturesReader,
+        str_fixture="commodities.html",
+    )
 
     df_icf = df_out[df_out["CODIGO"] == "FUT ICF"].iloc[0]
     assert df_icf["NEGOCIACAO_NORMAL_INICIO"] == "09:00"
@@ -158,7 +162,7 @@ def test_dashes_become_na_and_footnote_markers_leave_the_value(
     ],
 )
 def test_derivatives_keep_extended_and_after_hours(
-    monkeypatch: pytest.MonkeyPatch, cls_reader: type
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type
 ) -> None:
     """The extended-hours (T+0) and after-hours (T+1) pairs the old reader dropped exist."""
     str_fixture = {
@@ -167,7 +171,7 @@ def test_derivatives_keep_extended_and_after_hours(
         TradingHoursStockIndexFuturesReader: "indices.html",
     }[cls_reader]
 
-    df_out = _read(monkeypatch, cls_reader, str_fixture)
+    df_out = _read(monkeypatch, cls_reader=cls_reader, str_fixture=str_fixture)
 
     for str_col in (
         "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO",
@@ -196,13 +200,13 @@ def test_exercise_windows_stay_text(monkeypatch: pytest.MonkeyPatch) -> None:
     """A range or ``Automatic`` is kept as written, not parsed as a time."""
     df_before = _read(
         monkeypatch,
-        TradingHoursExerciseBlockingOptionsBeforeExerciseDateReader,
-        "exercise-and-blocking-of-options.html",
+        cls_reader=TradingHoursExerciseBlockingOptionsBeforeExerciseDateReader,
+        str_fixture="exercise-and-blocking-of-options.html",
     )
     df_after = _read(
         monkeypatch,
-        TradingHoursExerciseBlockingOptionsAfterExerciseDateReader,
-        "exercise-and-blocking-of-options.html",
+        cls_reader=TradingHoursExerciseBlockingOptionsAfterExerciseDateReader,
+        str_fixture="exercise-and-blocking-of-options.html",
     )
 
     assert df_before["EXERCICIO"].iloc[0] == "9:00 às 15:15"
@@ -215,7 +219,10 @@ def test_a_renamed_header_fails_instead_of_shifting_columns(
 ) -> None:
     """If B3 renames a header, the read fails and names the column."""
     str_html = (_FIXTURES / "commodities.html").read_text(encoding="utf-8")
-    _serve(monkeypatch, str_html.replace("Negociação After-hours (pregão D+1)", "Sessão noturna"))
+    _serve(
+        monkeypatch,
+        str_html=str_html.replace("Negociação After-hours (pregão D+1)", "Sessão noturna"),
+    )
 
     with pytest.raises(ContractError, match="NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO"):
         TradingHoursCommoditiesFuturesReader().read()
@@ -223,7 +230,7 @@ def test_a_renamed_header_fails_instead_of_shifting_columns(
 
 def test_a_missing_table_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     """A page without the declared table is a contract error, not an empty frame."""
-    _serve(monkeypatch, "<html><body><p>moved</p></body></html>")
+    _serve(monkeypatch, str_html="<html><body><p>moved</p></body></html>")
 
     with pytest.raises(ContractError, match="missing"):
         TradingHoursStocksReader().read()
@@ -269,7 +276,7 @@ def _upper_snake(str_label: str) -> str:
 
 @pytest.mark.parametrize(("cls_reader", "str_fixture", "int_rows"), _CASES)
 def test_column_names_are_the_pages_own_labels(
-    cls_reader: type, str_fixture: str, int_rows: int
+    cls_reader: type, *, str_fixture: str, int_rows: int
 ) -> None:
     """Every name is the UPPER_SNAKE of its pt-BR header path; a repeated path takes ``_2``."""
     dict_seen: dict[str, int] = {}
@@ -284,7 +291,9 @@ def test_column_names_are_the_pages_own_labels(
 def test_a_double_dash_cell_is_not_applicable(monkeypatch: pytest.MonkeyPatch) -> None:
     """The interest-rate page prints ``--`` once; like ``-`` it means no such window."""
     df_out = _read(
-        monkeypatch, TradingHoursRealDenominatedInterestRatesReader, "interest-rates.html"
+        monkeypatch,
+        cls_reader=TradingHoursRealDenominatedInterestRatesReader,
+        str_fixture="interest-rates.html",
     )
 
     df_di1 = df_out[df_out["CODIGO"] == "FUT DI1"].iloc[0]
@@ -292,11 +301,11 @@ def test_a_double_dash_cell_is_not_applicable(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_raw_pages_of_two_tables_are_kept_apart(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """Two trading-hours tables in one directory keep their own page."""
     for cls_reader, str_fixture, _ in _CASES[:2]:
-        _serve(monkeypatch, (_FIXTURES / str_fixture).read_text(encoding="utf-8"))
+        _serve(monkeypatch, str_html=(_FIXTURES / str_fixture).read_text(encoding="utf-8"))
         cls_reader(path_raw=tmp_path).read()
 
     assert sorted(path.name for path in tmp_path.iterdir()) == sorted(

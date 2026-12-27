@@ -29,7 +29,7 @@ class LogEmitter(metaclass=TypeChecker):
     def __init__(self, cls_logger: logging.Logger | None = None) -> None:
         self._cls_logger = cls_logger if cls_logger is not None else logging.getLogger(__name__)
 
-    def log_message(self, str_message: str, str_level: str) -> None:
+    def log_message(self, str_message: str, *, str_level: str) -> None:
         fn_emit = getattr(self._cls_logger, str_level.lower(), self._cls_logger.warning)
         fn_emit(str_message)
 
@@ -37,13 +37,13 @@ class LogEmitter(metaclass=TypeChecker):
 def do_work(..., cls_logger: LogEmitter | None = None) -> None:
     cls_emitter = cls_logger if cls_logger is not None else LogEmitter()
     ...
-    cls_emitter.log_message("something happened", "warning")
+    cls_emitter.log_message("something happened", str_level="warning")
 ```
 
 - **Default = no injection needed.** Calling `do_work(...)` logs to stdlib.
 - **Customise by injecting.** A caller that wants its own formatting subclasses
   `LogEmitter` (or passes a compatible object) and injects it — `do_work` never changes.
-- **The contract is the `log_message(str_message, str_level)` method**, nothing more. Keep any
+- **The contract is the `log_message(str_message, *, str_level)` method**, nothing more. Keep any
   alternative emitter structurally conformant so swapping backends never touches the seam.
 
 Apply the same shape to any new helper that logs.

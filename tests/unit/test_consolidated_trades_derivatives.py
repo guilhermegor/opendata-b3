@@ -63,12 +63,13 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         bool_after = "DerivativesAfter" in str_url
         list_cols = _COLS_AFTER if bool_after else _COLS
         list_rows = (_ROWS_AFTER if bool_after else _ROWS) if int_page == 1 else []
@@ -109,7 +110,8 @@ def test_contracts_pin_the_source_columns() -> None:
     assert set(tuple_regular) - set(tuple_after) == {"ADJSTD_QT_TAX", "PRVS_ADJSTD_QT", "REF_PRIC"}
 
 
-def test_read_regular_types_every_column(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_regular_types_every_column() -> None:
     """Decimals stay exact, counts are Int64 (null without a trade), dates are dates."""
     df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
 
@@ -124,7 +126,8 @@ def test_read_regular_types_every_column(_patch_download: None) -> None:
     assert ser_traded["MKT"] == "FUTURE"
 
 
-def test_read_after_hours_keeps_source_float_noise_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_after_hours_keeps_source_float_noise_exactly() -> None:
     """``AdjstdValCtrct`` keeps the digits B3 sent, with no binary-float rounding."""
     df_out = BdiConsolidatedTradesDerivativesAfterReader(_DATE).read()
 
@@ -134,7 +137,8 @@ def test_read_after_hours_keeps_source_float_noise_exactly(_patch_download: None
     assert "REF_PRIC" not in df_out.columns
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     for cls_reader in (
         BdiConsolidatedTradesDerivativesReader,

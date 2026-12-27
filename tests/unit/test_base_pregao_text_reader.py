@@ -50,7 +50,7 @@ def _nested_zip(str_text: str) -> bytes:
     return buf_outer.getvalue()
 
 
-def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
+def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     """Make ``download_file`` write the nested archive instead of hitting the network.
 
     Parameters
@@ -61,7 +61,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
         Content of the ``.txt`` the fake archive carries.
     """
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(_nested_zip(str_text))
         return path_dest
@@ -71,7 +71,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
 
 def test_read_types_every_column_and_keeps_header_date(monkeypatch: pytest.MonkeyPatch) -> None:
     """The header date is ISO-parsed day-first and broadcast; codes stay exact."""
-    _patch_download(monkeypatch, _TEXT)
+    _patch_download(monkeypatch, str_text=_TEXT)
     df_out = PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
     assert list(df_out.columns)[:12] == list(PRIMITIVE_RISK_FACTORS.tuple_required)
@@ -103,10 +103,12 @@ def test_url_uses_two_digit_year_date() -> None:
         "",
     ],
 )
-def test_malformed_file_raises(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
+def test_malformed_file_raises(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     """A missing header, a short row or a foreign record type fails loudly."""
-    _patch_download(monkeypatch, str_text)
-    with pytest.raises(ValueError):
+    _patch_download(monkeypatch, str_text=str_text)
+    with pytest.raises(
+        ValueError, match=r"first line is not a 01 header|expected a 02 record with 11 fields"
+    ):
         PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
 
@@ -119,7 +121,8 @@ def test_subclass_without_layout_attributes_fails() -> None:
             cls_contract = PRIMITIVE_RISK_FACTORS
             dict_dtypes = {}  # noqa: RUF012
 
-            def build_url(self) -> str:
+            @staticmethod
+            def build_url() -> str:
                 return ""
 
 
@@ -132,7 +135,7 @@ def test_read_keeps_a_leading_quote_and_unicode_line_separators(
         '02;1;"QUOTED;2;1;BVMF;A\x85B;8;0;0;0\r\n'
         "02;2;SEP\u2028X;2;1;BVMF;C;8;0;0;0\r\n"
     )
-    _patch_download(monkeypatch, str_text)
+    _patch_download(monkeypatch, str_text=str_text)
     df_out = PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
     assert df_out["NOME_DO_FPR"].tolist() == ['"QUOTED', "SEP\u2028X"]

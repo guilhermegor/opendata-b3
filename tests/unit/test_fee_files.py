@@ -15,7 +15,7 @@ import zipfile
 import pandas as pd
 import pytest
 
-import opendata_b3._internal.utils.http_downloader as http_downloader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import (
     FeeDailyUnitCostReader,
     FeeUnitCostReader,
@@ -31,19 +31,19 @@ _CASES = {
 }
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, path_zip: Path) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, path_zip: Path) -> None:
     """Patch the download seam to drop ``path_zip`` where the reader expects the download."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         shutil.copy(path_zip, path_dest)
         return path_dest
 
     monkeypatch.setattr(http_downloader, "download_file", _fake_download)
 
 
-def _read(monkeypatch: pytest.MonkeyPatch, str_code: str) -> pd.DataFrame:
+def _read(monkeypatch: pytest.MonkeyPatch, *, str_code: str) -> pd.DataFrame:
     cls_reader, str_file, date_ref = _CASES[str_code]
-    _serve(monkeypatch, _FIXTURES / str_file)
+    _serve(monkeypatch, path_zip=_FIXTURES / str_file)
     return cls_reader(date_ref).read()
 
 
@@ -57,10 +57,10 @@ def test_build_url_is_date_addressed(str_code: str) -> None:
 
 @pytest.mark.parametrize("str_code", sorted(_CASES))
 def test_read_stamps_provenance_and_meets_the_contract(
-    monkeypatch: pytest.MonkeyPatch, str_code: str
+    monkeypatch: pytest.MonkeyPatch, *, str_code: str
 ) -> None:
     """Every record is a row, the required columns are populated, provenance is stamped."""
-    df_out = _read(monkeypatch, str_code)
+    df_out = _read(monkeypatch, str_code=str_code)
     cls_contract = _CASES[str_code][0].cls_contract
 
     assert len(df_out) == 4 if str_code != "UN" else len(df_out) == 3
@@ -75,7 +75,7 @@ def test_daily_unit_cost_values_dates_and_optional_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Amounts are exact ``Decimal`` with ``BRL``; report date is the previous session's."""
-    df_out = _read(monkeypatch, "DI")
+    df_out = _read(monkeypatch, str_code="DI")
 
     assert (df_out["RPT_DT"] == date(2026, 12, 4)).all()
     assert all(isinstance(val, Decimal) for val in df_out["XCHG_FEE_UNIT_COST"])
@@ -88,7 +88,7 @@ def test_daily_unit_cost_values_dates_and_optional_columns(
 
 def test_unit_cost_reads_the_rollover_block(monkeypatch: pytest.MonkeyPatch) -> None:
     """``UN`` keeps the rollover period and costs, null on records without the block."""
-    df_out = _read(monkeypatch, "UN")
+    df_out = _read(monkeypatch, str_code="UN")
     df_rlvr = df_out[df_out["RLVR_INITL_DT"].notna()]
 
     assert len(df_rlvr) == 1
@@ -101,7 +101,7 @@ def test_unit_cost_reads_the_rollover_block(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_variable_fees_is_one_wide_row_per_record(monkeypatch: pytest.MonkeyPatch) -> None:
     """A ``FeeInf`` with several optional blocks stays one row; absent blocks are null."""
-    df_out = _read(monkeypatch, "VA")
+    df_out = _read(monkeypatch, str_code="VA")
 
     assert all(isinstance(val, Decimal) for val in df_out["OTHR_FEE_QTN_CONVS_IND_VAL"].dropna())
     assert df_out["OTHR_FEE_QTN_CONVS_IND_VAL"].notna().any()
@@ -117,13 +117,13 @@ def test_variable_fees_is_one_wide_row_per_record(monkeypatch: pytest.MonkeyPatc
 
 @pytest.mark.parametrize("str_code", ["UN", "VA"])
 def test_an_empty_monthly_archive_is_an_explicit_error(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, str_code: str
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path, str_code: str
 ) -> None:
     """Off the monthly calendar B3 serves an empty ZIP; that must not read as an empty frame."""
     path_empty = tmp_path / "empty.zip"
     with zipfile.ZipFile(path_empty, "w"):
         pass
-    _serve(monkeypatch, path_empty)
+    _serve(monkeypatch, path_zip=path_empty)
     cls_reader, _, date_ref = _CASES[str_code]
 
     with pytest.raises(ValueError, match=r"(?i)xml"):

@@ -17,6 +17,8 @@ from unittest.mock import Mock
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_FORWARDS_MOST_TRADED
 from opendata_b3._internal.utils.retry import LogEmitter
 from opendata_b3.daily_bulletin import BdiDerivativesForwardsMostTradedReader
@@ -64,6 +66,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -95,7 +98,8 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesForwardsMostTradedReader.int_max_pages == 1
 
 
-def test_read_returns_each_row_once_despite_the_echoing_endpoint(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_each_row_once_despite_the_echoing_endpoint() -> None:
     """Five rows, five distinct tickers — the echoed pages are never requested."""
     df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
 
@@ -103,7 +107,8 @@ def test_read_returns_each_row_once_despite_the_echoing_endpoint(_patch_download
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the seven source columns, the eighth unnamed value dropped."""
     df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
 
@@ -116,7 +121,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["TRAD_QTY"].iloc[4] == 3077000
 
 
-def test_padded_text_is_kept_as_the_source_sends_it(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_padded_text_is_kept_as_the_source_sends_it() -> None:
     """The ticker and class keep B3's own padding — no data is rewritten."""
     df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
 
@@ -124,7 +130,8 @@ def test_padded_text_is_kept_as_the_source_sends_it(_patch_download: None) -> No
     assert df_out["COD"].iloc[1] == "ON      NM"
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_FORWARDS_MOST_TRADED.PROVENANCE_COLUMNS)
@@ -136,7 +143,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_numbers_keep_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_numbers_keep_the_source_text_exactly() -> None:
     """Closing price, volume and share equal the source's printed digits — no float noise."""
     df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
     sr_last = df_out.iloc[4]
@@ -147,7 +155,8 @@ def test_numbers_keep_the_source_text_exactly(_patch_download: None) -> None:
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PART"])
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
 
@@ -156,9 +165,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert (
         daily_bulletin.BdiDerivativesForwardsMostTradedReader
         is BdiDerivativesForwardsMostTradedReader
@@ -167,8 +173,9 @@ def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     assert not hasattr(opendata_b3, "BdiDerivativesForwardsMostTradedReader")
 
 
+@pytest.mark.usefixtures("_patch_download")
 def test_decimals_come_from_source_text_not_a_float_round_trip(
-    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(
@@ -183,7 +190,7 @@ def test_decimals_come_from_source_text_not_a_float_round_trip(
 
 
 def _read_logging(
-    monkeypatch: pytest.MonkeyPatch, str_rows: str
+    monkeypatch: pytest.MonkeyPatch, *, str_rows: str
 ) -> tuple[pd.DataFrame, list[str]]:
     """Read the given raw rows and collect the warnings the reader logs.
 
@@ -205,7 +212,7 @@ def _read_logging(
     list_warnings = [
         cls_call.args[0]
         for cls_call in cls_logger.log_message.call_args_list
-        if cls_call.args[1] == "warning"
+        if cls_call.kwargs["str_level"] == "warning"
     ]
     return df_out, list_warnings
 
@@ -214,15 +221,14 @@ def _read_logging(
     ("str_rows", "str_asset"),
     [(_NOV_PAIR, "NVIDIA CORP DRN ED"), (_DEC_PAIR, "PETROBRAS   PN  ED  N2")],
 )
+@pytest.mark.usefixtures("_patch_download")
 def test_a_row_repeated_under_two_codes_warns_and_is_kept(
-    _patch_download: None, monkeypatch: pytest.MonkeyPatch, str_rows: str, str_asset: str
+    monkeypatch: pytest.MonkeyPatch, *, str_rows: str, str_asset: str
 ) -> None:
     """One warning names the asset; both rows come back as served.
 
     Parameters
     ----------
-    _patch_download : None
-        Serves the rows at the download seam.
     monkeypatch : pytest.MonkeyPatch
         Fixture used to swap the served rows.
     str_rows : str
@@ -230,7 +236,7 @@ def test_a_row_repeated_under_two_codes_warns_and_is_kept(
     str_asset : str
         The asset the warning must name.
     """
-    df_out, list_warnings = _read_logging(monkeypatch, str_rows)
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows=str_rows)
 
     list_served = [list_row[:7] for list_row in json.loads(str_rows, parse_float=Decimal)]
     assert df_out.iloc[:, :7].to_numpy().tolist() == list_served
@@ -238,11 +244,10 @@ def test_a_row_repeated_under_two_codes_warns_and_is_kept(
     assert str_asset in list_warnings[0]
 
 
-def test_one_asset_in_two_maturities_does_not_warn(
-    _patch_download: None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_one_asset_in_two_maturities_does_not_warn(monkeypatch: pytest.MonkeyPatch) -> None:
     """Different terms are different trades."""
-    df_out, list_warnings = _read_logging(monkeypatch, _TWO_MATURITIES)
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows=_TWO_MATURITIES)
 
     assert len(df_out) == 2
     assert not df_out["TCKR_SYMB"].is_unique
@@ -250,9 +255,10 @@ def test_one_asset_in_two_maturities_does_not_warn(
 
 
 @pytest.mark.parametrize(("str_second", "int_warnings"), [("null", 1), ("18.01", 0)])
+@pytest.mark.usefixtures("_patch_download")
 def test_a_null_neither_hides_nor_invents_a_repetition(
-    _patch_download: None,
     monkeypatch: pytest.MonkeyPatch,
+    *,
     str_second: str,
     int_warnings: int,
 ) -> None:
@@ -260,8 +266,6 @@ def test_a_null_neither_hides_nor_invents_a_repetition(
 
     Parameters
     ----------
-    _patch_download : None
-        Serves the rows at the download seam.
     monkeypatch : pytest.MonkeyPatch
         Fixture used to swap the served rows.
     str_second : str
@@ -270,6 +274,6 @@ def test_a_null_neither_hides_nor_invents_a_repetition(
         Warnings expected.
     """
     str_rows = f'[["X","ON",30,null,100,1.1,0.5],["X","ON ED",30,{str_second},100,1.1,0.4]]'
-    _, list_warnings = _read_logging(monkeypatch, str_rows)
+    _, list_warnings = _read_logging(monkeypatch, str_rows=str_rows)
 
     assert len(list_warnings) == int_warnings

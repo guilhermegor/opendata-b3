@@ -15,7 +15,7 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-import opendata_b3._internal.utils.http_downloader as http_downloader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import InstrumentsLayoutMetaReader
 
 
@@ -68,15 +68,14 @@ def _write_xlsx(path_dest: Path) -> Path:
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop a synthetic UP2DATA XLSX where the reader expects it."""
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         return _write_xlsx(path_dest)
 
     monkeypatch.setattr(http_downloader, "download_file", _fake)
 
 
-def test_read_parses_layout_rows_with_canonical_names_and_provenance(
-    _patch_download: None,
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_parses_layout_rows_with_canonical_names_and_provenance() -> None:
     """Each field row becomes a layout row; the canonical column matches the library convention."""
     df_out = InstrumentsLayoutMetaReader().read()
 
@@ -91,7 +90,8 @@ def test_read_parses_layout_rows_with_canonical_names_and_provenance(
     assert "content_hash" in df_out.columns
 
 
-def test_canonical_columns_cover_the_instruments_contract(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_canonical_columns_cover_the_instruments_contract() -> None:
     """Every canonical name the reader derives is a real UPPER_SNAKE column (no empty/NaN)."""
     df_out = InstrumentsLayoutMetaReader().read()
 

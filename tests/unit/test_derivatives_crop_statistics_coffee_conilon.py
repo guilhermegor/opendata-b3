@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON
 from opendata_b3.daily_bulletin import BdiDerivativesCropStatisticsCoffeeConilonReader
 
@@ -27,7 +29,7 @@ _LIVE_ROWS = '[["2026/2027",20,0,0,20,0,20,100,null]]'
 _TRAILING_ZERO_ROWS = '[["2026/2027",20,0,0,20,0,20,33.30,null]]'
 
 
-def _patch(monkeypatch: pytest.MonkeyPatch, str_rows: str) -> None:
+def _patch(monkeypatch: pytest.MonkeyPatch, *, str_rows: str) -> None:
     """Serve ``str_rows`` for every page number.
 
     Parameters
@@ -40,6 +42,7 @@ def _patch(monkeypatch: pytest.MonkeyPatch, str_rows: str) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -67,7 +70,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _patch(monkeypatch, _LIVE_ROWS)
+    _patch(monkeypatch, str_rows=_LIVE_ROWS)
 
 
 def test_reader_targets_the_cnl_harvest_coffe_approv_endpoint() -> None:
@@ -84,7 +87,8 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesCropStatisticsCoffeeConilonReader.int_max_pages == 1
 
 
-def test_read_returns_each_row_once(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_each_row_once() -> None:
     """One row, one crop, no duplicated sort key."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 
@@ -92,7 +96,8 @@ def test_read_returns_each_row_once(_patch_download: None) -> None:
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the eight source columns, the ninth unnamed value dropped."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 
@@ -104,7 +109,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["DES_AGIO"].iloc[0] == 20
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON.PROVENANCE_COLUMNS)
@@ -118,7 +124,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_share_is_a_decimal(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_share_is_a_decimal() -> None:
     """The live share is an exact Decimal."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 
@@ -130,7 +137,7 @@ def test_share_keeps_the_source_text_including_trailing_zero(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``33.30`` keeps exponent -2; a float round-trip would give ``33.3`` (exponent -1)."""
-    _patch(monkeypatch, _TRAILING_ZERO_ROWS)
+    _patch(monkeypatch, str_rows=_TRAILING_ZERO_ROWS)
 
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 
@@ -139,7 +146,8 @@ def test_share_keeps_the_source_text_including_trailing_zero(
     assert cls_share.as_tuple().exponent == -2
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 
@@ -148,9 +156,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert (
         daily_bulletin.BdiDerivativesCropStatisticsCoffeeConilonReader
         is BdiDerivativesCropStatisticsCoffeeConilonReader

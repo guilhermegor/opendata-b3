@@ -288,12 +288,16 @@ def test_a_comment_only_note_does_not_satisfy_the_reason_requirement() -> None:
     `status:`/`overridden_by:` entry could take the waiver with the reason left unwritten.
     In YAML the value is empty; the restricted parser disagreed, permissively.
     """
-    assert gate._parse_scalar("# reason") == ""
+    str_actual = gate._parse_scalar("# reason")
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_a_bare_hash_is_an_empty_value() -> None:
     """A lone ``#`` with leading whitespace is an empty value too."""
-    assert gate._parse_scalar("  #") == ""
+    str_actual = gate._parse_scalar("  #")
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_a_trailing_comment_is_stripped_from_a_bare_value() -> None:

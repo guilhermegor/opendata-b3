@@ -79,6 +79,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -102,7 +103,8 @@ def test_reader_targets_a_single_page_of_the_endpoint() -> None:
     assert BdiIndexesCompositionPortfoliosPreviewReader.int_max_pages == 1
 
 
-def test_read_gives_one_typed_frame_with_the_index_of_each_row(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_gives_one_typed_frame_with_the_index_of_each_row() -> None:
     """The filled children are stacked under B3's index code; the empty one adds nothing."""
     df_out = BdiIndexesCompositionPortfoliosPreviewReader(_DATE).read()
 
@@ -118,8 +120,9 @@ def test_read_gives_one_typed_frame_with_the_index_of_each_row(_patch_download: 
     assert (df_out["source_key"] == "bdi_indexes_composition_portfolios_preview").all()
 
 
+@pytest.mark.usefixtures("_patch_download")
 def test_a_session_with_every_child_empty_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch, _patch_download: None
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """2026-12-24 (holiday) sent the 34 children, all without rows."""
     monkeypatch.setattr(f"{__name__}._CHILDREN", [{**d, "values": []} for d in _CHILDREN])

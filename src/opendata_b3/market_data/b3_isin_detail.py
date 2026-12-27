@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from opendata_b3._internal.config.contracts.market_data.b3_isin_detail import B3_ISIN_DETAIL
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract
@@ -36,6 +37,7 @@ from opendata_b3.market_data._base_listed_companies_reader import _BaseListedCom
 _URL_BASE: str = "https://sistemaswebb3-listados.b3.com.br/isinProxy/IsinCall/GetDetail"
 _RE_ISIN: re.Pattern[str] = re.compile(r"[A-Z]{2}[A-Z0-9]{9}[0-9]")
 
+_NO_DATE_YEAR: int = 9999
 _COLUMNS: tuple[str, ...] = (
     *B3_ISIN_DETAIL.tuple_required[:18],  # ISIN, CFI, FISN, EMISSOR_*, SIGLA_*, ESPECIE_*
     "INDEXADOR_CODIGO",
@@ -124,7 +126,7 @@ def _is_isin(str_isin: str) -> bool:
 
 
 @type_checker
-def _flatten(dict_source: dict[str, object], str_prefix: str = "") -> dict[str, object]:
+def _flatten(dict_source: dict[str, object], *, str_prefix: str = "") -> dict[str, object]:
     """Flatten the JSON object into upper-snake columns; an empty text becomes ``None``.
 
     Parameters
@@ -143,9 +145,9 @@ def _flatten(dict_source: dict[str, object], str_prefix: str = "") -> dict[str, 
     for str_key, value in dict_source.items():
         str_col = str_prefix + pascal_to_upper_snake(str_key)
         if isinstance(value, dict):
-            dict_flat.update(_flatten(value, f"{str_col}_"))
+            dict_flat.update(_flatten(value, str_prefix=f"{str_col}_"))
         else:
-            dict_flat[str_col] = None if value == "" else value
+            dict_flat[str_col] = None if isinstance(value, str) and not value else value
     return dict_flat
 
 
@@ -167,7 +169,7 @@ def _sao_paulo_date_text(value: object) -> str | None:
         return None
     dt_utc = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=int(str(value)))
     dt_local = dt_utc.astimezone(ZoneInfo("America/Sao_Paulo"))
-    return None if dt_local.year == 9999 else dt_local.date().isoformat()
+    return None if dt_local.year == _NO_DATE_YEAR else dt_local.date().isoformat()
 
 
 class B3IsinDetailReader(_BaseListedCompaniesReader):
@@ -184,11 +186,6 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
     cls_retry_policy : RetryPolicy, optional
         Injected retry schedule.
 
-    Raises
-    ------
-    ValueError
-        If ``isins`` is a bare string, empty, or holds an invalid ISIN.
-
     Attributes
     ----------
     str_source_key : str
@@ -197,6 +194,11 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         ``GetDetail``.
     cls_contract : FileContract
         The columns a consumer may rely on.
+
+    Raises
+    ------
+    ValueError
+        If ``isins`` is a bare string, empty, or holds an invalid ISIN.
     """
 
     str_source_key = "b3_isin_detail"
@@ -206,6 +208,7 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
     def __init__(
         self,
         isins: Sequence[str],
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -235,10 +238,11 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         list_invalid = [str_isin for str_isin in isins if not _is_isin(str_isin)]
         if list_invalid:
             raise ValueError(f"invalid ISIN(s) (12 characters and check digit): {list_invalid}")
-        super().__init__(path_raw, cls_logger, cls_retry_policy)
+        super().__init__(path_raw, cls_logger=cls_logger, cls_retry_policy=cls_retry_policy)
         self.isins = list(isins)
 
-    def build_url(self, dict_payload: dict[str, object]) -> str:
+    @staticmethod
+    def build_url(dict_payload: dict[str, object]) -> str:
         """Return the lookup URL with ``dict_payload`` base64-encoded into the path.
 
         Parameters
@@ -268,9 +272,7 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         ValueError
             If B3 does not know an ISIN, answers another one, or drops a required field.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
             list_rows: list[dict[str, object]] = []
             list_files: list[Path] = []
@@ -280,11 +282,13 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
                 str_name = f"{self.str_source_key}_{str_isin}"
                 str_name += f"+{int_repeat}" if int_repeat else ""
                 path_file = fn_download(
-                    self.build_url({"isin": str_isin}), path_dir / f"{str_name}.json"
+                    self.build_url({"isin": str_isin}), path_dest=path_dir / f"{str_name}.json"
                 )
-                list_rows.append(self._read_row(path_file, str_isin))
+                list_rows.append(self._read_row(path_file, str_isin=str_isin))
                 list_files.append(path_file)
-                self._cls_logger.log_message(f"{self.str_source_key}: {str_isin} fetched", "info")
+                self._cls_logger.log_message(
+                    f"{self.str_source_key}: {str_isin} fetched", str_level="info"
+                )
             list_extra = [
                 col
                 for col in dict.fromkeys(k for row in list_rows for k in row)
@@ -299,9 +303,9 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
             set_typed = {*_BOOL_COLS, *_DATE_COLS, *_DECIMAL_COLS}
             return self._finish(
                 df_raw,
-                self.build_url({"isin": self.isins[0]}),
-                list_files,
-                lambda df: apply_dtypes(
+                str_first_url=self.build_url({"isin": self.isins[0]}),
+                list_pages=list_files,
+                fn_type=lambda df: apply_dtypes(
                     df,
                     dict_dtypes={
                         **{col: "str" for col in list_cols if col not in set_typed},
@@ -312,7 +316,7 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
                 ),
             )
 
-    def _read_row(self, path_file: Path, str_isin: str) -> dict[str, object]:
+    def _read_row(self, path_file: Path, *, str_isin: str) -> dict[str, object]:
         """Parse one answer into a flat row, refusing an empty, foreign or incomplete one.
 
         Parameters

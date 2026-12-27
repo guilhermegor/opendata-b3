@@ -23,7 +23,7 @@ _spec.loader.exec_module(gate)
         ("2.0.0", "1.4.0", False),
     ],
 )
-def test_gate_applies(str_new: str, str_previous: str, bool_expected: bool) -> None:
+def test_gate_applies(str_new: str, *, str_previous: str, bool_expected: bool) -> None:
     """Only a 0.x to 1+ jump engages the gate."""
     assert gate.gate_applies(str_new, str_previous=str_previous) is bool_expected
 
@@ -52,7 +52,7 @@ def test_main_not_applicable_skips_api(capsys: pytest.CaptureFixture[str]) -> No
 
 
 def test_main_blocks_and_names_open_issue(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """An open unlabeled issue fails the gate and is named."""
     monkeypatch.setattr(

@@ -16,6 +16,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import (
     BDI_DERIVATIVES_VALID_LOTS_SETTLEMENT_ARABICA_COFFEE_CONTRACTS as CONTRACT,
 )
@@ -50,6 +52,7 @@ _RAW_ROWS = (
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     str_raw_rows: str,
     list_urls: list[str] | None = None,
 ) -> None:
@@ -67,6 +70,7 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -98,7 +102,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, _RAW_ROWS)
+    _install_download(monkeypatch, str_raw_rows=_RAW_ROWS)
 
 
 def test_reader_targets_the_arabica_endpoint_unsorted_and_paginated() -> None:
@@ -113,7 +117,7 @@ def test_reader_targets_the_arabica_endpoint_unsorted_and_paginated() -> None:
 def test_read_stops_at_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
     """A one-page session costs two requests: the page, then the empty page that ends it."""
     list_urls: list[str] = []
-    _install_download(monkeypatch, _RAW_ROWS, list_urls)
+    _install_download(monkeypatch, str_raw_rows=_RAW_ROWS, list_urls=list_urls)
 
     df_out = Reader(_DATE).read()
 
@@ -121,7 +125,8 @@ def test_read_stops_at_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> 
     assert [str_url.rsplit("/", 2)[1] for str_url in list_urls] == ["1", "2"]
 
 
-def test_read_returns_one_row_per_tier(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_one_row_per_tier() -> None:
     """The tier label is unique per row; the expiration code alone is not."""
     df_out = Reader(_DATE).read()
 
@@ -130,7 +135,8 @@ def test_read_returns_one_row_per_tier(_patch_download: None) -> None:
     assert df_out["TCKR_SYMB"].iloc[1] == "Z26  - Vértice 0.5"
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The nine source columns arrive typed as declared, in the source order."""
     df_out = Reader(_DATE).read()
     tuple_counts = ("AGIO", "BASE", "DES_AGIO", "NON_STANDARD", "TOTAL")
@@ -141,7 +147,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["TOTAL"].iloc[0] == 516
 
 
-def test_total_is_the_sum_of_the_lot_categories(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_total_is_the_sum_of_the_lot_categories() -> None:
     """``TOTAL`` is ``AGIO + BASE + DES_AGIO + NON_STANDARD`` on every live row."""
     df_out = Reader(_DATE).read()
     ser_sum = df_out["AGIO"] + df_out["BASE"] + df_out["DES_AGIO"] + df_out["NON_STANDARD"]
@@ -149,7 +156,8 @@ def test_total_is_the_sum_of_the_lot_categories(_patch_download: None) -> None:
     assert (ser_sum == df_out["TOTAL"]).all()
 
 
-def test_percentages_are_exact_decimals(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_percentages_are_exact_decimals() -> None:
     """Percentages equal the source's printed digits as Decimal, never a binary float."""
     df_out = Reader(_DATE).read()
 
@@ -163,7 +171,7 @@ def test_decimals_keep_a_trailing_zero_through_the_exponent(
 ) -> None:
     """``96.10`` stays ``96.10`` (exponent -2); a float round-trip would print ``96.1``."""
     _install_download(
-        monkeypatch, '[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
+        monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
     )
 
     df_out = Reader(_DATE).read()
@@ -173,7 +181,8 @@ def test_decimals_keep_a_trailing_zero_through_the_exponent(
     assert df_out["PERCE_DESAGIO"].iloc[0].as_tuple().exponent == -2
 
 
-def test_the_unnamed_null_tail_is_trimmed_not_published(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
     """The tenth position is dropped: it is always null, and no column names it."""
     df_out = Reader(_DATE).read()
 
@@ -183,13 +192,16 @@ def test_the_unnamed_null_tail_is_trimmed_not_published(_patch_download: None) -
 
 def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.MonkeyPatch) -> None:
     """A real value in the position no column names fails loudly instead of vanishing."""
-    _install_download(monkeypatch, '[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,100,0,7]]')
+    _install_download(
+        monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,100,0,7]]'
+    )
 
     with pytest.raises(ValueError, match="unnamed tail"):
         Reader(_DATE).read()
 
 
-def test_field_names_are_kept_as_the_source_sends_them(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_field_names_are_kept_as_the_source_sends_them() -> None:
     """No rename: every column traces straight back to the payload's field name."""
     df_out = Reader(_DATE).read()
 
@@ -198,7 +210,8 @@ def test_field_names_are_kept_as_the_source_sends_them(_patch_download: None) ->
     assert not [str_col for str_col in df_out.columns if str_col.startswith("INFERIDO_")]
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = Reader(_DATE).read()
     set_provenance = set(CONTRACT.PROVENANCE_COLUMNS)
@@ -213,7 +226,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday (2026-11-20) or weekend (2026-12-06) returns no rows; the contract still holds."""
-    _install_download(monkeypatch, "[]")
+    _install_download(monkeypatch, str_raw_rows="[]")
 
     df_out = Reader(date(2026, 11, 20)).read()
 
@@ -228,7 +241,8 @@ def test_the_contract_is_full_column() -> None:
     assert len(CONTRACT.tuple_required) == len(_COLUMNS)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the first page URL."""
     df_out = Reader(_DATE).read()
 
@@ -240,9 +254,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     str_name = "BdiDerivativesValidLotsSettlementArabicaCoffeeContractsReader"
     assert getattr(daily_bulletin, str_name) is Reader
     assert str_name in daily_bulletin.__all__

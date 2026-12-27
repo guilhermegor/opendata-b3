@@ -62,7 +62,7 @@ _ROWS = [
 
 
 def _page(
-    str_href: str = _ZIP_HREF, str_text: str = "Títulos Nacionais e Títulos soberanos"
+    str_href: str = _ZIP_HREF, *, str_text: str = "Títulos Nacionais e Títulos soberanos"
 ) -> str:
     return (
         '<p><a href="other.docx">Modelo de Carta</a></p>'
@@ -70,7 +70,7 @@ def _page(
     )
 
 
-def _workbook(path_xlsx: Path, str_sheet: str = "Títulos Públicos Federais") -> None:
+def _workbook(path_xlsx: Path, *, str_sheet: str = "Títulos Públicos Federais") -> None:
     cls_wb = openpyxl.Workbook()
     cls_ws = cls_wb.active
     cls_ws.title = str_sheet
@@ -82,17 +82,20 @@ def _workbook(path_xlsx: Path, str_sheet: str = "Títulos Públicos Federais") -
 
 
 def _fake_downloads(
-    monkeypatch: pytest.MonkeyPatch, str_sheet: str = "Títulos Públicos Federais", n_xlsx: int = 1
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    str_sheet: str = "Títulos Públicos Federais",
+    n_xlsx: int = 1,
 ) -> list[str]:
     list_urls: list[str] = []
 
-    def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         list_urls.append(str_url)
         if str_url == WARRANTIES_PAGE_URL:
             path_dest.write_text(_page(), encoding="utf-8")
             return path_dest
         path_book = path_dest.parent / "book.xlsx"
-        _workbook(path_book, str_sheet)
+        _workbook(path_book, str_sheet=str_sheet)
         with zipfile.ZipFile(path_dest, "w") as cls_zip:
             for idx in range(n_xlsx):
                 cls_zip.write(path_book, f"book{idx}.xlsx")
@@ -117,26 +120,28 @@ def _sheet(**kwargs: list[object]) -> pd.DataFrame:
 
 def test_zip_link_is_resolved_against_the_page_url() -> None:
     """The link is found by its text and its ``../`` path becomes the absolute ``/data`` URL."""
-    assert find_workbook_zip_url(_page(), WARRANTIES_PAGE_URL) == _ZIP_URL
+    assert find_workbook_zip_url(_page(), str_page_url=WARRANTIES_PAGE_URL) == _ZIP_URL
 
 
 def test_zip_link_matches_text_split_across_tags() -> None:
     """Markup inside the anchor does not hide its text."""
     str_html = _page(str_text="<strong>Títulos</strong> Nacionais e Internacionais")
-    assert find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL) == _ZIP_URL
+    assert find_workbook_zip_url(str_html, str_page_url=WARRANTIES_PAGE_URL) == _ZIP_URL
 
 
 def test_zip_link_missing_raises() -> None:
     """A page without the link fails loudly instead of fetching something else."""
     with pytest.raises(ContractError, match="expected one"):
-        find_workbook_zip_url(_page(str_text="Emissores aceitos"), WARRANTIES_PAGE_URL)
+        find_workbook_zip_url(
+            _page(str_text="Emissores aceitos"), str_page_url=WARRANTIES_PAGE_URL
+        )
 
 
 def test_zip_link_ambiguous_raises() -> None:
     """Two different matching targets are refused, never guessed between."""
     str_html = _page() + _page(str_href="../x/Outro.zip")
     with pytest.raises(ContractError, match="expected one"):
-        find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL)
+        find_workbook_zip_url(str_html, str_page_url=WARRANTIES_PAGE_URL)
 
 
 def test_normalize_cleans_whitespace_and_parses_both_date_forms() -> None:
@@ -219,7 +224,7 @@ def test_normalize_rejects_an_impossible_day_first_date() -> None:
 
 
 def test_read_downloads_page_then_zip_and_stamps_provenance(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """``read`` follows the page link, reads the sheet and keeps the raw files on request."""
     list_urls = _fake_downloads(monkeypatch)
@@ -275,13 +280,16 @@ def test_normalize_rejects_an_added_header_that_becomes_a_taken_name(
 
 
 def test_two_readers_sharing_a_zip_name_keep_both_downloads(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """B3 names the ZIP of two readers alike; page, ZIP and workbooks stay apart."""
     _fake_downloads(monkeypatch)
     WarrantiesBrSovereignBondsReader(path_raw=tmp_path).read()
     WarrantiesInternationalSecuritiesReader()._download_workbooks(
-        WARRANTIES_PAGE_URL, lambda _: _ZIP_URL, tmp_path, "warranties_international_securities"
+        WARRANTIES_PAGE_URL,
+        fn_find=lambda _: _ZIP_URL,
+        path_dir=tmp_path,
+        str_source_key="warranties_international_securities",
     )
 
     assert sorted(p.name for p in tmp_path.iterdir() if p.name != "book.xlsx") == [

@@ -51,6 +51,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -77,7 +78,8 @@ def test_reader_targets_its_table_on_a_single_page() -> None:
     assert BdiSwapFlexReader.int_max_pages == 1
 
 
-def test_read_returns_every_column_declared(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_every_column_declared() -> None:
     """Each source column is typed by a declaration and the provenance key is stamped."""
     df_out = BdiSwapFlexReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_SWAP_FLEX.PROVENANCE_COLUMNS)
@@ -93,7 +95,8 @@ def test_read_returns_every_column_declared(_patch_download: None) -> None:
     assert (df_out["source_key"] == "bdi_swap_flex").all()
 
 
-def test_both_swap_names_are_published_as_served(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_both_swap_names_are_published_as_served() -> None:
     """``DI1 x PRE`` and ``DI1 x IAP`` stay text; the maturity is a date."""
     df_out = BdiSwapFlexReader(_DATE).read()
 
@@ -103,9 +106,8 @@ def test_both_swap_names_are_published_as_served(_patch_download: None) -> None:
     assert df_iap["AVRG_DAILY_RATE"].tolist() == [Decimal("7.1")]
 
 
-def test_session_without_trades_returns_an_empty_frame(
-    _patch_download: None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_session_without_trades_returns_an_empty_frame(monkeypatch: pytest.MonkeyPatch) -> None:
     """A session with no rows gives no rows and the contract's columns (synthetic)."""
     monkeypatch.setattr(f"{__name__}._RAW_ROWS", "[]")
 

@@ -17,6 +17,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_INSTRUMENTS_DERIVATIVES
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.daily_bulletin import BdiInstrumentsDerivativesReader
@@ -277,6 +279,7 @@ _PAGE_TWO_JSON = json.dumps(_PAGE_TWO)
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dict_pages: dict[int, str],
     list_columns: list[str] | None = None,
 ) -> list[str]:
@@ -304,13 +307,14 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
         list_urls.append(str_url)
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         str_values = dict_pages.get(int_page, "[]")
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_text(
@@ -325,7 +329,7 @@ def _install_download(
 
 
 @pytest.fixture
-def _patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Serve the excerpt rows as two pages.
 
     Parameters
@@ -338,7 +342,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     list of str
         The URLs requested, in order.
     """
-    return _install_download(monkeypatch, {1: _PAGE_ONE_JSON, 2: _PAGE_TWO_JSON})
+    return _install_download(monkeypatch, dict_pages={1: _PAGE_ONE_JSON, 2: _PAGE_TWO_JSON})
 
 
 def test_fixture_rows_are_as_wide_as_the_header() -> None:
@@ -355,19 +359,20 @@ def test_reader_is_paginated_and_sorted_by_the_unique_ticker() -> None:
     assert BdiInstrumentsDerivativesReader.int_max_pages is None
 
 
-def test_read_follows_the_pages_until_the_first_empty_one(_patch_download: list[str]) -> None:
+def test_read_follows_the_pages_until_the_first_empty_one(patch_download: list[str]) -> None:
     """Two pages of rows are joined, and the empty third page ends the read."""
     df_out = BdiInstrumentsDerivativesReader(_DATE).read()
 
     assert len(df_out) == 8
-    assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in _patch_download] == [
+    assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in patch_download] == [
         "1",
         "2",
         "3",
     ]
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The 39 source columns arrive typed as declared, in the source order."""
     df_out = BdiInstrumentsDerivativesReader(_DATE).read()
 
@@ -387,7 +392,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: list[str]) -> 
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-def test_values_are_exact_not_approximate(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_values_are_exact_not_approximate() -> None:
     """Decimals equal the source text, whole numbers included."""
     df_out = BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -398,7 +404,8 @@ def test_values_are_exact_not_approximate(_patch_download: list[str]) -> None:
     assert df_out.loc["DAPF27", "BASE_CD"] == 252
 
 
-def test_missing_values_stay_missing(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_missing_values_stay_missing() -> None:
     """A future has no option terms: they stay missing, never zero."""
     ser_row = BdiInstrumentsDerivativesReader(_DATE).read().iloc[0]
 
@@ -407,7 +414,8 @@ def test_missing_values_stay_missing(_patch_download: list[str]) -> None:
         assert pd.isna(ser_row[str_col]), str_col
 
 
-def test_option_terms_and_flag_spelling_are_kept_as_sent(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_option_terms_and_flag_spelling_are_kept_as_sent() -> None:
     """The premium flag arrives as ``True`` or ``true``; the reader does not normalise it."""
     df_out = BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -418,9 +426,8 @@ def test_option_terms_and_flag_spelling_are_kept_as_sent(_patch_download: list[s
     assert df_out.loc["BDO0009Z26C054000", "OPNG_POS_LMT_DT"] == date(2026, 12, 8)
 
 
-def test_a_strategy_keeps_both_legs_and_a_numeric_looking_category(
-    _patch_download: list[str],
-) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_a_strategy_keeps_both_legs_and_a_numeric_looking_category() -> None:
     """Leg sides and underlyings arrive, and the category ``61`` stays text."""
     df_out = BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -430,7 +437,8 @@ def test_a_strategy_keeps_both_legs_and_a_numeric_looking_category(
     assert df_out.loc["DITF27", "SCTY_CTGY_NM"] == "61"
 
 
-def test_delivery_notice_window_is_read_as_dates(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_delivery_notice_window_is_read_as_dates() -> None:
     """A physical-delivery contract carries its notice window."""
     df_out = BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -438,7 +446,8 @@ def test_delivery_notice_window_is_read_as_dates(_patch_download: list[str]) -> 
     assert df_out.loc["CNLF27", "DLVRY_TP_NM"] == "Physical Delivery"
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiInstrumentsDerivativesReader(_DATE).read()
     set_provenance = set(BDI_INSTRUMENTS_DERIVATIVES.PROVENANCE_COLUMNS)
@@ -457,7 +466,9 @@ def test_an_added_source_column_flows_through_without_raising(
 ) -> None:
     """A 40th column B3 adds is not a read error: ``bool_full_column`` never gates the read."""
     list_rows = [[*list_row, "x"] for list_row in _PAGE_ONE]
-    _install_download(monkeypatch, {1: json.dumps(list_rows)}, [*_COLUMNS, "NewField"])
+    _install_download(
+        monkeypatch, dict_pages={1: json.dumps(list_rows)}, list_columns=[*_COLUMNS, "NewField"]
+    )
 
     df_out = BdiInstrumentsDerivativesReader(_DATE).read()
 
@@ -468,7 +479,9 @@ def test_an_added_source_column_flows_through_without_raising(
 def test_a_missing_source_column_raises_contract_error(monkeypatch: pytest.MonkeyPatch) -> None:
     """A 38-column header (one column dropped) raises ``ContractError``."""
     list_rows = [list_row[:-1] for list_row in _PAGE_ONE]
-    _install_download(monkeypatch, {1: json.dumps(list_rows)}, _COLUMNS[:-1])
+    _install_download(
+        monkeypatch, dict_pages={1: json.dumps(list_rows)}, list_columns=_COLUMNS[:-1]
+    )
 
     with pytest.raises(ContractError):
         BdiInstrumentsDerivativesReader(_DATE).read()
@@ -478,7 +491,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday, or a session B3 did not publish, returns no rows and honours the contract."""
-    _install_download(monkeypatch, {})
+    _install_download(monkeypatch, dict_pages={})
 
     df_out = BdiInstrumentsDerivativesReader(date(2026, 11, 20)).read()
 
@@ -486,7 +499,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:39]) == list(BDI_INSTRUMENTS_DERIVATIVES.tuple_required)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the first page's URL."""
     df_out = BdiInstrumentsDerivativesReader(_DATE).read()
 
@@ -500,9 +514,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: list[str]) -> None
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiInstrumentsDerivativesReader is BdiInstrumentsDerivativesReader
     assert "BdiInstrumentsDerivativesReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiInstrumentsDerivativesReader")

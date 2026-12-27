@@ -43,7 +43,7 @@ _DECIMAL_COLS: tuple[str, ...] = (
 
 
 @type_checker
-def _flatten(path_csv: Path, path_out: Path, str_sep: str) -> None:
+def _flatten(path_csv: Path, *, path_out: Path, str_sep: str) -> None:
     """Write the one-row-per-holding-day CSV of a ``MaximumTheoreticalMargin.csv``.
 
     Parameters
@@ -141,10 +141,10 @@ class MaximumTheoreticalMarginReader(_BasePregaoReader):
             The flat, headered CSV.
         """
         path_dir = path_download.parent / f"{path_download.name}_extracted"
-        list_paths = extract_all(path_download, path_dir)
+        list_paths = extract_all(path_download, path_dest_dir=path_dir)
         for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
-            list_paths += extract_all(path_inner, path_dir / path_inner.stem)
-        path_src = find_member(list_paths, _MEMBER)
+            list_paths += extract_all(path_inner, path_dest_dir=path_dir / path_inner.stem)
+        path_src = find_member(list_paths, str_name=_MEMBER)
         path_flat = path_src.with_name("flat.csv")
-        _flatten(path_src, path_flat, self.str_csv_sep)
+        _flatten(path_src, path_out=path_flat, str_sep=self.str_csv_sep)
         return path_flat

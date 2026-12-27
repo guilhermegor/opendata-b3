@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_CLEARING_ADR_CUSTODY
 from opendata_b3.daily_bulletin import BdiClearingAdrCustodyReader
 
@@ -39,6 +41,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -62,7 +65,8 @@ def test_reader_targets_the_custody_endpoint() -> None:
     assert "/2026-12-09/2026-12-09/" in str_url
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries exactly the three source columns, typed, plus provenance."""
     df_out = BdiClearingAdrCustodyReader(_DATE).read()
 
@@ -74,7 +78,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["QTY_STOCKS"].iloc[0] == 902806351
 
 
-def test_share_class_keeps_the_source_padding(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_share_class_keeps_the_source_padding() -> None:
     """``TYPE`` is kept exactly as sent, padding included, so no source value is altered."""
     df_out = BdiClearingAdrCustodyReader(_DATE).read()
 
@@ -82,7 +87,8 @@ def test_share_class_keeps_the_source_padding(_patch_download: None) -> None:
     assert not df_out.duplicated(["TCKR_SYMB", "TYPE"]).any()
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key."""
     df_out = BdiClearingAdrCustodyReader(_DATE).read()
 
@@ -91,9 +97,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiClearingAdrCustodyReader is BdiClearingAdrCustodyReader
     assert "BdiClearingAdrCustodyReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiClearingAdrCustodyReader")

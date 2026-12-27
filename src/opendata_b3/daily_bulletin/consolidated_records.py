@@ -34,7 +34,7 @@ _TOLERANCE = Decimal("0.000001")
 
 @type_checker
 def correct_maximum(
-    dec_min: Decimal | None, dec_avg: Decimal | None, dec_max: Decimal | None
+    dec_min: Decimal | None, *, dec_avg: Decimal | None, dec_max: Decimal | None
 ) -> Decimal | None:
     """Return the maximum price with B3's lost decimal point restored, or ``None``.
 
@@ -144,8 +144,11 @@ class BdiConsolidatedRecordsReader(_BaseBdiReader):
         df_out = super().read()
         ser_raw = df_out["MAXIMUM"]
         df_out["MAXIMUM"] = [
-            correct_maximum(*(None if pd.isna(dec) else dec for dec in tuple_row))
-            for tuple_row in zip(df_out["MINIMUM"], df_out["AVERAGE"], ser_raw, strict=True)
+            correct_maximum(dec_min, dec_avg=dec_avg, dec_max=dec_max)
+            for dec_min, dec_avg, dec_max in (
+                [None if pd.isna(dec) else dec for dec in tuple_row]
+                for tuple_row in zip(df_out["MINIMUM"], df_out["AVERAGE"], ser_raw, strict=True)
+            )
         ]
         df_out.insert(df_out.columns.get_loc("MAXIMUM"), "MAXIMUM_RAW", ser_raw)
         return df_out

@@ -75,7 +75,7 @@ _OCTOBER_TEXT = (
 
 
 @pytest.fixture
-def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     """Serve one response body at the download seam.
 
     Parameters
@@ -91,6 +91,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
 
     def _install(
         str_rows: str,
+        *,
         str_text: str = (
             "Contribuição de diferentes perfis de investidores no volume total de negociações"
             " realizadas na B3 no mês anterior.\r\nTotal de dados acumulados (Compras + "
@@ -99,6 +100,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     ) -> None:
         def _fake_download(
             str_url: str,
+            *,
             path_dest: Path,
             int_timeout_s: int = 30,
             bytes_payload: bytes | None = None,
@@ -121,9 +123,9 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     return _install
 
 
-def test_read_returns_the_contract_columns_typed(_serve: Callable[..., None]) -> None:
+def test_read_returns_the_contract_columns_typed(serve: Callable[..., None]) -> None:
     """Every source column arrives; the header groups are null."""
-    _serve(_RAW_ROWS)
+    serve(_RAW_ROWS)
     df_out = BdiSharesInvesVolumMonthlyReader(date(2026, 12, 22)).read()
 
     assert list(df_out.columns[:20]) == list(BDI_SHARES_INVES_VOLUM_MONTHLY.tuple_required)
@@ -133,17 +135,17 @@ def test_read_returns_the_contract_columns_typed(_serve: Callable[..., None]) ->
     assert (df_out["REFERENCE_MONTH"] == date(2026, 11, 1)).all()
 
 
-def test_a_session_can_still_show_the_month_before_last(_serve: Callable[..., None]) -> None:
+def test_a_session_can_still_show_the_month_before_last(serve: Callable[..., None]) -> None:
     """On 2026-12-01 the table still referred to October."""
-    _serve(_OCTOBER_ROWS, _OCTOBER_TEXT)
+    serve(_OCTOBER_ROWS, str_text=_OCTOBER_TEXT)
     df_out = BdiSharesInvesVolumMonthlyReader(date(2026, 12, 1)).read()
 
     assert (df_out["REFERENCE_MONTH"] == date(2026, 10, 1)).all()
 
 
-def test_december_read_in_january_is_the_year_before(_serve: Callable[..., None]) -> None:
+def test_december_read_in_january_is_the_year_before(serve: Callable[..., None]) -> None:
     """Synthetic: a January request whose text names December."""
-    _serve(_RAW_ROWS, _OCTOBER_TEXT.replace("Outubro", "Dezembro"))
+    serve(_RAW_ROWS, str_text=_OCTOBER_TEXT.replace("Outubro", "Dezembro"))
     df_out = BdiSharesInvesVolumMonthlyReader(date(2027, 1, 5)).read()
 
     assert (df_out["REFERENCE_MONTH"] == date(2026, 12, 1)).all()
@@ -157,17 +159,17 @@ def test_december_read_in_january_is_the_year_before(_serve: Callable[..., None]
         "Total de dados acumulados do mês anterior  (Dezembro).",
     ],
 )
-def test_text_of_another_shape_fails(_serve: Callable[..., None], str_text: str) -> None:
+def test_text_of_another_shape_fails(serve: Callable[..., None], *, str_text: str) -> None:
     """Synthetic texts: no month, an unknown name, or the session's own month.
 
     Parameters
     ----------
-    _serve : Callable
+    serve : Callable
         Installs the fake download.
     str_text : str
         The synthetic table text.
     """
-    _serve(_RAW_ROWS, str_text)
+    serve(_RAW_ROWS, str_text=str_text)
 
     with pytest.raises(ValueError, match="month"):
         BdiSharesInvesVolumMonthlyReader(date(2026, 12, 22)).read()

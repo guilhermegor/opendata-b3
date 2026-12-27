@@ -49,6 +49,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -75,7 +76,8 @@ def test_reader_targets_its_table_on_a_single_page() -> None:
     assert BdiSecuritiesEarningsReader.int_max_pages == 1
 
 
-def test_read_returns_every_column_declared(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_every_column_declared() -> None:
     """Each source column is typed by a declaration and the provenance key is stamped."""
     df_out = BdiSecuritiesEarningsReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_SECURITIES_EARNINGS.PROVENANCE_COLUMNS)
@@ -90,7 +92,8 @@ def test_read_returns_every_column_declared(_patch_download: None) -> None:
     assert (df_out["source_key"] == "bdi_securities_earnings").all()
 
 
-def test_rows_can_differ_only_in_value(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_rows_can_differ_only_in_value() -> None:
     """Two real credits share issuer, code, type and dates; both are kept."""
     df_out = BdiSecuritiesEarningsReader(_DATE).read()
 
@@ -102,7 +105,8 @@ def test_rows_can_differ_only_in_value(_patch_download: None) -> None:
     ]
 
 
-def test_missing_approval_date_stays_null(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_missing_approval_date_stays_null() -> None:
     """A null ``DateAge`` is not filled, and the credit date is still a date."""
     df_out = BdiSecuritiesEarningsReader(_DATE).read()
 

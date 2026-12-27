@@ -63,7 +63,7 @@ def _blocked(*args: object, **kwargs: object) -> NoReturn:
 class _BlockedSocket(socket.socket):
     """A socket whose outbound-connection methods are disabled."""
 
-    def connect(self, *args: object, **kwargs: object) -> NoReturn:
+    def connect(self, *args: object, **kwargs: object) -> NoReturn:  # noqa: PLR6301 -- socket.socket's signature
         """Reject ``socket.socket.connect``.
 
         Parameters
@@ -80,7 +80,7 @@ class _BlockedSocket(socket.socket):
         """
         _blocked(*args, **kwargs)
 
-    def connect_ex(self, *args: object, **kwargs: object) -> NoReturn:
+    def connect_ex(self, *args: object, **kwargs: object) -> NoReturn:  # noqa: PLR6301 -- socket.socket's signature
         """Reject ``socket.socket.connect_ex``.
 
         Parameters
@@ -99,7 +99,7 @@ class _BlockedSocket(socket.socket):
 
 
 @pytest.fixture(autouse=True)
-def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+def block_network(request: pytest.FixtureRequest, *, monkeypatch: pytest.MonkeyPatch) -> None:
     """Swap the socket primitives so no test can open a real connection.
 
     Applied automatically to every test. A test marked ``allow_network`` is left

@@ -95,7 +95,7 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
             raise ValueError("date_ref is required")
         return f"{PREGAO_DOWNLOAD_BASE}?filelist=LA{self.date_ref:%y%m%d}.zip"
 
-    def _split_record(self, str_line: str, int_line: int) -> list[str]:
+    def _split_record(self, str_line: str, *, int_line: int) -> list[str]:
         """Return the six stripped fields of one record, which carries no terminator.
 
         Replaces the parent's rule, which demands a ``;`` terminator this file does not have:

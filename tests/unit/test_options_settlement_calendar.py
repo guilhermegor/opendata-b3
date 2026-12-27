@@ -15,7 +15,7 @@ from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import OptionsSettlementCalendarReader
 
 
-def _table(list_rows: list[tuple[str, str, str]], str_header: str = "Mês|Dia|Detalhe") -> str:
+def _table(list_rows: list[tuple[str, str, str]], *, str_header: str = "Mês|Dia|Detalhe") -> str:
     str_head = "".join(f"<th>{txt}</th>" for txt in str_header.split("|"))
     str_body = "".join(
         "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in list_rows
@@ -44,7 +44,9 @@ def test_reads_every_year_with_real_dates() -> None:
 def test_header_drift_raises() -> None:
     """A renamed header fails loudly instead of shifting columns."""
     with pytest.raises(ContractError, match="no table"):
-        OptionsSettlementCalendarReader._to_frame(_table([_ROW_IBOV], "Mês|Data|Detalhe"))
+        OptionsSettlementCalendarReader._to_frame(
+            _table([_ROW_IBOV], str_header="Mês|Data|Detalhe")
+        )
 
 
 def test_bad_date_raises() -> None:
@@ -58,7 +60,7 @@ def test_bad_date_raises() -> None:
 def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     """``read`` downloads the page and appends the provenance columns."""
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         path_dest.write_text(_table([_ROW_IBOV]), encoding="utf-8")
         return path_dest
 
@@ -70,10 +72,12 @@ def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     assert {"MES", "DIA", "DETALHE", "updated_at"} <= set(df_out.columns)
 
 
-def test_raw_page_carries_the_source_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_raw_page_carries_the_source_key(
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
+) -> None:
     """The kept page does not take the name other HTML readers use."""
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         path_dest.write_text(_table([_ROW_IBOV]), encoding="utf-8")
         return path_dest
 

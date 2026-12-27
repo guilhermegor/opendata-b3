@@ -25,7 +25,7 @@ from opendata_b3.search_trading_session import (
 _DATE = date(2026, 12, 7)
 
 
-def _patch_download(monkeypatch: pytest.MonkeyPatch, str_member: str, str_text: str) -> None:
+def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_member: str, str_text: str) -> None:
     """Fake ``download_file`` with a nested archive holding ``str_member``."""
     buf_inner = io.BytesIO()
     with zipfile.ZipFile(buf_inner, "w") as zip_inner:
@@ -34,7 +34,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, str_member: str, str_text: 
     with zipfile.ZipFile(buf_outer, "w") as zip_outer:
         zip_outer.writestr("inner.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
@@ -45,7 +45,9 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, str_member: str, str_text: 
 def test_risk_formulas_reads_accented_names(monkeypatch: pytest.MonkeyPatch) -> None:
     """Names keep their accents and the header date is broadcast."""
     _patch_download(
-        monkeypatch, "FormulasRisco.txt", "01;07/12/2026\n02;0;Sem Risco\n02;7;Opção Índice\n"
+        monkeypatch,
+        str_member="FormulasRisco.txt",
+        str_text="01;07/12/2026\n02;0;Sem Risco\n02;7;Opção Índice\n",
     )
     reader = RiskFormulasReader(_DATE)
     df_out = reader.read()
@@ -60,8 +62,8 @@ def test_mapping_otc_reads_nine_fields(monkeypatch: pytest.MonkeyPatch) -> None:
     """Ids are Int64, the underlying instrument id stays text."""
     _patch_download(
         monkeypatch,
-        "MapeamentoGruposInstrumentosOTC.txt",
-        "01;07/12/2026\n02;5650;BVMF;10010099;8;123;2923;0;Ativo-objeto\n",
+        str_member="MapeamentoGruposInstrumentosOTC.txt",
+        str_text="01;07/12/2026\n02;5650;BVMF;10010099;8;123;2923;0;Ativo-objeto\n",
     )
     reader = MappingOtcInstrumentGroupsReader(_DATE)
     df_out = reader.read()
@@ -75,7 +77,9 @@ def test_mapping_otc_reads_nine_fields(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_mapping_otc_rejects_wrong_width(monkeypatch: pytest.MonkeyPatch) -> None:
     """A record with another field count fails loudly."""
     _patch_download(
-        monkeypatch, "MapeamentoGruposInstrumentosOTC.txt", "01;07/12/2026\n02;1;BVMF\n"
+        monkeypatch,
+        str_member="MapeamentoGruposInstrumentosOTC.txt",
+        str_text="01;07/12/2026\n02;1;BVMF\n",
     )
     with pytest.raises(ValueError, match="fields"):
         MappingOtcInstrumentGroupsReader(_DATE).read()
@@ -85,8 +89,8 @@ def test_standardized_groups_reads_five_fields(monkeypatch: pytest.MonkeyPatch) 
     """Group id is Int64; the 12-digit instrument id is exact text."""
     _patch_download(
         monkeypatch,
-        "AgrupamentoInstrumentosPadronizados.txt",
-        "01;07/12/2026\n02;5641;BVMF;10000001;8\n",
+        str_member="AgrupamentoInstrumentosPadronizados.txt",
+        str_text="01;07/12/2026\n02;5641;BVMF;10000001;8\n",
     )
     reader = StandardizedInstrumentGroupsReader(_DATE)
     df_out = reader.read()
@@ -100,8 +104,8 @@ def test_group_parameters_types_dates_and_decimal(monkeypatch: pytest.MonkeyPatc
     """Bounds are read day-first, empties stay null, the liquidity limit is an exact Decimal."""
     _patch_download(
         monkeypatch,
-        "ParametrosGruposInstrumentos.txt",
-        "01;07/12/2026\n"
+        str_member="ParametrosGruposInstrumentos.txt",
+        str_text="01;07/12/2026\n"
         "02;5641;1;Financeiros;1;;0;0;0;;;0\n"
         "02;5700;3;TítulosPúblicos;2;12.5000;1;2;3;05/06/2017;15/08/2018;1\n",
     )

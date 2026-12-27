@@ -48,6 +48,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -74,7 +75,8 @@ def test_reader_targets_its_table_and_reads_one_page() -> None:
     assert BdiIndexesIbovGreatestUpsidesReader.int_max_pages == 1
 
 
-def test_read_returns_every_row_with_the_contract_columns(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_every_row_with_the_contract_columns() -> None:
     """All 10 rows survive, the fifth unnamed value dropped, tickers as text."""
     df_out = BdiIndexesIbovGreatestUpsidesReader(_DATE).read()
 
@@ -85,7 +87,8 @@ def test_read_returns_every_row_with_the_contract_columns(_patch_download: None)
     assert (df_out["source_key"] == "bdi_indexes_ibov_greatest_upsides").all()
 
 
-def test_numbers_are_exact_decimals_from_the_source_text(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_numbers_are_exact_decimals_from_the_source_text() -> None:
     """Both numeric columns hold Decimal values equal to the source's printed digits."""
     df_out = BdiIndexesIbovGreatestUpsidesReader(_DATE).read()
 

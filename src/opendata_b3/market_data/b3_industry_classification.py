@@ -19,6 +19,7 @@ import pandas as pd
 from opendata_b3._internal.config.contracts.market_data.b3_industry_classification import (
     B3_INDUSTRY_CLASSIFICATION,
 )
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.tabular_reader import FileContract
 from opendata_b3.market_data._base_listed_companies_reader import _BaseListedCompaniesReader
@@ -49,12 +50,10 @@ class B3IndustryClassificationReader(_BaseListedCompaniesReader):
         pd.DataFrame
             One row per segment, provenance columns appended.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
             str_url = self.build_url({})
-            path_page = fn_download(str_url, path_dir / "industry_classification.json")
+            path_page = fn_download(str_url, path_dest=path_dir / "industry_classification.json")
             list_tree = json.loads(path_page.read_text(encoding="utf-8"))
             self._check_tree(list_tree)
             df_raw = pd.DataFrame(
@@ -73,9 +72,11 @@ class B3IndustryClassificationReader(_BaseListedCompaniesReader):
             )
             return self._finish(
                 df_raw,
-                str_url,
-                [path_page],
-                lambda df: apply_dtypes(df, dict_dtypes={col: "str" for col in df.columns}),
+                str_first_url=str_url,
+                list_pages=[path_page],
+                fn_type=lambda df: apply_dtypes(
+                    df, dict_dtypes={col: "str" for col in df.columns}
+                ),
             )
 
     def _check_tree(self, list_tree: object) -> None:

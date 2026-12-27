@@ -43,6 +43,7 @@ from opendata_b3._internal.config.contracts.market_files.debentures_characterist
     DEBENTURES_CHARACTERISTICS,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
@@ -65,6 +66,7 @@ _DATE_COLUMNS: tuple[str, ...] = ("DATA_DE_EMISSAO", "DATA_DE_VENCIMENTO")
 # pt-BR number: dot thousands, comma decimals.
 _RE_NUMBER: re.Pattern[str] = re.compile(r"\d{1,3}(?:\.\d{3})*(?:,\d+)?")
 _RE_NOT_NAME: re.Pattern[str] = re.compile(r"[^a-z0-9]+")
+_HEADER_AND_ONE_ROW: int = 2
 
 
 class DebenturesCharacteristicsReader(IngestionReader):
@@ -83,6 +85,7 @@ class DebenturesCharacteristicsReader(IngestionReader):
     def __init__(
         self,
         path_raw: Path | None = None,
+        *,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
@@ -115,20 +118,20 @@ class DebenturesCharacteristicsReader(IngestionReader):
             If the body is not base64 of a cp1252 CSV, has no data row, a row's width differs
             from the header's, a value does not parse or a contract column is missing.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
         with raw_workspace(self.path_raw) as path_dir:
-            path_body = downloader_for(self._cls_retry_policy)(
-                DEBENTURES_CHARACTERISTICS_URL, path_dir / "Debentures.b64"
+            path_body = http_downloader.downloader_for(self._cls_retry_policy)(
+                DEBENTURES_CHARACTERISTICS_URL, path_dest=path_dir / "Debentures.b64"
             )
             df_typed = self._to_frame(path_body.read_bytes())
-            self._cls_logger.log_message(f"{_SOURCE_KEY}: {len(df_typed)} rows read", "info")
+            self._cls_logger.log_message(
+                f"{_SOURCE_KEY}: {len(df_typed)} rows read", str_level="info"
+            )
             return stamp_provenance(
                 df_typed,
-                DEBENTURES_CHARACTERISTICS_URL,
-                DEBENTURES_CHARACTERISTICS,
-                hash_artifact(path_body),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=DEBENTURES_CHARACTERISTICS_URL,
+                cls_contract=DEBENTURES_CHARACTERISTICS,
+                str_content_hash=hash_artifact(path_body),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
     @staticmethod
@@ -152,7 +155,7 @@ class DebenturesCharacteristicsReader(IngestionReader):
         """
         list_names, list_records = DebenturesCharacteristicsReader._split_csv(bytes_body)
         df_raw = pd.DataFrame(list_records, columns=list_names, dtype=object)
-        list_problems = find_contract_problems(df_raw, DEBENTURES_CHARACTERISTICS)
+        list_problems = find_contract_problems(df_raw, cls_contract=DEBENTURES_CHARACTERISTICS)
         if list_problems:
             raise ContractError(list_problems)
         for str_col in _DECIMAL_COLUMNS:
@@ -200,7 +203,7 @@ class DebenturesCharacteristicsReader(IngestionReader):
         if not str_csv.endswith("\r\n\r\n"):
             raise ContractError(["the export does not end in a blank line: truncated download?"])
         list_lines = str_csv.rstrip("\r\n").splitlines()
-        if len(list_lines) < 2:
+        if len(list_lines) < _HEADER_AND_ONE_ROW:
             raise ContractError(["the export has no data row"])
         list_names = [
             _RE_NOT_NAME.sub("_", normalize_text(str_label)).strip("_").upper()

@@ -35,11 +35,13 @@ def _write_xlsx(path: Path) -> Path:
     ("str_name", "fn_write"), [("t.csv", _write_csv), ("t.xlsx", _write_xlsx)]
 )
 def test_read_table_literal_na_text_survives_and_empty_is_null(
-    tmp_path: Path, str_name: str, fn_write: object
+    tmp_path: Path, *, str_name: str, fn_write: object
 ) -> None:
     """``NA``/``null`` stay text; only the empty field is missing (CSV and Excel)."""
     path_file = fn_write(tmp_path / str_name)  # type: ignore[operator]
-    df_out = read_table(path_file, "", {"CODE": "str", "NAME": "str"}, _CONTRACT)
+    df_out = read_table(
+        path_file, str_sheet="", dict_dtypes={"CODE": "str", "NAME": "str"}, cls_contract=_CONTRACT
+    )
     assert df_out["NAME"].tolist()[: len(_TEXT)] == _TEXT
     assert bool(df_out["NAME"].isna().iloc[-1])
     assert int(df_out["NAME"].isna().sum()) == 1

@@ -377,7 +377,7 @@ _READERS = [
 ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, dict_table: dict) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, dict_table: dict) -> None:
     """Serve ``dict_table`` as the single page.
 
     Parameters
@@ -390,6 +390,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, dict_table: dict) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -406,10 +407,10 @@ def _serve(monkeypatch: pytest.MonkeyPatch, dict_table: dict) -> None:
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
 def test_each_reader_picks_its_own_leaf_of_every_index(
-    monkeypatch: pytest.MonkeyPatch, cls_reader: type, cls_contract: object
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, cls_contract: object
 ) -> None:
     """One row per filled index, under its own layout; the empty index adds nothing."""
-    _serve(monkeypatch, _TABLE)
+    _serve(monkeypatch, dict_table=_TABLE)
 
     df_out = cls_reader(_DATE).read()
 
@@ -421,13 +422,13 @@ def test_each_reader_picks_its_own_leaf_of_every_index(
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
 def test_the_leaf_is_chosen_by_label_not_by_position(
-    monkeypatch: pytest.MonkeyPatch, cls_reader: type, cls_contract: object
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, cls_contract: object
 ) -> None:
     """Reordering the leaves changes nothing."""
     dict_table = copy.deepcopy(_TABLE)
     for dict_index in dict_table["children"]:
         dict_index["children"].reverse()
-    _serve(monkeypatch, dict_table)
+    _serve(monkeypatch, dict_table=dict_table)
 
     df_out = cls_reader(_DATE).read()
 
@@ -437,7 +438,7 @@ def test_the_leaf_is_chosen_by_label_not_by_position(
 
 @pytest.mark.parametrize("str_case", ["missing", "unknown", "repeated", "rows_on_the_index"])
 def test_an_index_without_exactly_the_three_leaves_fails(
-    monkeypatch: pytest.MonkeyPatch, str_case: str
+    monkeypatch: pytest.MonkeyPatch, *, str_case: str
 ) -> None:
     """No leaf is dropped in silence (synthetic changes over the real excerpt)."""
     dict_table = copy.deepcopy(_TABLE)
@@ -451,7 +452,7 @@ def test_an_index_without_exactly_the_three_leaves_fails(
         list_leaves.append(list_leaves[0])
     else:
         dict_index["values"] = [["x"]]
-    _serve(monkeypatch, dict_table)
+    _serve(monkeypatch, dict_table=dict_table)
 
     with pytest.raises(ValueError, match="three known tables"):
         BdiIndexesDayBehaviorReader(_DATE).read()
@@ -459,14 +460,14 @@ def test_an_index_without_exactly_the_three_leaves_fails(
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
 def test_a_session_without_data_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch, cls_reader: type, cls_contract: object
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, cls_contract: object
 ) -> None:
     """The tree is kept, every leaf without rows (synthetic emptying of the excerpt)."""
     dict_table = copy.deepcopy(_TABLE)
     for dict_index in dict_table["children"]:
         for dict_leaf in dict_index["children"]:
             dict_leaf["values"] = []
-    _serve(monkeypatch, dict_table)
+    _serve(monkeypatch, dict_table=dict_table)
 
     df_out = cls_reader(_DATE).read()
 
@@ -480,7 +481,7 @@ def test_day_behavior_points_are_decimal_and_bdrx_has_no_weighted_average(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Three indexes send a ``TCKR_SYMB`` other than their label."""
-    _serve(monkeypatch, _TABLE)
+    _serve(monkeypatch, dict_table=_TABLE)
 
     df_out = BdiIndexesDayBehaviorReader(_DATE).read().set_index("INDEX_CODE")
 
@@ -494,7 +495,7 @@ def test_share_counts_may_be_null_and_the_year_extremes_stay_text(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``BDRX`` sent no count at all; the others add up to the total with null as zero."""
-    _serve(monkeypatch, _TABLE)
+    _serve(monkeypatch, dict_table=_TABLE)
 
     df_out = BdiIndexesSharesBehaviorReader(_DATE).read().set_index("INDEX_CODE")
 
@@ -510,7 +511,7 @@ def test_closing_evolution_is_a_fraction_with_the_source_digits(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``IN_DAY`` matches the closes of 2026-12-21 and 2026-12-22; float noise is kept."""
-    _serve(monkeypatch, _TABLE)
+    _serve(monkeypatch, dict_table=_TABLE)
 
     df_out = BdiIndexesClosingEvolutionReader(_DATE).read().set_index("INDEX_CODE")
 

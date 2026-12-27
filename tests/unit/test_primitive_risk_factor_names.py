@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 from opendata_b3.search_trading_session._primitive_risk_factor_names import (
+    LIST_RULES,
     STR_SOURCE_EMAIL,
     STR_SOURCE_EMAIL_READING,
     name_factors,
@@ -65,7 +66,7 @@ def test_read_appends_names_and_keeps_raw_fpr_nm(
     with zipfile.ZipFile(buf_outer, "w") as zip_outer:
         zip_outer.writestr("FP261204.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
@@ -80,8 +81,6 @@ def test_read_appends_names_and_keeps_raw_fpr_nm(
 
 def test_rules_are_disjoint_on_sample_mnemonics() -> None:
     """Each sample mnemonic matches exactly one rule, so first-match order cannot matter."""
-    from opendata_b3.search_trading_session._primitive_risk_factor_names import LIST_RULES
-
     for str_mnemonic in [
         "PRE",
         "CIPCA",

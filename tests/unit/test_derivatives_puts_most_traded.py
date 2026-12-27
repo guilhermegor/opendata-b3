@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_PUTS_MOST_TRADED
 from opendata_b3.daily_bulletin import BdiDerivativesPutsMostTradedReader
 
@@ -42,6 +44,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -73,7 +76,8 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesPutsMostTradedReader.int_max_pages == 1
 
 
-def test_read_returns_each_row_once_despite_the_echoing_endpoint(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_each_row_once_despite_the_echoing_endpoint() -> None:
     """Five rows, five distinct tickers — the echoed pages are never requested."""
     df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
 
@@ -81,7 +85,8 @@ def test_read_returns_each_row_once_despite_the_echoing_endpoint(_patch_download
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the five source columns, the sixth unnamed value dropped."""
     df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
 
@@ -92,7 +97,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert type(df_out["DUE_DATE"].iloc[0]) is date
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_PUTS_MOST_TRADED.PROVENANCE_COLUMNS)
@@ -106,7 +112,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_numbers_keep_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_numbers_keep_the_source_text_exactly() -> None:
     """Strike, volume and share equal the source's printed digits — no binary-float noise."""
     df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
     sr_first = df_out.iloc[1]
@@ -117,7 +124,8 @@ def test_numbers_keep_the_source_text_exactly(_patch_download: None) -> None:
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PART"])
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
 
@@ -126,16 +134,14 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiDerivativesPutsMostTradedReader is BdiDerivativesPutsMostTradedReader
     assert "BdiDerivativesPutsMostTradedReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiDerivativesPutsMostTradedReader")
 
 
+@pytest.mark.usefixtures("_patch_download")
 def test_decimals_come_from_source_text_not_a_float_round_trip(
-    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(

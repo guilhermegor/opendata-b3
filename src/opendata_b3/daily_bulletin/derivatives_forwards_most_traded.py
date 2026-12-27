@@ -90,6 +90,6 @@ class BdiDerivativesForwardsMostTradedReader(_BaseBdiReader):
             self._cls_logger.log_message(
                 f"{self.str_source_key}: {self.date_ref} has rows that differ only in COD and "
                 f"PART, so their volume counts twice if summed: {', '.join(list_assets)}",
-                "warning",
+                str_level="warning",
             )
         return df_out

@@ -17,6 +17,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_INSTRUMENT_REGISTRATION
 from opendata_b3.daily_bulletin import BdiInstrumentRegistrationReader
 
@@ -183,6 +185,7 @@ _PAGE_TWO = [
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dict_pages: dict[int, list[list[object]]],
 ) -> list[str]:
     """Serve ``dict_pages`` by page number and an empty page after them.
@@ -203,13 +206,14 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
         list_urls.append(str_url)
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         dict_table = {
             "columns": [{"name": str_name} for str_name in _COLUMNS],
             "values": dict_pages.get(int_page, []),
@@ -225,7 +229,7 @@ def _install_download(
 
 
 @pytest.fixture
-def _patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Serve the excerpt rows as two pages.
 
     Parameters
@@ -238,7 +242,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     list of str
         The URLs requested, in order.
     """
-    return _install_download(monkeypatch, {1: _PAGE_ONE, 2: _PAGE_TWO})
+    return _install_download(monkeypatch, dict_pages={1: _PAGE_ONE, 2: _PAGE_TWO})
 
 
 def test_reader_is_paginated_and_sorted_by_the_unique_ticker() -> None:
@@ -249,19 +253,20 @@ def test_reader_is_paginated_and_sorted_by_the_unique_ticker() -> None:
     assert BdiInstrumentRegistrationReader.int_max_pages is None
 
 
-def test_read_follows_the_pages_until_the_first_empty_one(_patch_download: list[str]) -> None:
+def test_read_follows_the_pages_until_the_first_empty_one(patch_download: list[str]) -> None:
     """Two pages of rows are joined, and the empty third page ends the read."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read()
 
     assert len(df_out) == 6
-    assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in _patch_download] == [
+    assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in patch_download] == [
         "1",
         "2",
         "3",
     ]
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The 18 source columns arrive typed as declared, in the source order."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read()
 
@@ -274,7 +279,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: list[str]) -> 
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-def test_the_unnamed_nineteenth_position_is_dropped(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_the_unnamed_nineteenth_position_is_dropped() -> None:
     """Rows are one position wider than the header; the always-null tail adds no column."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read()
     set_provenance = set(BDI_INSTRUMENT_REGISTRATION.PROVENANCE_COLUMNS)
@@ -284,7 +290,8 @@ def test_the_unnamed_nineteenth_position_is_dropped(_patch_download: list[str]) 
     )
 
 
-def test_values_are_exact_not_approximate(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_values_are_exact_not_approximate() -> None:
     """Decimals equal the source text, whole numbers included."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -297,7 +304,8 @@ def test_values_are_exact_not_approximate(_patch_download: list[str]) -> None:
     assert df_out.loc["IT0125IHTHM", "UNIT_PRICE"] == Decimal("1")
 
 
-def test_missing_values_stay_missing(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_missing_values_stay_missing() -> None:
     """A COE has no ISIN, issue number, percentage, spread or day count: all stay missing."""
     ser_row = BdiInstrumentRegistrationReader(_DATE).read().iloc[0]
 
@@ -313,7 +321,8 @@ def test_missing_values_stay_missing(_patch_download: list[str]) -> None:
     assert ser_row["INDEXER"] == "SEM REMUNERACAO"
 
 
-def test_the_serial_number_keeps_its_leading_zero(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_the_serial_number_keeps_its_leading_zero() -> None:
     """``0160`` would become ``160`` as a number, merging two different series."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -321,7 +330,8 @@ def test_the_serial_number_keeps_its_leading_zero(_patch_download: list[str]) ->
     assert df_out.loc["IT0125IHTHM", "SERIAL_NUMBER"] == "0"
 
 
-def test_a_far_future_maturity_is_a_real_date(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_a_far_future_maturity_is_a_real_date() -> None:
     """A maturity in 2999 overflows pandas timestamps and must still come out as a date."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -329,7 +339,8 @@ def test_a_far_future_maturity_is_a_real_date(_patch_download: list[str]) -> Non
     assert df_out.loc["IT0125IHTHM", "MATURITY"] == date(2030, 9, 16)
 
 
-def test_flags_and_offer_columns_keep_the_source_text(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_flags_and_offer_columns_keep_the_source_text() -> None:
     """The true/false flags, the issue type and the offer indicator arrive as sent."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read().set_index("TCKR_SYMB")
 
@@ -341,7 +352,8 @@ def test_flags_and_offer_columns_keep_the_source_text(_patch_download: list[str]
     assert df_out.loc["IT0125IHTHM", "OFFERT"] == "-"
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read()
     set_provenance = set(BDI_INSTRUMENT_REGISTRATION.PROVENANCE_COLUMNS)
@@ -359,7 +371,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday, or a session B3 did not publish, returns no rows and honours the contract."""
-    _install_download(monkeypatch, {})
+    _install_download(monkeypatch, dict_pages={})
 
     df_out = BdiInstrumentRegistrationReader(date(2026, 12, 4)).read()
 
@@ -367,7 +379,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:18]) == list(BDI_INSTRUMENT_REGISTRATION.tuple_required)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: list[str]) -> None:
+@pytest.mark.usefixtures("patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the first page's URL."""
     df_out = BdiInstrumentRegistrationReader(_DATE).read()
 
@@ -381,9 +394,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: list[str]) -> None
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiInstrumentRegistrationReader is BdiInstrumentRegistrationReader
     assert "BdiInstrumentRegistrationReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiInstrumentRegistrationReader")

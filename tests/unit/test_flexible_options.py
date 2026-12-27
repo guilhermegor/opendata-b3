@@ -17,6 +17,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_FLEXIBLE_OPTIONS
 from opendata_b3.daily_bulletin import BdiFlexibleOptionsReader
 
@@ -99,11 +101,12 @@ def _requested_page(str_url: str) -> int:
     int
         The page segment of the URL path.
     """
-    return int(str_url.split("?")[0].rsplit("/", 2)[1])
+    return int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
 
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dict_pages: dict[int, list[list[object]]],
     list_urls: list[str] | None = None,
 ) -> None:
@@ -121,6 +124,7 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -150,7 +154,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, {1: _ROWS})
+    _install_download(monkeypatch, dict_pages={1: _ROWS})
 
 
 def test_reader_targets_the_endpoint_sorted_on_every_column() -> None:
@@ -166,7 +170,7 @@ def test_reader_targets_the_endpoint_sorted_on_every_column() -> None:
 def test_read_paginates_until_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
     """A session over the page cap costs three requests: two pages, then the empty one."""
     list_urls: list[str] = []
-    _install_download(monkeypatch, {1: _ROWS[:4], 2: _ROWS[4:]}, list_urls)
+    _install_download(monkeypatch, dict_pages={1: _ROWS[:4], 2: _ROWS[4:]}, list_urls=list_urls)
 
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -175,7 +179,8 @@ def test_read_paginates_until_the_first_empty_page(monkeypatch: pytest.MonkeyPat
     assert list(df_out["TCKR_SYMB"]) == [list_row[0] for list_row in _ROWS]
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The eight source columns arrive typed as declared, in the source order."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -192,7 +197,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])
 
 
-def test_fractional_prices_stay_exact(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_fractional_prices_stay_exact() -> None:
     """A price equals its source text, never a binary float (``9.3`` is not ``9.3000000…``)."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -201,7 +207,8 @@ def test_fractional_prices_stay_exact(_patch_download: None) -> None:
     assert df_out["AVRG_PREMIUM"].iloc[5] == Decimal("27932.7092")
 
 
-def test_the_unnamed_null_tail_is_trimmed_not_published(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
     """The ninth position is dropped: it is always null, and no column names it."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -213,14 +220,19 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
     """A real value in the position no column names fails loudly instead of vanishing."""
     _install_download(
         monkeypatch,
-        {1: [["A1MD4", "Compra", _CALL_EQUITY, "2027-01-11T00:00:00", 4, 466072, 15.5, 331.7, 7]]},
+        dict_pages={
+            1: [
+                ["A1MD4", "Compra", _CALL_EQUITY, "2027-01-11T00:00:00", 4, 466072, 15.5, 331.7, 7]
+            ]
+        },
     )
 
     with pytest.raises(ValueError, match="unnamed tail"):
         BdiFlexibleOptionsReader(_DATE).read()
 
 
-def test_field_names_are_kept_as_the_source_sends_them(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_field_names_are_kept_as_the_source_sends_them() -> None:
     """No column is renamed: they follow the source's own identifiers."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -229,7 +241,8 @@ def test_field_names_are_kept_as_the_source_sends_them(_patch_download: None) ->
     assert not [str_col for str_col in df_out.columns if str_col.startswith("INFERIDO_")]
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
     set_provenance = set(BDI_FLEXIBLE_OPTIONS.PROVENANCE_COLUMNS)
@@ -247,7 +260,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds."""
-    _install_download(monkeypatch, {})
+    _install_download(monkeypatch, dict_pages={})
 
     df_out = BdiFlexibleOptionsReader(date(2026, 11, 20)).read()
 
@@ -256,13 +269,15 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     assert list(df_out.columns[:8]) == list(BDI_FLEXIBLE_OPTIONS.tuple_required)
 
 
-def test_the_contract_is_full_column(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_the_contract_is_full_column() -> None:
     """The contract pins the complete header, so the drift job flags a column B3 adds."""
     assert BDI_FLEXIBLE_OPTIONS.bool_full_column is True
     assert len(BDI_FLEXIBLE_OPTIONS.tuple_required) == len(_COLUMNS)
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the first page URL."""
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -272,9 +287,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiFlexibleOptionsReader is BdiFlexibleOptionsReader
     assert "BdiFlexibleOptionsReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiFlexibleOptionsReader")
@@ -286,8 +298,8 @@ def test_a_missing_source_column_raises_and_an_added_one_flows_through(
     """A vanished column breaks the contract; an added one is drift-job territory, not an error."""
     from opendata_b3._internal.utils.tabular_reader import ContractError  # noqa: PLC0415
 
-    def _serve(list_header: list[str], list_rows: list[list[object]]) -> None:
-        def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _serve(list_header: list[str], *, list_rows: list[list[object]]) -> None:
+        def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
             list_page = list_rows if _requested_page(str_url) == 1 else []
             dict_table = {"columns": [{"name": s} for s in list_header], "values": list_page}
             path_dest.parent.mkdir(parents=True, exist_ok=True)
@@ -296,9 +308,9 @@ def test_a_missing_source_column_raises_and_an_added_one_flows_through(
 
         monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
 
-    _serve(_COLUMNS[:-1], [[*row[:7], None] for row in _ROWS])
+    _serve(_COLUMNS[:-1], list_rows=[[*row[:7], None] for row in _ROWS])
     with pytest.raises(ContractError):
         BdiFlexibleOptionsReader(_DATE).read()
 
-    _serve([*_COLUMNS, "NewField"], _ROWS)
+    _serve([*_COLUMNS, "NewField"], list_rows=_ROWS)
     assert "NEW_FIELD" in BdiFlexibleOptionsReader(_DATE).read().columns

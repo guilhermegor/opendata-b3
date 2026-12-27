@@ -91,6 +91,7 @@ def _patch_pages(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -118,6 +119,7 @@ def test_read_requests_each_page_as_a_json_post(monkeypatch: pytest.MonkeyPatch)
 
     def _fake_download(
         str_url: str,  # noqa: ARG001
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,  # noqa: ARG001
         bytes_payload: bytes | None = None,
@@ -137,7 +139,8 @@ def test_read_requests_each_page_as_a_json_post(monkeypatch: pytest.MonkeyPatch)
     assert list_calls == [(b"{}", "application/json")]
 
 
-def test_read_paginates_until_an_empty_page(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_read_paginates_until_an_empty_page() -> None:
     """Pages are concatenated, and the empty page ends the loop rather than being appended."""
     df_out = _SampleBdiReader(_DATE).read()
 
@@ -145,7 +148,8 @@ def test_read_paginates_until_an_empty_page(_patch_pages: None) -> None:
     assert df_out["TCKR_SYMB"].tolist() == ["PETR4", "VALE3", "ITUB4", "BBAS3"]
 
 
-def test_single_page_is_the_default_and_stops_after_page_one(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_single_page_is_the_default_and_stops_after_page_one() -> None:
     """A reader that does not declare pagination reads exactly one page.
 
     32 of the 38 BDI datasets are single-page, so this is the safe default: it cannot
@@ -172,6 +176,7 @@ def test_an_echoing_endpoint_is_not_multiplied(monkeypatch: pytest.MonkeyPatch) 
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -195,7 +200,8 @@ def test_an_echoing_endpoint_is_not_multiplied(monkeypatch: pytest.MonkeyPatch) 
     assert len(df_out) == 2, "the echoed page must be read once, not once per page number"
 
 
-def test_read_maps_positional_values_onto_named_columns(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_read_maps_positional_values_onto_named_columns() -> None:
     """Values arrive as positional arrays; ``columns`` is what gives them names.
 
     The regression this guards is silent column misalignment — the worst failure mode here,
@@ -208,7 +214,8 @@ def test_read_maps_positional_values_onto_named_columns(_patch_pages: None) -> N
     assert df_out.loc[df_out["TCKR_SYMB"] == "PETR4", "VLM_TRADED_DAY"].iloc[0] == 1.5
 
 
-def test_read_applies_declared_dtypes(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_read_applies_declared_dtypes() -> None:
     """Declared dtypes are enforced, never left to pandas' inference."""
     df_out = _SampleBdiReader(_DATE).read()
 
@@ -216,7 +223,8 @@ def test_read_applies_declared_dtypes(_patch_pages: None) -> None:
     assert str(df_out["VLM_TRADED_DAY"].dtype) == "float64"
 
 
-def test_read_stamps_provenance(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_read_stamps_provenance() -> None:
     """Rows carry the source URL they came from and the dataset's source key."""
     df_out = _SampleBdiReader(_DATE).read()
 
@@ -224,7 +232,8 @@ def test_read_stamps_provenance(_patch_pages: None) -> None:
     assert df_out["source_key"].iloc[0] == _CONTRACT.str_source_key
 
 
-def test_raw_json_pages_are_kept_when_path_raw_is_set(_patch_pages: None, tmp_path: Path) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_raw_json_pages_are_kept_when_path_raw_is_set(tmp_path: Path) -> None:
     """Every raw JSON page survives the read — this is the datalake's bronze record.
 
     The whole point of persisting the untouched payload is that a *future* parser version can
@@ -233,8 +242,6 @@ def test_raw_json_pages_are_kept_when_path_raw_is_set(_patch_pages: None, tmp_pa
 
     Parameters
     ----------
-    _patch_pages : None
-        Fixture patching the download seam.
     tmp_path : pathlib.Path
         pytest-provided directory standing in for a bronze-layer location.
     """
@@ -271,6 +278,7 @@ def test_content_hash_covers_every_page_not_just_the_first(
     def _make_download(list_page_two_rows: list[list[object]]) -> object:
         def _fake_download(
             str_url: str,
+            *,
             path_dest: Path,
             int_timeout_s: int = 30,
             bytes_payload: bytes | None = None,
@@ -302,7 +310,8 @@ def test_content_hash_covers_every_page_not_just_the_first(
     assert str_hash_before != str_hash_after
 
 
-def test_default_workspace_leaves_no_pages_behind(_patch_pages: None) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_default_workspace_leaves_no_pages_behind() -> None:
     """Without path_raw the pages are temporary — nothing persists."""
     cls_reader = _SampleBdiReader(_DATE)
     df_out = cls_reader.read()
@@ -324,6 +333,7 @@ def test_read_raises_contract_error_when_a_required_column_is_missing(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -364,7 +374,7 @@ def test_an_added_column_flows_through_with_its_name_and_value(
         }
     }
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(json.dumps(dict_payload).encode("utf-8"))
         return path_dest
@@ -396,7 +406,7 @@ def test_build_url_carries_endpoint_date_page_and_size() -> None:
     assert str_url == f"{BDI_TABLE_BASE}/DailyAverageStocks/2025-01-02/2025-01-02/3/1000"
 
 
-def _page_wide(list_rows: list[list[object]], int_extra: int) -> bytes:
+def _page_wide(list_rows: list[list[object]], *, int_extra: int) -> bytes:
     """Serialize a page whose rows carry ``int_extra`` positions past the named columns."""
     dict_page = {
         "table": {
@@ -407,11 +417,12 @@ def _page_wide(list_rows: list[list[object]], int_extra: int) -> bytes:
     return json.dumps(dict_page).encode("utf-8")
 
 
-def _patch_bytes(monkeypatch: pytest.MonkeyPatch, bytes_page: bytes) -> None:
+def _patch_bytes(monkeypatch: pytest.MonkeyPatch, *, bytes_page: bytes) -> None:
     """Serve one fixed page for page 1 and an empty page afterwards."""
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,  # noqa: ARG001
         bytes_payload: bytes | None = None,  # noqa: ARG001
@@ -436,7 +447,7 @@ def test_rows_wider_than_the_header_drop_their_empty_tail(
     always null, while `EconomicIndicators` matches exactly — so this is per-table, not a
     property of the payload format, and a reader cannot assume either shape.
     """
-    _patch_bytes(monkeypatch, _page_wide([["PETR4", 1.5], ["VALE3", 2.5]], 1))
+    _patch_bytes(monkeypatch, bytes_page=_page_wide([["PETR4", 1.5], ["VALE3", 2.5]], int_extra=1))
 
     df_out = _DefaultPagingReader(_DATE).read()
 
@@ -455,7 +466,7 @@ def test_a_value_with_no_column_name_fails_loudly(monkeypatch: pytest.MonkeyPatc
             "values": [["PETR4", 1.5, "orphan"]],
         }
     }
-    _patch_bytes(monkeypatch, json.dumps(dict_page).encode("utf-8"))
+    _patch_bytes(monkeypatch, bytes_page=json.dumps(dict_page).encode("utf-8"))
 
     with pytest.raises(ValueError, match="unnamed tail is not empty"):
         _DefaultPagingReader(_DATE).read()
@@ -474,7 +485,7 @@ class _RecordingLogger(LogEmitter):
         super().__init__()
         self.list_messages: list[tuple[str, str]] = []
 
-    def log_message(self, str_message: str, str_level: str) -> None:
+    def log_message(self, str_message: str, *, str_level: str) -> None:
         """Record the message instead of emitting it."""
         self.list_messages.append((str_level, str_message))
 
@@ -495,7 +506,7 @@ def test_build_url_with_a_sort_appends_it_after_the_page_size() -> None:
 
 
 def test_sorted_pages_are_saved_under_distinct_names_without_the_query(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """Raw page names hold table, session and page, and no ``?sort=``."""
     _patch_sorted_pages(monkeypatch)
@@ -514,12 +525,13 @@ def _patch_sorted_pages(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,  # noqa: ARG001
         bytes_payload: bytes | None = None,  # noqa: ARG001
         str_content_type: str | None = None,  # noqa: ARG001
     ) -> Path:
-        int_page = int(str_url.split("?")[0].rstrip("/").split("/")[-2])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rstrip("/").split("/")[-2])
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(dict_pages.get(int_page, _page([])))
         return path_dest
@@ -541,7 +553,7 @@ def test_sorted_read_returns_every_page(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_single_page_reader_raises_when_the_page_is_full(monkeypatch: pytest.MonkeyPatch) -> None:
     """A single-page reader receiving a full page may be cut off, so the read fails."""
-    _patch_bytes(monkeypatch, _page([["PETR4", 1.5], ["VALE3", 2.5]]))
+    _patch_bytes(monkeypatch, bytes_page=_page([["PETR4", 1.5], ["VALE3", 2.5]]))
 
     class _TwoRowPage(_DefaultPagingReader):
         int_page_size = 2
@@ -554,7 +566,7 @@ def test_single_page_reader_is_silent_when_the_page_is_not_full(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Fewer rows than the page size: the read succeeds without a warning."""
-    _patch_bytes(monkeypatch, _page([["PETR4", 1.5]]))
+    _patch_bytes(monkeypatch, bytes_page=_page([["PETR4", 1.5]]))
     cls_logger = _RecordingLogger()
 
     _DefaultPagingReader(_DATE, cls_logger=cls_logger).read()
@@ -576,7 +588,7 @@ def test_a_column_of_whole_numbers_and_nulls_stays_exact(monkeypatch: pytest.Mon
     arrives as ``96`` or ``null``. Built positionally, pandas turned that column into float64
     (``96`` became ``96.0``), and ``apply_dtypes`` refused it, so the read failed.
     """
-    _patch_bytes(monkeypatch, _page([["13I0049561", 96], ["07F0006634", None]]))
+    _patch_bytes(monkeypatch, bytes_page=_page([["13I0049561", 96], ["07F0006634", None]]))
 
     df_out = _DecimalReader(_DATE).read()
 
@@ -585,7 +597,9 @@ def test_a_column_of_whole_numbers_and_nulls_stays_exact(monkeypatch: pytest.Mon
     assert pd.isna(df_out["VLM_TRADED_DAY"].iloc[1])
 
 
-def _leaf(str_name: str, list_rows: list[list[object]], str_second: str = "VlmTradedDay") -> dict:
+def _leaf(
+    str_name: str, *, list_rows: list[list[object]], str_second: str = "VlmTradedDay"
+) -> dict:
     """Build one synthetic child table named ``str_name``."""
     return {
         "friendlyName": str_name,
@@ -620,7 +634,13 @@ def test_child_rows_carry_the_child_name_and_an_empty_child_adds_nothing(
     """One frame over every child; a child with no rows is not an error."""
     _patch_bytes(
         monkeypatch,
-        _tree([_leaf("AA", [["PETR4", 1.5]]), _leaf("BB", []), _leaf("CC", [["PETR4", 2.5]])]),
+        bytes_page=_tree(
+            [
+                _leaf("AA", list_rows=[["PETR4", 1.5]]),
+                _leaf("BB", list_rows=[]),
+                _leaf("CC", list_rows=[["PETR4", 2.5]]),
+            ]
+        ),
     )
 
     df_out = _ChildReader(_DATE).read()
@@ -633,7 +653,9 @@ def test_two_levels_of_children_give_one_column_each(monkeypatch: pytest.MonkeyP
     """Each level of nesting becomes its own leading column."""
     _patch_bytes(
         monkeypatch,
-        _tree([{"friendlyName": "P1", "children": [_leaf("AA", [["PETR4", 1.5]])]}]),
+        bytes_page=_tree(
+            [{"friendlyName": "P1", "children": [_leaf("AA", list_rows=[["PETR4", 1.5]])]}]
+        ),
     )
 
     df_out = _TwoLevelReader(_DATE).read()
@@ -643,7 +665,9 @@ def test_two_levels_of_children_give_one_column_each(monkeypatch: pytest.MonkeyP
 
 def test_all_children_empty_is_an_empty_frame(monkeypatch: pytest.MonkeyPatch) -> None:
     """A session without data yields the contract columns and no rows."""
-    _patch_bytes(monkeypatch, _tree([_leaf("AA", []), _leaf("BB", [])]))
+    _patch_bytes(
+        monkeypatch, bytes_page=_tree([_leaf("AA", list_rows=[]), _leaf("BB", list_rows=[])])
+    )
 
     assert _ChildReader(_DATE).read().empty
 
@@ -651,21 +675,33 @@ def test_all_children_empty_is_an_empty_frame(monkeypatch: pytest.MonkeyPatch) -
 @pytest.mark.parametrize(
     ("list_children", "str_match"),
     [
-        ([_leaf("AA", [["A", 1]]), _leaf("BB", [["B", 1]], "Other")], "different headers"),
-        ([_leaf("AA", [["A", 1]]), _leaf("BB", [], "Other")], "different headers"),
-        ([_leaf("AA", [["A", 1]]), _leaf("AA", [["B", 1]])], "same friendlyName"),
-        ([{"friendlyName": "AA", "children": [_leaf("BB", [])]}], "undeclared children"),
+        (
+            [
+                _leaf("AA", list_rows=[["A", 1]]),
+                _leaf("BB", list_rows=[["B", 1]], str_second="Other"),
+            ],
+            "different headers",
+        ),
+        (
+            [_leaf("AA", list_rows=[["A", 1]]), _leaf("BB", list_rows=[], str_second="Other")],
+            "different headers",
+        ),
+        (
+            [_leaf("AA", list_rows=[["A", 1]]), _leaf("AA", list_rows=[["B", 1]])],
+            "same friendlyName",
+        ),
+        ([{"friendlyName": "AA", "children": [_leaf("BB", list_rows=[])]}], "undeclared children"),
         ([], "the root has no children"),
         ([{"friendlyName": "AA", "columns": [], "children": []}], "has no values list"),
-        ([_leaf("  ", [["A", 1]])], "has no friendlyName"),
-        ([{**_leaf("AA", [["A", 1]]), "friendlyName": None}], "has no friendlyName"),
+        ([_leaf("  ", list_rows=[["A", 1]])], "has no friendlyName"),
+        ([{**_leaf("AA", list_rows=[["A", 1]]), "friendlyName": None}], "has no friendlyName"),
     ],
 )
 def test_a_tree_that_does_not_fit_the_declaration_fails(
-    monkeypatch: pytest.MonkeyPatch, list_children: list[dict], str_match: str
+    monkeypatch: pytest.MonkeyPatch, *, list_children: list[dict], str_match: str
 ) -> None:
     """Rows are never merged, mislabelled or dropped in silence."""
-    _patch_bytes(monkeypatch, _tree(list_children))
+    _patch_bytes(monkeypatch, bytes_page=_tree(list_children))
 
     with pytest.raises(ValueError, match=str_match):
         _ChildReader(_DATE).read()
@@ -674,9 +710,10 @@ def test_a_tree_that_does_not_fit_the_declaration_fails(
 def test_two_parents_with_one_name_fail(monkeypatch: pytest.MonkeyPatch) -> None:
     """Repeated names are refused at every level, even when the leaves below them differ."""
     list_parents = [
-        {"friendlyName": "P1", "children": [_leaf(str_leaf, [["A", 1]])]} for str_leaf in "AB"
+        {"friendlyName": "P1", "children": [_leaf(str_leaf, list_rows=[["A", 1]])]}
+        for str_leaf in "AB"
     ]
-    _patch_bytes(monkeypatch, _tree(list_parents))
+    _patch_bytes(monkeypatch, bytes_page=_tree(list_parents))
 
     with pytest.raises(ValueError, match="same friendlyName"):
         _TwoLevelReader(_DATE).read()
@@ -684,7 +721,7 @@ def test_two_parents_with_one_name_fail(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_rows_above_the_leaf_level_fail(monkeypatch: pytest.MonkeyPatch) -> None:
     """A root with rows of its own would be dropped, so it fails."""
-    _patch_bytes(monkeypatch, _page([["PETR4", 1.5]]))
+    _patch_bytes(monkeypatch, bytes_page=_page([["PETR4", 1.5]]))
 
     with pytest.raises(ValueError, match="above the leaf level"):
         _ChildReader(_DATE).read()
@@ -693,7 +730,10 @@ def test_rows_above_the_leaf_level_fail(monkeypatch: pytest.MonkeyPatch) -> None
 def test_a_full_child_raises_but_a_full_total_does_not(monkeypatch: pytest.MonkeyPatch) -> None:
     """The page size applies to each child table, not to their sum."""
     list_rows = [["PETR4", 1.5]]
-    _patch_bytes(monkeypatch, _tree([_leaf("AA", list_rows), _leaf("BB", list_rows)]))
+    _patch_bytes(
+        monkeypatch,
+        bytes_page=_tree([_leaf("AA", list_rows=list_rows), _leaf("BB", list_rows=list_rows)]),
+    )
 
     class _Two(_ChildReader):
         int_page_size = 2
@@ -706,9 +746,8 @@ def test_a_full_child_raises_but_a_full_total_does_not(monkeypatch: pytest.Monke
         _One(_DATE).read()
 
 
-def test_raw_pages_of_other_tables_and_sessions_are_kept_apart(
-    _patch_pages: None, tmp_path: Path
-) -> None:
+@pytest.mark.usefixtures("_patch_pages")
+def test_raw_pages_of_other_tables_and_sessions_are_kept_apart(tmp_path: Path) -> None:
     """One directory holds two tables and two sessions; the same read replaces its own files."""
 
     class _OtherTableReader(_SampleBdiReader):

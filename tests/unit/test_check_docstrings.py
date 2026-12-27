@@ -541,7 +541,7 @@ def mod_checker() -> ModuleType:
     return mod
 
 
-def _errors(mod: ModuleType, tmp_path: Path, source: str, *, folder: str = "src") -> int:
+def _errors(mod: ModuleType, *, tmp_path: Path, source: str, folder: str = "src") -> int:
     """Write ``source`` under ``tmp_path/folder`` and return the checker's hard-error count.
 
     Parameters
@@ -585,10 +585,10 @@ def _f(x: int) -> int:
 
 
 def test_check_file_complete_private_function_passes(
-    mod_checker: ModuleType, tmp_path: Path
+    mod_checker: ModuleType, *, tmp_path: Path
 ) -> None:
     """A private function with every required section is clean."""
-    assert _errors(mod_checker, tmp_path, _COMPLETE_PRIVATE) == 0
+    assert _errors(mod_checker, tmp_path=tmp_path, source=_COMPLETE_PRIVATE) == 0
 
 
 @pytest.mark.parametrize(
@@ -619,25 +619,25 @@ def test_check_file_complete_private_function_passes(
     ],
 )
 def test_check_file_src_missing_sections_hard_error(
-    mod_checker: ModuleType, tmp_path: Path, source: str, expected: int
+    mod_checker: ModuleType, *, tmp_path: Path, source: str, expected: int
 ) -> None:
     """Missing docstrings or sections in ``src`` count as hard errors."""
-    assert _errors(mod_checker, tmp_path, source) == expected
+    assert _errors(mod_checker, tmp_path=tmp_path, source=source) == expected
 
 
-def test_check_file_tests_folder_stays_soft(mod_checker: ModuleType, tmp_path: Path) -> None:
+def test_check_file_tests_folder_stays_soft(mod_checker: ModuleType, *, tmp_path: Path) -> None:
     """The same gaps under ``tests`` are warnings, not errors."""
     source = (
         'def test_x(fixture: int) -> int:\n    """Do."""\n    return 1\n\n\n'
         "def helper():\n    pass\n"
     )
-    assert _errors(mod_checker, tmp_path, source, folder="tests") == 0
+    assert _errors(mod_checker, tmp_path=tmp_path, source=source, folder="tests") == 0
 
 
 @pytest.mark.parametrize("str_annotation", ["NoReturn", "t.NoReturn", '"t.Never"'])
 def test_check_file_qualified_no_return_needs_no_returns(
-    mod_checker: ModuleType, tmp_path: Path, *, str_annotation: str
+    mod_checker: ModuleType, *, tmp_path: Path, str_annotation: str
 ) -> None:
     """``NoReturn``/``Never`` promise no value however the module is imported."""
     source = f'def f() -> {str_annotation}:\n    """Do."""\n    raise ValueError\n'
-    assert _errors(mod_checker, tmp_path, source) == 0
+    assert _errors(mod_checker, tmp_path=tmp_path, source=source) == 0

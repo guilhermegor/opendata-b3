@@ -56,6 +56,7 @@ from pathlib import Path
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.http_downloader import url_filename
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
@@ -64,7 +65,8 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
-from opendata_b3._internal.utils.tabular_reader import FileContract, read_table
+from opendata_b3._internal.utils.tabular_reader import FileContract, RawLayout, read_table
+from opendata_b3._internal.utils.zip_extractor import extract_all, find_member
 
 
 # Root every trading-session download serves from. Declared once for the whole section so a
@@ -104,6 +106,9 @@ class _BasePregaoReader(IngestionReader):
         Excel worksheet name; ``""`` reads the first sheet, ignored for CSV/JSON.
     str_csv_sep : str
         CSV delimiter (default ``";"``), ignored for Excel/JSON.
+    str_member : str or None
+        Name of the member to take out of a ZIP (or a ZIP inside one) download; ``None``
+        (default) reads the download itself.
     """
 
     # Required — declared as bare annotations so an unset subclass raises AttributeError; the
@@ -118,6 +123,7 @@ class _BasePregaoReader(IngestionReader):
     list_decimal_cols: Sequence[str] | None = None
     str_sheet: str = ""
     str_csv_sep: str = ";"
+    str_member: str | None = None
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         """Fail loudly at subclass creation if a required class attribute is missing.
@@ -142,6 +148,7 @@ class _BasePregaoReader(IngestionReader):
     def __init__(
         self,
         date_ref: date | None = None,
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -186,9 +193,9 @@ class _BasePregaoReader(IngestionReader):
     def locate_table(self, path_download: Path) -> Path:
         """Return the path of the tabular file to read from the downloaded artifact.
 
-        The default is identity: the download **is** the table (a direct CSV/XLSX/JSON). A
-        ZIP or otherwise compound source overrides this to extract and select the member
-        (e.g. via ``_internal.utils.zip_extractor``).
+        Without :attr:`str_member` the download **is** the table (a direct CSV/XLSX/JSON);
+        with it, the ZIP and any ZIP inside it are extracted and that member is returned. Any
+        other compound source overrides this.
 
         Parameters
         ----------
@@ -200,7 +207,13 @@ class _BasePregaoReader(IngestionReader):
         pathlib.Path
             The tabular file to hand to the reader.
         """
-        return path_download
+        if self.str_member is None:
+            return path_download
+        path_dir = path_download.parent / f"{path_download.name}_extracted"
+        list_paths = extract_all(path_download, path_dest_dir=path_dir)
+        for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
+            list_paths += extract_all(path_inner, path_dest_dir=path_dir / path_inner.stem)
+        return find_member(list_paths, str_name=self.str_member)
 
     def read(self) -> pd.DataFrame:
         """Fetch, read, and provenance-stamp the source into a typed DataFrame.
@@ -216,36 +229,28 @@ class _BasePregaoReader(IngestionReader):
         -------
         pd.DataFrame
             The typed, contract-validated, provenance-stamped rows.
-
-        Notes
-        -----
-        The download seam is imported inside this method rather than at module load, so that
-        importing the package never triggers network setup — only a reader that actually runs
-        pulls it in.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_download = downloader_for(self._cls_retry_policy)(
-                str_url, path_dir / url_filename(str_url)
+            path_download = http_downloader.downloader_for(self._cls_retry_policy)(
+                str_url, path_dest=path_dir / url_filename(str_url)
             )
             str_msg = f"downloaded {self.str_source_key} from {str_url}"
-            self._cls_logger.log_message(str_msg, "info")
+            self._cls_logger.log_message(str_msg, str_level="info")
             path_table = self.locate_table(path_download)
             df_typed = read_table(
                 path_table,
-                self.str_sheet,
-                self.dict_dtypes,
-                self.cls_contract,
+                str_sheet=self.str_sheet,
+                dict_dtypes=self.dict_dtypes,
+                cls_contract=self.cls_contract,
                 list_date_cols=self.list_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
-                str_csv_sep=self.str_csv_sep,
+                cls_layout=RawLayout(str_csv_sep=self.str_csv_sep),
             )
             return stamp_provenance(
                 df_typed,
-                str_url,
-                self.cls_contract,
-                hash_artifact(path_download),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=str_url,
+                cls_contract=self.cls_contract,
+                str_content_hash=hash_artifact(path_download),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )

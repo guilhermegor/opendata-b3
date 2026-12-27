@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_ANALYTICAL_FRAMEWORK
 from opendata_b3.daily_bulletin import BdiAnalyticalFrameworkReader
 
@@ -40,7 +42,7 @@ _ROWS = [
 ]
 
 
-def _install_download(monkeypatch: pytest.MonkeyPatch, list_rows: list[list[object]]) -> None:
+def _install_download(monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[object]]) -> None:
     """Serve ``list_rows`` as page 1 of the endpoint and an empty page after it.
 
     Parameters
@@ -53,6 +55,7 @@ def _install_download(monkeypatch: pytest.MonkeyPatch, list_rows: list[list[obje
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -81,7 +84,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, _ROWS)
+    _install_download(monkeypatch, list_rows=_ROWS)
 
 
 def test_reader_targets_the_endpoint_in_one_page() -> None:
@@ -93,7 +96,8 @@ def test_reader_targets_the_endpoint_in_one_page() -> None:
     assert BdiAnalyticalFrameworkReader.str_sort is None
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The source columns arrive typed as declared, in the source order."""
     df_out = BdiAnalyticalFrameworkReader(_DATE).read()
     int_n = len(BDI_ANALYTICAL_FRAMEWORK.tuple_required)
@@ -104,7 +108,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
         assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-def test_values_are_exact_and_the_first_row_is_untouched(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_values_are_exact_and_the_first_row_is_untouched() -> None:
     """Decimals equal the source text, never a binary float."""
     df_out = BdiAnalyticalFrameworkReader(_DATE).read()
 
@@ -117,7 +122,8 @@ def test_values_are_exact_and_the_first_row_is_untouched(_patch_download: None) 
     assert df_out["REF_VALUE"].iloc[2] == Decimal("229.93717")
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiAnalyticalFrameworkReader(_DATE).read()
     set_provenance = set(BDI_ANALYTICAL_FRAMEWORK.PROVENANCE_COLUMNS)
@@ -135,7 +141,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday or weekend returns no rows, and the read still honours the contract."""
-    _install_download(monkeypatch, [])
+    _install_download(monkeypatch, list_rows=[])
 
     df_out = BdiAnalyticalFrameworkReader(date(2026, 11, 20)).read()
 
@@ -145,7 +151,8 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     )
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key and the page URL."""
     df_out = BdiAnalyticalFrameworkReader(_DATE).read()
 
@@ -155,9 +162,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiAnalyticalFrameworkReader is BdiAnalyticalFrameworkReader
     assert "BdiAnalyticalFrameworkReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiAnalyticalFrameworkReader")

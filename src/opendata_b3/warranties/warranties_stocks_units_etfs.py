@@ -132,8 +132,13 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     ContractError
         If the sheet has no row, a blank code or ISIN, or a limit that is not a whole number.
     """
-    df_sheet = clean_sheet(df_raw, _SOURCE_COLUMNS, _COLUMNS, ("PLANILHA", "MES_REFERENCIA"))
-    require_filled(df_sheet, ("CODIGO", "ISIN"))
+    df_sheet = clean_sheet(
+        df_raw,
+        tuple_source=_SOURCE_COLUMNS,
+        tuple_columns=_COLUMNS,
+        tuple_reserved=("PLANILHA", "MES_REFERENCIA"),
+    )
+    require_filled(df_sheet, tuple_columns=("CODIGO", "ISIN"))
     series_bad = ~df_sheet["LIMITE_QUANTIDADE"].fillna("").str.fullmatch(r"\d+")
     if series_bad.any():
         list_bad = df_sheet.loc[series_bad, "LIMITE_QUANTIDADE"].tolist()[:5]
@@ -148,7 +153,7 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
 
 
 @type_checker
-def read_workbook(path_xlsx: Path, dt_month: date) -> pd.DataFrame:
+def read_workbook(path_xlsx: Path, *, dt_month: date) -> pd.DataFrame:
     """Read the three sheets of one month's workbook.
 
     Parameters
@@ -180,9 +185,9 @@ def read_workbook(path_xlsx: Path, dt_month: date) -> pd.DataFrame:
     for str_sheet in _SHEETS:
         df_raw = read_table(
             path_xlsx,
-            str_sheet,
-            dict.fromkeys(_SOURCE_COLUMNS, "str"),
-            WARRANTIES_STOCKS_UNITS_ETFS,
+            str_sheet=str_sheet,
+            dict_dtypes=dict.fromkeys(_SOURCE_COLUMNS, "str"),
+            cls_contract=WARRANTIES_STOCKS_UNITS_ETFS,
         )
         df_sheet = normalize_sheet(df_raw)
         df_sheet["PLANILHA"] = pd.Series(str_sheet, index=df_sheet.index, dtype="string")
@@ -222,9 +227,11 @@ class WarrantiesStocksUnitsEtfsReader(BaseWarrantiesReader):
         with raw_workspace(self.path_raw) as path_dir:
             str_zip_url, path_zip, list_xlsx = self._download_workbooks(
                 _PAGE_URL,
-                lambda str_html: find_zip_url(str_html, _PAGE_URL, _LINK_TEXT),
-                path_dir,
-                WARRANTIES_STOCKS_UNITS_ETFS.str_source_key,
+                fn_find=lambda str_html: find_zip_url(
+                    str_html, str_page_url=_PAGE_URL, str_link_text=_LINK_TEXT
+                ),
+                path_dir=path_dir,
+                str_source_key=WARRANTIES_STOCKS_UNITS_ETFS.str_source_key,
             )
             # A month in another format would otherwise be left out in silence.
             list_other = sorted(
@@ -245,17 +252,17 @@ class WarrantiesStocksUnitsEtfsReader(BaseWarrantiesReader):
                 )
             df_typed = pd.concat(
                 [
-                    read_workbook(path, dt_month)
+                    read_workbook(path, dt_month=dt_month)
                     for dt_month, path in sorted(zip(list_months, list_xlsx, strict=True))
                 ],
                 ignore_index=True,
             )
             str_key = WARRANTIES_STOCKS_UNITS_ETFS.str_source_key
-            self._cls_logger.log_message(f"{str_key}: {len(df_typed)} rows read", "info")
+            self._cls_logger.log_message(f"{str_key}: {len(df_typed)} rows read", str_level="info")
             return stamp_provenance(
                 df_typed,
-                str_zip_url,
-                WARRANTIES_STOCKS_UNITS_ETFS,
-                hash_artifact(path_zip),
-                resolve_package_version(DISTRIBUTION_NAME),
+                str_url=str_zip_url,
+                cls_contract=WARRANTIES_STOCKS_UNITS_ETFS,
+                str_content_hash=hash_artifact(path_zip),
+                str_package_version=resolve_package_version(DISTRIBUTION_NAME),
             )

@@ -22,6 +22,7 @@ import pandas as pd
 from opendata_b3._internal.config.contracts.market_data.b3_listed_cash_dividends import (
     B3_LISTED_CASH_DIVIDENDS,
 )
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract
@@ -74,11 +75,6 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
     cls_retry_policy : RetryPolicy, optional
         Injected retry schedule.
 
-    Raises
-    ------
-    ValueError
-        If ``trading_names`` is empty or holds a blank name (the source then answers 0 records).
-
     Attributes
     ----------
     str_source_key : str
@@ -87,6 +83,11 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
         ``GetListedCashDividends``.
     cls_contract : FileContract
         The columns a consumer may rely on.
+
+    Raises
+    ------
+    ValueError
+        If ``trading_names`` is empty or holds a blank name (the source then answers 0 records).
     """
 
     str_source_key = "b3_listed_cash_dividends"
@@ -97,6 +98,7 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
     def __init__(
         self,
         trading_names: Sequence[str],
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -123,7 +125,7 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
             raise ValueError("trading_names must be a list of names, not a single string")
         if not trading_names or any(not name.strip() for name in trading_names):
             raise ValueError("trading_names must hold at least one non-blank trading name")
-        super().__init__(path_raw, cls_logger, cls_retry_policy)
+        super().__init__(path_raw, cls_logger=cls_logger, cls_retry_policy=cls_retry_policy)
         self.trading_names = list(trading_names)
 
     def read(self) -> pd.DataFrame:
@@ -140,9 +142,7 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
             If the source refuses the page size, a page is empty, the totals disagree or a row
             carries an unknown field.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
             list_rows: list[dict[str, object]] = []
             list_pages: list[Path] = []
@@ -151,11 +151,11 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
                 int_repeat = self.trading_names[:int_idx].count(str_name)
                 list_name_rows, list_name_pages, str_name_url = self._read_pages(
                     fn_download,
-                    path_dir,
-                    {"tradingName": str_name},
+                    path_dir=path_dir,
+                    dict_extra={"tradingName": str_name},
                     # quoted: B3 names hold spaces and slashes, invalid in a file name.
                     # A name listed twice is fetched twice, so its second file gets "+1".
-                    f"{self.str_source_key}_{quote(str_name, safe='')}"
+                    str_tag=f"{self.str_source_key}_{quote(str_name, safe='')}"
                     + (f"+{int_repeat}" if int_repeat else ""),
                 )
                 self._check_fields(list_name_rows)
@@ -175,9 +175,9 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
                 df_raw[col] = df_raw[col].map(_br_decimal_text)
             return self._finish(
                 df_raw,
-                str_url,
-                list_pages,
-                lambda df: apply_dtypes(
+                str_first_url=str_url,
+                list_pages=list_pages,
+                fn_type=lambda df: apply_dtypes(
                     df,
                     dict_dtypes={col: "str" for col in _TEXT_COLS},
                     list_date_cols=_DATE_COLS,

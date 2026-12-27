@@ -41,13 +41,14 @@ _SHEETS = {
 
 def _serve(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dict_books: dict[str, dict[str, list[list[object]]]],
     int_links: int = 1,
     tuple_other: tuple[str, ...] = (),
 ) -> None:
     str_link = '<a href="../x/l{}.zip">Faça o download da planilha de limites do mês atual</a>'
 
-    def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         if not str_url.endswith(".zip"):
             str_page = "".join(str_link.format(idx) for idx in range(int_links))
             path_dest.write_text(str_page, encoding="utf-8")
@@ -73,9 +74,10 @@ def _serve(
 
 def _read(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dict_books: dict[str, dict[str, list[list[object]]]] = _SHEETS,
 ) -> pd.DataFrame:
-    _serve(monkeypatch, dict_books)
+    _serve(monkeypatch, dict_books=dict_books)
     return WarrantiesStocksUnitsEtfsReader().read()
 
 
@@ -121,7 +123,7 @@ def test_latest_month_filter_counts_each_security_once(monkeypatch: pytest.Monke
         (f"{_STEM}Março_2027.xlsx", date(2027, 3, 1)),
     ],
 )
-def test_month_comes_from_the_file_name(str_name: str, dt_month: date) -> None:
+def test_month_comes_from_the_file_name(str_name: str, *, dt_month: date) -> None:
     """The Portuguese month name, accented or not, and the year give the month."""
     assert parse_reference_month(str_name) == dt_month
 
@@ -140,27 +142,31 @@ def test_repeated_month_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     dict_books = {_DEC: _SHEETS[_DEC], f"Outro_{'Dezembro_2026'}.xlsx": _SHEETS[_DEC]}
 
     with pytest.raises(ContractError, match="repeats"):
-        _read(monkeypatch, dict_books)
+        _read(monkeypatch, dict_books=dict_books)
 
 
 @pytest.mark.parametrize("str_suffix", [".xls", ".XLSM", ".xlsb", ".ods"])
 def test_a_month_in_another_format_raises(
-    monkeypatch: pytest.MonkeyPatch, str_suffix: str
+    monkeypatch: pytest.MonkeyPatch, *, str_suffix: str
 ) -> None:
     """A month that is not ``.xlsx`` must not be left out in silence."""
-    _serve(monkeypatch, {_NOV: _SHEETS[_NOV]}, tuple_other=(_DEC.replace(".xlsx", str_suffix),))
+    _serve(
+        monkeypatch,
+        dict_books={_NOV: _SHEETS[_NOV]},
+        tuple_other=(_DEC.replace(".xlsx", str_suffix),),
+    )
 
     with pytest.raises(ContractError, match="not .xlsx"):
         WarrantiesStocksUnitsEtfsReader().read()
 
 
 @pytest.mark.parametrize("str_sheet", [_STOCKS, _ADR, _DEB])
-def test_missing_sheet_raises(monkeypatch: pytest.MonkeyPatch, str_sheet: str) -> None:
+def test_missing_sheet_raises(monkeypatch: pytest.MonkeyPatch, *, str_sheet: str) -> None:
     """A month without one of the three sheets is refused."""
     dict_sheets = {k: v for k, v in _SHEETS[_DEC].items() if k != str_sheet}
 
     with pytest.raises(ContractError, match="expected sheets"):
-        _read(monkeypatch, {_DEC: dict_sheets})
+        _read(monkeypatch, dict_books={_DEC: dict_sheets})
 
 
 def test_unknown_sheet_raises(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -168,23 +174,23 @@ def test_unknown_sheet_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     dict_sheets = {**_SHEETS[_DEC], "Novos": []}
 
     with pytest.raises(ContractError, match="expected sheets"):
-        _read(monkeypatch, {_DEC: dict_sheets})
+        _read(monkeypatch, dict_books={_DEC: dict_sheets})
 
 
 @pytest.mark.parametrize("value", [None, "1.5", 1000.5])
 def test_a_limit_that_is_not_a_whole_number_raises(
-    monkeypatch: pytest.MonkeyPatch, value: object
+    monkeypatch: pytest.MonkeyPatch, *, value: object
 ) -> None:
     """The limit is a count of securities."""
     dict_sheets = {**_SHEETS[_DEC], _DEB: [["KLBNA2", "BRKLBNDBS004", value]]}
 
     with pytest.raises(ContractError, match="whole number"):
-        _read(monkeypatch, {_DEC: dict_sheets})
+        _read(monkeypatch, dict_books={_DEC: dict_sheets})
 
 
 def test_two_matching_links_raise(monkeypatch: pytest.MonkeyPatch) -> None:
     """An ambiguous link is refused."""
-    _serve(monkeypatch, _SHEETS, int_links=2)
+    _serve(monkeypatch, dict_books=_SHEETS, int_links=2)
 
     with pytest.raises(ContractError, match="expected one"):
         WarrantiesStocksUnitsEtfsReader().read()
@@ -201,9 +207,11 @@ def test_a_sheet_column_cannot_take_a_name_the_reader_adds() -> None:
         normalize_sheet(df_raw)
 
 
-def test_raw_files_carry_the_source_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_raw_files_carry_the_source_key(
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
+) -> None:
     """Page, ZIP and workbook folder are named after the reader."""
-    _serve(monkeypatch, _SHEETS)
+    _serve(monkeypatch, dict_books=_SHEETS)
     WarrantiesStocksUnitsEtfsReader(path_raw=tmp_path).read()
 
     list_names = [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]

@@ -62,7 +62,7 @@ _MAX_ISSUE_PAGES = 20
 
 
 def catalog_divergence(
-    frozenset_published: frozenset[str], frozenset_catalogued: frozenset[str]
+    frozenset_published: frozenset[str], *, frozenset_catalogued: frozenset[str]
 ) -> list[str]:
     """Compare B3's published tables against the catalog, in both directions.
 
@@ -152,7 +152,7 @@ def collect_divergence() -> list[str] | None:
     except (OSError, ValueError) as cls_err:
         print(f"skipping: could not read B3's table index ({cls_err})", file=sys.stderr)
         return None
-    return catalog_divergence(frozenset_published, frozenset(BDI_TABLES))
+    return catalog_divergence(frozenset_published, frozenset_catalogued=frozenset(BDI_TABLES))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -183,7 +183,7 @@ def build_issue_body(list_problems: list[str]) -> str:
     )
 
 
-def _api(str_method: str, str_url: str, dict_body: dict | None = None) -> Any:  # noqa: ANN401
+def _api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> Any:  # noqa: ANN401
     """Call the GitHub API with the workflow token and decode the JSON reply.
 
     Parameters
@@ -264,7 +264,7 @@ def search_tracker(str_api: str) -> dict | None:
     while int_page <= _MAX_ISSUE_PAGES:
         list_page = _api(
             "GET",
-            f"{str_api}/issues?state=all&labels={_ISSUE_LABEL}"
+            str_url=f"{str_api}/issues?state=all&labels={_ISSUE_LABEL}"
             f"&per_page={_ISSUE_PAGE_SIZE}&page={int_page}",
         )
         if not list_page:
@@ -278,7 +278,7 @@ def search_tracker(str_api: str) -> dict | None:
     return None
 
 
-def upsert_issue(str_api: str, list_problems: list[str]) -> None:
+def upsert_issue(str_api: str, *, list_problems: list[str]) -> None:
     """Open the tracking issue, or update it in place if it already exists.
 
     Parameters
@@ -292,13 +292,13 @@ def upsert_issue(str_api: str, list_problems: list[str]) -> None:
     dict_existing = search_tracker(str_api)
     if dict_existing is not None:
         dict_patch: dict[str, str] = {"body": str_body, "state": "open"}
-        _api("PATCH", f"{str_api}/issues/{dict_existing['number']}", dict_patch)
+        _api("PATCH", str_url=f"{str_api}/issues/{dict_existing['number']}", dict_body=dict_patch)
         print(f"updated catalog issue #{dict_existing['number']}", file=sys.stderr)
         return
     _api(
         "POST",
-        f"{str_api}/issues",
-        {"title": _ISSUE_TITLE, "body": str_body, "labels": [_ISSUE_LABEL]},
+        str_url=f"{str_api}/issues",
+        dict_body={"title": _ISSUE_TITLE, "body": str_body, "labels": [_ISSUE_LABEL]},
     )
     print("opened a new catalog issue", file=sys.stderr)
 
@@ -328,7 +328,7 @@ def main() -> int:
         print("no GITHUB_REPOSITORY/GITHUB_TOKEN — reporting to stdout only", file=sys.stderr)
         return 0
     try:
-        upsert_issue(f"{_GH_API}/repos/{str_repo}", list_problems)
+        upsert_issue(f"{_GH_API}/repos/{str_repo}", list_problems=list_problems)
     except (OSError, ValueError) as cls_err:
         # The divergence is already on stdout above, so a GitHub hiccup must not redden a job whose
         # whole contract is to report by opening an issue rather than by failing.

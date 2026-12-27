@@ -1154,7 +1154,9 @@ def test_gh_api_text_reads_a_404_as_empty(monkeypatch: pytest.MonkeyPatch) -> No
     cls_done = subprocess.CompletedProcess([], 1, "", "gh: Not Found (HTTP 404)\n")
     monkeypatch.setattr(subprocess, "run", Mock(return_value=cls_done))
 
-    assert _load_gate()._gh_api_text(["x"]) == ""
+    str_actual = _load_gate()._gh_api_text(["x"])
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_gh_api_text_fails_closed_on_a_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1797,7 +1799,9 @@ def test_fetch_head_push_time_is_empty_when_no_run_belongs_to_this_pr(
         list_runs=[{"created_at": "2026-01-01T09:00:00Z", "pull_requests": [{"number": 7}]}],
         list_checks=[{"started_at": "2026-01-01T09:00:00Z"}],
     )
-    assert cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8") == ""
+    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_fetch_head_push_time_has_no_repository_wide_check_run_fallback(
@@ -1809,7 +1813,9 @@ def test_fetch_head_push_time_has_no_repository_wide_check_run_fallback(
         list_runs=[],
         list_checks=[{"started_at": "2026-01-01T11:15:00Z"}],
     )
-    assert cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8") == ""
+    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_fetch_head_push_time_is_empty_when_neither_source_is_readable(
@@ -1817,7 +1823,9 @@ def test_fetch_head_push_time_is_empty_when_neither_source_is_readable(
 ) -> None:
     """Runs endpoint returns ``[]`` and check-runs is unreadable -> fail closed."""
     cls_gate = _stub_rest(monkeypatch, list_runs=[], list_checks=None)
-    assert cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8") == ""
+    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_an_unknown_head_date_is_not_evidence() -> None:
@@ -3942,7 +3950,9 @@ def test_review_covers_head_carry_forward_notice_leaves_stdout_empty(
         str_head_oid="b" * 40,
         str_head_digest="same",
     )
-    assert capsys.readouterr().out == ""
+    str_actual = capsys.readouterr().out
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_review_covers_head_carry_forward_notice_goes_to_stderr(
@@ -4366,7 +4376,9 @@ def test_find_missing_review_problem_failing_head_compare_leaves_stdout_empty(
         str_head_oid=_HEAD,
         fn_fingerprint=cls_gate._compare_fingerprint(_PR_PLAIN, str_repo_full="o/r"),
     )
-    assert capsys.readouterr().out == ""
+    str_actual = capsys.readouterr().out
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_find_missing_review_problem_passing_pr_makes_no_compare_call(

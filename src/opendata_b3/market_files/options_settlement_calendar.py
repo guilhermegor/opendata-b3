@@ -33,6 +33,7 @@ from opendata_b3._internal.config.contracts.market_files.options_settlement_cale
     OPTIONS_SETTLEMENT_CALENDAR,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.html_table import parse_html_tables
 from opendata_b3._internal.utils.provenance import (
@@ -67,7 +68,9 @@ class OptionsSettlementCalendarReader(IngestionReader):
         Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
     """
 
-    def __init__(self, path_raw: Path | None = None, cls_logger: LogEmitter | None = None) -> None:
+    def __init__(
+        self, path_raw: Path | None = None, *, cls_logger: LogEmitter | None = None
+    ) -> None:
         """Initialize the reader.
 
         Parameters
@@ -93,20 +96,20 @@ class OptionsSettlementCalendarReader(IngestionReader):
         ContractError
             If the page has no calendar table, or a table's header differs from the contract.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file
-
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = download_file(
-                SETTLEMENT_CALENDAR_URL, path_dir / f"{_SOURCE_KEY}_page.html"
+            path_page = http_downloader.download_file(
+                SETTLEMENT_CALENDAR_URL, path_dest=path_dir / f"{_SOURCE_KEY}_page.html"
             )
             df_typed = self._to_frame(path_page.read_text(encoding="utf-8"))
-            self._cls_logger.log_message(f"{_SOURCE_KEY}: {len(df_typed)} rows read", "info")
+            self._cls_logger.log_message(
+                f"{_SOURCE_KEY}: {len(df_typed)} rows read", str_level="info"
+            )
             return stamp_provenance(
                 df_typed,
-                SETTLEMENT_CALENDAR_URL,
-                OPTIONS_SETTLEMENT_CALENDAR,
-                hash_artifact(path_page),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=SETTLEMENT_CALENDAR_URL,
+                cls_contract=OPTIONS_SETTLEMENT_CALENDAR,
+                str_content_hash=hash_artifact(path_page),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
     @staticmethod
@@ -146,7 +149,7 @@ class OptionsSettlementCalendarReader(IngestionReader):
             str_bad = df_raw["DIA"][ser_iso.isna()].iloc[0]
             raise ContractError([f"DIA is not dd/mm/yyyy: {str_bad!r}"])
         df_raw["DIA"] = ser_iso.dt.strftime("%Y-%m-%d")
-        list_problems = find_contract_problems(df_raw, OPTIONS_SETTLEMENT_CALENDAR)
+        list_problems = find_contract_problems(df_raw, cls_contract=OPTIONS_SETTLEMENT_CALENDAR)
         if list_problems:
             raise ContractError(list_problems)
         return apply_dtypes(

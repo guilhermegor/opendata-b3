@@ -11,6 +11,7 @@ allow-list membership test (e.g. ``normalize_text(ENV) in {"prod", "production"}
 
 from __future__ import annotations
 
+import math
 import re
 from typing import TYPE_CHECKING
 import unicodedata
@@ -53,7 +54,7 @@ def normalize_text(str_value: str) -> str:
 
 
 @type_checker
-def safe_str(value: object, default: str = "") -> str:
+def safe_str(value: object, *, default: str = "") -> str:
     """Stringify ``value`` without ever producing the literal ``"nan"``.
 
     ``str(float("nan"))`` is ``"nan"`` and ``str(None)`` is ``"None"`` — both are
@@ -76,7 +77,7 @@ def safe_str(value: object, default: str = "") -> str:
     """
     if value is None:
         return default
-    if isinstance(value, float) and value != value:  # NaN is the only value != itself
+    if isinstance(value, float) and math.isnan(value):
         return default
     return str(value).strip()
 

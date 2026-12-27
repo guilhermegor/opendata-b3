@@ -29,7 +29,6 @@ import io
 from pathlib import Path
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
-from opendata_b3._internal.utils.zip_extractor import extract_all, find_member
 from opendata_b3.search_trading_session._base_pregao_reader import _BasePregaoReader
 
 
@@ -114,11 +113,7 @@ class _BasePregaoTextReader(_BasePregaoReader):
         pathlib.Path
             The generated ``.csv``.
         """
-        path_dir = path_download.parent / f"{path_download.name}_extracted"
-        list_paths = extract_all(path_download, path_dir)
-        for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
-            list_paths += extract_all(path_inner, path_dir / path_inner.stem)
-        path_txt = find_member(list_paths, self.str_member)
+        path_txt = super().locate_table(path_download)
         str_text = path_txt.read_text(encoding="utf-8")
         path_csv = path_txt.with_suffix(".csv")
         path_csv.write_text(self._to_csv(str_text), encoding="utf-8")

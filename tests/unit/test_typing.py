@@ -36,7 +36,7 @@ def test_decorator_rejects_wrong_type() -> None:
     """The decorator validates a standalone function's arguments."""
 
     @type_checker
-    def add(a: int, b: int) -> int:
+    def add(a: int, *, b: int) -> int:
         """Add two ints.
 
         Parameters
@@ -53,6 +53,6 @@ def test_decorator_rejects_wrong_type() -> None:
         """
         return a + b
 
-    assert add(1, 2) == 3
+    assert add(1, b=2) == 3
     with pytest.raises(TypeError):
-        add(1, "two")
+        add(1, b="two")

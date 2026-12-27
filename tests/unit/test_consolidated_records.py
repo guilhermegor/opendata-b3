@@ -18,6 +18,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_CONSOLIDATED_RECORDS
 from opendata_b3.daily_bulletin import BdiConsolidatedRecordsReader
 from opendata_b3.daily_bulletin.consolidated_records import correct_maximum
@@ -98,12 +100,13 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         dict_table = {
             "columns": [{"name": str_name} for str_name in _COLUMNS],
             "values": _PAGES.get(int_page, []),
@@ -145,7 +148,8 @@ def test_contract_pins_the_seventeen_source_columns() -> None:
     assert BDI_CONSOLIDATED_RECORDS.bool_full_column
 
 
-def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_concatenates_every_page_without_repeating_a_row() -> None:
     """All pages are read and every glossary grouping triple appears once."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
 
@@ -153,7 +157,8 @@ def test_read_concatenates_every_page_without_repeating_a_row(_patch_download: N
     assert not df_out.duplicated(["TCKR_SYMB", "SETTLEMENT_DT", "BUSINESS_CLASS"]).any()
 
 
-def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_contract_columns_typed() -> None:
     """The frame carries the contract's columns, typed as declared, plus provenance."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
 
@@ -166,9 +171,8 @@ def test_read_returns_the_contract_columns_typed(_patch_download: None) -> None:
     assert df_out["SETTLEMENT_DT"].iloc[3] == date(2026, 12, 7)
 
 
-def test_isin_trade_count_and_oscillation_are_present_on_right_rows(
-    _patch_download: None,
-) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_isin_trade_count_and_oscillation_are_present_on_right_rows() -> None:
     """Right rows carry a real ISIN, a trade count and an oscillation; the others do not."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
     ser_cri = df_out[df_out["TCKR_SYMB"] == "12E0025287"].iloc[0]
@@ -179,7 +183,8 @@ def test_isin_trade_count_and_oscillation_are_present_on_right_rows(
     assert df_out["NUMBER_OF_TRADES"].isna().sum() == 5
 
 
-def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_source_column_is_explicitly_typed() -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
     set_provenance = set(BDI_CONSOLIDATED_RECORDS.PROVENANCE_COLUMNS)
@@ -194,7 +199,8 @@ def test_every_source_column_is_explicitly_typed(_patch_download: None) -> None:
     assert set_source_cols == set_declared
 
 
-def test_prices_and_volume_keep_the_source_text_exactly(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_prices_and_volume_keep_the_source_text_exactly() -> None:
     """Decimal columns equal the source's printed digits; integers stay exact too."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
     ser_intra = df_out[df_out["TCKR_SYMB"] == "CDB1201SKRD"].iloc[0]
@@ -206,7 +212,8 @@ def test_prices_and_volume_keep_the_source_text_exactly(_patch_download: None) -
     assert all(isinstance(obj_v, Decimal) for obj_v in df_out["VOLUME"])
 
 
-def test_scaled_row_is_divided_by_1e8_and_raw_is_kept(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_scaled_row_is_divided_by_1e8_and_raw_is_kept() -> None:
     """A row whose maximum lost its decimal point is corrected exactly; the sent value stays."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
     ser_intra = df_out[df_out["TCKR_SYMB"] == "CDB1201SKRD"].iloc[0]
@@ -217,7 +224,8 @@ def test_scaled_row_is_divided_by_1e8_and_raw_is_kept(_patch_download: None) -> 
     assert ser_integer["MAXIMUM"] == Decimal(340000)
 
 
-def test_right_row_passes_through_unchanged(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_right_row_passes_through_unchanged() -> None:
     """CFF and CRI rows are right in the source: maximum equals raw."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
     ser_cff = df_out[df_out["TCKR_SYMB"] == "0286626S35"].iloc[0]
@@ -227,7 +235,8 @@ def test_right_row_passes_through_unchanged(_patch_download: None) -> None:
     assert ser_cri["MAXIMUM"] == ser_cri["MAXIMUM_RAW"] == Decimal("724.708899")
 
 
-def test_every_row_of_the_excerpt_closes_and_none_is_null(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_every_row_of_the_excerpt_closes_and_none_is_null() -> None:
     """``MINIMUM <= AVERAGE <= MAXIMUM`` holds on every corrected row of the excerpt."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
 
@@ -243,19 +252,21 @@ def test_every_row_of_the_excerpt_closes_and_none_is_null(_patch_download: None)
 
 def test_correct_maximum_keeps_a_right_integer_row() -> None:
     """A right row with whole-number prices is not scaled (``5 / 10^8`` is below the minimum)."""
-    assert correct_maximum(Decimal(5), Decimal(5), Decimal(5)) == Decimal(5)
+    assert correct_maximum(Decimal(5), dec_avg=Decimal(5), dec_max=Decimal(5)) == Decimal(5)
 
 
 def test_correct_maximum_is_null_when_the_row_does_not_close() -> None:
     """An average above the corrected maximum, or a maximum below the minimum, gives null."""
-    assert correct_maximum(Decimal(10), Decimal(12), Decimal(11)) is None
-    assert correct_maximum(Decimal(10), Decimal(10), Decimal(9)) is None
-    assert correct_maximum(Decimal(10), Decimal(9), Decimal(11)) is None
+    assert correct_maximum(Decimal(10), dec_avg=Decimal(12), dec_max=Decimal(11)) is None
+    assert correct_maximum(Decimal(10), dec_avg=Decimal(10), dec_max=Decimal(9)) is None
+    assert correct_maximum(Decimal(10), dec_avg=Decimal(9), dec_max=Decimal(11)) is None
 
 
 def test_correct_maximum_tolerates_a_rounded_average() -> None:
     """The average of a scaled row has 6 decimals, so it may exceed the maximum by 1e-6."""
-    dec_out = correct_maximum(Decimal("1.1"), Decimal("1.100001"), Decimal("110000000"))
+    dec_out = correct_maximum(
+        Decimal("1.1"), dec_avg=Decimal("1.100001"), dec_max=Decimal("110000000")
+    )
 
     assert dec_out == Decimal("1.1")
 
@@ -272,14 +283,15 @@ def test_correct_maximum_tolerates_a_rounded_average() -> None:
     ],
 )
 def test_correct_maximum_is_null_for_missing_zero_or_negative_inputs(
-    dec_min: Decimal | None, dec_avg: Decimal | None, dec_max: Decimal | None
+    dec_min: Decimal | None, *, dec_avg: Decimal | None, dec_max: Decimal | None
 ) -> None:
     """A missing, zero or negative input leaves the maximum null."""
-    assert correct_maximum(dec_min, dec_avg, dec_max) is None
+    assert correct_maximum(dec_min, dec_avg=dec_avg, dec_max=dec_max) is None
 
 
+@pytest.mark.usefixtures("_patch_download")
 def test_read_nulls_maximum_but_keeps_raw_when_the_row_does_not_close(
-    _patch_download: None, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """End to end: a non-closing row and a row sent without maximum get a null ``MAXIMUM``."""
     list_open = list(_ROW_RIGHT_CRI)
@@ -296,7 +308,8 @@ def test_read_nulls_maximum_but_keeps_raw_when_the_row_does_not_close(
     assert pd.isna(df_out["MAXIMUM_RAW"].iloc[1])
 
 
-def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
+@pytest.mark.usefixtures("_patch_download")
+def test_read_stamps_this_readers_source_key() -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
     df_out = BdiConsolidatedRecordsReader(_DATE).read()
 
@@ -306,9 +319,6 @@ def test_read_stamps_this_readers_source_key(_patch_download: None) -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiConsolidatedRecordsReader is BdiConsolidatedRecordsReader
     assert "BdiConsolidatedRecordsReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiConsolidatedRecordsReader")

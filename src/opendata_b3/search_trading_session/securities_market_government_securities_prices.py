@@ -92,7 +92,7 @@ class SecuritiesMarketGovernmentSecuritiesPricesReader(_BasePregaoReader):
             list_outer = zip_outer.namelist()
         if len(list_outer) != 1:
             raise ValueError(f"expected one member in {path_download.name}, got {list_outer}")
-        bytes_exe = extract_member_to_memory(path_download, list_outer[0])
+        bytes_exe = extract_member_to_memory(path_download, str_member=list_outer[0])
         with zipfile.ZipFile(io.BytesIO(bytes_exe)) as zip_inner:  # MZ stub skipped, never run
             list_inner = zip_inner.namelist()
             if len(list_inner) != 1:

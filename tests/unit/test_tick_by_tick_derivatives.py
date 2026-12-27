@@ -36,8 +36,8 @@ def _damage(bytes_zip: bytes) -> bytes:
     return bytes_zip[:int_start] + b"\xff" + bytes_zip[int_start + 1 :]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, bytes_body: bytes) -> None:
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, bytes_body: bytes) -> None:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         assert str_url == "https://drp.b3.com.br/rapinegocios/tickercsv/2026-12-22?type=1"
         path_dest.write_bytes(bytes_body)
         return path_dest
@@ -49,7 +49,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, bytes_body: bytes) -> None:
 
 def test_read_types_every_trade(monkeypatch: pytest.MonkeyPatch) -> None:
     """Prices are exact, both dates are kept and no row is removed."""
-    _serve(monkeypatch, _zip(_TXT))
+    _serve(monkeypatch, bytes_body=_zip(_TXT))
     df_out = BdiTickByTickDerivativesReader(_DATE).read()
     assert len(df_out) == 6
     list_contract = list(BdiTickByTickDerivativesReader.cls_contract.tuple_required)
@@ -66,7 +66,7 @@ def test_read_types_every_trade(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_chunks_share_the_run_and_keep_the_order(monkeypatch: pytest.MonkeyPatch) -> None:
     """``iter_trades`` yields bounded frames of one run."""
-    _serve(monkeypatch, _zip(_TXT))
+    _serve(monkeypatch, bytes_body=_zip(_TXT))
     list_frames = list(BdiTickByTickDerivativesReader(_DATE).iter_trades(rows_per_chunk=4))
     assert [len(df) for df in list_frames] == [4, 2]
     assert len({df["ingestion_run_id"].iloc[0] for df in list_frames}) == 1
@@ -78,7 +78,7 @@ def test_added_column_flows_through_as_text(monkeypatch: pytest.MonkeyPatch) -> 
     """A column B3 adds does not break the read."""
     list_lines = _TXT.splitlines()
     list_new = [list_lines[0] + b";NovaColuna"] + [line + b";007" for line in list_lines[1:]]
-    _serve(monkeypatch, _zip(b"\n".join(list_new) + b"\n"))
+    _serve(monkeypatch, bytes_body=_zip(b"\n".join(list_new) + b"\n"))
     df_out = BdiTickByTickDerivativesReader(_DATE).read()
     assert df_out["NOVA_COLUNA"].tolist() == ["007"] * 6
 
@@ -107,17 +107,17 @@ def test_added_column_flows_through_as_text(monkeypatch: pytest.MonkeyPatch) -> 
     ],
 )
 def test_cut_or_malformed_file_raises(
-    monkeypatch: pytest.MonkeyPatch, bytes_body: bytes, str_match: str
+    monkeypatch: pytest.MonkeyPatch, *, bytes_body: bytes, str_match: str
 ) -> None:
     """A broken answer raises instead of returning part of the trades."""
-    _serve(monkeypatch, bytes_body)
+    _serve(monkeypatch, bytes_body=bytes_body)
     with pytest.raises(ContractError, match=str_match):
         BdiTickByTickDerivativesReader(_DATE).read()
 
 
 def test_structure_is_checked_before_the_first_chunk(monkeypatch: pytest.MonkeyPatch) -> None:
     """A file cut at its end yields no chunk at all."""
-    _serve(monkeypatch, _zip(_TXT[:-30]))
+    _serve(monkeypatch, bytes_body=_zip(_TXT[:-30]))
     iter_frames = BdiTickByTickDerivativesReader(_DATE).iter_trades(rows_per_chunk=1)
     with pytest.raises(ContractError):
         next(iter_frames)

@@ -219,7 +219,6 @@ def test_precommit_skips_gracefully_off_git_tree(tmp_path: Path) -> None:
     assert "skipping pre-commit hooks" in str_output
 
 
-@pytest.mark.skipif(_STR_GIT is None, reason="git not available -- integration guard only")
 def test_precommit_registers_safe_directory_for_shared_worktree(tmp_path: Path) -> None:
     """A dubious-ownership work tree self-heals: the script registers a git safe.directory.
 
@@ -234,6 +233,7 @@ def test_precommit_registers_safe_directory_for_shared_worktree(tmp_path: Path) 
     tmp_path : pathlib.Path
         Pytest throwaway dir; a real git work tree is initialised inside it.
     """
+    _skip_unless(_STR_GIT is not None, str_reason="git not available -- integration guard only")
     path_repo = tmp_path / "repo"
     path_repo.mkdir()
     path_home = tmp_path / "home"
@@ -366,9 +366,8 @@ def test_gate_reports_a_finding_under_cp1252_stdout(tmp_path: Path) -> None:
     (path_src / "loader.py").write_text('dict_dtypes = {"amount": "float64"}\n', encoding="utf-8")
     dict_env = dict(os.environ)
     dict_env["PYTHONIOENCODING"] = "cp1252"
-    str_python = shutil.which("python3") or shutil.which("python") or "python3"
     cls_run = subprocess.run(  # noqa: S603 - fixed argv
-        [str_python, str(_bin_script("check_dtypes.py"))],
+        [sys.executable, str(_bin_script("check_dtypes.py"))],
         cwd=tmp_path,
         env=dict_env,
         capture_output=True,
@@ -435,8 +434,13 @@ def test_corporate_ca_bundle_is_a_union_not_a_replacement(tmp_path: Path) -> Non
     path_host = tmp_path / "host_bundle.pem"
     path_host.write_text(_fake_pem("SE9TVEJVTkRMRQ=="), encoding="utf-8")
 
+    path_certifi = tmp_path / "certifi_bundle.pem"
+    path_certifi.write_text(_fake_pem("Q0VSVElGSUNB"), encoding="utf-8")
+    _write(tmp_path / "certifi.py", str_text=f"def where():\n    return {str(path_certifi)!r}\n")
+
     dict_env = dict(os.environ)
     dict_env["PIP_CERT"] = str(path_host)
+    dict_env["PYTHONPATH"] = str(tmp_path)
     str_bash = shutil.which("bash") or "bash"
     str_script = (
         f'source "{path_bin}/lib/common.sh"; source "{path_bin}/lib/bootstrap.sh"; '
@@ -457,6 +461,7 @@ def test_corporate_ca_bundle_is_a_union_not_a_replacement(tmp_path: Path) -> Non
     str_bundle = (path_bin / "ca_bundle.pem").read_text(encoding="utf-8")
     assert "Q09SUE9SQVRFQ0E=" in str_bundle, "the corporate CA must be in the bundle"
     assert "SE9TVEJVTkRMRQ==" in str_bundle, "the host's existing bundle must survive"
+    assert "Q0VSVElGSUNB" in str_bundle, "certifi's roots must be in the bundle"
     assert str_bundle.count("BEGIN CERTIFICATE") > 2
 
 
@@ -1043,7 +1048,7 @@ def _run_complexity(
     dict_env.pop("NO_COLOR", None)
     dict_env.update(dict_extra)
 
-    return subprocess.run(  # noqa: S603 - fixed argv
+    cls_run = subprocess.run(  # noqa: S603 - fixed argv
         [
             shutil.which("bash") or "bash",
             str(_bin_script("check_complexity.sh")),
@@ -1055,6 +1060,11 @@ def _run_complexity(
         check=False,
         env=dict_env,
     )
+    _skip_unless(
+        "ruff not resolvable" not in cls_run.stdout + cls_run.stderr,
+        str_reason="ruff not available -- integration guard only",
+    )
+    return cls_run
 
 
 def test_complexity_gate_fails_on_a_function_over_the_ceiling(tmp_path: Path) -> None:
@@ -1271,9 +1281,8 @@ def _run_py_gate(str_gate: str, *, path_root: Path) -> subprocess.CompletedProce
     subprocess.CompletedProcess
         The completed run, stdout and stderr captured as text.
     """
-    str_python = shutil.which("python3") or shutil.which("python") or "python3"
     return subprocess.run(  # noqa: S603 - fixed argv
-        [str_python, str(_bin_script(str_gate))],
+        [sys.executable, str(_bin_script(str_gate))],
         cwd=path_root,
         capture_output=True,
         encoding="utf-8",
@@ -1432,9 +1441,8 @@ def _run_docs_code_refs_gate(path_root: Path) -> subprocess.CompletedProcess:
     subprocess.CompletedProcess
         The completed run, stdout and stderr captured as text.
     """
-    str_python = shutil.which("python3") or shutil.which("python") or "python3"
     return subprocess.run(  # noqa: S603 - fixed argv
-        [str_python, str(_bin_script("check_docs_code_refs.py")), "--root", str(path_root)],
+        [sys.executable, str(_bin_script("check_docs_code_refs.py")), "--root", str(path_root)],
         capture_output=True,
         encoding="utf-8",
         errors="replace",
@@ -1744,7 +1752,11 @@ def test_lint_actions_skips_gracefully_when_not_required(tmp_path: Path) -> None
     _write(tmp_path / ".github" / "workflows" / "w.yaml", str_text=_STR_VALID_WORKFLOW)
 
     cls_result = _run_sh_gate(
-        path_script, dict_extra={"PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint")}
+        path_script,
+        dict_extra={
+            "PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint"),
+            "LINT_ACTIONS_REQUIRED": "0",
+        },
     )
 
     assert cls_result.returncode == 0
@@ -1764,7 +1776,11 @@ def test_lint_actions_a_broken_binary_on_path_resolves_as_absent(tmp_path: Path)
     _write(tmp_path / ".github" / "workflows" / "w.yaml", str_text=_STR_VALID_WORKFLOW)
 
     cls_result = _run_sh_gate(
-        path_script, dict_extra={"PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint")}
+        path_script,
+        dict_extra={
+            "PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint"),
+            "LINT_ACTIONS_REQUIRED": "0",
+        },
     )
     str_all = cls_result.stdout + cls_result.stderr
 
@@ -2036,9 +2052,8 @@ def _run_template_drift(list_args: list[str]) -> subprocess.CompletedProcess:
     subprocess.CompletedProcess
         The completed run, stdout and stderr captured as text.
     """
-    str_python = shutil.which("python3") or shutil.which("python") or "python3"
     return subprocess.run(  # noqa: S603 - fixed argv
-        [str_python, str(_bin_script("check_template_drift.py")), *list_args],
+        [sys.executable, str(_bin_script("check_template_drift.py")), *list_args],
         capture_output=True,
         encoding="utf-8",
         errors="replace",
@@ -3466,3 +3481,33 @@ def test_check_urls_hook_selects_files_the_way_the_script_does() -> None:
     assert len(list_hooks) == 1
     assert list_hooks[0].get("files") == r"\.py$"
     assert "types" not in list_hooks[0]
+
+
+def test_python_gates_ignore_a_bare_python3_on_path(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A ``python3`` first on PATH may lack the dependencies the gates import."""
+    path_stub = _write(tmp_path / "python3", str_text="#!/bin/sh\nexit 99\n")
+    path_stub.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    assert _run_py_gate("check_dtypes.py", path_root=tmp_path).returncode != 99
+
+
+def test_logo_check_reads_src_and_not_data_src(tmp_path: Path) -> None:
+    """A later ``data-src`` attribute must not be taken for the image source."""
+    path_script = _materialise_gate_tree(tmp_path, str_script="check_logo_sync.sh")
+    str_img = 'data-src="missing.png">\n'
+    _write(tmp_path / "docs" / "logo.png", str_text="png")
+    _write(tmp_path / "README.md", str_text=f'<img src="docs/logo.png" {str_img}')
+    _write(tmp_path / "docs" / "index.md", str_text=f'<img src="logo.png" {str_img}')
+    _write(tmp_path / "mkdocs.yml", str_text="theme:\n  logo: logo.png\n  favicon: logo.png\n")
+
+    cls_result = subprocess.run(  # noqa: S603 - fixed argv
+        [_STR_BASH, str(path_script), str(tmp_path)],
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
+
+    assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr

@@ -893,6 +893,61 @@ def test_a_merge_new_to_a_resumed_plan_keeps_the_stamp(
     assert drift.read_commit(path_project) == str_before
 
 
+def test_a_resolution_equal_to_the_template_advances_the_stamp(tmp_path: Path) -> None:
+    """Taking the template's own text empties the plan, and the resume still finishes."""
+    path_project, path_bx, str_head = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
+    )
+    _update(path_project, "--apply", path_bx=path_bx)
+    (path_project / "a.txt").write_text("new\n", encoding="utf-8")
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_head
+
+
+def test_markers_in_an_untracked_file_that_left_the_plan_keep_the_stamp(tmp_path: Path) -> None:
+    """Git lists no untracked file, so the merge record is what still finds the conflict."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours={"src/one/__init__.py": ""},
+        dict_theirs={"src/project/mod.py": "new\n"},
+    )
+    _write(path_project, str_rel="src/one/mod.py", str_text="mine\n")
+    str_before = drift.read_commit(path_project)
+    _update(path_project, "--apply", path_bx=path_bx)
+    _write_all(
+        path_project,
+        dict_files={
+            "pyproject.toml": '[[tool.poetry.packages]]\ninclude = "two"\nfrom = "src"\n',
+            "src/two/__init__.py": "",
+        },
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+def test_a_failed_record_write_keeps_the_previous_record(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The record is replaced whole: a write that fails half way leaves the old one."""
+    path_record = tmp_path / "record"
+    path_record.write_bytes(b"a.txt\nb.txt\n")
+
+    def _fail(path_self: Path, *_: object, **__: object) -> None:
+        path_self.write_bytes(b"a.txt\n")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_text", _fail)
+    with pytest.raises(OSError, match="disk full"):
+        updater._record_merges(path_record, set_merges={"a.txt", "b.txt", "c.txt"})
+
+    assert path_record.read_bytes() == b"a.txt\nb.txt\n"
+
+
 def test_a_resolution_that_restores_the_original_text_is_accepted(tmp_path: Path) -> None:
     """Keeping the project's own text is a valid resolution, and is not merged again."""
     path_project, path_bx, str_head = _scenario(
@@ -904,12 +959,31 @@ def test_a_resolution_that_restores_the_original_text_is_accepted(tmp_path: Path
     _update(path_project, "--apply", path_bx=path_bx)
 
     assert drift.read_commit(path_project) == str_head
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "mine\n"
+
+
+def test_a_later_update_leaves_the_earlier_branch_resumable(tmp_path: Path) -> None:
+    """Each update branch keeps its own record, so a second update does not erase the first."""
+    path_project, path_bx, str_head = _conflict_then_resolve(tmp_path)
+    str_first = _git(path_project, "branch", "--show-current")
+    _commit_all(path_project, str_message="first update")
+    _git(path_project, "switch", "-q", "-")
+    _write(path_bx / _COMMON, str_rel="a.txt", str_text="newer\n")
+    _commit_all(path_bx, str_message="template moves again")
+    _update(path_project, "--apply", path_bx=path_bx)
+    _commit_all(path_project, str_message="second update")
+    _git(path_project, "switch", "-q", str_first)
+    _git(path_bx, "checkout", "-q", str_head)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_head
 
 
 def test_resuming_without_a_record_of_the_merges_is_refused(tmp_path: Path) -> None:
     """Without the record a hand-made resolution could be overwritten, so nothing runs."""
     path_project, path_bx, _ = _conflict_then_resolve(tmp_path)
-    (path_project / ".git/template-update-merges").unlink()
+    next((path_project / ".git").glob("template-update-merges-*")).unlink()
 
     _update(path_project, "--apply", path_bx=path_bx)
 

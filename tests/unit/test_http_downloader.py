@@ -211,6 +211,17 @@ def test_downloader_for_binds_the_policy_only_when_given(
     assert len(_count_failing_attempts) == 2
 
 
+@pytest.mark.parametrize(
+    "fn_double", [Mock(), lambda str_url, path_dest: path_dest], ids=["mock", "bare-function"]
+)
+def test_downloader_for_accepts_a_replaced_download_seam(
+    fn_double: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ``DownloadFn`` return hint is checked at run time and must not refuse a test double."""
+    monkeypatch.setattr(http_downloader, "download_file", fn_double)
+    assert http_downloader.downloader_for(None) is fn_double
+
+
 def _readers(cls_policy: RetryPolicy) -> list[object]:
     """One concrete reader per download site, each built with the same policy."""
     from datetime import date

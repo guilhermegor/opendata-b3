@@ -32,9 +32,13 @@ Usage::
 from __future__ import annotations
 
 import base64
+from functools import partial
+import itertools
 import json
+from operator import methodcaller
 from pathlib import Path
 import re
+from typing import TypedDict
 
 import pandas as pd
 
@@ -43,7 +47,7 @@ from opendata_b3._internal.config.contracts.market_files.historical_sigma import
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils import http_downloader
-from opendata_b3._internal.utils.dtypes import apply_dtypes
+from opendata_b3._internal.utils.dtypes import apply_dtypes, convert_columns
 from opendata_b3._internal.utils.provenance import (
     hash_artifacts,
     resolve_package_version,
@@ -51,7 +55,10 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
-from opendata_b3._internal.utils.tabular_reader import ContractError, find_contract_problems
+from opendata_b3._internal.utils.tabular_reader import (
+    ContractError,
+    require_contract,
+)
 from opendata_b3._internal.utils.text import pascal_to_upper_snake
 from opendata_b3._internal.utils.typing import type_checker
 
@@ -80,6 +87,44 @@ _DECIMAL_COLS: tuple[str, ...] = tuple(
 _DTYPES: dict[str, str] = {"CODE": "str", "TRADING_NAME": "str", "SERIE": "str"}
 
 
+class _PageBlock(TypedDict):
+    """The ``page`` block of one answer."""
+
+    totalPages: int
+    totalRecords: int
+
+
+class _Payload(TypedDict):
+    """The parts of one answer this reader uses."""
+
+    page: _PageBlock
+    results: list[dict[str, object]]
+
+
+@type_checker
+def _require_br_number(value: object) -> str:
+    """Return the value as text, refusing anything that is not a pt-BR number.
+
+    Parameters
+    ----------
+    value : object
+        The source value.
+
+    Returns
+    -------
+    str
+        The stripped text.
+
+    Raises
+    ------
+    ContractError
+        If it is not pt-BR number text.
+    """
+    if not isinstance(value, str) or not _RE_BR_NUMBER.fullmatch(value.strip()):
+        raise ContractError([f"{_SOURCE_KEY}: expected pt-BR text, got {value!r}"])
+    return value.strip()
+
+
 @type_checker
 def _br_decimal_text(value: object) -> str | None:
     """Turn a pt-BR number (``"0,0174928556845"``) into a plain decimal string.
@@ -102,9 +147,95 @@ def _br_decimal_text(value: object) -> str | None:
     """
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
-    if not isinstance(value, str) or not _RE_BR_NUMBER.fullmatch(value.strip()):
-        raise ContractError([f"{_SOURCE_KEY}: expected pt-BR text, got {value!r}"])
-    return value.strip().replace(".", "").replace(",", ".")
+    return _require_br_number(value).replace(".", "").replace(",", ".")
+
+
+@type_checker
+def _require_same_total(dict_payload: _Payload, *, int_page: int, int_total_records: int) -> None:
+    """Refuse a record total that changes between pages.
+
+    Parameters
+    ----------
+    dict_payload : dict
+        The page.
+    int_page : int
+        Its number.
+    int_total_records : int
+        The total the first page declared.
+
+    Raises
+    ------
+    ValueError
+        If the total differs.
+    """
+    if int(dict_payload["page"]["totalRecords"]) != int_total_records:
+        raise ValueError(f"{_SOURCE_KEY}: totalRecords changed on page {int_page}")
+
+
+@type_checker
+def _require_page_rows(
+    list_rows: list[dict[str, object]], *, int_page: int, int_total_pages: int
+) -> None:
+    """Refuse an empty page.
+
+    Parameters
+    ----------
+    list_rows : list of dict
+        The page's rows.
+    int_page : int
+        Its number.
+    int_total_pages : int
+        Declared pages.
+
+    Raises
+    ------
+    ValueError
+        If it has no rows.
+    """
+    if not list_rows:
+        raise ValueError(f"{_SOURCE_KEY}: page {int_page} of {int_total_pages} is empty")
+
+
+@type_checker
+def _require_total(int_rows: int, *, int_total_records: int) -> None:
+    """Refuse a read that does not add up to the declared total.
+
+    Parameters
+    ----------
+    int_rows : int
+        Rows read.
+    int_total_records : int
+        Rows the source declares.
+
+    Raises
+    ------
+    ValueError
+        If they differ.
+    """
+    if int_rows != int_total_records:
+        raise ValueError(
+            f"{_SOURCE_KEY}: read {int_rows} rows but the source declares "
+            f"totalRecords={int_total_records}"
+        )
+
+
+@type_checker
+def _require_row_keys(list_rows: list[dict[str, object]]) -> None:
+    """Refuse rows that lack a known key.
+
+    Parameters
+    ----------
+    list_rows : list of dict
+        The rows.
+
+    Raises
+    ------
+    ContractError
+        Listing the missing keys.
+    """
+    set_missing = {field for row in list_rows for field in _ROW_COLUMNS.keys() - row.keys()}
+    if set_missing:
+        raise ContractError([f"{_SOURCE_KEY}: missing row key(s) {sorted(set_missing)}"])
 
 
 class HistoricalSigmaReader(IngestionReader):
@@ -181,40 +312,7 @@ class HistoricalSigmaReader(IngestionReader):
         """
         fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with raw_workspace(self.path_raw) as path_dir:
-            list_pages: list[Path] = []
-            list_rows: list[dict[str, object]] = []
-            int_total_pages = 1
-            int_total_records = -1
-            int_page = 1
-            while int_page <= int_total_pages:
-                path_page = fn_download(
-                    self.build_url(int_page),
-                    path_dest=path_dir / f"{_SOURCE_KEY}_page_{int_page:04d}.json",
-                )
-                list_pages.append(path_page)
-                dict_payload = json.loads(path_page.read_text(encoding="utf-8"))
-                if int_page == 1:
-                    int_total_pages = int(dict_payload["page"]["totalPages"])
-                    int_total_records = int(dict_payload["page"]["totalRecords"])
-                elif int(dict_payload["page"]["totalRecords"]) != int_total_records:
-                    raise ValueError(f"{_SOURCE_KEY}: totalRecords changed on page {int_page}")
-                list_page_rows = dict_payload["results"]
-                if not list_page_rows:
-                    raise ValueError(
-                        f"{_SOURCE_KEY}: page {int_page} of {int_total_pages} is empty"
-                    )
-                list_rows.extend(list_page_rows)
-                self._cls_logger.log_message(
-                    f"{_SOURCE_KEY}: page {int_page}/{int_total_pages} fetched "
-                    f"({len(list_page_rows)} rows)",
-                    str_level="info",
-                )
-                int_page += 1
-            if len(list_rows) != int_total_records:
-                raise ValueError(
-                    f"{_SOURCE_KEY}: read {len(list_rows)} rows but the source declares "
-                    f"totalRecords={int_total_records}"
-                )
+            list_rows, list_pages = self._read_all_pages(fn_download, path_dir=path_dir)
             return stamp_provenance(
                 self._to_frame(list_rows),
                 str_url=self.build_url(1),
@@ -223,9 +321,86 @@ class HistoricalSigmaReader(IngestionReader):
                 str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
+    def _read_all_pages(
+        self, fn_download: http_downloader.DownloadFn, *, path_dir: Path
+    ) -> tuple[list[dict[str, object]], list[Path]]:
+        """Download every page the first one declares and check the totals.
+
+        Parameters
+        ----------
+        fn_download : DownloadFn
+            The download function.
+        path_dir : pathlib.Path
+            Where pages are written.
+
+        Returns
+        -------
+        tuple
+            Rows and page files.
+        """
+        list_pages: list[Path] = []
+        list_rows: list[dict[str, object]] = []
+        fn_fetch = partial(
+            self._fetch_page, fn_download=fn_download, path_dir=path_dir, list_pages=list_pages
+        )
+        dict_first = fn_fetch(1)
+        int_total_pages = int(dict_first["page"]["totalPages"])
+        int_total_records = int(dict_first["page"]["totalRecords"])
+        iter_payloads = itertools.chain([dict_first], map(fn_fetch, range(2, int_total_pages + 1)))
+        for int_page, dict_payload in enumerate(iter_payloads, start=1):
+            _require_same_total(
+                dict_payload, int_page=int_page, int_total_records=int_total_records
+            )
+            list_page_rows = dict_payload["results"]
+            _require_page_rows(list_page_rows, int_page=int_page, int_total_pages=int_total_pages)
+            list_rows.extend(list_page_rows)
+            self._cls_logger.log_message(
+                f"{_SOURCE_KEY}: page {int_page}/{int_total_pages} fetched "
+                f"({len(list_page_rows)} rows)",
+                str_level="info",
+            )
+        _require_total(len(list_rows), int_total_records=int_total_records)
+        return list_rows, list_pages
+
+    def _fetch_page(
+        self,
+        int_page: int,
+        *,
+        fn_download: http_downloader.DownloadFn,
+        path_dir: Path,
+        list_pages: list[Path],
+    ) -> _Payload:
+        """Download and parse one page.
+
+        Parameters
+        ----------
+        int_page : int
+            The page number.
+        fn_download : DownloadFn
+            The download function.
+        path_dir : pathlib.Path
+            Where the page is written.
+        list_pages : list of pathlib.Path
+            Collects the written file.
+
+        Returns
+        -------
+        dict
+            The parsed payload.
+        """
+        path_page = fn_download(
+            self.build_url(int_page),
+            path_dest=path_dir / f"{_SOURCE_KEY}_page_{int_page:04d}.json",
+        )
+        list_pages.append(path_page)
+        return json.loads(path_page.read_text(encoding="utf-8"))
+
     @staticmethod
     def _to_frame(list_rows: list[dict[str, object]]) -> pd.DataFrame:
         """Build the contract-validated, typed frame from the raw rows.
+
+        Keys keep the source's own order. ``SERIE`` arrives padded to a fixed width
+        (``"ON      NM"``), so its spaces are collapsed.
 
         Parameters
         ----------
@@ -246,10 +421,7 @@ class HistoricalSigmaReader(IngestionReader):
         -----
         A key B3 adds later flows through as a text column, per the contracts convention.
         """
-        set_missing = {field for row in list_rows for field in _ROW_COLUMNS.keys() - row.keys()}
-        if set_missing:
-            raise ContractError([f"{_SOURCE_KEY}: missing row key(s) {sorted(set_missing)}"])
-        # dict.fromkeys keeps the source's own key order.
+        _require_row_keys(list_rows)
         dict_extra = {
             field: pascal_to_upper_snake(field)
             for field in dict.fromkeys(key for row in list_rows for key in row)
@@ -262,13 +434,13 @@ class HistoricalSigmaReader(IngestionReader):
             },
             dtype=object,
         )
-        for col in _DECIMAL_COLS:
-            df_raw[col] = df_raw[col].map(_br_decimal_text)
-        # Shed the source's fixed-width padding ("ON      NM") to single spaces.
+        convert_columns(
+            df_raw,
+            list_cols=list(_DECIMAL_COLS),
+            fn_convert=methodcaller("map", _br_decimal_text),
+        )
         df_raw["SERIE"] = df_raw["SERIE"].map(lambda txt: " ".join(txt.split()) if txt else txt)
-        list_problems = find_contract_problems(df_raw, cls_contract=HISTORICAL_SIGMA)
-        if list_problems:
-            raise ContractError(list_problems)
+        require_contract(df_raw, cls_contract=HISTORICAL_SIGMA)
         return apply_dtypes(
             df_raw,
             dict_dtypes={**_DTYPES, **dict.fromkeys(dict_extra.values(), "str")},

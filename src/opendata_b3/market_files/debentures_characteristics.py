@@ -34,6 +34,7 @@ from __future__ import annotations
 import base64
 from datetime import datetime
 from decimal import Decimal
+from operator import methodcaller
 from pathlib import Path
 import re
 
@@ -44,7 +45,7 @@ from opendata_b3._internal.config.contracts.market_files.debentures_characterist
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils import http_downloader
-from opendata_b3._internal.utils.dtypes import apply_dtypes
+from opendata_b3._internal.utils.dtypes import apply_dtypes, convert_columns
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,
@@ -52,8 +53,12 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
-from opendata_b3._internal.utils.tabular_reader import ContractError, find_contract_problems
+from opendata_b3._internal.utils.tabular_reader import (
+    ContractError,
+    require_contract,
+)
 from opendata_b3._internal.utils.text import normalize_text
+from opendata_b3._internal.utils.typing import type_checker
 
 
 DEBENTURES_CHARACTERISTICS_URL: str = (
@@ -67,6 +72,172 @@ _DATE_COLUMNS: tuple[str, ...] = ("DATA_DE_EMISSAO", "DATA_DE_VENCIMENTO")
 _RE_NUMBER: re.Pattern[str] = re.compile(r"\d{1,3}(?:\.\d{3})*(?:,\d+)?")
 _RE_NOT_NAME: re.Pattern[str] = re.compile(r"[^a-z0-9]+")
 _HEADER_AND_ONE_ROW: int = 2
+
+
+@type_checker
+def _decode_export(bytes_body: bytes) -> str:
+    """Decode the base64 body into the export's text.
+
+    Parameters
+    ----------
+    bytes_body : bytes
+        The downloaded body.
+
+    Returns
+    -------
+    str
+        The CSV text.
+
+    Raises
+    ------
+    ContractError
+        If it is not base64 of cp1252 text.
+    """
+    try:
+        return base64.b64decode(bytes_body, validate=True).decode("cp1252")
+    except ValueError as err:
+        raise ContractError([f"body is not base64 of cp1252 text: {err}"]) from err
+
+
+@type_checker
+def _require_whole(str_csv: str) -> None:
+    """Refuse a cut export: a body cut short can still be valid base64.
+
+    The closing blank line shows it is whole.
+
+    Parameters
+    ----------
+    str_csv : str
+        The CSV text.
+
+    Raises
+    ------
+    ContractError
+        If it does not end in a blank line.
+    """
+    if not str_csv.endswith("\r\n\r\n"):
+        raise ContractError(["the export does not end in a blank line: truncated download?"])
+
+
+@type_checker
+def _require_data_row(list_lines: list[str]) -> None:
+    """Refuse an export without a data row.
+
+    Parameters
+    ----------
+    list_lines : list of str
+        Header and rows.
+
+    Raises
+    ------
+    ContractError
+        If there is no row.
+    """
+    if len(list_lines) < _HEADER_AND_ONE_ROW:
+        raise ContractError(["the export has no data row"])
+
+
+@type_checker
+def _column_names(str_header: str) -> list[str]:
+    """Turn the header line into column names.
+
+    Parameters
+    ----------
+    str_header : str
+        The first line.
+
+    Returns
+    -------
+    list of str
+        Upper-case names.
+
+    Raises
+    ------
+    ContractError
+        If a name is empty or repeats.
+    """
+    list_names = [
+        _RE_NOT_NAME.sub("_", normalize_text(str_label)).strip("_").upper()
+        for str_label in str_header.removesuffix(";").split(";")
+    ]
+    if "" in list_names or len(set(list_names)) != len(list_names):
+        raise ContractError([f"empty or repeated column name: {list_names}"])
+    return list_names
+
+
+@type_checker
+def _drop_closing_separators(list_rows: list[list[str]], *, int_width: int) -> list[list[str]]:
+    """Drop the empty field rows carry when they close with ``;``, as the header does.
+
+    Only when all of them or none do, so that one stray separator is never mistaken for it.
+
+    Parameters
+    ----------
+    list_rows : list of list of str
+        The split rows.
+    int_width : int
+        Number of columns.
+
+    Returns
+    -------
+    list of list of str
+        The rows.
+    """
+    bool_closed = all(len(row) == int_width + 1 and not row[-1] for row in list_rows)
+    return [row[:-1] for row in list_rows] if bool_closed else list_rows
+
+
+@type_checker
+def _require_field_count(list_fields: list[str], *, int_line: int, int_width: int) -> None:
+    """Refuse a row of another width.
+
+    Parameters
+    ----------
+    list_fields : list of str
+        The row.
+    int_line : int
+        Its line number.
+    int_width : int
+        Number of columns.
+
+    Raises
+    ------
+    ContractError
+        If the width differs.
+    """
+    if len(list_fields) != int_width:
+        raise ContractError([f"line {int_line} has {len(list_fields)} fields, not {int_width}"])
+
+
+@type_checker
+def _record(list_fields: list[str], *, int_line: int, int_width: int) -> list[str | None]:
+    """Check one row and write its empty fields as ``None``.
+
+    B3 quotes nothing today; if it starts to, the quotes must not end up in a value.
+
+    Parameters
+    ----------
+    list_fields : list of str
+        The row.
+    int_line : int
+        Its line number.
+    int_width : int
+        Number of columns.
+
+    Returns
+    -------
+    list of str or None
+        The values.
+
+    Raises
+    ------
+    ContractError
+        If a field is quoted.
+    """
+    _require_field_count(list_fields, int_line=int_line, int_width=int_width)
+    if any(str_field.startswith('"') for str_field in list_fields):
+        raise ContractError([f"line {int_line} has a quoted field"])
+    return [str_field or None for str_field in list_fields]
 
 
 class DebenturesCharacteristicsReader(IngestionReader):
@@ -155,17 +326,21 @@ class DebenturesCharacteristicsReader(IngestionReader):
         """
         list_names, list_records = DebenturesCharacteristicsReader._split_csv(bytes_body)
         df_raw = pd.DataFrame(list_records, columns=list_names, dtype=object)
-        list_problems = find_contract_problems(df_raw, cls_contract=DEBENTURES_CHARACTERISTICS)
-        if list_problems:
-            raise ContractError(list_problems)
-        for str_col in _DECIMAL_COLUMNS:
-            df_raw[str_col] = df_raw[str_col].map(
-                DebenturesCharacteristicsReader._parse_number, na_action="ignore"
-            )
-        for str_col in _DATE_COLUMNS:
-            df_raw[str_col] = df_raw[str_col].map(
-                DebenturesCharacteristicsReader._to_iso_date, na_action="ignore"
-            )
+        require_contract(df_raw, cls_contract=DEBENTURES_CHARACTERISTICS)
+        convert_columns(
+            df_raw,
+            list_cols=list(_DECIMAL_COLUMNS),
+            fn_convert=methodcaller(
+                "map", DebenturesCharacteristicsReader._parse_number, na_action="ignore"
+            ),
+        )
+        convert_columns(
+            df_raw,
+            list_cols=list(_DATE_COLUMNS),
+            fn_convert=methodcaller(
+                "map", DebenturesCharacteristicsReader._to_iso_date, na_action="ignore"
+            ),
+        )
         set_typed = {*_DECIMAL_COLUMNS, *_DATE_COLUMNS}
         return apply_dtypes(
             df_raw,
@@ -195,38 +370,18 @@ class DebenturesCharacteristicsReader(IngestionReader):
             row, a column name is empty or repeated, a row's width differs from the header's, or
             a field is quoted.
         """
-        try:
-            str_csv = base64.b64decode(bytes_body, validate=True).decode("cp1252")
-        except ValueError as err:
-            raise ContractError([f"body is not base64 of cp1252 text: {err}"]) from err
-        # A body cut short can still be valid base64: the closing blank line shows it is whole.
-        if not str_csv.endswith("\r\n\r\n"):
-            raise ContractError(["the export does not end in a blank line: truncated download?"])
+        str_csv = _decode_export(bytes_body)
+        _require_whole(str_csv)
         list_lines = str_csv.rstrip("\r\n").splitlines()
-        if len(list_lines) < _HEADER_AND_ONE_ROW:
-            raise ContractError(["the export has no data row"])
-        list_names = [
-            _RE_NOT_NAME.sub("_", normalize_text(str_label)).strip("_").upper()
-            for str_label in list_lines[0].removesuffix(";").split(";")
+        _require_data_row(list_lines)
+        list_names = _column_names(list_lines[0])
+        list_rows = _drop_closing_separators(
+            [str_line.split(";") for str_line in list_lines[1:]], int_width=len(list_names)
+        )
+        return list_names, [
+            _record(list_fields, int_line=int_line, int_width=len(list_names))
+            for int_line, list_fields in enumerate(list_rows, start=2)
         ]
-        if "" in list_names or len(set(list_names)) != len(list_names):
-            raise ContractError([f"empty or repeated column name: {list_names}"])
-        list_rows = [str_line.split(";") for str_line in list_lines[1:]]
-        # Rows may also close with ";", as the header does: all of them or none, so that one
-        # stray separator is never mistaken for it.
-        if all(len(row) == len(list_names) + 1 and not row[-1] for row in list_rows):
-            list_rows = [row[:-1] for row in list_rows]
-        list_records: list[list[str | None]] = []
-        for int_line, list_fields in enumerate(list_rows, start=2):
-            if len(list_fields) != len(list_names):
-                raise ContractError(
-                    [f"line {int_line} has {len(list_fields)} fields, not {len(list_names)}"]
-                )
-            # B3 quotes nothing today; if it starts to, the quotes must not end up in a value.
-            if any(str_field.startswith('"') for str_field in list_fields):
-                raise ContractError([f"line {int_line} has a quoted field"])
-            list_records.append([str_field or None for str_field in list_fields])
-        return list_names, list_records
 
     @staticmethod
     def _parse_number(str_value: str) -> Decimal:

@@ -30,6 +30,7 @@ The pages print no reference date; the provenance ``updated_at`` is when the pag
 from __future__ import annotations
 
 from collections.abc import Sequence
+import itertools
 from pathlib import Path
 import re
 
@@ -91,12 +92,8 @@ def _header_path(list_header: list[list[HtmlCell]], *, int_col: int) -> str:
     str
         The texts from the top level down, joined by ``" / "``.
     """
-    list_parts: list[str] = []
-    for list_row in list_header:
-        str_text = list_row[int_col].str_text
-        if str_text and (not list_parts or list_parts[-1] != str_text):
-            list_parts.append(str_text)
-    return _HEADER_SEPARATOR.join(list_parts)
+    iter_texts = filter(None, (list_row[int_col].str_text for list_row in list_header))
+    return _HEADER_SEPARATOR.join(str_text for str_text, _ in itertools.groupby(iter_texts))
 
 
 @type_checker
@@ -259,10 +256,7 @@ class _BaseTradingHoursReader(IngestionReader):
             If the width differs, or any column's header path differs from the declared one.
         """
         int_width = len(list_grid[0]) if list_grid else 0
-        if int_width != len(self.list_columns):
-            raise ContractError(
-                [f"table has {int_width} columns; {len(self.list_columns)} are declared"]
-            )
+        self._require_width(int_width)
         list_header = list_grid[: self.int_header_rows]
         list_paths = [_header_path(list_header, int_col=int_col) for int_col in range(int_width)]
         list_problems = [
@@ -273,6 +267,24 @@ class _BaseTradingHoursReader(IngestionReader):
         ]
         if list_problems:
             raise ContractError(list_problems)
+
+    def _require_width(self, int_width: int) -> None:
+        """Refuse a table with another number of columns.
+
+        Parameters
+        ----------
+        int_width : int
+            Columns of the table.
+
+        Raises
+        ------
+        ContractError
+            If it differs from the declared ones.
+        """
+        if int_width != len(self.list_columns):
+            raise ContractError(
+                [f"table has {int_width} columns; {len(self.list_columns)} are declared"]
+            )
 
     def _frame_from_html(self, str_html: str) -> pd.DataFrame:
         """Build the raw frame: key text, normalised times and the notes column.
@@ -290,19 +302,53 @@ class _BaseTradingHoursReader(IngestionReader):
         list_grid = self._select_table(str_html).list_rows
         self._check_header(list_grid)
         list_names = [str_name for str_name, _ in self.list_columns]
-        list_records: list[dict[str, str | None]] = []
-        for list_row in list_grid[self.int_header_rows :]:
-            if not any(cell.str_text for cell in list_row):
-                continue
-            dict_record: dict[str, str | None] = {}
-            list_notes: list[str] = []
-            for int_col, (str_name, cell) in enumerate(zip(list_names, list_row, strict=True)):
-                is_key = int_col < self.int_key_cols
-                dict_record[str_name] = (
-                    cell.str_text or None if is_key else _normalise_time(cell.str_text)
-                )
-                if cell.tuple_notes:
-                    list_notes.append(f"{str_name}:{','.join(cell.tuple_notes)}")
-            dict_record[NOTES_COLUMN] = ";".join(list_notes) or None
-            list_records.append(dict_record)
+        list_records = [
+            self._record(list_row, list_names=list_names)
+            for list_row in list_grid[self.int_header_rows :]
+            if any(cell.str_text for cell in list_row)
+        ]
         return pd.DataFrame(list_records, columns=[*list_names, NOTES_COLUMN], dtype=object)
+
+    def _record(self, list_row: list[HtmlCell], *, list_names: list[str]) -> dict[str, str | None]:
+        """Turn one table row into a record, with its footnotes in the notes column.
+
+        Parameters
+        ----------
+        list_row : list of HtmlCell
+            The row.
+        list_names : list of str
+            Column names.
+
+        Returns
+        -------
+        dict of {str: str or None}
+            Column to value.
+        """
+        dict_record: dict[str, str | None] = {
+            str_name: self._cell_value(cell.str_text, int_col=int_col)
+            for int_col, (str_name, cell) in enumerate(zip(list_names, list_row, strict=True))
+        }
+        list_notes = [
+            f"{str_name}:{','.join(cell.tuple_notes)}"
+            for str_name, cell in zip(list_names, list_row, strict=True)
+            if cell.tuple_notes
+        ]
+        dict_record[NOTES_COLUMN] = ";".join(list_notes) or None
+        return dict_record
+
+    def _cell_value(self, str_text: str, *, int_col: int) -> str | None:
+        """Keep a key column as text and read any other as a time.
+
+        Parameters
+        ----------
+        str_text : str
+            The cell.
+        int_col : int
+            Its column.
+
+        Returns
+        -------
+        str or None
+            The value.
+        """
+        return str_text or None if int_col < self.int_key_cols else _normalise_time(str_text)

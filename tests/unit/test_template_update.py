@@ -935,7 +935,7 @@ def test_a_failed_record_write_keeps_the_previous_record(
 ) -> None:
     """The record is replaced whole: a write that fails half way leaves the old one."""
     path_record = tmp_path / "record"
-    path_record.write_text("a.txt\nb.txt\n", encoding="utf-8")
+    path_record.write_bytes(b"a.txt\nb.txt\n")
 
     def _fail(path_self: Path, *_: object, **__: object) -> None:
         path_self.write_bytes(b"a.txt\n")

@@ -16,6 +16,8 @@ References
 ----------
 .. [1] B3, Boletim Diário do Pregão, "Participação dos investidores"
    (``https://arquivos.b3.com.br/bdi/table/SharesInvesVolum/<start>/<end>/<page>/<pageSize>``).
+
+``_RE_REFERENCE``: The date the accumulated figures run up to, as the table's text states it.
 """
 
 from __future__ import annotations
@@ -33,7 +35,6 @@ from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader, _read_table_text
 
 
-# The date the accumulated figures run up to, as the table's text states it.
 _RE_REFERENCE = re.compile(r"até o dia (\d{2})/(\d{2})/(\d{4})")
 
 

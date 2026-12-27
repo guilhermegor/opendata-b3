@@ -53,7 +53,6 @@ from opendata_b3._internal.utils.text import pascal_to_upper_snake
 
 ARQUIVOS_DOWNLOAD_BASE: str = "https://arquivos.b3.com.br/api/download"
 
-# Distribution name (hyphenated) for importlib.metadata — NOT the import package name.
 _DISTRIBUTION_NAME: str = "opendata-b3"
 _STATUS_PREFIX: str = "Status do Arquivo:"
 _STATUS_FINAL: str = "Final"

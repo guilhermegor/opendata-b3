@@ -16,6 +16,8 @@ References
 ----------
 .. [1] B3, Boletim Diário do Pregão, "Participação dos investidores mensal"
    (``https://arquivos.b3.com.br/bdi/table/SharesInvesVolumMonthly/<start>/<end>/<page>/<pageSize>``).
+
+``_RE_REFERENCE``: The text names the month only, in Portuguese.
 """
 
 from __future__ import annotations
@@ -33,7 +35,6 @@ from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader, _read_table_text
 
 
-# The text names the month only, in Portuguese.
 _RE_REFERENCE = re.compile(r"do mês anterior\s+\((\w+)\)")
 _MONTHS = (
     "Janeiro",

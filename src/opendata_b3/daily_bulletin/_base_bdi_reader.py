@@ -78,6 +78,18 @@ A concrete BDI reader is tiny::
         cls_contract = BDI_STOCKS_SUMMARY   # from _internal.config.contracts
         dict_dtypes = {"TCKR_SYMB": "str", "NMBR_TRADES_DAY": "Int64"}
         list_decimal_cols = ("VLM_TRADED_DAY",)
+
+``BDI_TABLE_BASE``: Root every BDI dataset serves from. Declared once for the whole section so a
+reader names only its endpoint — if B3 moves the bulletin, one line changes.
+
+``_REQUEST_PAYLOAD``: The bulletin's service answers **405 Method Not Allowed** to a GET: it is a
+POST API whose query travels entirely in the URL path, so the body is an empty JSON object.
+Measured against `EconomicIndicators` and `DailyAverageStocks` — a bare POST with these two lines
+returns 200 with no cookie, no browser user-agent and no `origin` header, so this is the method,
+not a bot check.
+
+``_DEFAULT_PAGE_SIZE``: B3 caps a page at 1 000 rows; a hard ceiling on pages stops a malformed
+response (one that never returns an empty `values`) from looping forever against a live endpoint.
 """
 
 from __future__ import annotations
@@ -112,29 +124,18 @@ from opendata_b3._internal.utils.text import pascal_to_upper_snake
 from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
-# Root every BDI dataset serves from. Declared once for the whole section so a reader names only
-# its endpoint — if B3 moves the bulletin, one line changes.
 BDI_TABLE_BASE: str = "https://arquivos.b3.com.br/bdi/table"
 
-# The bulletin's service answers **405 Method Not Allowed** to a GET: it is a POST API whose query
-# travels entirely in the URL path, so the body is an empty JSON object. Measured against
-# `EconomicIndicators` and `DailyAverageStocks` — a bare POST with these two lines returns 200 with
-# no cookie, no browser user-agent and no `origin` header, so this is the method, not a bot check.
 _REQUEST_PAYLOAD: bytes = b"{}"
 _REQUEST_CONTENT_TYPE: str = "application/json"
 
-# Distribution name (hyphenated) for importlib.metadata — NOT the import package name.
 _DISTRIBUTION_NAME: str = "opendata-b3"
-# Class attributes every concrete reader must define; checked at subclass-creation time so a
-# reader that forgets one fails loudly when the class is imported, not deep inside read().
 _REQUIRED_ATTRS: tuple[str, ...] = (
     "str_source_key",
     "str_endpoint",
     "cls_contract",
     "dict_dtypes",
 )
-# B3 caps a page at 1 000 rows; a hard ceiling on pages stops a malformed response (one that
-# never returns an empty `values`) from looping forever against a live endpoint.
 _DEFAULT_PAGE_SIZE: int = 1_000
 _MAX_PAGES: int = 500
 
@@ -285,6 +286,13 @@ class _BaseBdiReader(IngestionReader):
     pagination, raw-page retention, column mapping, contract enforcement, dtype coercion,
     provenance stamping — is inherited.
 
+    ``int_max_pages``: Pagination is DECLARED, never assumed — see the module docstring. One page
+    by default, which is what 32 of the 38 BDI datasets serve; a genuinely paginated dataset sets
+    None.
+
+    ``tuple_child_cols``: Column per level of nested ``children``; empty means the rows are at
+    the root.
+
     Attributes
     ----------
     str_source_key : str
@@ -329,26 +337,17 @@ class _BaseBdiReader(IngestionReader):
         reader declares ``{"Symb": "TckrSymb"}``, not the converted form.
     """
 
-    # Required — declared as bare annotations so an unset subclass raises AttributeError; the
-    # __init_subclass__ guard turns that into a clear error at class-definition time instead.
     str_source_key: str
     str_endpoint: str
     cls_contract: FileContract
     dict_dtypes: dict[str, str]
 
-    # Optional knobs with sensible defaults; a subclass overrides only what differs.
     list_date_cols: Sequence[str] | None = None
-    # Columns coerced to exact Decimal — any number whose fractional part carries meaning.
     list_decimal_cols: Sequence[str] | None = None
     int_page_size: int = _DEFAULT_PAGE_SIZE
-    # Pagination is DECLARED, never assumed — see the module docstring. One page by default,
-    # which is what 32 of the 38 BDI datasets serve; a genuinely paginated dataset sets None.
     int_max_pages: int | None = 1
-    # Column per level of nested ``children``; empty means the rows are at the root.
     tuple_child_cols: tuple[str, ...] = ()
-    # Sort sent to B3 as ?sort=; see the class docstring for why a paginated reader needs one.
     str_sort: str | None = None
-    # Renames are the exception, not a styling layer — see the class docstring.
     dict_field_renames: dict[str, str] | None = None
 
     def __init_subclass__(cls, **kwargs: object) -> None:

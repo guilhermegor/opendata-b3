@@ -62,7 +62,6 @@ class BdiEconomicIndicatorsReader(_BaseBdiReader):
     str_source_key = "bdi_economic_indicators"
     str_endpoint = "EconomicIndicators"
     cls_contract = BDI_ECONOMIC_INDICATORS
-    # Keyed by the API's own field names, applied before the UPPER_SNAKE_CASE conversion.
     dict_field_renames = {"TckrSymb": "Asst"}  # noqa: RUF012 - declarative class-level config
     list_date_cols = ("RPT_DT",)
     dict_dtypes = {  # noqa: RUF012 - declarative class-level config

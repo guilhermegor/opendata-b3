@@ -430,7 +430,6 @@ class _BaseTickByTickReader(IngestionReader):
             tuple_run = None
             int_rows = 0
             with zipfile.ZipFile(path_zip) as cls_zip, cls_zip.open(str_member) as file_member:
-                # typeshed types the member IO[bytes]; it is a ZipExtFile, a BufferedIOBase.
                 file_csv = cast(io.BufferedIOBase, file_member)
                 for df_raw in iter_csv_chunks(file_csv, int_rows=rows_per_chunk):
                     df_out = stamp_provenance(

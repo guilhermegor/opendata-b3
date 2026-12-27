@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 from email.message import Message
+from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError
 
@@ -159,7 +160,8 @@ def test_read_raises_b3_message_when_redirected_to_the_error_page(
     )
 
     def _refuse(str_url: str, path_dest: Path, **kwargs: object) -> Path:
-        cls_error = HTTPError(str_url, 302, "redirect blocked", cls_headers, None)
+        cls_error = HTTPError(str_url, 302, "redirect blocked", cls_headers, BytesIO())
+        cls_error.close()
         raise OSError("Failed to download") from cls_error
 
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _refuse)

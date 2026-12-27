@@ -288,6 +288,8 @@ def _download_once(
                 raise OSError(f"Download returned status {int_status} for {str_url!r}")
             bytes_body = cls_response.read()
     except error.URLError as cls_err:
+        if isinstance(cls_err, error.HTTPError):
+            cls_err.close()  # holds the response open; its headers stay readable
         raise OSError(f"Failed to download {str_url!r}: {cls_err}") from cls_err
     path_dest.write_bytes(bytes_body)
     return path_dest

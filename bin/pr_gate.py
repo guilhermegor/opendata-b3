@@ -112,8 +112,9 @@ def classify_risk(list_paths: list) -> str:
 
     Parameters
     ----------
-    list_paths : list of str
+    list_paths : list
         Every path changed by the PR.
+        Items: ``str``.
 
     Returns
     -------
@@ -167,8 +168,9 @@ def is_lockfile_only(list_paths: list) -> bool:
 
     Parameters
     ----------
-    list_paths : list of str
+    list_paths : list
         Every path changed by the PR.
+        Items: ``str``.
 
     Returns
     -------
@@ -189,8 +191,9 @@ def is_auto_mergeable(
         The PR's risk class from :func:`classify_risk`.
     str_size : str
         The PR's size bucket from :func:`classify_size`.
-    list_labels : list of str
+    list_labels : list
         Labels currently on the PR.
+        Items: ``str``.
     bool_lockfile_only : bool, optional
         From :func:`is_lockfile_only`; waives the XL veto only for a generated lockfile.
 
@@ -256,8 +259,9 @@ def gate_state(dict_axes: dict) -> str:
 
     Parameters
     ----------
-    dict_axes : dict of {str: str}
+    dict_axes : dict
         Axis name -> ``"success"`` / ``"failure"`` / ``"pending"``.
+        Items: ``{str: str}``.
 
     Returns
     -------
@@ -281,8 +285,9 @@ def axes_are_terminal(dict_axes: dict) -> bool:
 
     Parameters
     ----------
-    dict_axes : dict of {str: str}
+    dict_axes : dict
         Axis name -> state.
+        Items: ``{str: str}``.
 
     Returns
     -------
@@ -307,12 +312,14 @@ def render_comment(
         Risk class.
     str_size : str
         Size bucket.
-    dict_axes : dict of {str: str}
+    dict_axes : dict
         Axis name -> state.
+        Items: ``{str: str}``.
     bool_eligible : bool
         Whether the PR is eligible for auto-merge.
-    dict_failing : dict of {str: list}
+    dict_failing : dict
         Axis name -> the NAMES of its failing checks.
+        Items: ``{str: list}``.
 
     Returns
     -------
@@ -446,19 +453,23 @@ def collect_axes(
 
     Parameters
     ----------
-    list_check_runs : list of dict
+    list_check_runs : list
         The ``check_runs`` array for the PR's head SHA.
-    dict_axis_rules : dict of {str: tuple}
+        Items: ``dict``.
+    dict_axis_rules : dict
         Axis name -> name substrings identifying the checks that carry its conclusion.
-    dict_absence_sentinels : dict of {str: tuple}, optional
+        Items: ``{str: tuple}``.
+    dict_absence_sentinels : dict, optional
         Axis name -> name substrings of a check whose *completion* proves the axis's own checks
         are never coming. Used for CodeQL on Dependabot PRs, where the ``CodeQL`` umbrella
         completes (neutral) without ever spawning the ``Analyze (…)`` runs the axis matches.
+        Items: ``{str: tuple}``.
 
     Returns
     -------
-    tuple of (dict, dict)
+    tuple
         ``(axis -> state, axis -> [failing check names])``.
+        Items: ``(dict, dict)``.
     """
     dict_axes, dict_failing = {}, {}
     dict_absence_sentinels = dict_absence_sentinels or {}
@@ -637,4 +648,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for cls_stream in (sys.stdout, sys.stderr):
+        if hasattr(cls_stream, "reconfigure"):
+            cls_stream.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

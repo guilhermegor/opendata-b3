@@ -196,6 +196,40 @@ def build_plan(
     return {k: v for k, v in dict_plan.items() if v[0] != "same"}
 
 
+def _unmapped_plan(
+    path_root: pathlib.Path, *, path_blueprintx: pathlib.Path, str_tier: str
+) -> dict[str, tuple[str, bytes | None]]:
+    """Plan the placeholder-package files as errors when the real package is unknown.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+    path_blueprintx : pathlib.Path
+        Root of a BlueprintX checkout.
+    str_tier : str
+        The project's stamped tier.
+
+    Returns
+    -------
+    dict[str, tuple[str, bytes | None]]
+            Placeholder path to ``("error", None)``, so the stamp cannot move past files that
+            were never compared; empty when the package is known.
+    """
+    if drift.real_package(path_root) is not None:
+        return {}
+    dict_all = drift.required_sources(
+        path_blueprintx,
+        str_tier=str_tier,
+        bool_roster=bool(drift.review_bot_roster_enabled(path_root)),
+    )
+    return {
+        str_rel: ("error", None)
+        for str_rel in sorted(dict_all)
+        if str_rel.startswith(drift._PLACEHOLDER_PREFIX)
+    }
+
+
 def _head(path_blueprintx: pathlib.Path, *, bool_short: bool) -> str | None:
     """Return the checkout's HEAD commit, abbreviated or full.
 
@@ -287,6 +321,34 @@ def _has_markers(path_file: pathlib.Path) -> bool:
     return bool(_RE_MARKERS.search(path_file.read_text(encoding="utf-8", errors="replace")))
 
 
+def _changed_files(path_root: pathlib.Path) -> list[str]:
+    """List the tracked files that differ from the last commit.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+
+    Returns
+    -------
+    list of str
+            Project-relative paths that still exist.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        If git cannot answer: an unread tree must not count as a resolved one.
+    """
+    cls_run = subprocess.run(  # noqa: S603
+        ["git", "-C", str(path_root), "diff", "--name-only", "--relative", "-z", "HEAD"],  # noqa: S607
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+        env=_git_env(),
+    )
+    return [k for k in cls_run.stdout.split("\0") if k and (path_root / k).is_file()]
+
+
 def _blocked(path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool) -> list[str]:
     """List the files that still need a human.
 
@@ -304,15 +366,15 @@ def _blocked(path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool) -> 
     -------
     list of str
             On a fresh run, every conflict or error. On a resumed run, every error and every
-            planned merged or conflicted file that still holds markers.
+            merged, conflicted or changed file that still holds markers. Changed files count
+            even outside the plan, since the package mapping may have moved in between.
     """
     if not bool_resume:
         return [k for k, v in dict_plan.items() if v[0] in _BLOCKING]
-    return [
-        k
-        for k, v in dict_plan.items()
-        if v[0] == "error" or (v[0] in _MERGE_ACTIONS and _has_markers(path_root / k))
-    ]
+    set_errors = {k for k, v in dict_plan.items() if v[0] == "error"}
+    set_merged = {k for k, v in dict_plan.items() if v[0] in _MERGE_ACTIONS}
+    set_written = set_merged | set(_changed_files(path_root))
+    return sorted(set_errors | {k for k in set_written if _has_markers(path_root / k)})
 
 
 def _enter_branch(path_root: pathlib.Path, *, str_branch: str) -> bool | None:
@@ -505,7 +567,7 @@ def main(list_argv: list) -> int:
         path_blueprintx=path_blueprintx,
         str_commit=str_commit,
         dict_sources=dict_sources,
-    )
+    ) | _unmapped_plan(path_root, path_blueprintx=path_blueprintx, str_tier=str_tier)
     _print_plan(dict_plan)
     drift._report_removed(
         path_root, path_blueprintx_root=path_blueprintx, str_tier=str_tier, dict_now=dict_sources

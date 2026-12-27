@@ -2455,6 +2455,39 @@ def test_venv_sh_from_inside_the_project_venv_fails_instead_of_reporting_success
     assert cls_result.returncode != 0
 
 
+def test_venv_sh_never_trusts_a_folder_owned_by_someone_else(tmp_path: Path) -> None:
+    """Environment setup must not write ``safe.directory``: only ``poe precommit`` may.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest throwaway dir holding the project, a git repository and a fake home.
+    """
+    path_script = _materialise_gate_tree(tmp_path / "project", str_script="venv.sh")
+    shutil.copy(_bin_script("precommit.sh"), path_script.parent / "precommit.sh")
+    str_text = path_script.read_text(encoding="utf-8")
+    path_script.write_text(str_text.replace('\nmain "$@"\n', "\n"), encoding="utf-8")
+    path_config = tmp_path / "gitconfig"
+    subprocess.run(  # noqa: S603
+        [str(_STR_GIT), "init", "-q", str(tmp_path / "project")], check=True
+    )
+
+    subprocess.run(  # noqa: S603
+        [_STR_BASH, "-c", 'source "$1"; install_git_hooks', "_", path_script.as_posix()],
+        capture_output=True,
+        check=True,
+        cwd=tmp_path / "project",
+        env={
+            **os.environ,
+            "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1",
+            "GIT_CONFIG_GLOBAL": str(path_config),
+            "HOME": str(tmp_path),
+        },
+    )
+
+    assert not path_config.exists()
+
+
 def test_venv_sh_seeds_env_before_bootstrap_init() -> None:
     """``main`` must seed ``.env`` first: the pip fallback prunes DB drivers by it."""
     str_main = _bin_script("venv.sh").read_text(encoding="utf-8").split("\nmain() {", 1)[1]

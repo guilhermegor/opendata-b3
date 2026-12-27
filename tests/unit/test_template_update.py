@@ -829,6 +829,44 @@ def test_an_undeterminable_package_still_updates_other_files(
     assert (unmapped_run[0] / "a.txt").read_text(encoding="utf-8") == "l1\nl2\nl3\n"
 
 
+def test_an_undeterminable_package_keeps_the_stamp(tmp_path: Path) -> None:
+    """The stamp never moves past package files that were left out of the comparison."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base={**_PLACEHOLDER, **_BASE},
+        dict_ours=_BASE,
+        dict_theirs={"src/project/mod.py": "new\n", "a.txt": "new\n"},
+    )
+    str_before = drift.read_commit(path_project)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+def test_markers_outside_the_new_plan_still_keep_the_stamp(tmp_path: Path) -> None:
+    """A conflicted file that a mapping change dropped from the plan still blocks a resume."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours={"src/one/__init__.py": "", "src/one/mod.py": "mine\n"},
+        dict_theirs={"src/project/mod.py": "new\n"},
+    )
+    str_before = drift.read_commit(path_project)
+    _update(path_project, "--apply", path_bx=path_bx)
+    _write_all(
+        path_project,
+        dict_files={
+            "pyproject.toml": '[[tool.poetry.packages]]\ninclude = "two"\nfrom = "src"\n',
+            "src/two/__init__.py": "",
+        },
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
 @pytest.mark.parametrize(
     "str_toml",
     [

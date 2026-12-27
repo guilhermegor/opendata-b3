@@ -1,6 +1,7 @@
 # Notas de manutenção
 
-O código e os arquivos de configuração não têm comentários (o gate `comment_budget` recusa todos).
+O código e os arquivos de configuração não têm comentários (o gate `comment_budget` recusa todos,
+com o baseline zerado em `comment_budget_baseline.txt`).
 Esta página guarda o porquê das escolhas que não se veem no próprio arquivo. O fluxo de PR, os
 releases, a publicação da documentação e a proteção do repositório estão em
 [Contribuindo](contributing.md).

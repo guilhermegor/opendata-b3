@@ -30,6 +30,10 @@ help = "Dead code gate"
 cmd = "python bin/check_all_exports.py"
 help = "All exports gate"
 
+[tool.poe.tasks.check_comment_budget]
+cmd = "python bin/check_comment_budget.py --require-baseline"
+help = "Comment budget gate"
+
 [tool.poe.tasks.check_docstrings]
 cmd = "python bin/check_docstrings.py"
 help = "Verify NumPy docstrings against their signatures"

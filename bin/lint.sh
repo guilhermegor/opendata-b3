@@ -57,6 +57,9 @@ $POETRY run python bin/check_dead_code.py --require-vulture
 print_status info "all exports"
 $POETRY run python bin/check_all_exports.py
 
+print_status info "comment budget"
+$POETRY run python bin/check_comment_budget.py --require-baseline
+
 print_status info "README structure"
 bash bin/check_readme_structure.sh --require-footer README.md
 

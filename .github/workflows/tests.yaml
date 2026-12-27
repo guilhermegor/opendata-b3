@@ -126,6 +126,9 @@ jobs:
       - name: Run All Exports Check
         run: poetry run python bin/check_all_exports.py
 
+      - name: Run Comment Budget Check
+        run: poetry run python bin/check_comment_budget.py --require-baseline
+
       - name: Run Specs Structure Check
         run: bash bin/check_specs_structure.sh --root .
 

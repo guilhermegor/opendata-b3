@@ -134,6 +134,7 @@ def _get_range(
             dict_headers = {k.lower(): v for k, v in cls_response.headers.items()}
             return int_status, dict_headers, cls_response.read()
     except error.HTTPError as cls_err:
+        cls_err.close()
         if cls_err.code >= 500 or cls_err.code in _RETRYABLE_4XX:  # noqa: PLR2004
             raise OSError(f"HTTP {cls_err.code} for {str_url!r}") from cls_err
         raise RemoteZipError(f"HTTP {cls_err.code} for {str_url!r} ({str_range})") from cls_err

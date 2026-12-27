@@ -46,7 +46,8 @@ paginação. O idioma é fixo em `pt-br` e a verificação TLS fica ligada. O ca
 
 ## Artefato bruto — `path_raw`
 
-Estes _readers_ não têm data. Os nomes dos arquivos:
+Só o resumo mensal recebe um mês, que entra no nome; os outros _readers_ não têm data. Os nomes
+dos arquivos:
 
 | _Reader_ | Nome |
 |----------|------|
@@ -55,6 +56,7 @@ Estes _readers_ não têm data. Os nomes dos arquivos:
 | Proventos em dinheiro | `b3_listed_cash_dividends_<nome de pregão>_page_0001.json` |
 | Classificação setorial | `industry_classification.json` |
 | Detalhe de ISIN | `b3_isin_detail_<ISIN>.json` |
+| Resumo mensal de negociação | `b3_monthly_trading_summary_<código>_<AAAAMM>.html` |
 
 No nome de pregão, espaço, barra e outros caracteres especiais são codificados: `KLABIN S/A` vira
 `KLABIN%20S%2FA`.

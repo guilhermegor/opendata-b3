@@ -24,6 +24,10 @@ layout; they have **not** yet been confirmed against a real ``IN`` file (the dev
 future-dated, so B3 currently serves an empty ZIP for reachable days). Before the reader merges,
 capture one genuine ``IN{yymmdd}.zip`` as a fixture and reconcile the flattened header + the exact
 UP2DATA column casing against this contract.
+
+Required = the identity/classification columns present on every instrument
+record regardless of its market sub-block. No CNPJ column: instruments key on ticker/ISIN, not
+legal entities.
 """
 
 from __future__ import annotations
@@ -31,8 +35,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# Required = the identity/classification columns present on every instrument record regardless of
-# its market sub-block. No CNPJ column: instruments key on ticker/ISIN, not legal entities.
 INSTRUMENTS_FILE = FileContract(
     "Pesquisa por Pregão Instruments File",
     "instruments_file",

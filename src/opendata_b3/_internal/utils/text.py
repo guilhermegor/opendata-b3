@@ -7,30 +7,21 @@ stripped, internal whitespace collapsed to single spaces, and trimmed.
 
 Typical use is normalising an environment name or a free-text key before an
 allow-list membership test (e.g. ``normalize_text(ENV) in {"prod", "production"}``).
+
+``_RE_CASE_BOUNDARY``: PascalCase/camelCase boundary: "TckrSymb" -> "TCKR_SYMB", "VlmTradedDay"
+-> "VLM_TRADED_DAY".
 """
 
 from __future__ import annotations
 
 import math
 import re
-from typing import TYPE_CHECKING
 import unicodedata
 
-
-# Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
-# DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
-# import (no redefinition); at runtime the try/except picks whichever layout shipped.
-if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import type_checker
-else:
-    try:
-        from opendata_b3._internal.utils.typing import type_checker
-    except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.typing import type_checker
 
 
 _RE_WHITESPACE = re.compile(r"\s+")
-# PascalCase/camelCase boundary: "TckrSymb" -> "TCKR_SYMB", "VlmTradedDay" -> "VLM_TRADED_DAY".
 _RE_CASE_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
@@ -51,6 +42,47 @@ def normalize_text(str_value: str) -> str:
     str_decomposed = unicodedata.normalize("NFKD", str(str_value))
     str_ascii = "".join(ch for ch in str_decomposed if not unicodedata.combining(ch))
     return _RE_WHITESPACE.sub(" ", str_ascii).strip().casefold()
+
+
+@type_checker
+def lf_numbered_lines(str_text: str) -> list[tuple[int, str]]:
+    """Return the non-blank lines of a text with their file line numbers.
+
+    Only LF ends a record: ``str.splitlines()`` would also cut on the C0/C1 separators and on
+    U+2028 and U+2029, which can sit inside a text field. A trailing CR is dropped.
+
+    Parameters
+    ----------
+    str_text : str
+        The file's text.
+
+    Returns
+    -------
+    list of tuple of (int, str)
+        Line number (counting blank lines) and line.
+    """
+    iter_lines = (
+        (int_line, str_line.removesuffix("\r"))
+        for int_line, str_line in enumerate(str_text.split("\n"), start=1)
+    )
+    return [(int_line, str_line) for int_line, str_line in iter_lines if str_line.strip()]
+
+
+@type_checker
+def lf_lines(str_text: str) -> list[str]:
+    """Return the non-blank lines of a text, split on LF only (see :func:`lf_numbered_lines`).
+
+    Parameters
+    ----------
+    str_text : str
+        The file's text.
+
+    Returns
+    -------
+    list of str
+        The lines.
+    """
+    return [str_line for _, str_line in lf_numbered_lines(str_text)]
 
 
 @type_checker
@@ -75,9 +107,7 @@ def safe_str(value: object, *, default: str = "") -> str:
     str
         ``str(value).strip()``, or ``default`` when ``value`` is ``None``/NaN.
     """
-    if value is None:
-        return default
-    if isinstance(value, float) and math.isnan(value):
+    if value is None or (isinstance(value, float) and math.isnan(value)):
         return default
     return str(value).strip()
 

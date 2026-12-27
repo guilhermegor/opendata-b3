@@ -8,6 +8,8 @@ by the BDI base. Each row carries a fifth, unnamed value, ``null`` on every row 
 the base trims.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's four columns, in order.
+
+No CNPJ column: this dataset keys on tickers.
 """
 
 from __future__ import annotations
@@ -15,8 +17,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column: this dataset keys on tickers.
 BDI_STOCKS_MOST_TRADED = FileContract(
     "BDI Stocks Most Traded",
     "bdi_stocks_most_traded",

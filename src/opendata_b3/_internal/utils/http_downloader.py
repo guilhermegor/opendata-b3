@@ -11,6 +11,16 @@ mock at this boundary.
 point the server at an internal host. Before fetching, the host is resolved and rejected
 if it maps to a private / loopback / link-local / reserved address, and HTTP redirects are
 NOT followed (a redirect could hop to an internal target that bypasses the up-front check).
+
+``_USER_AGENT``: Some B3 hosts answer 403 to urllib's default ``Python-urllib/x.y``; an honest
+package identification is accepted.
+
+``_DOWNLOAD_MAX_ATTEMPTS``: Download retry/backoff: a transient network failure (timeout, dropped
+connection, 5xx) is retried with an exponentially growing wait; a deterministic ValueError (bad
+URL / SSRF-blocked host) is NOT retried, so a permanent error still fails fast.
+
+``_OPENER``: A dedicated opener whose redirect handler refuses 3xx, so a download never silently
+hops to a different (possibly internal) host than the one validated below.
 """
 
 from __future__ import annotations
@@ -21,48 +31,20 @@ import ipaddress
 from pathlib import Path
 import re
 import socket
-from typing import IO, TYPE_CHECKING, Protocol, runtime_checkable
+from typing import IO, Protocol, runtime_checkable
 from urllib import error, request
 from urllib.parse import parse_qs, urlsplit
 
 from opendata_b3._internal.utils.provenance import resolve_package_version
 from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff
+from opendata_b3._internal.utils.typing import ProtocolTypeCheckerMeta, TypeChecker, type_checker
 
 
-# Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
-# DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
-# import (no redefinition); at runtime the try/except picks whichever layout shipped.
-if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import (
-        ProtocolTypeCheckerMeta,
-        TypeChecker,
-        type_checker,
-    )
-else:
-    try:
-        from opendata_b3._internal.utils.typing import (
-            ProtocolTypeCheckerMeta,
-            TypeChecker,
-            type_checker,
-        )
-    except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import (
-            ProtocolTypeCheckerMeta,
-            TypeChecker,
-            type_checker,
-        )
-
-
-# Some B3 hosts answer 403 to urllib's default ``Python-urllib/x.y``; an honest package
-# identification is accepted.
 _USER_AGENT: str = f"opendata-b3/{resolve_package_version('opendata-b3')}"
 _TIMEOUT_SECONDS: int = 30
 _HTTP_OK_MIN: int = 200
 _HTTP_OK_MAX: int = 299
 _ALLOWED_SCHEMES: frozenset[str] = frozenset({"http", "https"})
-# Download retry/backoff: a transient network failure (timeout, dropped connection, 5xx)
-# is retried with an exponentially growing wait; a deterministic ValueError (bad URL /
-# SSRF-blocked host) is NOT retried, so a permanent error still fails fast.
 _DOWNLOAD_MAX_ATTEMPTS: int = 3
 _DOWNLOAD_BASE_WAIT_S: float = 2.0
 
@@ -155,11 +137,10 @@ class _NoRedirectHandler(request.HTTPRedirectHandler, metaclass=TypeChecker):
         urllib.error.HTTPError
             Always — redirects are not followed.
         """
+        del msg
         raise error.HTTPError(req.full_url, code, f"redirect blocked to {newurl!r}", headers, fp)
 
 
-# A dedicated opener whose redirect handler refuses 3xx, so a download never silently
-# hops to a different (possibly internal) host than the one validated below.
 _OPENER: request.OpenerDirector = request.build_opener(_NoRedirectHandler)
 
 
@@ -169,6 +150,9 @@ def url_filename(str_url: str) -> str:
 
     Lives beside the downloader rather than in any one reader: every ingestion section needs
     the same derivation, and a copy per section is a DRY violation waiting to diverge.
+
+    The prefix is required: B3's archive holds a member with the filelist name, which would be
+    extracted over the download. The value is untrusted: no separator or "..".
 
     Parameters
     ----------
@@ -185,8 +169,6 @@ def url_filename(str_url: str) -> str:
     cls_url = urlsplit(str_url)
     list_filelist = parse_qs(cls_url.query).get("filelist")
     if list_filelist:
-        # The prefix is required: B3's archive holds a member with the filelist name, which
-        # would be extracted over the download. The value is untrusted: no separator or "..".
         str_safe = re.sub(r"[^A-Za-z0-9._-]|\.{2,}", "_", list_filelist[0])
         return f"download_{str_safe}"
     str_name = Path(cls_url.path).name
@@ -287,6 +269,146 @@ def downloader_for(cls_retry_policy: RetryPolicy | None) -> DownloadFn:
 
 
 @type_checker
+def _require_url(str_url: str) -> None:
+    """Refuse a blank URL.
+
+    Parameters
+    ----------
+    str_url : str
+        The URL.
+
+    Raises
+    ------
+    ValueError
+        If it is blank.
+    """
+    if not str_url.strip():
+        raise ValueError("empty download URL")
+
+
+@type_checker
+def _require_http_scheme(str_url: str) -> None:
+    """Refuse a URL that is not ``http``/``https``.
+
+    Parameters
+    ----------
+    str_url : str
+        The URL.
+
+    Raises
+    ------
+    ValueError
+        For any other scheme, or none.
+    """
+    str_scheme = str_url.split("://", 1)[0].lower() if "://" in str_url else ""
+    if str_scheme not in _ALLOWED_SCHEMES:
+        raise ValueError(f"unsupported URL scheme (expected http/https): {str_url!r}")
+
+
+@type_checker
+def _build_request(
+    str_url: str,
+    *,
+    bytes_payload: bytes | None,
+    str_content_type: str | None,
+    str_user_agent: str | None,
+) -> request.Request:
+    """Build the request: a ``GET``, or a ``POST`` when there is a payload.
+
+    The scheme is validated before and redirects are blocked by :data:`_OPENER`, so ruff's
+    arbitrary-scheme concern (S310) does not apply.
+
+    Parameters
+    ----------
+    str_url : str
+        The URL.
+    bytes_payload : bytes or None
+        Request body.
+    str_content_type : str or None
+        ``Content-Type`` for the payload.
+    str_user_agent : str or None
+        ``User-Agent``; ``None`` keeps urllib's.
+
+    Returns
+    -------
+    urllib.request.Request
+        The request.
+    """
+    tuple_headers = (("Content-Type", str_content_type), ("User-Agent", str_user_agent))
+    return request.Request(  # noqa: S310
+        str_url,
+        data=bytes_payload,
+        headers={name: value for name, value in tuple_headers if value is not None},
+        method="GET" if bytes_payload is None else "POST",
+    )
+
+
+@type_checker
+def _require_success(int_status: int, *, str_url: str) -> None:
+    """Refuse a non-2xx answer.
+
+    Parameters
+    ----------
+    int_status : int
+        The answer's status.
+    str_url : str
+        The URL.
+
+    Raises
+    ------
+    OSError
+        If the status is not 2xx.
+    """
+    if not _HTTP_OK_MIN <= int_status <= _HTTP_OK_MAX:
+        raise OSError(f"Download returned status {int_status} for {str_url!r}")
+
+
+@type_checker
+def _release(cls_err: error.URLError) -> None:
+    """Close the response an HTTP error holds open; its headers stay readable.
+
+    Parameters
+    ----------
+    cls_err : urllib.error.URLError
+        The failure.
+    """
+    if isinstance(cls_err, error.HTTPError):
+        cls_err.close()
+
+
+@type_checker
+def _read_body(cls_request: request.Request, *, str_url: str, int_timeout_s: int) -> bytes:
+    """Open the request and read the whole body.
+
+    Parameters
+    ----------
+    cls_request : urllib.request.Request
+        The request.
+    str_url : str
+        The URL, for error messages.
+    int_timeout_s : int
+        Socket timeout in seconds.
+
+    Returns
+    -------
+    bytes
+        The body.
+
+    Raises
+    ------
+    OSError
+        On any transport failure or non-2xx answer.
+    """
+    try:
+        with _OPENER.open(cls_request, timeout=int_timeout_s) as cls_response:  # noqa: S310
+            _require_success(cls_response.status, str_url=str_url)
+            return cls_response.read()
+    except error.URLError as cls_err:
+        _release(cls_err)
+        raise OSError(f"Failed to download {str_url!r}: {cls_err}") from cls_err
+
+
+@type_checker
 def _download_once(
     str_url: str,
     *,
@@ -325,36 +447,99 @@ def _download_once(
     OSError
         On any transport failure.
     """
-    if not str_url.strip():
-        raise ValueError("empty download URL")
-    str_scheme = str_url.split("://", 1)[0].lower() if "://" in str_url else ""
-    if str_scheme not in _ALLOWED_SCHEMES:
-        raise ValueError(f"unsupported URL scheme (expected http/https): {str_url!r}")
+    _require_url(str_url)
+    _require_http_scheme(str_url)
     _assert_public_host(str_url)
     path_dest.parent.mkdir(parents=True, exist_ok=True)
-    # Scheme is validated and redirects are blocked by _OPENER, so the S310 arbitrary-scheme
-    # / auto-redirect concerns do not apply here.
-    dict_headers = {} if str_content_type is None else {"Content-Type": str_content_type}
-    if str_user_agent is not None:
-        dict_headers["User-Agent"] = str_user_agent
-    cls_request = request.Request(  # noqa: S310
+    cls_request = _build_request(
         str_url,
-        data=bytes_payload,
-        headers=dict_headers,
-        method="GET" if bytes_payload is None else "POST",
+        bytes_payload=bytes_payload,
+        str_content_type=str_content_type,
+        str_user_agent=str_user_agent,
     )
-    try:
-        with _OPENER.open(cls_request, timeout=int_timeout_s) as cls_response:  # noqa: S310
-            int_status = cls_response.status
-            if not _HTTP_OK_MIN <= int_status <= _HTTP_OK_MAX:
-                raise OSError(f"Download returned status {int_status} for {str_url!r}")
-            bytes_body = cls_response.read()
-    except error.URLError as cls_err:
-        if isinstance(cls_err, error.HTTPError):
-            cls_err.close()  # holds the response open; its headers stay readable
-        raise OSError(f"Failed to download {str_url!r}: {cls_err}") from cls_err
-    path_dest.write_bytes(bytes_body)
+    path_dest.write_bytes(_read_body(cls_request, str_url=str_url, int_timeout_s=int_timeout_s))
     return path_dest
+
+
+@type_checker
+def _url_host(str_url: str) -> str:
+    """Return the URL's host, lower-cased and without a trailing dot.
+
+    Parameters
+    ----------
+    str_url : str
+        The URL.
+
+    Returns
+    -------
+    str
+        The host.
+
+    Raises
+    ------
+    ValueError
+        If there is none.
+    """
+    str_host = (urlsplit(str_url).hostname or "").rstrip(".").lower()
+    if not str_host:
+        raise ValueError(f"URL without host: {str_url!r}")
+    return str_host
+
+
+@type_checker
+def _resolve_addresses(str_host: str) -> list[str]:
+    """Return every address the host maps to.
+
+    Parameters
+    ----------
+    str_host : str
+        The host.
+
+    Returns
+    -------
+    list of str
+        The addresses.
+
+    Raises
+    ------
+    OSError
+        If the host cannot be resolved.
+    """
+    try:
+        list_info = socket.getaddrinfo(str_host, None)
+    except socket.gaierror as cls_err:
+        raise OSError(f"Host not resolved ({str_host!r}): {cls_err}") from cls_err
+    return [str(tuple_info[4][0]) for tuple_info in list_info]
+
+
+@type_checker
+def _require_public_address(str_address: str, *, str_host: str) -> None:
+    """Refuse an address in a range an SSRF probe would target.
+
+    Parameters
+    ----------
+    str_address : str
+        The address.
+    str_host : str
+        The host it came from, for the error message.
+
+    Raises
+    ------
+    ValueError
+        If it is private, loopback, link-local, reserved, unspecified or multicast.
+    """
+    cls_ip = ipaddress.ip_address(str_address)
+    if any(
+        (
+            cls_ip.is_private,
+            cls_ip.is_loopback,
+            cls_ip.is_link_local,
+            cls_ip.is_reserved,
+            cls_ip.is_unspecified,
+            cls_ip.is_multicast,
+        )
+    ):
+        raise ValueError(f"Host {str_host!r} resolves to a non-public address ({cls_ip})")
 
 
 @type_checker
@@ -377,23 +562,6 @@ def _assert_public_host(str_url: str) -> None:
     OSError
         If the host cannot be resolved.
     """
-    str_host = (urlsplit(str_url).hostname or "").rstrip(".").lower()
-    if not str_host:
-        raise ValueError(f"URL without host: {str_url!r}")
-    try:
-        list_info = socket.getaddrinfo(str_host, None)
-    except socket.gaierror as cls_err:
-        raise OSError(f"Host not resolved ({str_host!r}): {cls_err}") from cls_err
-    for tuple_info in list_info:
-        cls_ip = ipaddress.ip_address(tuple_info[4][0])
-        if any(
-            (
-                cls_ip.is_private,
-                cls_ip.is_loopback,
-                cls_ip.is_link_local,
-                cls_ip.is_reserved,
-                cls_ip.is_unspecified,
-                cls_ip.is_multicast,
-            )
-        ):
-            raise ValueError(f"Host {str_host!r} resolves to a non-public address ({cls_ip})")
+    str_host = _url_host(str_url)
+    for str_address in _resolve_addresses(str_host):
+        _require_public_address(str_address, str_host=str_host)

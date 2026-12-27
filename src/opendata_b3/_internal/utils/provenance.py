@@ -27,6 +27,13 @@ normalises at the warehouse load boundary, never here and never via a per-reader
 Enforcement: ``bin/check_provenance.py`` (wired into both ``.pre-commit-config.yaml`` and
 ``.github/workflows/tests.yaml``) asserts that every ``src/`` module referencing ``read_table``
 also references ``stamp_provenance`` — so a contract-checked read cannot ship without a stamp.
+
+Imports the CLASS only for a type annotation (stamp_provenance's contract parameter) — it never
+constructs one, so it carries the documented line-scoped exemption to the TID251 ban that keeps
+FileContract construction inside config/contracts/ (see config/AGENTS.md).
+
+``_HASH_CHUNK_BYTES``: Read the file in 1 MiB blocks so hashing a large artifact never loads it
+whole into memory.
 """
 
 from __future__ import annotations
@@ -36,30 +43,14 @@ from datetime import UTC, datetime
 import hashlib
 from importlib import metadata
 from pathlib import Path
-from typing import TYPE_CHECKING
 import uuid
 
 import pandas as pd
 
-# Imports the CLASS only for a type annotation (stamp_provenance's contract parameter) — it never
-# constructs one, so it carries the documented line-scoped exemption to the TID251 ban that keeps
-# FileContract construction inside config/contracts/ (see config/AGENTS.md).
 from opendata_b3._internal.utils.tabular_reader import FileContract  # noqa: TID251
+from opendata_b3._internal.utils.typing import type_checker
 
 
-# Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
-# DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
-# import (no redefinition); at runtime the try/except picks whichever layout shipped.
-if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import type_checker
-else:
-    try:
-        from opendata_b3._internal.utils.typing import type_checker
-    except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import type_checker
-
-
-# Read the file in 1 MiB blocks so hashing a large artifact never loads it whole into memory.
 _HASH_CHUNK_BYTES = 1 << 20
 
 

@@ -19,6 +19,9 @@ and is ``null`` on every row; it is kept: it is a source column.
 This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
 with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
 flows through to the frame, untyped, and nothing reports it.
+
+No CNPJ column: this dataset keys
+on the location.
 """
 
 from __future__ import annotations
@@ -26,8 +29,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column: this dataset keys on the location.
 BDI_DERIVATIVES_PRODUCTION_BATCH_FORMATION_CONILON_COFFEE = FileContract(
     "BDI Derivatives Production Batch Formation Coffee Conilon",
     "bdi_derivatives_production_batch_formation_conilon_coffee",

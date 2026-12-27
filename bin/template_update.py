@@ -315,13 +315,15 @@ def _changed_files(path_root: pathlib.Path) -> list[str]:
     return [k for k in cls_run.stdout.split("\0") if k and (path_root / k).is_file()]
 
 
-def _attempts_file(path_root: pathlib.Path) -> pathlib.Path:
+def _attempts_file(path_root: pathlib.Path, *, str_branch: str) -> pathlib.Path:
     """Locate the record of the merges already written, kept inside the git directory.
 
     Parameters
     ----------
     path_root : pathlib.Path
         The project root.
+    str_branch : str
+        The update branch; each one has its own record.
 
     Returns
     -------
@@ -333,8 +335,9 @@ def _attempts_file(path_root: pathlib.Path) -> pathlib.Path:
     subprocess.CalledProcessError
         If git cannot answer.
     """
+    str_record = f"template-update-merges-{str_branch.replace('/', '-')}"
     cls_run = subprocess.run(  # noqa: S603
-        ["git", "-C", str(path_root), "rev-parse", "--git-path", "template-update-merges"],  # noqa: S607
+        ["git", "-C", str(path_root), "rev-parse", "--git-path", str_record],  # noqa: S607
         capture_output=True,
         encoding="utf-8",
         check=True,
@@ -343,15 +346,13 @@ def _attempts_file(path_root: pathlib.Path) -> pathlib.Path:
     return path_root / cls_run.stdout.strip()
 
 
-def _attempted_merges(path_attempts: pathlib.Path, *, str_branch: str) -> set[str] | None:
+def _attempted_merges(path_attempts: pathlib.Path) -> set[str] | None:
     """Read the merges an earlier run wrote on this branch.
 
     Parameters
     ----------
     path_attempts : pathlib.Path
         The result of :func:`_attempts_file`.
-    str_branch : str
-        The update branch being resumed.
 
     Returns
     -------
@@ -361,8 +362,7 @@ def _attempted_merges(path_attempts: pathlib.Path, *, str_branch: str) -> set[st
     """
     if not path_attempts.is_file():
         return None
-    str_recorded, *list_paths = path_attempts.read_text(encoding="utf-8").splitlines()
-    return set(list_paths) if str_recorded == str_branch else None
+    return set(path_attempts.read_text(encoding="utf-8").splitlines())
 
 
 def _blocked(path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool) -> list[str]:
@@ -497,10 +497,8 @@ def _apply(
     bool_resume = _enter_branch(path_root, str_branch=str_branch)
     if bool_resume is None:
         return 1
-    path_attempts = _attempts_file(path_root)
-    set_attempted = (
-        _attempted_merges(path_attempts, str_branch=str_branch) if bool_resume else set()
-    )
+    path_attempts = _attempts_file(path_root, str_branch=str_branch)
+    set_attempted = _attempted_merges(path_attempts) if bool_resume else set()
     if set_attempted is None:
         print(
             f"ERROR: there is no record of the merges already written on {str_branch}, so they "
@@ -514,7 +512,7 @@ def _apply(
         path_root, path_blueprintx=path_blueprintx, dict_plan=dict_write, dict_sources=dict_sources
     )
     path_attempts.write_text(
-        "\n".join([str_branch, *sorted(set_attempted | set_merges)]) + "\n", encoding="utf-8"
+        "".join(f"{str_rel}\n" for str_rel in sorted(set_attempted | set_merges)), encoding="utf-8"
     )
     list_blocked = _blocked(path_root, dict_plan=dict_plan, bool_resume=bool_resume)
     if list_blocked:

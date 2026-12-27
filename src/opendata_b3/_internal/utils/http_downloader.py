@@ -20,10 +20,11 @@ from functools import partial
 from http.client import HTTPMessage
 import ipaddress
 from pathlib import Path
+import re
 import socket
 from typing import IO, TYPE_CHECKING
 from urllib import error, request
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff
 
@@ -105,7 +106,7 @@ _OPENER: request.OpenerDirector = request.build_opener(_NoRedirectHandler)
 
 @type_checker
 def url_filename(str_url: str) -> str:
-    """Return a filesystem-safe download filename derived from a URL path.
+    """Return a filesystem-safe download filename derived from a URL.
 
     Lives beside the downloader rather than in any one reader: every ingestion section needs
     the same derivation, and a copy per section is a DRY violation waiting to diverge.
@@ -118,11 +119,18 @@ def url_filename(str_url: str) -> str:
     Returns
     -------
     str
-        The last path segment (e.g. ``IN250102.zip``), or ``"download"`` when the URL path
-        has no usable final segment (query-only download endpoints, as B3's
-        ``pesquisapregao/download?filelist=…`` is).
+        ``download_<filelist>`` when the query carries ``filelist`` (B3's
+        ``pesquisapregao/download?filelist=IN250102.zip``), else the last path segment
+        (e.g. ``IN250102.zip``), or ``"download"`` when there is none.
     """
-    str_name = Path(urlsplit(str_url).path).name
+    cls_url = urlsplit(str_url)
+    list_filelist = parse_qs(cls_url.query).get("filelist")
+    if list_filelist:
+        # The prefix is required: B3's archive holds a member with the filelist name, which
+        # would be extracted over the download. The value is untrusted: no separator or "..".
+        str_safe = re.sub(r"[^A-Za-z0-9._-]|\.{2,}", "_", list_filelist[0])
+        return f"download_{str_safe}"
+    str_name = Path(cls_url.path).name
     return str_name if str_name else "download"
 
 

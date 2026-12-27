@@ -62,8 +62,9 @@ se o nome tiver outro formato, se um
 mês se repetir, se faltar ou sobrar uma aba, se faltar uma coluna ou se um limite não for um número
 inteiro. Uma coluna nova aparece como texto.
 
-Para guardar a página e o ZIP brutos (camada _bronze_), passe `path_raw`, com um diretório
-por coleta e por _reader_: os nomes se repetem e uma nova leitura substitui os arquivos.
+Para guardar a página e o ZIP brutos (camada _bronze_), passe `path_raw`. Os nomes começam com
+`warranties_stocks_units_etfs_` e uma nova leitura substitui os arquivos: use um diretório
+por coleta, porque a B3 não publica os retratos anteriores.
 
 ## Colunas
 

@@ -224,6 +224,7 @@ class WarrantiesStocksUnitsEtfsReader(BaseWarrantiesReader):
                 _PAGE_URL,
                 lambda str_html: find_zip_url(str_html, _PAGE_URL, _LINK_TEXT),
                 path_dir,
+                WARRANTIES_STOCKS_UNITS_ETFS.str_source_key,
             )
             # A month in another format would otherwise be left out in silence.
             list_other = sorted(

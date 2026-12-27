@@ -17,3 +17,19 @@ o **registro de debêntures** e o **sigma histórico**.
 - **[Sigma histórico](historical_sigma.md)** — `HistoricalSigmaReader`.
 - **[Características de Debêntures](debentures_characteristics.md)** —
   `DebenturesCharacteristicsReader`.
+
+---
+
+## Artefato bruto — `path_raw`
+
+Estes _readers_ não têm data. Os nomes dos arquivos:
+
+| _Reader_ | Nome |
+|----------|------|
+| Sigma histórico | `historical_sigma_page_0001.json` |
+| Calendário de vencimentos | `options_settlement_calendar_page.html` |
+| Séries de atualização | `page.html` |
+| Debêntures | `Debentures.b64` |
+
+_Readers_ diferentes podem usar o mesmo diretório. Uma nova leitura do mesmo _reader_ substitui os
+arquivos: para guardar o histórico, use um diretório por coleta.

@@ -183,6 +183,7 @@ class WarrantiesBrSovereignBondsReader(BaseWarrantiesReader):
                 WARRANTIES_PAGE_URL,
                 lambda str_html: find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL),
                 path_dir,
+                WARRANTIES_BR_SOVEREIGN_BONDS.str_source_key,
             )
             if len(list_xlsx) != 1:
                 raise ContractError([f"expected one .xlsx in {path_zip.name}, found {list_xlsx}"])

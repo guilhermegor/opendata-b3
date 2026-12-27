@@ -130,15 +130,50 @@ def test_missing_required_attr_raises_at_subclass_definition() -> None:
     ("str_url", "str_expected"),
     [
         ("https://www.b3.com.br/data/IN250102.zip", "IN250102.zip"),
-        ("https://www.b3.com.br/pesquisapregao/download?filelist=IN.zip", "download"),
+        ("https://www.b3.com.br/pesquisapregao/download?filelist=IN.zip", "download_IN.zip"),
+        ("https://x.com/download?filelist=RE261222.ex_", "download_RE261222.ex_"),
+        ("https://x.com/download?filelist=..%2F..%2Fetc%2Fpasswd", "download_____etc_passwd"),
+        ("https://x.com/download?filelist=..%5C..%5Cboot.ini", "download_____boot.ini"),
+        ("https://x.com/download?filelist=C:%5Ca", "download_C__a"),
+        ("https://x.com/download?filelist=", "download"),
         ("https://example.com/", "download"),
     ],
 )
 def test_url_filename_derivation(str_url: str, str_expected: str) -> None:
-    """url_filename takes the last path segment, falling back to 'download'."""
+    """url_filename takes filelist or the last path segment, falling back to 'download'."""
     assert url_filename(str_url) == str_expected
 
 
 def test_base_contract_type_is_filecontract() -> None:
     """The sample reader's contract is a FileContract (sanity: correct seam wired)."""
     assert isinstance(_SampleReader.cls_contract, FileContract)
+
+
+def test_raw_downloads_of_other_files_and_sessions_are_kept_apart(
+    _patch_download: None, tmp_path: Path
+) -> None:
+    """Two file codes and two sessions keep their files; a hostile name stays inside."""
+    path_raw = tmp_path / "raw"
+    for str_name in (
+        "LD261222.csv",
+        "LA261222.csv",
+        "LD261223.csv",
+        "LD261223.csv",
+        "../../x.csv",
+    ):
+
+        class _QueryReader(_SampleReader):
+            str_filelist = str_name
+
+            def build_url(self) -> str:
+                return f"https://example.com/download?filelist={self.str_filelist}"
+
+        _QueryReader(path_raw=path_raw).read()
+
+    assert [path.name for path in tmp_path.iterdir()] == ["raw"]
+    assert sorted(path.name for path in path_raw.iterdir()) == [
+        "download_LA261222.csv",
+        "download_LD261222.csv",
+        "download_LD261223.csv",
+        "download_____x.csv",
+    ]

@@ -115,3 +115,14 @@ def test_read_unknown_or_missing_row_field_fails_loudly(
     )
     with pytest.raises(ValueError, match="b3_listed_companies"):
         B3ListedCompaniesReader().read()
+
+
+def test_raw_pages_carry_the_source_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The kept pages are named after the reader."""
+    _install(monkeypatch, 3)
+    B3ListedCompaniesReader(path_raw=tmp_path).read()
+
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "b3_listed_companies_page_0001.json",
+        "b3_listed_companies_page_0002.json",
+    ]

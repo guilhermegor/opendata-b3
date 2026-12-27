@@ -182,7 +182,7 @@ class _BaseListedCompaniesReader(IngestionReader):
                 {"pageNumber": int_page, "pageSize": self.int_page_size, **dict_extra}
             )
             str_first_url = str_first_url or str_url
-            path_page = fn_download(str_url, path_dir / f"{str_tag}_page_{int_page}.json")
+            path_page = fn_download(str_url, path_dir / f"{str_tag}_page_{int_page:04d}.json")
             list_pages.append(path_page)
             dict_payload = json.loads(path_page.read_text(encoding="utf-8"))
             dict_page = dict_payload["page"]

@@ -286,6 +286,18 @@ destino SQL que precise de _naive_ normaliza no carregamento do _warehouse_, nun
 - **Um caminho** — cada página JSON **bruta e intacta** é gravada ali e **mantida**, _antes_ de
   qualquer parsing. O diretório é criado junto com os pais.
 
+Os nomes dos arquivos:
+
+| Leitura | Nome |
+|---------|------|
+| Tabela do BDI | `<source_key>_<AAAA-MM-DD>_page_0001.json`, uma por página |
+| Arquivo de negócios consolidados | `<source_key>_<AAAA-MM-DD>_request.json`, o CSV com o nome da B3 e a data (`..._AAAAMMDD.csv`) e a cópia `..._table.csv` |
+| Negócio a negócio | `<source_key>_<AAAA-MM-DD>.zip` |
+
+Tabelas e pregões diferentes podem ficar no mesmo diretório. Uma nova leitura da mesma tabela e do
+mesmo pregão substitui os arquivos. Se ela tiver menos páginas, as páginas antigas que sobram
+ficam no diretório.
+
 Guardar o artefato bruto é o que torna a camada _bronze_ autoritativa: quando a B3 muda o contrato
 dos dados e a transformação quebra, os **bytes exatos** que causaram a falha continuam reproduzíveis
 em disco, em vez de perdidos num novo _download_ de uma fonte já alterada.

@@ -54,6 +54,47 @@ def normalize_text(str_value: str) -> str:
 
 
 @type_checker
+def lf_numbered_lines(str_text: str) -> list[tuple[int, str]]:
+    """Return the non-blank lines of a text with their file line numbers.
+
+    Only LF ends a record: ``str.splitlines()`` would also cut on the C0/C1 separators and on
+    U+2028 and U+2029, which can sit inside a text field. A trailing CR is dropped.
+
+    Parameters
+    ----------
+    str_text : str
+        The file's text.
+
+    Returns
+    -------
+    list of tuple of (int, str)
+        Line number (counting blank lines) and line.
+    """
+    iter_lines = (
+        (int_line, str_line.removesuffix("\r"))
+        for int_line, str_line in enumerate(str_text.split("\n"), start=1)
+    )
+    return [(int_line, str_line) for int_line, str_line in iter_lines if str_line.strip()]
+
+
+@type_checker
+def lf_lines(str_text: str) -> list[str]:
+    """Return the non-blank lines of a text, split on LF only (see :func:`lf_numbered_lines`).
+
+    Parameters
+    ----------
+    str_text : str
+        The file's text.
+
+    Returns
+    -------
+    list of str
+        The lines.
+    """
+    return [str_line for _, str_line in lf_numbered_lines(str_text)]
+
+
+@type_checker
 def safe_str(value: object, *, default: str = "") -> str:
     """Stringify ``value`` without ever producing the literal ``"nan"``.
 

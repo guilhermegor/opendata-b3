@@ -166,6 +166,114 @@ class XmlFlattener(Protocol, metaclass=ProtocolTypeCheckerMeta):
         ...
 
 
+@type_checker
+def _require_attributes(cls_reader: type) -> None:
+    """Refuse a concrete reader that does not set every required attribute.
+
+    Parameters
+    ----------
+    cls_reader : type
+        The subclass.
+
+    Raises
+    ------
+    NotImplementedError
+        Naming the missing attributes.
+    """
+    list_missing = [str_attr for str_attr in _REQUIRED_ATTRS if not hasattr(cls_reader, str_attr)]
+    if list_missing:
+        raise NotImplementedError(
+            f"{cls_reader.__name__} must set class attribute(s): {', '.join(list_missing)}"
+        )
+
+
+@type_checker
+def _members_ending(path_archive: Path, *, str_suffix: str) -> list[str]:
+    """Return the archive's members with a suffix, ignoring case.
+
+    Parameters
+    ----------
+    path_archive : pathlib.Path
+        The ZIP.
+    str_suffix : str
+        Lower-case suffix.
+
+    Returns
+    -------
+    list of str
+        The names.
+    """
+    return [
+        str_name
+        for str_name in list_member_names(path_archive)
+        if str_name.lower().endswith(str_suffix)
+    ]
+
+
+@type_checker
+def _open_inner_zip(
+    path_archive: Path, *, set_seen: set[str], path_dir: Path, str_source: str
+) -> Path:
+    """Extract the next inner ZIP not opened yet.
+
+    Parameters
+    ----------
+    path_archive : pathlib.Path
+        The ZIP holding no XML.
+    set_seen : set of str
+        Inner names already opened, updated in place.
+    path_dir : pathlib.Path
+        Where to extract.
+    str_source : str
+        The download's name, for the message.
+
+    Returns
+    -------
+    pathlib.Path
+        The inner ZIP.
+
+    Raises
+    ------
+    ValueError
+        If there is none left.
+    """
+    list_zip = [
+        str_name
+        for str_name in _members_ending(path_archive, str_suffix=".zip")
+        if str_name not in set_seen
+    ]
+    if not list_zip:
+        raise ValueError(f"no .xml member in {str_source}")
+    set_seen.add(list_zip[0])
+    return extract_members(path_archive, path_dest_dir=path_dir, list_members=[list_zip[0]])[0]
+
+
+@type_checker
+def _latest_xml(path_download: Path, *, path_dir: Path) -> Path:
+    """Open nested ZIPs until one holds XML, then extract its newest snapshot.
+
+    Parameters
+    ----------
+    path_download : pathlib.Path
+        The downloaded ZIP.
+    path_dir : pathlib.Path
+        Where to extract.
+
+    Returns
+    -------
+    pathlib.Path
+        The XML file.
+    """
+    path_archive = path_download
+    set_seen: set[str] = set()
+    while not (list_xml := _members_ending(path_archive, str_suffix=".xml")):
+        path_archive = _open_inner_zip(
+            path_archive, set_seen=set_seen, path_dir=path_dir, str_source=path_download.name
+        )
+    str_latest = max(list_xml, key=lambda name: _snapshot_stamp(path_archive, str_member=name))
+    return extract_members(path_archive, path_dest_dir=path_dir, list_members=[str_latest])[0]
+
+
 class _BaseInstrumentsFileReader(IngestionReader):
     """Template-method base for a reader of the BVBG.028.02 instruments file.
 
@@ -232,13 +340,8 @@ class _BaseInstrumentsFileReader(IngestionReader):
             If the subclass does not set every attribute in :data:`_REQUIRED_ATTRS`.
         """
         super().__init_subclass__(**kwargs)
-        if cls.__dict__.get("bool_abstract_base", False):
-            return  # an intermediate base; the concrete readers below it are checked
-        list_missing = [str_attr for str_attr in _REQUIRED_ATTRS if not hasattr(cls, str_attr)]
-        if list_missing:
-            raise NotImplementedError(
-                f"{cls.__name__} must set class attribute(s): {', '.join(list_missing)}"
-            )
+        if not cls.__dict__.get("bool_abstract_base", False):
+            _require_attributes(cls)
 
     def __init__(
         self,
@@ -295,12 +398,23 @@ class _BaseInstrumentsFileReader(IngestionReader):
         }
         if self.dict_full_paths is not None:
             return {**dict_out, **self.dict_full_paths}
+        return {**dict_out, **self._sub_block_paths()}
+
+    def _sub_block_paths(self) -> dict[str, tuple[str, ...]]:
+        """Return the reader's own paths below its sub-block.
+
+        Returns
+        -------
+        dict of {str: tuple of str}
+            Column to path; empty without a sub-block.
+        """
         if self.str_sub_block is None:
-            return dict_out
+            return {}
         str_prefix = f"InstrmInf/{self.str_sub_block}"
-        for str_col, str_path in self.dict_own_paths.items():
-            dict_out[str_col] = (f"{str_prefix}/{str_path}",)
-        return dict_out
+        return {
+            str_col: (f"{str_prefix}/{str_path}",)
+            for str_col, str_path in self.dict_own_paths.items()
+        }
 
     @property
     def dict_dtypes(self) -> dict[str, str]:
@@ -371,32 +485,24 @@ class _BaseInstrumentsFileReader(IngestionReader):
         ever extracted: writing every snapshot out would cost hundreds of megabytes of disk per
         read to then parse one of them.
         """
-        path_archive = path_download
-        set_seen: set[str] = set()
-        while True:
-            list_names = list_member_names(path_archive)
-            list_xml = [str_name for str_name in list_names if str_name.lower().endswith(".xml")]
-            if list_xml:
-                dict_stamps = {
-                    str_name: _snapshot_stamp(path_archive, str_member=str_name)
-                    for str_name in list_xml
-                }
-                str_latest = max(dict_stamps, key=dict_stamps.__getitem__)
-                path_xml = extract_members(
-                    path_archive, path_dest_dir=path_dir, list_members=[str_latest]
-                )[0]
-                break
-            list_zip = [
-                str_name
-                for str_name in list_names
-                if str_name.lower().endswith(".zip") and str_name not in set_seen
-            ]
-            if not list_zip:
-                raise ValueError(f"no .xml member in {path_download.name}")
-            set_seen.add(list_zip[0])
-            path_archive = extract_members(
-                path_archive, path_dest_dir=path_dir, list_members=[list_zip[0]]
-            )[0]
+        path_xml = _latest_xml(path_download, path_dir=path_dir)
+        return self._flattened(path_xml, path_dir=path_dir)
+
+    def _flattened(self, path_xml: Path, *, path_dir: Path) -> Path:
+        """Rewrite the XML when the reader declares a flattening step.
+
+        Parameters
+        ----------
+        path_xml : pathlib.Path
+            The extracted XML.
+        path_dir : pathlib.Path
+            Where to write.
+
+        Returns
+        -------
+        pathlib.Path
+            The file to read.
+        """
         if self.flatten_xml is None:
             return path_xml
         path_flat = path_dir / f"{path_xml.stem}.flat.xml"

@@ -27,6 +27,7 @@ import io
 from pathlib import Path
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
+from opendata_b3._internal.utils.text import lf_numbered_lines
 from opendata_b3.search_trading_session._base_pregao_reader import _BasePregaoReader
 
 
@@ -129,32 +130,87 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
             If the file is empty, holds only the date line while :attr:`bool_records_required`
             is set, the first line is not a date, or :meth:`_split_record` rejects a record.
         """
-        sep = self.str_csv_sep
-        # Only LF ends a record: str.splitlines() would also cut on the C0/C1 separators and
-        # the Unicode line and paragraph separators (U+2028, U+2029).
-        # Lines are numbered before the blank ones are skipped, so errors name the file line.
-        list_lines = [
-            (int_line, s.removesuffix("\r"))
-            for int_line, s in enumerate(str_text.split("\n"), start=1)
-        ]
-        list_lines = [(int_line, s) for int_line, s in list_lines if s.strip()]
+        list_lines = lf_numbered_lines(str_text)
+        self._require_content(list_lines)
+        str_iso_date = self._header_date(list_lines[0][1])
+        buf_out = io.StringIO()
+        cls_writer = csv.writer(buf_out, delimiter=self.str_csv_sep, lineterminator="\n")
+        cls_writer.writerow([self.str_header_date_col, *self.list_columns])
+        cls_writer.writerows(
+            [str_iso_date, *self._split_record(str_line, int_line=int_line)]
+            for int_line, str_line in list_lines[1:]
+        )
+        return buf_out.getvalue()
+
+    def _require_content(self, list_lines: list[tuple[int, str]]) -> None:
+        """Refuse an empty file, or one without the records it must have.
+
+        Parameters
+        ----------
+        list_lines : list of tuple of (int, str)
+            The non-blank lines.
+        """
+        self._require_lines(list_lines)
+        self._require_records(list_lines)
+
+    def _require_lines(self, list_lines: list[tuple[int, str]]) -> None:
+        """Refuse an empty file.
+
+        Parameters
+        ----------
+        list_lines : list of tuple of (int, str)
+            The non-blank lines.
+
+        Raises
+        ------
+        ValueError
+            If there is none.
+        """
         if not list_lines:
             raise ValueError(f"{self.str_member}: empty file")
+
+    def _require_records(self, list_lines: list[tuple[int, str]]) -> None:
+        """Refuse a date line alone, when records are required.
+
+        Parameters
+        ----------
+        list_lines : list of tuple of (int, str)
+            The non-blank lines.
+
+        Raises
+        ------
+        ValueError
+            If there is no record.
+        """
         if self.bool_records_required and len(list_lines) < _DATE_AND_ONE_RECORD:
             raise ValueError(f"{self.str_member}: no records after the date line")
-        # The file is decoded as plain UTF-8, so a BOM (U+FEFF) would stay on the first line.
-        str_date_line = list_lines[0][1].removeprefix("\N{ZERO WIDTH NO-BREAK SPACE}").strip()
+
+    def _header_date(self, str_line: str) -> str:
+        """Return the ISO date of the first line.
+
+        The file is decoded as plain UTF-8, so a BOM (U+FEFF) would stay on the first line.
+
+        Parameters
+        ----------
+        str_line : str
+            The first line.
+
+        Returns
+        -------
+        str
+            The ISO date.
+
+        Raises
+        ------
+        ValueError
+            If the line is not a date.
+        """
+        str_date_line = str_line.removeprefix("\N{ZERO WIDTH NO-BREAK SPACE}").strip()
         try:
-            str_date = datetime.strptime(str_date_line, self.str_header_date_format).date()
+            dt_header = datetime.strptime(str_date_line, self.str_header_date_format)
         except ValueError as err:
             raise ValueError(f"{self.str_member}: first line is not a date") from err
-        buf_out = io.StringIO()
-        cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
-        cls_writer.writerow([self.str_header_date_col, *self.list_columns])
-        str_iso_date = str_date.isoformat()
-        for int_line, str_line in list_lines[1:]:
-            cls_writer.writerow([str_iso_date, *self._split_record(str_line, int_line=int_line)])
-        return buf_out.getvalue()
+        return dt_header.date().isoformat()
 
     def _split_record(self, str_line: str, *, int_line: int) -> list[str]:
         """Return the fields of one record, checking its terminator and field count.
@@ -181,9 +237,29 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
             If the record does not end in the ``;`` terminator, has a value after the last
             documented field, or has fewer fields than :attr:`list_columns`.
         """
-        sep = self.str_csv_sep
+        list_fields = str_line.split(self.str_csv_sep)
+        self._require_nothing_extra(list_fields, int_line=int_line)
+        self._require_terminator(list_fields, int_line=int_line)
+        list_fields.pop()
+        self._require_field_count(list_fields, int_line=int_line)
+        return list_fields
+
+    def _require_nothing_extra(self, list_fields: list[str], *, int_line: int) -> None:
+        """Refuse a value after the last documented field.
+
+        Parameters
+        ----------
+        list_fields : list of str
+            The split line.
+        int_line : int
+            Line number.
+
+        Raises
+        ------
+        ValueError
+            If there is one.
+        """
         int_cols = len(self.list_columns)
-        list_fields = str_line.split(sep)
         if len(list_fields) > int_cols + 1 or (
             len(list_fields) == int_cols + 1 and list_fields[-1]
         ):
@@ -191,12 +267,45 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
                 f"{self.str_member} line {int_line}: value after the last documented "
                 f"field ({len(list_fields)} parts, layout has {int_cols} fields)"
             )
+
+    def _require_terminator(self, list_fields: list[str], *, int_line: int) -> None:
+        """Refuse a line that does not end in the separator.
+
+        Parameters
+        ----------
+        list_fields : list of str
+            The split line.
+        int_line : int
+            Line number.
+
+        Raises
+        ------
+        ValueError
+            If it does not.
+        """
         if list_fields[-1]:
-            raise ValueError(f"{self.str_member} line {int_line}: no {sep!r} terminator")
-        list_fields.pop()
+            raise ValueError(
+                f"{self.str_member} line {int_line}: no {self.str_csv_sep!r} terminator"
+            )
+
+    def _require_field_count(self, list_fields: list[str], *, int_line: int) -> None:
+        """Refuse a short line.
+
+        Parameters
+        ----------
+        list_fields : list of str
+            The fields.
+        int_line : int
+            Line number.
+
+        Raises
+        ------
+        ValueError
+            If fields are missing.
+        """
+        int_cols = len(self.list_columns)
         if len(list_fields) < int_cols:
             raise ValueError(
                 f"{self.str_member} line {int_line}: {len(list_fields)} fields, "
                 f"layout has {int_cols}"
             )
-        return list_fields

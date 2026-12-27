@@ -43,6 +43,87 @@ _DECIMAL_COLS: tuple[str, ...] = (
 
 
 @type_checker
+def _header_date(list_head: list[str]) -> str:
+    """Return the ISO date of the 3-field header.
+
+    Parameters
+    ----------
+    list_head : list of str
+        The first line.
+
+    Returns
+    -------
+    str
+        The ISO date.
+
+    Raises
+    ------
+    ValueError
+        If the line is not a header.
+    """
+    if len(list_head) != _HEADER_FIELDS:
+        raise ValueError(f"{_MEMBER}: first line is not a 3-field header")
+    return date.fromisoformat(list_head[0]).isoformat()
+
+
+@type_checker
+def _flat_mtm(list_row: list[str], *, int_line: int, list_instrument: list[str]) -> list[str]:
+    """Join an ``MTM`` record to the instrument above it.
+
+    Parameters
+    ----------
+    list_row : list of str
+        The record.
+    int_line : int
+        Its line number.
+    list_instrument : list of str
+        The instrument in force; empty before the first one.
+
+    Returns
+    -------
+    list of str
+        The row, without the date.
+
+    Raises
+    ------
+    ValueError
+        For any other record, or an ``MTM`` before an instrument.
+    """
+    if list_row[0] != "MTM" or len(list_row) != _MTM_FIELDS or not list_instrument:
+        raise ValueError(f"{_MEMBER} line {int_line}: unexpected record {list_row[:1]}")
+    list_values = [str_val.replace(",", ".") for str_val in list_row[2:6]]
+    return [*list_instrument, list_row[1], *list_values]
+
+
+@type_checker
+def _consume_record(
+    list_row: list[str], *, int_line: int, list_instrument: list[str]
+) -> tuple[list[str], list[list[str]]]:
+    """Take one record: a new instrument, or a price of the instrument in force.
+
+    Parameters
+    ----------
+    list_row : list of str
+        The record.
+    int_line : int
+        Its line number.
+    list_instrument : list of str
+        The instrument in force.
+
+    Returns
+    -------
+    tuple
+        The instrument now in force and the rows this record produces. The instrument is
+        reordered to the flat layout: id, origin, clearing house, price, ticker.
+    """
+    if list_row[0] == "INSTRUMENT" and len(list_row) == _INSTRUMENT_FIELDS:
+        return [*list_row[1:4], list_row[4].replace(",", "."), list_row[5]], []
+    return list_instrument, [
+        _flat_mtm(list_row, int_line=int_line, list_instrument=list_instrument)
+    ]
+
+
+@type_checker
 def _flatten(path_csv: Path, *, path_out: Path, str_sep: str) -> None:
     """Write the one-row-per-holding-day CSV of a ``MaximumTheoreticalMargin.csv``.
 
@@ -66,24 +147,15 @@ def _flatten(path_csv: Path, *, path_out: Path, str_sep: str) -> None:
         path_out.open("w", encoding="utf-8", newline="") as fh_out,
     ):
         iter_rows = csv.reader(fh_in, delimiter=str_sep)
-        list_head = next(iter_rows, [])
-        if len(list_head) != _HEADER_FIELDS:
-            raise ValueError(f"{_MEMBER}: first line is not a 3-field header")
-        str_date = date.fromisoformat(list_head[0]).isoformat()
+        str_date = _header_date(next(iter_rows, []))
         cls_writer = csv.writer(fh_out, delimiter=str_sep, lineterminator="\n")
         cls_writer.writerow(_FLAT_COLUMNS)
-        list_instrument: list[str] | None = None
-        for int_line, list_row in enumerate(iter_rows, start=2):
-            if not list_row:
-                continue
-            if list_row[0] == "INSTRUMENT" and len(list_row) == _INSTRUMENT_FIELDS:
-                # Reorder to the flat layout: id, origin, clearing house, price, ticker.
-                list_instrument = [*list_row[1:4], list_row[4].replace(",", "."), list_row[5]]
-            elif list_row[0] == "MTM" and len(list_row) == _MTM_FIELDS and list_instrument:
-                list_values = [str_val.replace(",", ".") for str_val in list_row[2:6]]
-                cls_writer.writerow([str_date, *list_instrument, list_row[1], *list_values])
-            else:
-                raise ValueError(f"{_MEMBER} line {int_line}: unexpected record {list_row[:1]}")
+        list_instrument: list[str] = []
+        for int_line, list_row in filter(lambda pair: pair[1], enumerate(iter_rows, start=2)):
+            list_instrument, list_out = _consume_record(
+                list_row, int_line=int_line, list_instrument=list_instrument
+            )
+            cls_writer.writerows([str_date, *list_values] for list_values in list_out)
 
 
 class MaximumTheoreticalMarginReader(_BasePregaoReader):

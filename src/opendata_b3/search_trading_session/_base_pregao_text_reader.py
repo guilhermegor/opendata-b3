@@ -29,6 +29,7 @@ import io
 from pathlib import Path
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
+from opendata_b3._internal.utils.text import lf_lines
 from opendata_b3.search_trading_session._base_pregao_reader import _BasePregaoReader
 
 
@@ -139,26 +140,66 @@ class _BasePregaoTextReader(_BasePregaoReader):
             If the first line is not a well-formed header record, or a body record has another
             record type or a field count different from :attr:`list_columns`.
         """
-        sep = self.str_csv_sep
-        # Only LF ends a record: str.splitlines() would also cut on \x85, \u2028 and \x1c, which
-        # can sit inside a text field. B3's quotes are plain text, so fields are split literally.
-        list_lines = [s.removesuffix("\r") for s in str_text.split("\n")]
-        list_lines = [s for s in list_lines if s.strip()]
-        list_head = list_lines[0].split(sep) if list_lines else []
+        list_lines = lf_lines(str_text)
+        str_date = self._header_date(list_lines)
+        buf_out = io.StringIO()
+        cls_writer = csv.writer(buf_out, delimiter=self.str_csv_sep, lineterminator="\n")
+        cls_writer.writerow([self.str_header_date_col, *self.list_columns])
+        cls_writer.writerows(
+            [str_date, *self._record_fields(str_line, int_line=int_line)]
+            for int_line, str_line in enumerate(list_lines[1:], start=2)
+        )
+        return buf_out.getvalue()
+
+    def _header_date(self, list_lines: list[str]) -> str:
+        """Return the ISO date of the header record.
+
+        Parameters
+        ----------
+        list_lines : list of str
+            The non-blank lines.
+
+        Returns
+        -------
+        str
+            The ISO date.
+
+        Raises
+        ------
+        ValueError
+            If the first line is not the header record.
+        """
+        list_head = list_lines[0].split(self.str_csv_sep) if list_lines else []
         if len(list_head) != self.int_header_fields or list_head[0] != self.str_header_type:
             raise ValueError(
                 f"{self.str_member}: first line is not a {self.str_header_type} header"
             )
-        str_date = datetime.strptime(list_head[1], self.str_header_date_format).date().isoformat()
-        buf_out = io.StringIO()
-        cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
-        cls_writer.writerow([self.str_header_date_col, *self.list_columns])
-        for int_line, str_line in enumerate(list_lines[1:], start=2):
-            list_fields = str_line.split(sep)
-            if list_fields[0] != self.str_body_type or len(list_fields) != len(self.list_columns):
-                raise ValueError(
-                    f"{self.str_member} line {int_line}: expected a {self.str_body_type} record "
-                    f"with {len(self.list_columns)} fields, got {len(list_fields)}"
-                )
-            cls_writer.writerow([str_date, *list_fields])
-        return buf_out.getvalue()
+        return datetime.strptime(list_head[1], self.str_header_date_format).date().isoformat()
+
+    def _record_fields(self, str_line: str, *, int_line: int) -> list[str]:
+        """Split a body line. B3's quotes are plain text, so fields are split literally.
+
+        Parameters
+        ----------
+        str_line : str
+            The line.
+        int_line : int
+            Line number.
+
+        Returns
+        -------
+        list of str
+            The fields.
+
+        Raises
+        ------
+        ValueError
+            If the record type or width is wrong.
+        """
+        list_fields = str_line.split(self.str_csv_sep)
+        if list_fields[0] != self.str_body_type or len(list_fields) != len(self.list_columns):
+            raise ValueError(
+                f"{self.str_member} line {int_line}: expected a {self.str_body_type} record "
+                f"with {len(self.list_columns)} fields, got {len(list_fields)}"
+            )
+        return list_fields

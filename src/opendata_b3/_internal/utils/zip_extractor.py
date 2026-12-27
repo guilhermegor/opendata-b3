@@ -12,6 +12,8 @@ returning all members, a subset, or a single member.
 
 from __future__ import annotations
 
+import io
+import itertools
 from pathlib import Path
 from typing import TYPE_CHECKING
 import zipfile
@@ -104,6 +106,94 @@ def _password_bytes(str_password: str | None) -> bytes | None:
         The encoded password.
     """
     return str_password.encode() if str_password else None
+
+
+@type_checker
+def _require_single(list_names: list[str], *, str_what: str, str_where: str) -> str:
+    """Return the only name of an archive.
+
+    Parameters
+    ----------
+    list_names : list of str
+        Member names.
+    str_what : str
+        What one member was expected to be, for the message.
+    str_where : str
+        The archive's name, for the message.
+
+    Returns
+    -------
+    str
+        The name.
+
+    Raises
+    ------
+    ValueError
+        If there is not exactly one.
+    """
+    if len(list_names) != 1:
+        raise ValueError(f"expected one {str_what} in {str_where}, got {list_names}")
+    return list_names[0]
+
+
+@type_checker
+def read_wrapped_text_member(path_zip: Path, *, str_encoding: str) -> tuple[str, str]:
+    """Read the one text file of a ZIP wrapped in a self-extracting ``.exe`` inside a ZIP.
+
+    The ``.exe`` is opened as an archive (its MZ stub is skipped) and never run.
+
+    Parameters
+    ----------
+    path_zip : pathlib.Path
+        The outer ZIP.
+    str_encoding : str
+        Encoding of the text file.
+
+    Returns
+    -------
+    tuple of (str, str)
+        The text member's name and its text.
+
+    Raises
+    ------
+    ValueError
+        If either archive does not hold exactly one member.
+    """
+    with zipfile.ZipFile(path_zip) as cls_outer:
+        str_outer = _require_single(
+            cls_outer.namelist(), str_what="member", str_where=path_zip.name
+        )
+    bytes_exe = extract_member_to_memory(path_zip, str_member=str_outer)
+    with zipfile.ZipFile(io.BytesIO(bytes_exe)) as cls_inner:
+        str_inner = _require_single(
+            cls_inner.namelist(), str_what="text member", str_where=str_outer
+        )
+        return str_inner, cls_inner.read(str_inner).decode(str_encoding)
+
+
+@type_checker
+def extract_all_nested(path_zip: Path, *, path_dest_dir: Path) -> list[Path]:
+    """Extract an archive and, one level down, every ZIP it holds.
+
+    Parameters
+    ----------
+    path_zip : pathlib.Path
+        The archive.
+    path_dest_dir : pathlib.Path
+        Where to extract; an inner ZIP goes into a folder named after it.
+
+    Returns
+    -------
+    list of pathlib.Path
+        The outer members followed by the inner ones.
+    """
+    list_outer = extract_all(path_zip, path_dest_dir=path_dest_dir)
+    iter_inner = (
+        extract_all(path_inner, path_dest_dir=path_dest_dir / path_inner.stem)
+        for path_inner in list_outer
+        if path_inner.suffix.lower() == ".zip"
+    )
+    return list_outer + list(itertools.chain.from_iterable(iter_inner))
 
 
 @type_checker

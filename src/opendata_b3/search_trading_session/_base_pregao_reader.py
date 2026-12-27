@@ -50,7 +50,9 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Sequence
-from datetime import date
+import csv
+from datetime import date, datetime
+import io
 from pathlib import Path
 
 import pandas as pd
@@ -66,7 +68,8 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract, RawLayout, read_table
-from opendata_b3._internal.utils.zip_extractor import extract_all, find_member
+from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.zip_extractor import extract_all_nested, find_member
 
 
 # Root every trading-session download serves from. Declared once for the whole section so a
@@ -78,6 +81,54 @@ _DISTRIBUTION_NAME: str = "opendata-b3"
 # Class attributes every concrete reader must define; checked at subclass-creation time so a
 # reader that forgets one fails loudly when the class is imported, not deep inside read().
 _REQUIRED_ATTRS: tuple[str, ...] = ("str_source_key", "cls_contract", "dict_dtypes")
+
+
+@type_checker
+def _iso_or_blank(str_value: str) -> str:
+    """Write a ``dd/mm/yyyy`` cell as ISO, leaving a blank one blank.
+
+    Parameters
+    ----------
+    str_value : str
+        The cell.
+
+    Returns
+    -------
+    str
+        The ISO date or ``""``.
+    """
+    return datetime.strptime(str_value, "%d/%m/%Y").date().isoformat() if str_value else str_value
+
+
+@type_checker
+def rewrite_date_columns(str_csv: str, *, str_sep: str, tuple_cols: tuple[str, ...]) -> str:
+    """Rewrite the named ``dd/mm/yyyy`` columns of a CSV text as ISO.
+
+    Parameters
+    ----------
+    str_csv : str
+        CSV text with a header line.
+    str_sep : str
+        Field separator.
+    tuple_cols : tuple of str
+        Columns to rewrite.
+
+    Returns
+    -------
+    str
+        The CSV text.
+    """
+    list_rows = list(csv.reader(io.StringIO(str_csv), delimiter=str_sep))
+    set_idx = {list_rows[0].index(str_col) for str_col in tuple_cols}
+    list_body = [
+        [_iso_or_blank(value) if i in set_idx else value for i, value in enumerate(row)]
+        for row in list_rows[1:]
+    ]
+    buf_out = io.StringIO()
+    csv.writer(buf_out, delimiter=str_sep, lineterminator="\n").writerows(
+        [list_rows[0], *list_body]
+    )
+    return buf_out.getvalue()
 
 
 class _BasePregaoReader(IngestionReader):
@@ -210,9 +261,7 @@ class _BasePregaoReader(IngestionReader):
         if self.str_member is None:
             return path_download
         path_dir = path_download.parent / f"{path_download.name}_extracted"
-        list_paths = extract_all(path_download, path_dest_dir=path_dir)
-        for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
-            list_paths += extract_all(path_inner, path_dest_dir=path_dir / path_inner.stem)
+        list_paths = extract_all_nested(path_download, path_dest_dir=path_dir)
         return find_member(list_paths, str_name=self.str_member)
 
     def read(self) -> pd.DataFrame:

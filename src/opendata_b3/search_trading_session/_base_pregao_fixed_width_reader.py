@@ -30,14 +30,13 @@ stream line by line if a sibling ever ships hundreds of megabytes.
 from __future__ import annotations
 
 import csv
-import io
 from pathlib import Path
 import re
-import zipfile
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
+from opendata_b3._internal.utils.text import lf_numbered_lines
 from opendata_b3._internal.utils.typing import type_checker
-from opendata_b3._internal.utils.zip_extractor import extract_member_to_memory
+from opendata_b3._internal.utils.zip_extractor import read_wrapped_text_member
 from opendata_b3.search_trading_session._base_pregao_reader import _BasePregaoReader
 
 
@@ -76,6 +75,116 @@ def _insert_decimal_point(str_digits: str, *, int_places: int) -> str:
         return str_digits.lstrip("0") or "0"
     str_padded = str_digits.rjust(int_places + 1, "0")
     return (str_padded[:-int_places].lstrip("0") or "0") + "." + str_padded[-int_places:]
+
+
+@type_checker
+def _require_layout_attributes(cls_reader: type[_BasePregaoFixedWidthReader]) -> None:
+    """Refuse a reader that leaves a required attribute empty.
+
+    Parameters
+    ----------
+    cls_reader : type
+        The subclass.
+
+    Raises
+    ------
+    NotImplementedError
+        Naming the first one.
+    """
+    list_empty = [str_attr for str_attr in _REQUIRED_ATTRS if not getattr(cls_reader, str_attr)]
+    if list_empty:
+        raise NotImplementedError(
+            f"{cls_reader.__name__} must set class attribute: {list_empty[0]}"
+        )
+
+
+@type_checker
+def _require_sign_places(cls_reader: type[_BasePregaoFixedWidthReader]) -> None:
+    """Refuse a signed column without implied decimals.
+
+    Parameters
+    ----------
+    cls_reader : type
+        The subclass.
+
+    Raises
+    ------
+    ValueError
+        If there is one.
+    """
+    if set(cls_reader.dict_signs) - set(cls_reader.dict_implied_decimals):
+        raise ValueError(
+            f"{cls_reader.__name__}: dict_signs needs dict_implied_decimals for the column"
+        )
+
+
+@type_checker
+def _require_declared_fields(cls_reader: type[_BasePregaoFixedWidthReader]) -> None:
+    """Refuse a reference to a field the layout does not declare.
+
+    Parameters
+    ----------
+    cls_reader : type
+        The subclass.
+
+    Raises
+    ------
+    ValueError
+        Naming them.
+    """
+    set_names = {str_name for str_name, _, _ in cls_reader.tuple_fields}
+    set_used = (
+        set(cls_reader.dict_implied_decimals)
+        | set(cls_reader.dict_signs)
+        | set(cls_reader.dict_signs.values())
+        | {v for v in cls_reader.dict_implied_decimals.values() if isinstance(v, str)}
+    )
+    if set_used - set_names:
+        raise ValueError(
+            f"{cls_reader.__name__}: undeclared field(s) {sorted(set_used - set_names)}"
+        )
+
+
+@type_checker
+def _require_places(str_places: str, *, int_row: int) -> None:
+    """Refuse a number of decimal places that is not digits.
+
+    Parameters
+    ----------
+    str_places : str
+        The text.
+    int_row : int
+        Line number.
+
+    Raises
+    ------
+    ValueError
+        If it is not ASCII digits.
+    """
+    if not _RE_ASCII_DIGITS.fullmatch(str_places):
+        raise ValueError(f"line {int_row}: bad decimal places {str_places!r}")
+
+
+@type_checker
+def _require_digits(str_digits: str, *, str_name: str, int_row: int) -> None:
+    """Refuse an amount that is not digits.
+
+    Parameters
+    ----------
+    str_digits : str
+        The text.
+    str_name : str
+        The column.
+    int_row : int
+        Line number.
+
+    Raises
+    ------
+    ValueError
+        If it is not ASCII digits.
+    """
+    if not _RE_ASCII_DIGITS.fullmatch(str_digits):
+        raise ValueError(f"line {int_row}: {str_name} is not numeric: {str_digits!r}")
 
 
 class _BasePregaoFixedWidthReader(_BasePregaoReader):
@@ -133,22 +242,9 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
             If a sign column or implied-decimal column is not declared in ``tuple_fields``.
         """
         super().__init_subclass__(**kwargs)
-        for str_attr in _REQUIRED_ATTRS:
-            if not getattr(cls, str_attr):
-                raise NotImplementedError(f"{cls.__name__} must set class attribute: {str_attr}")
-        set_names = {str_name for str_name, _, _ in cls.tuple_fields}
-        set_used = (
-            set(cls.dict_implied_decimals)
-            | set(cls.dict_signs)
-            | set(cls.dict_signs.values())
-            | {v for v in cls.dict_implied_decimals.values() if isinstance(v, str)}
-        )
-        if set(cls.dict_signs) - set(cls.dict_implied_decimals):
-            raise ValueError(
-                f"{cls.__name__}: dict_signs needs dict_implied_decimals for the column"
-            )
-        if set_used - set_names:
-            raise ValueError(f"{cls.__name__}: undeclared field(s) {sorted(set_used - set_names)}")
+        _require_layout_attributes(cls)
+        _require_sign_places(cls)
+        _require_declared_fields(cls)
 
     def locate_table(self, path_download: Path) -> Path:
         """Unwrap the ``.ex_`` and write its fixed-width rows as a CSV beside the download.
@@ -169,17 +265,7 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
             If the archive layout is not the one described above, a line is not exactly the
             declared width, or a sign/numeric field is malformed.
         """
-        with zipfile.ZipFile(path_download) as zip_outer:
-            list_outer = zip_outer.namelist()
-        if len(list_outer) != 1:
-            raise ValueError(f"expected one member in {path_download.name}, got {list_outer}")
-        bytes_exe = extract_member_to_memory(path_download, str_member=list_outer[0])
-        with zipfile.ZipFile(io.BytesIO(bytes_exe)) as zip_inner:  # MZ stub skipped, never run
-            list_inner = zip_inner.namelist()
-            if len(list_inner) != 1:
-                raise ValueError(f"expected one text member in {list_outer[0]}, got {list_inner}")
-            str_text = zip_inner.read(list_inner[0]).decode(self.str_encoding)
-
+        _, str_text = read_wrapped_text_member(path_download, str_encoding=self.str_encoding)
         set_sign_cols = set(self.dict_signs.values())
         list_out_cols = [
             str_name for str_name, _, _ in self.tuple_fields if str_name not in set_sign_cols
@@ -188,13 +274,10 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         with path_csv.open("w", encoding="utf-8", newline="") as file_csv:
             writer = csv.writer(file_csv, delimiter=self.str_csv_sep)
             writer.writerow(list_out_cols)
-            for int_row, str_line in enumerate(str_text.split("\n"), start=1):
-                str_line = str_line.removesuffix("\r")  # noqa: PLW2901
-                if not str_line.strip():
-                    continue
-                writer.writerow(
-                    self._parse_line(str_line, int_row=int_row, list_out_cols=list_out_cols)
-                )
+            writer.writerows(
+                self._parse_line(str_line, int_row=int_row, list_out_cols=list_out_cols)
+                for int_row, str_line in lf_numbered_lines(str_text)
+            )
         return path_csv
 
     def _parse_line(self, str_line: str, *, int_row: int, list_out_cols: list[str]) -> list[str]:
@@ -219,30 +302,94 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
         ValueError
             If the line is not exactly the layout width, or a numeric/sign field is malformed.
         """
+        dict_cells = self._slice_line(str_line, int_row=int_row)
+        dict_cells.update(
+            {
+                str_name: ""
+                for str_name in self.tuple_zero_as_null
+                if dict_cells[str_name] and not dict_cells[str_name].strip("0")
+            }
+        )
+        for str_name, places in self.dict_implied_decimals.items():
+            self._scale_cell(dict_cells, str_name=str_name, places=places, int_row=int_row)
+        return [dict_cells[str_name] for str_name in list_out_cols]
+
+    def _slice_line(self, str_line: str, *, int_row: int) -> dict[str, str]:
+        """Cut a fixed-width line into its named cells.
+
+        Parameters
+        ----------
+        str_line : str
+            The line.
+        int_row : int
+            Its number.
+
+        Returns
+        -------
+        dict of {str: str}
+            Field to stripped text.
+
+        Raises
+        ------
+        ValueError
+            If the line has another width than its layout.
+        """
         tuple_fields = self.dict_fields_by_width.get(len(str_line), self.tuple_fields)
         int_width = max(int_end for _, _, int_end in tuple_fields)
         if len(str_line) != int_width:
             raise ValueError(f"line {int_row}: {len(str_line)} chars, layout needs {int_width}")
-        dict_cells = {
+        return {
             str_name: str_line[int_start - 1 : int_end].strip()
             for str_name, int_start, int_end in tuple_fields
         }
-        for str_name in self.tuple_zero_as_null:
-            if dict_cells[str_name] and not dict_cells[str_name].strip("0"):
-                dict_cells[str_name] = ""
-        for str_name, places in self.dict_implied_decimals.items():
-            str_places = dict_cells[places] if isinstance(places, str) else str(places)
-            if not _RE_ASCII_DIGITS.fullmatch(str_places):
-                raise ValueError(f"line {int_row}: bad decimal places {str_places!r}")
-            int_places = int(str_places)
-            str_digits = dict_cells[str_name]
-            if not _RE_ASCII_DIGITS.fullmatch(str_digits):
-                raise ValueError(f"line {int_row}: {str_name} is not numeric: {str_digits!r}")
-            str_value = _insert_decimal_point(str_digits, int_places=int_places)
-            str_sign = (
-                dict_cells[self.dict_signs[str_name]] if str_name in self.dict_signs else "+"
-            )
-            if str_sign not in {"+", "-"}:
-                raise ValueError(f"line {int_row}: bad sign for {str_name}: {str_sign!r}")
-            dict_cells[str_name] = ("-" if str_sign == "-" else "") + str_value
-        return [dict_cells[str_name] for str_name in list_out_cols]
+
+    def _scale_cell(
+        self, dict_cells: dict[str, str], *, str_name: str, places: int | str, int_row: int
+    ) -> None:
+        """Insert the implied decimal point and the sign into one cell.
+
+        Parameters
+        ----------
+        dict_cells : dict of {str: str}
+            The line's cells, updated in place.
+        str_name : str
+            The column.
+        places : int or str
+            Number of places, or the column that states it.
+        int_row : int
+            Line number.
+        """
+        str_places = dict_cells[places] if isinstance(places, str) else str(places)
+        _require_places(str_places, int_row=int_row)
+        str_digits = dict_cells[str_name]
+        _require_digits(str_digits, str_name=str_name, int_row=int_row)
+        str_value = _insert_decimal_point(str_digits, int_places=int(str_places))
+        str_sign = self._sign_of(dict_cells, str_name=str_name, int_row=int_row)
+        dict_cells[str_name] = ("-" if str_sign == "-" else "") + str_value
+
+    def _sign_of(self, dict_cells: dict[str, str], *, str_name: str, int_row: int) -> str:
+        """Return the sign of a column, ``+`` when the layout declares none.
+
+        Parameters
+        ----------
+        dict_cells : dict of {str: str}
+            The line's cells.
+        str_name : str
+            The column.
+        int_row : int
+            Line number.
+
+        Returns
+        -------
+        str
+            ``+`` or ``-``.
+
+        Raises
+        ------
+        ValueError
+            For any other sign text.
+        """
+        str_sign = dict_cells[self.dict_signs[str_name]] if str_name in self.dict_signs else "+"
+        if str_sign not in {"+", "-"}:
+            raise ValueError(f"line {int_row}: bad sign for {str_name}: {str_sign!r}")
+        return str_sign

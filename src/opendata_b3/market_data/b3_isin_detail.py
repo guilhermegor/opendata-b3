@@ -124,7 +124,7 @@ def _is_isin(str_isin: str) -> bool:
 
 
 @type_checker
-def _flatten(dict_source: dict[str, object], str_prefix: str = "") -> dict[str, object]:
+def _flatten(dict_source: dict[str, object], *, str_prefix: str = "") -> dict[str, object]:
     """Flatten the JSON object into upper-snake columns; an empty text becomes ``None``.
 
     Parameters
@@ -143,7 +143,7 @@ def _flatten(dict_source: dict[str, object], str_prefix: str = "") -> dict[str, 
     for str_key, value in dict_source.items():
         str_col = str_prefix + pascal_to_upper_snake(str_key)
         if isinstance(value, dict):
-            dict_flat.update(_flatten(value, f"{str_col}_"))
+            dict_flat.update(_flatten(value, str_prefix=f"{str_col}_"))
         else:
             dict_flat[str_col] = None if value == "" else value
     return dict_flat
@@ -206,6 +206,7 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
     def __init__(
         self,
         isins: Sequence[str],
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -235,7 +236,7 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         list_invalid = [str_isin for str_isin in isins if not _is_isin(str_isin)]
         if list_invalid:
             raise ValueError(f"invalid ISIN(s) (12 characters and check digit): {list_invalid}")
-        super().__init__(path_raw, cls_logger, cls_retry_policy)
+        super().__init__(path_raw, cls_logger=cls_logger, cls_retry_policy=cls_retry_policy)
         self.isins = list(isins)
 
     def build_url(self, dict_payload: dict[str, object]) -> str:
@@ -280,11 +281,13 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
                 str_name = f"{self.str_source_key}_{str_isin}"
                 str_name += f"+{int_repeat}" if int_repeat else ""
                 path_file = fn_download(
-                    self.build_url({"isin": str_isin}), path_dir / f"{str_name}.json"
+                    self.build_url({"isin": str_isin}), path_dest=path_dir / f"{str_name}.json"
                 )
-                list_rows.append(self._read_row(path_file, str_isin))
+                list_rows.append(self._read_row(path_file, str_isin=str_isin))
                 list_files.append(path_file)
-                self._cls_logger.log_message(f"{self.str_source_key}: {str_isin} fetched", "info")
+                self._cls_logger.log_message(
+                    f"{self.str_source_key}: {str_isin} fetched", str_level="info"
+                )
             list_extra = [
                 col
                 for col in dict.fromkeys(k for row in list_rows for k in row)
@@ -299,9 +302,9 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
             set_typed = {*_BOOL_COLS, *_DATE_COLS, *_DECIMAL_COLS}
             return self._finish(
                 df_raw,
-                self.build_url({"isin": self.isins[0]}),
-                list_files,
-                lambda df: apply_dtypes(
+                str_first_url=self.build_url({"isin": self.isins[0]}),
+                list_pages=list_files,
+                fn_type=lambda df: apply_dtypes(
                     df,
                     dict_dtypes={
                         **{col: "str" for col in list_cols if col not in set_typed},
@@ -312,7 +315,7 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
                 ),
             )
 
-    def _read_row(self, path_file: Path, str_isin: str) -> dict[str, object]:
+    def _read_row(self, path_file: Path, *, str_isin: str) -> dict[str, object]:
         """Parse one answer into a flat row, refusing an empty, foreign or incomplete one.
 
         Parameters

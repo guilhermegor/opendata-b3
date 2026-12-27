@@ -166,18 +166,18 @@ class PriceReportReader(_BaseInstrumentsFileReader):
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
             path_download = downloader_for(self._cls_retry_policy)(
-                str_url, path_dir / url_filename(str_url)
+                str_url, path_dest=path_dir / url_filename(str_url)
             )
             self._cls_logger.log_message(
-                f"downloaded {self.str_source_key} from {str_url}", "info"
+                f"downloaded {self.str_source_key} from {str_url}", str_level="info"
             )
-            path_xml = self._locate_xml(path_download, path_dir)
+            path_xml = self._locate_xml(path_download, path_dir=path_dir)
             df_typed = read_xml(
                 path_xml,
-                _ROW_TAG,
-                self.dict_paths,
-                self.dict_dtypes,
-                self.cls_contract,
+                str_row_tag=_ROW_TAG,
+                dict_paths=self.dict_paths,
+                dict_dtypes=self.dict_dtypes,
+                cls_contract=self.cls_contract,
                 list_date_cols=self.list_all_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
                 str_declared_count_path=_DECLARED_COUNT_PATH,
@@ -186,8 +186,8 @@ class PriceReportReader(_BaseInstrumentsFileReader):
                 raise ValueError(f"{path_xml.name} holds no {_ROW_TAG} record")
             return stamp_provenance(
                 df_typed,
-                str_url,
-                self.cls_contract,
-                hash_artifact(path_download),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=str_url,
+                cls_contract=self.cls_contract,
+                str_content_hash=hash_artifact(path_download),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )

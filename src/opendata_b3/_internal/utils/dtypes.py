@@ -179,6 +179,7 @@ def _to_date_series(series_input: pd.Series) -> pd.Series:
 @type_checker
 def apply_dtypes(
     df_input: pd.DataFrame,
+    *,
     dict_dtypes: dict[str, str] | None = None,
     list_date_cols: Sequence[str] | None = None,
     list_datetime_cols: Sequence[str] | None = None,

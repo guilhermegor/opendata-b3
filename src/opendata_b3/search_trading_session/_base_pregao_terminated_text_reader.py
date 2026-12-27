@@ -105,10 +105,10 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
             The generated ``.csv``, beside the extracted files.
         """
         path_dir = path_download.parent / f"{path_download.name}_extracted"
-        list_paths = extract_all(path_download, path_dir)
+        list_paths = extract_all(path_download, path_dest_dir=path_dir)
         for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
-            list_paths += extract_all(path_inner, path_dir / path_inner.stem)
-        path_txt = find_member(list_paths, self.str_member)
+            list_paths += extract_all(path_inner, path_dest_dir=path_dir / path_inner.stem)
+        path_txt = find_member(list_paths, str_name=self.str_member)
         str_text = path_txt.read_text(encoding="utf-8")
         path_csv = path_txt.with_suffix(".csv")
         path_csv.write_text(self._to_csv(str_text), encoding="utf-8")
@@ -157,10 +157,10 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
         cls_writer.writerow([self.str_header_date_col, *self.list_columns])
         str_iso_date = str_date.isoformat()
         for int_line, str_line in list_lines[1:]:
-            cls_writer.writerow([str_iso_date, *self._split_record(str_line, int_line)])
+            cls_writer.writerow([str_iso_date, *self._split_record(str_line, int_line=int_line)])
         return buf_out.getvalue()
 
-    def _split_record(self, str_line: str, int_line: int) -> list[str]:
+    def _split_record(self, str_line: str, *, int_line: int) -> list[str]:
         """Return the fields of one record, checking its terminator and field count.
 
         The terminator rule lives here so a file that differs only in it overrides this one

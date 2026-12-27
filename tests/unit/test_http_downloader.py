@@ -55,7 +55,7 @@ def test_download_file_issues_a_get_when_no_payload_is_given(
     _capture_request: list[Request], tmp_path: Path
 ) -> None:
     """The default stays a plain GET with no body — the shape every existing caller relies on."""
-    http_downloader.download_file("https://example.com/data", tmp_path / "out.json")
+    http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out.json")
 
     cls_request = _capture_request[0]
     assert cls_request.get_method() == "GET"
@@ -72,7 +72,7 @@ def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
     """
     http_downloader.download_file(
         "https://example.com/bdi/table/X/2026-08-07/2026-08-07/1/100",
-        tmp_path / "out.json",
+        path_dest=tmp_path / "out.json",
         bytes_payload=b"{}",
         str_content_type="application/json",
     )
@@ -92,7 +92,7 @@ def test_download_file_sends_no_content_type_when_the_caller_declares_none(
     which is the caller's decision, not the seam's.
     """
     http_downloader.download_file(
-        "https://example.com/x", tmp_path / "out.bin", bytes_payload=b"raw"
+        "https://example.com/x", path_dest=tmp_path / "out.bin", bytes_payload=b"raw"
     )
 
     assert _capture_request[0].get_header("Content-type") is None
@@ -103,7 +103,7 @@ def test_download_file_sends_the_user_agent_the_caller_declares(
 ) -> None:
     """A declared User-Agent is sent; some B3 hosts refuse urllib's default."""
     http_downloader.download_file(
-        "https://example.com/x", tmp_path / "out", str_user_agent="opendata-b3/1.0"
+        "https://example.com/x", path_dest=tmp_path / "out", str_user_agent="opendata-b3/1.0"
     )
 
     assert _capture_request[0].get_header("User-agent") == "opendata-b3/1.0"
@@ -137,7 +137,7 @@ def test_download_file_closes_the_http_error_it_wraps(
     with pytest.raises(OSError, match="Failed to download"):
         http_downloader.download_file(
             "https://example.com/x",
-            tmp_path / "out",
+            path_dest=tmp_path / "out",
             cls_retry_policy=RetryPolicy(int_max_attempts=1, tuple_exceptions=(OSError,)),
         )
 
@@ -148,7 +148,7 @@ def test_download_file_sends_no_user_agent_by_default(
     _capture_request: list[Request], tmp_path: Path
 ) -> None:
     """Other readers send the request they sent before."""
-    http_downloader.download_file("https://example.com/x", tmp_path / "out")
+    http_downloader.download_file("https://example.com/x", path_dest=tmp_path / "out")
 
     assert _capture_request[0].get_header("User-agent") is None
 
@@ -158,7 +158,7 @@ def test_download_file_writes_the_response_body(
 ) -> None:
     """The response body reaches disk untouched, POST or GET."""
     path_out = http_downloader.download_file(
-        "https://example.com/x", tmp_path / "out.json", bytes_payload=b"{}"
+        "https://example.com/x", path_dest=tmp_path / "out.json", bytes_payload=b"{}"
     )
 
     assert path_out.read_bytes() == b'{"ok": true}'
@@ -184,7 +184,7 @@ def test_download_file_keeps_the_default_schedule_without_a_policy(
 ) -> None:
     """Without a policy the download makes the historical 3 attempts, not 3 x 3."""
     with pytest.raises(OSError, match="boom"):
-        http_downloader.download_file("https://example.com/data", tmp_path / "out")
+        http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out")
     assert len(_count_failing_attempts) == 3
 
 
@@ -195,7 +195,7 @@ def test_download_file_honours_a_caller_policy(
     cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
     with pytest.raises(OSError, match="boom"):
         http_downloader.download_file(
-            "https://example.com/data", tmp_path / "out", cls_retry_policy=cls_policy
+            "https://example.com/data", path_dest=tmp_path / "out", cls_retry_policy=cls_policy
         )
     assert len(_count_failing_attempts) == 5
 
@@ -207,7 +207,9 @@ def test_downloader_for_binds_the_policy_only_when_given(
     assert http_downloader.downloader_for(None) is http_downloader.download_file
     cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0)
     with pytest.raises(OSError, match="boom"):
-        http_downloader.downloader_for(cls_policy)("https://example.com/data", tmp_path / "out")
+        http_downloader.downloader_for(cls_policy)(
+            "https://example.com/data", path_dest=tmp_path / "out"
+        )
     assert len(_count_failing_attempts) == 2
 
 

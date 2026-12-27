@@ -84,7 +84,7 @@ def _install(monkeypatch: pytest.MonkeyPatch, str_html: str) -> list[tuple[str, 
 
 
 def _read(str_code: str = "PETR", dt_month: date = _MONTH) -> object:
-    return B3MonthlyTradingSummaryReader(str_code, dt_month).read()
+    return B3MonthlyTradingSummaryReader(str_code, reference_month=dt_month).read()
 
 
 def test_read_returns_company_rows_without_percentages_then_exchange_rows(
@@ -212,4 +212,4 @@ def test_read_raises_when_company_rows_do_not_add_up(monkeypatch: pytest.MonkeyP
 def test_init_rejects_a_code_that_is_not_letters_and_digits(str_code: str) -> None:
     """The code is validated before any request."""
     with pytest.raises(ValueError, match="letters and digits"):
-        B3MonthlyTradingSummaryReader(str_code, _MONTH)
+        B3MonthlyTradingSummaryReader(str_code, reference_month=_MONTH)

@@ -117,26 +117,28 @@ def _sheet(**kwargs: list[object]) -> pd.DataFrame:
 
 def test_zip_link_is_resolved_against_the_page_url() -> None:
     """The link is found by its text and its ``../`` path becomes the absolute ``/data`` URL."""
-    assert find_workbook_zip_url(_page(), WARRANTIES_PAGE_URL) == _ZIP_URL
+    assert find_workbook_zip_url(_page(), str_page_url=WARRANTIES_PAGE_URL) == _ZIP_URL
 
 
 def test_zip_link_matches_text_split_across_tags() -> None:
     """Markup inside the anchor does not hide its text."""
     str_html = _page(str_text="<strong>Títulos</strong> Nacionais e Internacionais")
-    assert find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL) == _ZIP_URL
+    assert find_workbook_zip_url(str_html, str_page_url=WARRANTIES_PAGE_URL) == _ZIP_URL
 
 
 def test_zip_link_missing_raises() -> None:
     """A page without the link fails loudly instead of fetching something else."""
     with pytest.raises(ContractError, match="expected one"):
-        find_workbook_zip_url(_page(str_text="Emissores aceitos"), WARRANTIES_PAGE_URL)
+        find_workbook_zip_url(
+            _page(str_text="Emissores aceitos"), str_page_url=WARRANTIES_PAGE_URL
+        )
 
 
 def test_zip_link_ambiguous_raises() -> None:
     """Two different matching targets are refused, never guessed between."""
     str_html = _page() + _page(str_href="../x/Outro.zip")
     with pytest.raises(ContractError, match="expected one"):
-        find_workbook_zip_url(str_html, WARRANTIES_PAGE_URL)
+        find_workbook_zip_url(str_html, str_page_url=WARRANTIES_PAGE_URL)
 
 
 def test_normalize_cleans_whitespace_and_parses_both_date_forms() -> None:
@@ -281,7 +283,10 @@ def test_two_readers_sharing_a_zip_name_keep_both_downloads(
     _fake_downloads(monkeypatch)
     WarrantiesBrSovereignBondsReader(path_raw=tmp_path).read()
     WarrantiesInternationalSecuritiesReader()._download_workbooks(
-        WARRANTIES_PAGE_URL, lambda _: _ZIP_URL, tmp_path, "warranties_international_securities"
+        WARRANTIES_PAGE_URL,
+        fn_find=lambda _: _ZIP_URL,
+        path_dir=tmp_path,
+        str_source_key="warranties_international_securities",
     )
 
     assert sorted(p.name for p in tmp_path.iterdir() if p.name != "book.xlsx") == [

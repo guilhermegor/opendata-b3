@@ -14,7 +14,7 @@ Negócios e volume por mercado, de uma companhia e da bolsa inteira, num mês fe
 
 ## Descrição
 
-`B3MonthlyTradingSummaryReader(company_code, reference_month)` recebe o código da companhia
+`B3MonthlyTradingSummaryReader(company_code, reference_month=...)` recebe o código da companhia
 (`PETR`, letras e dígitos) e uma data, da qual só o ano e o mês são usados. Cada linha é um mercado
 de uma das duas tabelas da página, indicada por `INFERIDO_TABELA`:
 
@@ -71,7 +71,7 @@ from datetime import date
 
 from opendata_b3.market_data import B3MonthlyTradingSummaryReader
 
-df = B3MonthlyTradingSummaryReader("PETR", date(2026, 11, 1)).read()
+df = B3MonthlyTradingSummaryReader("PETR", reference_month=date(2026, 11, 1)).read()
 print(len(df))
 print(
     df.loc[[0, 7, 8], ["INFERIDO_TABELA", "MERCADO", "NEGOCIACOES", "VOLUME_R"]].to_string(

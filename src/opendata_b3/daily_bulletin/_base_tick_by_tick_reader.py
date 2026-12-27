@@ -88,6 +88,7 @@ class _BaseTickByTickReader(IngestionReader):
     def __init__(
         self,
         date_ref: date,
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -174,7 +175,7 @@ class _BaseTickByTickReader(IngestionReader):
         str_key = self.cls_contract.str_source_key
         with raw_workspace(self.path_raw) as path_dir:
             path_zip = downloader_for(self._cls_retry_policy)(
-                str_url, path_dir / f"{str_key}_{self.date_ref}.zip"
+                str_url, path_dest=path_dir / f"{str_key}_{self.date_ref}.zip"
             )
             str_member = self._check_file(path_zip)
             str_hash = hash_artifact(path_zip)
@@ -184,13 +185,13 @@ class _BaseTickByTickReader(IngestionReader):
             with zipfile.ZipFile(path_zip) as cls_zip, cls_zip.open(str_member) as file_member:
                 # typeshed types the member IO[bytes]; it is a ZipExtFile, a BufferedIOBase.
                 file_csv = cast(io.BufferedIOBase, file_member)
-                for df_raw in iter_csv_chunks(file_csv, rows_per_chunk):
+                for df_raw in iter_csv_chunks(file_csv, int_rows=rows_per_chunk):
                     df_out = stamp_provenance(
                         self._type_chunk(df_raw),
-                        str_url,
-                        self.cls_contract,
-                        str_hash,
-                        str_version,
+                        str_url=str_url,
+                        cls_contract=self.cls_contract,
+                        str_content_hash=str_hash,
+                        str_package_version=str_version,
                     )
                     tuple_run = tuple_run or (
                         df_out["updated_at"].iloc[0],
@@ -200,7 +201,9 @@ class _BaseTickByTickReader(IngestionReader):
                     df_out["ingestion_run_id"] = pd.array([tuple_run[1]] * len(df_out), "string")
                     int_rows += len(df_out)
                     yield df_out
-            self._cls_logger.log_message(f"{str_key}: {int_rows} trades from {str_url}", "info")
+            self._cls_logger.log_message(
+                f"{str_key}: {int_rows} trades from {str_url}", str_level="info"
+            )
 
     @staticmethod
     def _check_file(path_zip: Path) -> str:
@@ -272,7 +275,7 @@ class _BaseTickByTickReader(IngestionReader):
             parse, or the reference date is not :attr:`date_ref`.
         """
         df_raw.columns = [pascal_to_upper_snake(str_name) for str_name in df_raw.columns]
-        list_problems = find_contract_problems(df_raw, self.cls_contract)
+        list_problems = find_contract_problems(df_raw, cls_contract=self.cls_contract)
         if list_problems:
             raise ContractError(list_problems)
         for str_col in (*_DATE_COLUMNS, _PRICE_COLUMN, _QUANTITY_COLUMN):
@@ -283,9 +286,11 @@ class _BaseTickByTickReader(IngestionReader):
         dict_dtypes[_QUANTITY_COLUMN] = "Int64"
         try:
             for str_col in _DATE_COLUMNS:
-                df_raw[str_col] = _map_distinct(df_raw[str_col], date.fromisoformat)
-            df_raw[_PRICE_COLUMN] = _map_distinct(df_raw[_PRICE_COLUMN], _parse_price)
-            df_typed = apply_dtypes(df_raw, dict_dtypes, list_decimal_cols=[_PRICE_COLUMN])
+                df_raw[str_col] = _map_distinct(df_raw[str_col], fn_parse=date.fromisoformat)
+            df_raw[_PRICE_COLUMN] = _map_distinct(df_raw[_PRICE_COLUMN], fn_parse=_parse_price)
+            df_typed = apply_dtypes(
+                df_raw, dict_dtypes=dict_dtypes, list_decimal_cols=[_PRICE_COLUMN]
+            )
         except (TypeError, ValueError, OverflowError) as err:
             raise ContractError([f"a value does not parse: {err}"]) from err
         set_other = set(df_typed[_DATE_COLUMNS[0]].unique()) - {self.date_ref}
@@ -295,7 +300,7 @@ class _BaseTickByTickReader(IngestionReader):
 
 
 @type_checker
-def _map_distinct(series_text: pd.Series, fn_parse: Callable[[str], object]) -> pd.Series:
+def _map_distinct(series_text: pd.Series, *, fn_parse: Callable[[str], object]) -> pd.Series:
     """Parse each distinct text once, so equal cells share one object (millions of rows).
 
     Parameters

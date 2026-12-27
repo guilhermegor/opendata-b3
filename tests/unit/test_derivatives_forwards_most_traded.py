@@ -205,7 +205,7 @@ def _read_logging(
     list_warnings = [
         cls_call.args[0]
         for cls_call in cls_logger.log_message.call_args_list
-        if cls_call.args[1] == "warning"
+        if cls_call.kwargs["str_level"] == "warning"
     ]
     return df_out, list_warnings
 

@@ -95,6 +95,7 @@ class InstrumentsLayoutMetaReader(IngestionReader):
     def __init__(
         self,
         path_raw: Path | None = None,
+        *,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
@@ -132,25 +133,25 @@ class InstrumentsLayoutMetaReader(IngestionReader):
 
         with raw_workspace(self.path_raw) as path_dir:
             path_xlsx = downloader_for(self._cls_retry_policy)(
-                _LAYOUT_XLSX_URL, path_dir / url_filename(_LAYOUT_XLSX_URL)
+                _LAYOUT_XLSX_URL, path_dest=path_dir / url_filename(_LAYOUT_XLSX_URL)
             )
             self._cls_logger.log_message(
-                f"downloaded instruments_layout_meta from {_LAYOUT_XLSX_URL}", "info"
+                f"downloaded instruments_layout_meta from {_LAYOUT_XLSX_URL}", str_level="info"
             )
             df_raw = read_table(
                 path_xlsx,
-                self.str_sheet,
-                dict.fromkeys(_COLUMN_RENAMES, "str"),
-                INSTRUMENTS_LAYOUT_META,
+                str_sheet=self.str_sheet,
+                dict_dtypes=dict.fromkeys(_COLUMN_RENAMES, "str"),
+                cls_contract=INSTRUMENTS_LAYOUT_META,
                 int_header_row=1,
             )
             df_snapshot = self._build_snapshot(df_raw)
             return stamp_provenance(
                 df_snapshot,
-                _LAYOUT_XLSX_URL,
-                INSTRUMENTS_LAYOUT_META,
-                hash_artifact(path_xlsx),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=_LAYOUT_XLSX_URL,
+                cls_contract=INSTRUMENTS_LAYOUT_META,
+                str_content_hash=hash_artifact(path_xlsx),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
     def _build_snapshot(self, df_raw: pd.DataFrame) -> pd.DataFrame:

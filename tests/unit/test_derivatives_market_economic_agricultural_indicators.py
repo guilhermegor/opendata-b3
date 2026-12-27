@@ -57,7 +57,9 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _parse(str_line: str) -> list[str]:
     reader = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7))
-    return reader._parse_line(str_line, 1, list(reader.cls_contract.tuple_required))
+    return reader._parse_line(
+        str_line, int_row=1, list_out_cols=list(reader.cls_contract.tuple_required)
+    )
 
 
 @pytest.mark.parametrize(

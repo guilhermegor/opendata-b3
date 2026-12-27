@@ -29,7 +29,7 @@ _TAG = re.compile(r"<[^>]+>")
 
 
 @type_checker
-def find_zip_url(str_html: str, str_page_url: str, str_link_text: str) -> str:
+def find_zip_url(str_html: str, *, str_page_url: str, str_link_text: str) -> str:
     """Return the absolute URL of the ``.zip`` link whose text holds ``str_link_text``.
 
     Parameters
@@ -65,7 +65,7 @@ def find_zip_url(str_html: str, str_page_url: str, str_link_text: str) -> str:
 
 
 @type_checker
-def parse_date(str_value: str, str_label: str) -> str:
+def parse_date(str_value: str, *, str_label: str) -> str:
     """Return a date cell as ISO ``YYYY-MM-DD``, dropping any time of day.
 
     A sheet holds real Excel dates (read as ``2027-01-01 00:00:00``) and ``dd/mm/yyyy`` text side
@@ -103,6 +103,7 @@ def parse_date(str_value: str, str_label: str) -> str:
 @type_checker
 def clean_sheet(
     df_raw: pd.DataFrame,
+    *,
     tuple_source: tuple[str, ...],
     tuple_columns: tuple[str, ...],
     tuple_reserved: tuple[str, ...] = (),
@@ -157,7 +158,7 @@ def clean_sheet(
 
 
 @type_checker
-def require_filled(df_sheet: pd.DataFrame, tuple_columns: tuple[str, ...]) -> None:
+def require_filled(df_sheet: pd.DataFrame, *, tuple_columns: tuple[str, ...]) -> None:
     """Refuse a sheet with a blank cell in an identifier column.
 
     Parameters
@@ -193,6 +194,7 @@ class BaseWarrantiesReader(IngestionReader):
     def __init__(
         self,
         path_raw: Path | None = None,
+        *,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
@@ -214,6 +216,7 @@ class BaseWarrantiesReader(IngestionReader):
     def _download_workbooks(
         self,
         str_page_url: str,
+        *,
         fn_find: Callable[[str], str],
         path_dir: Path,
         str_source_key: str,
@@ -239,14 +242,17 @@ class BaseWarrantiesReader(IngestionReader):
         from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
 
         fn_download = downloader_for(self._cls_retry_policy)
-        path_page = fn_download(str_page_url, path_dir / f"{str_source_key}_page.html")
+        path_page = fn_download(str_page_url, path_dest=path_dir / f"{str_source_key}_page.html")
         str_zip_url = fn_find(path_page.read_text(encoding="utf-8"))
         path_zip = fn_download(
-            str_zip_url, path_dir / f"{str_source_key}_{url_filename(unquote(str_zip_url))}"
+            str_zip_url,
+            path_dest=path_dir / f"{str_source_key}_{url_filename(unquote(str_zip_url))}",
         )
         list_xlsx = sorted(
             path
-            for path in extract_all(path_zip, path_dir / f"{str_source_key}_workbook")
+            for path in extract_all(
+                path_zip, path_dest_dir=path_dir / f"{str_source_key}_workbook"
+            )
             if path.suffix.lower() == ".xlsx"
         )
         return str_zip_url, path_zip, list_xlsx

@@ -137,7 +137,13 @@ def test_stamp_appends_provenance_after_the_source_columns() -> None:
     """Stamping preserves source columns and order, appending provenance behind them."""
     df_in = pd.DataFrame({"code": ["ABC", "DEF"]})
 
-    df_out = stamp_provenance(df_in, "https://example.com/x.csv", _CONTRACT, "deadbeef", "1.2.3")
+    df_out = stamp_provenance(
+        df_in,
+        str_url="https://example.com/x.csv",
+        cls_contract=_CONTRACT,
+        str_content_hash="deadbeef",
+        str_package_version="1.2.3",
+    )
 
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
     assert df_out["code"].tolist() == ["ABC", "DEF"]
@@ -151,7 +157,13 @@ def test_stamp_does_not_mutate_the_input_frame() -> None:
     """The input frame is left untouched — stamping returns a new frame."""
     df_in = pd.DataFrame({"code": ["ABC"]})
 
-    stamp_provenance(df_in, "https://example.com/x.csv", _CONTRACT, "hash", "1.0.0")
+    stamp_provenance(
+        df_in,
+        str_url="https://example.com/x.csv",
+        cls_contract=_CONTRACT,
+        str_content_hash="hash",
+        str_package_version="1.0.0",
+    )
 
     assert list(df_in.columns) == ["code"]
 
@@ -160,7 +172,13 @@ def test_stamp_shares_one_run_id_across_every_row() -> None:
     """All rows of one read share an ingestion_run_id, so a read is reconstructable."""
     df_in = pd.DataFrame({"code": ["A", "B", "C"]})
 
-    df_out = stamp_provenance(df_in, "https://example.com/x.csv", _CONTRACT, "hash", "1.0.0")
+    df_out = stamp_provenance(
+        df_in,
+        str_url="https://example.com/x.csv",
+        cls_contract=_CONTRACT,
+        str_content_hash="hash",
+        str_package_version="1.0.0",
+    )
 
     set_run_ids = set(df_out["ingestion_run_id"])
     assert len(set_run_ids) == 1
@@ -169,7 +187,11 @@ def test_stamp_shares_one_run_id_across_every_row() -> None:
 def test_stamp_marks_updated_at_as_tz_aware_utc() -> None:
     """updated_at is tz-aware UTC — lossless and unambiguous at the warehouse boundary."""
     df_out = stamp_provenance(
-        pd.DataFrame({"code": ["A"]}), "https://example.com/x", _CONTRACT, "h", "1.0.0"
+        pd.DataFrame({"code": ["A"]}),
+        str_url="https://example.com/x",
+        cls_contract=_CONTRACT,
+        str_content_hash="h",
+        str_package_version="1.0.0",
     )
 
     assert str(df_out["updated_at"].dtype) == "datetime64[ns, UTC]"
@@ -178,7 +200,11 @@ def test_stamp_marks_updated_at_as_tz_aware_utc() -> None:
 def test_stamp_handles_an_empty_frame() -> None:
     """An empty read still yields the full provenance schema, so the sink shape is stable."""
     df_out = stamp_provenance(
-        pd.DataFrame({"code": []}), "https://example.com/x", _CONTRACT, "h", "1.0.0"
+        pd.DataFrame({"code": []}),
+        str_url="https://example.com/x",
+        cls_contract=_CONTRACT,
+        str_content_hash="h",
+        str_package_version="1.0.0",
     )
 
     assert list(df_out.columns) == list(_CONTRACT.output_columns)

@@ -105,6 +105,7 @@ class _BaseListedCompaniesReader(IngestionReader):
     def __init__(
         self,
         path_raw: Path | None = None,
+        *,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
@@ -144,6 +145,7 @@ class _BaseListedCompaniesReader(IngestionReader):
     def _read_pages(
         self,
         fn_download: DownloadFn,
+        *,
         path_dir: Path,
         dict_extra: dict[str, object],
         str_tag: str,
@@ -183,7 +185,9 @@ class _BaseListedCompaniesReader(IngestionReader):
                 {"pageNumber": int_page, "pageSize": self.int_page_size, **dict_extra}
             )
             str_first_url = str_first_url or str_url
-            path_page = fn_download(str_url, path_dir / f"{str_tag}_page_{int_page:04d}.json")
+            path_page = fn_download(
+                str_url, path_dest=path_dir / f"{str_tag}_page_{int_page:04d}.json"
+            )
             list_pages.append(path_page)
             dict_payload = json.loads(path_page.read_text(encoding="utf-8"))
             dict_page = dict_payload["page"]
@@ -202,7 +206,7 @@ class _BaseListedCompaniesReader(IngestionReader):
             list_rows.extend(dict_payload["results"])
             self._cls_logger.log_message(
                 f"{self.str_source_key} {str_tag}: page {int_page}/{int_total_pages} fetched",
-                "info",
+                str_level="info",
             )
             int_page += 1
         if len(list_rows) != int_total_records:
@@ -240,6 +244,7 @@ class _BaseListedCompaniesReader(IngestionReader):
     def _finish(
         self,
         df_raw: pd.DataFrame,
+        *,
         str_first_url: str,
         list_pages: list[Path],
         fn_type: Callable[[pd.DataFrame], pd.DataFrame],
@@ -267,15 +272,15 @@ class _BaseListedCompaniesReader(IngestionReader):
         ContractError
             If the frame violates :attr:`cls_contract`.
         """
-        list_problems = find_contract_problems(df_raw, self.cls_contract)
+        list_problems = find_contract_problems(df_raw, cls_contract=self.cls_contract)
         if list_problems:
             raise ContractError(list_problems)
         return stamp_provenance(
             fn_type(df_raw),
-            str_first_url,
-            self.cls_contract,
-            hash_artifacts(list_pages),
-            resolve_package_version(_DISTRIBUTION_NAME),
+            str_url=str_first_url,
+            cls_contract=self.cls_contract,
+            str_content_hash=hash_artifacts(list_pages),
+            str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
         )
 
     def _workspace(self) -> AbstractContextManager[Path]:

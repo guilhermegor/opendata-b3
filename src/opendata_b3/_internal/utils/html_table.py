@@ -78,7 +78,7 @@ def _clean(str_raw: str) -> str:
 
 
 @type_checker
-def _build_cell(str_text: str, list_sup: list[str]) -> HtmlCell:
+def _build_cell(str_text: str, *, list_sup: list[str]) -> HtmlCell:
     """Split a cell's raw text into value and footnote markers.
 
     Parameters
@@ -168,7 +168,7 @@ class _TableCollector(HTMLParser):
         elif (
             str_tag in ("td", "th") and self._list_text is not None and self._list_row is not None
         ):
-            cell = _build_cell("".join(self._list_text), self._list_sup)
+            cell = _build_cell("".join(self._list_text), list_sup=self._list_sup)
             self._list_row.append((cell, *self._tuple_span))
             self._list_text = None
         elif str_tag == "tr" and self._list_row is not None and self._list_rows is not None:

@@ -38,7 +38,7 @@ def test_list_member_names_returns_archive_order(_path_zip: Path) -> None:
 
 def test_peek_member_reads_only_the_requested_prefix(_path_zip: Path) -> None:
     """Only the requested bytes are decompressed, however long the member is."""
-    assert peek_member(_path_zip, "header_then_body.txt", 4) == b"HEAD"
+    assert peek_member(_path_zip, str_member="header_then_body.txt", int_bytes=4) == b"HEAD"
 
 
 def test_peek_member_rejects_a_negative_size(_path_zip: Path) -> None:
@@ -48,13 +48,13 @@ def test_peek_member_rejects_a_negative_size(_path_zip: Path) -> None:
     gets correct bytes, just all of them, so only memory and time say anything is wrong.
     """
     with pytest.raises(ValueError, match="non-negative"):
-        peek_member(_path_zip, "header_then_body.txt", -1)
+        peek_member(_path_zip, str_member="header_then_body.txt", int_bytes=-1)
 
 
 def test_peek_member_raises_on_a_missing_member(_path_zip: Path) -> None:
     """An absent member fails loudly instead of returning empty bytes."""
     with pytest.raises(KeyError):
-        peek_member(_path_zip, "absent.txt", 4)
+        peek_member(_path_zip, str_member="absent.txt", int_bytes=4)
 
 
 @pytest.fixture
@@ -73,7 +73,7 @@ def test_extract_all_returns_the_path_written_not_the_member_name(
     """A ``..`` member must not hand the caller a file outside the destination."""
     path_dest = tmp_path / "dest"
 
-    assert extract_all(_path_hostile_zip, path_dest) == [path_dest / "outside.csv"]
+    assert extract_all(_path_hostile_zip, path_dest_dir=path_dest) == [path_dest / "outside.csv"]
 
 
 def test_extract_members_returns_the_path_written_not_the_member_name(
@@ -82,6 +82,6 @@ def test_extract_members_returns_the_path_written_not_the_member_name(
     """The same guarantee for a named member."""
     path_dest = tmp_path / "dest"
 
-    assert extract_members(_path_hostile_zip, path_dest, ["../outside.csv"]) == [
-        path_dest / "outside.csv"
-    ]
+    assert extract_members(
+        _path_hostile_zip, path_dest_dir=path_dest, list_members=["../outside.csv"]
+    ) == [path_dest / "outside.csv"]

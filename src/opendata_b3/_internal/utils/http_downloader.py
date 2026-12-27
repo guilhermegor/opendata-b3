@@ -74,6 +74,7 @@ class DownloadFn(Protocol, metaclass=ProtocolTypeCheckerMeta):
     def __call__(
         self,
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = ...,
         bytes_payload: bytes | None = ...,
@@ -195,6 +196,7 @@ def url_filename(str_url: str) -> str:
 @type_checker
 def download_file(
     str_url: str,
+    *,
     path_dest: Path,
     int_timeout_s: int = _TIMEOUT_SECONDS,
     bytes_payload: bytes | None = None,
@@ -250,9 +252,14 @@ def download_file(
     """
     return call_with_backoff(
         lambda: _download_once(
-            str_url, path_dest, int_timeout_s, bytes_payload, str_content_type, str_user_agent
+            str_url,
+            path_dest=path_dest,
+            int_timeout_s=int_timeout_s,
+            bytes_payload=bytes_payload,
+            str_content_type=str_content_type,
+            str_user_agent=str_user_agent,
         ),
-        cls_retry_policy or _DEFAULT_RETRY_POLICY,
+        cls_policy=cls_retry_policy or _DEFAULT_RETRY_POLICY,
         str_label="download_file",
     )
 
@@ -282,6 +289,7 @@ def downloader_for(cls_retry_policy: RetryPolicy | None) -> DownloadFn:
 @type_checker
 def _download_once(
     str_url: str,
+    *,
     path_dest: Path,
     int_timeout_s: int,
     bytes_payload: bytes | None,

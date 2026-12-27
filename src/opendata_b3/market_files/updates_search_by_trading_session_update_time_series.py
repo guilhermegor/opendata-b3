@@ -71,7 +71,9 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
     """
 
-    def __init__(self, path_raw: Path | None = None, cls_logger: LogEmitter | None = None) -> None:
+    def __init__(
+        self, path_raw: Path | None = None, *, cls_logger: LogEmitter | None = None
+    ) -> None:
         """Initialize the reader.
 
         Parameters
@@ -103,19 +105,25 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
         from opendata_b3._internal.utils.http_downloader import download_file
 
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = download_file(SEARCH_BY_TRADING_SESSION_URL, path_dir / "page.html")
-            df_typed = self._to_frame(path_page.read_text(encoding="utf-8"), self._cls_logger)
-            self._cls_logger.log_message(f"{_SOURCE_KEY}: {len(df_typed)} rows read", "info")
+            path_page = download_file(
+                SEARCH_BY_TRADING_SESSION_URL, path_dest=path_dir / "page.html"
+            )
+            df_typed = self._to_frame(
+                path_page.read_text(encoding="utf-8"), cls_logger=self._cls_logger
+            )
+            self._cls_logger.log_message(
+                f"{_SOURCE_KEY}: {len(df_typed)} rows read", str_level="info"
+            )
             return stamp_provenance(
                 df_typed,
-                SEARCH_BY_TRADING_SESSION_URL,
-                UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES,
-                hash_artifact(path_page),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=SEARCH_BY_TRADING_SESSION_URL,
+                cls_contract=UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES,
+                str_content_hash=hash_artifact(path_page),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
     @staticmethod
-    def _to_frame(str_html: str, cls_logger: LogEmitter | None = None) -> pd.DataFrame:
+    def _to_frame(str_html: str, *, cls_logger: LogEmitter | None = None) -> pd.DataFrame:
         """Build the contract-validated, typed frame from the page source.
 
         Parameters
@@ -165,7 +173,8 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
                 list_records.append([list_header[0], list_cells[1], list_cells[3]])
             if len(list_records) == int_before:
                 cls_logger.log_message(
-                    f"{_SOURCE_KEY}: table {list_header[0]!r} lists no file rows", "warning"
+                    f"{_SOURCE_KEY}: table {list_header[0]!r} lists no file rows",
+                    str_level="warning",
                 )
         if int_tables != _N_TABLES:
             raise ContractError(
@@ -183,7 +192,7 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
             raise ContractError([f"ATUALIZACAO is not dd/mm/yy HH:MM: {str_bad!r}"])
         df_raw["ATUALIZACAO"] = ser_ts.dt.strftime("%Y-%m-%d %H:%M:%S")
         list_problems = find_contract_problems(
-            df_raw, UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES
+            df_raw, cls_contract=UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES
         )
         if list_problems:
             raise ContractError(list_problems)

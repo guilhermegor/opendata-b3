@@ -28,7 +28,7 @@ from opendata_b3._internal.utils.tabular_reader import (
 
 # Section contracts are re-exported upward from whatever section subpackages exist on disk.
 __all__ = [
-    *reexport_subpackages(__name__, __path__, globals()),
+    *reexport_subpackages(__name__, iter_path=__path__, dict_namespace=globals()),
     "ContractError",
     "FileContract",
     "find_file_problems",

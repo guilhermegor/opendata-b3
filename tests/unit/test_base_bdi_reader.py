@@ -474,7 +474,7 @@ class _RecordingLogger(LogEmitter):
         super().__init__()
         self.list_messages: list[tuple[str, str]] = []
 
-    def log_message(self, str_message: str, str_level: str) -> None:
+    def log_message(self, str_message: str, *, str_level: str) -> None:
         """Record the message instead of emitting it."""
         self.list_messages.append((str_level, str_message))
 

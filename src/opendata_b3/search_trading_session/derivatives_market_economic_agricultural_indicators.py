@@ -71,7 +71,7 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
     list_date_cols = ("DATA_DE_GERACAO_DO_ARQUIVO",)
     list_decimal_cols = ("VALOR_DO_INDICADOR_NA_DATA",)
 
-    def _parse_line(self, str_line: str, int_row: int, list_out_cols: list[str]) -> list[str]:
+    def _parse_line(self, str_line: str, *, int_row: int, list_out_cols: list[str]) -> list[str]:
         """Slice one record, fold the sign, then apply the record's own decimal count.
 
         Parameters
@@ -98,7 +98,9 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
             raise ValueError(
                 f"line {int_row}: {len(str_line)} chars, layout needs {_RECORD_WIDTH}"
             )
-        list_cells = super()._parse_line(str_line[:_FIELDS_WIDTH], int_row, list_out_cols)
+        list_cells = super()._parse_line(
+            str_line[:_FIELDS_WIDTH], int_row=int_row, list_out_cols=list_out_cols
+        )
         dict_cells = dict(zip(list_out_cols, list_cells, strict=True))
         str_places = dict_cells["NUMERO_DE_DECIMAIS_DO_VALOR"]
         if not str_places.isascii() or not str_places.isdigit():
@@ -115,7 +117,7 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
         str_value = dict_cells["VALOR_DO_INDICADOR_NA_DATA"]
         str_sign = "-" if str_value.startswith("-") else ""
         dict_cells["VALOR_DO_INDICADOR_NA_DATA"] = str_sign + _insert_decimal_point(
-            str_value.lstrip("-"), int(str_places)
+            str_value.lstrip("-"), int_places=int(str_places)
         )
         return [dict_cells[str_name] for str_name in list_out_cols]
 

@@ -24,7 +24,7 @@ class _BaseBdiIndexesReader(_BaseBdiReader):
     str_leaf_label: str
 
     def _list_leaves(
-        self, dict_node: _Table, tuple_path: tuple[str, ...] = ()
+        self, dict_node: _Table, *, tuple_path: tuple[str, ...] = ()
     ) -> list[tuple[tuple[str, ...], _Table]]:
         """List this reader's leaf of every index.
 
@@ -47,7 +47,7 @@ class _BaseBdiIndexesReader(_BaseBdiReader):
             dropped in silence, or as in the base.
         """
         if len(tuple_path) < len(self.tuple_child_cols):
-            return super()._list_leaves(dict_node, tuple_path)
+            return super()._list_leaves(dict_node, tuple_path=tuple_path)
 
         list_children = dict_node.get("children") or []
         list_labels = [(dict_c.get("friendlyName") or "").strip() for dict_c in list_children]
@@ -59,4 +59,4 @@ class _BaseBdiIndexesReader(_BaseBdiReader):
                 f"tables: {list_labels}"
             )
         dict_leaf = list_children[list_labels.index(self.str_leaf_label)]
-        return super()._list_leaves(dict_leaf, tuple_path)
+        return super()._list_leaves(dict_leaf, tuple_path=tuple_path)

@@ -97,6 +97,7 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
     def __init__(
         self,
         trading_names: Sequence[str],
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -123,7 +124,7 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
             raise ValueError("trading_names must be a list of names, not a single string")
         if not trading_names or any(not name.strip() for name in trading_names):
             raise ValueError("trading_names must hold at least one non-blank trading name")
-        super().__init__(path_raw, cls_logger, cls_retry_policy)
+        super().__init__(path_raw, cls_logger=cls_logger, cls_retry_policy=cls_retry_policy)
         self.trading_names = list(trading_names)
 
     def read(self) -> pd.DataFrame:
@@ -151,11 +152,11 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
                 int_repeat = self.trading_names[:int_idx].count(str_name)
                 list_name_rows, list_name_pages, str_name_url = self._read_pages(
                     fn_download,
-                    path_dir,
-                    {"tradingName": str_name},
+                    path_dir=path_dir,
+                    dict_extra={"tradingName": str_name},
                     # quoted: B3 names hold spaces and slashes, invalid in a file name.
                     # A name listed twice is fetched twice, so its second file gets "+1".
-                    f"{self.str_source_key}_{quote(str_name, safe='')}"
+                    str_tag=f"{self.str_source_key}_{quote(str_name, safe='')}"
                     + (f"+{int_repeat}" if int_repeat else ""),
                 )
                 self._check_fields(list_name_rows)
@@ -175,9 +176,9 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
                 df_raw[col] = df_raw[col].map(_br_decimal_text)
             return self._finish(
                 df_raw,
-                str_url,
-                list_pages,
-                lambda df: apply_dtypes(
+                str_first_url=str_url,
+                list_pages=list_pages,
+                fn_type=lambda df: apply_dtypes(
                     df,
                     dict_dtypes={col: "str" for col in _TEXT_COLS},
                     list_date_cols=_DATE_COLS,

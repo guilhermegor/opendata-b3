@@ -170,7 +170,7 @@ def _open_rows(chunks: Iterator[bytes]) -> tuple[str, Iterator[list[str]]]:
 
 
 @type_checker
-def _typed_frame(list_rows: list[list[str]], str_date: str) -> pd.DataFrame:
+def _typed_frame(list_rows: list[list[str]], *, str_date: str) -> pd.DataFrame:
     """Build the contract-validated, typed frame of body rows (decimal commas become exact).
 
     Parameters
@@ -194,7 +194,7 @@ def _typed_frame(list_rows: list[list[str]], str_date: str) -> pd.DataFrame:
     for str_col in _DECIMAL_COLS:
         df_raw[str_col] = df_raw[str_col].str.replace(",", ".", regex=False)
     df_raw.insert(0, "DATA", str_date)
-    list_problems = find_contract_problems(df_raw, SURFACE_SCENARIOS)
+    list_problems = find_contract_problems(df_raw, cls_contract=SURFACE_SCENARIOS)
     if list_problems:
         raise ContractError(list_problems)
     return apply_dtypes(
@@ -250,7 +250,7 @@ def _fp_status(cls_err: Exception) -> str:
 
 @type_checker
 def _stamp_chunk(
-    df_chunk: pd.DataFrame, str_url: str, str_member: str, cls_run: pd.Series | None
+    df_chunk: pd.DataFrame, *, str_url: str, str_member: str, cls_run: pd.Series | None
 ) -> tuple[pd.DataFrame, pd.Series]:
     """Stamp a streamed chunk with URL, member and collection time (no content hash).
 
@@ -275,7 +275,11 @@ def _stamp_chunk(
         The stamped chunk (with a ``member`` column) and the run values to reuse.
     """
     df_out = stamp_provenance(
-        df_chunk, str_url, SURFACE_SCENARIOS, "", resolve_package_version(_DISTRIBUTION_NAME)
+        df_chunk,
+        str_url=str_url,
+        cls_contract=SURFACE_SCENARIOS,
+        str_content_hash="",
+        str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
     )
     if cls_run is None:
         cls_run = df_out.iloc[0][["updated_at", "ingestion_run_id"]]
@@ -310,6 +314,7 @@ class SurfaceScenariosReader(IngestionReader):
     def __init__(
         self,
         date_ref: date,
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -362,7 +367,7 @@ class SurfaceScenariosReader(IngestionReader):
             Factor members keyed by factor id.
         """
         dict_members = {}
-        for cls_member in list_members(self.build_url(), self._cls_retry_policy):
+        for cls_member in list_members(self.build_url(), cls_retry_policy=self._cls_retry_policy):
             int_fpr = _fpr_id(cls_member.str_name)
             if int_fpr is not None:
                 dict_members[int_fpr] = cls_member
@@ -407,15 +412,15 @@ class SurfaceScenariosReader(IngestionReader):
         with raw_workspace(self.path_raw) as path_dir:
             path_zip = download_file(
                 str_url,
-                path_dir / url_filename(str_url),
+                path_dest=path_dir / url_filename(str_url),
                 int_timeout_s=_FP_TIMEOUT_S,
                 cls_retry_policy=self._cls_retry_policy or _FP_RETRY_POLICY,
             )
             df_fp = read_table(
                 cls_fp.locate_table(path_zip),
-                "",
-                cls_fp.dict_dtypes,
-                cls_fp.cls_contract,
+                str_sheet="",
+                dict_dtypes=cls_fp.dict_dtypes,
+                cls_contract=cls_fp.cls_contract,
                 list_date_cols=cls_fp.list_date_cols,
                 str_csv_sep=cls_fp.str_csv_sep,
             )
@@ -442,7 +447,7 @@ class SurfaceScenariosReader(IngestionReader):
         except (OSError, ValueError, ContractError, zipfile.BadZipFile, LookupError) as cls_err:
             if self.on_fp_error == "raise":
                 raise
-            self._cls_logger.log_message(f"FP name lookup failed: {cls_err}", "warning")
+            self._cls_logger.log_message(f"FP name lookup failed: {cls_err}", str_level="warning")
             dict_names, str_failure = {}, _fp_status(cls_err)
 
         def _status(int_fpr: int) -> str:
@@ -491,7 +496,7 @@ class SurfaceScenariosReader(IngestionReader):
             The member's header date (ISO) and the day-0 rows of its first scenario.
         """
         iter_chunks = iter_member(
-            self.build_url(), cls_member, cls_retry_policy=self._cls_retry_policy
+            self.build_url(), cls_member=cls_member, cls_retry_policy=self._cls_retry_policy
         )
         list_out: list[list[str]] = []
         try:
@@ -537,11 +542,11 @@ class SurfaceScenariosReader(IngestionReader):
         str_hash = hashlib.sha256("\n".join(";".join(r) for r in list_rows).encode()).hexdigest()
         str_date = list_results[0][0] if list_results else self.date_ref.isoformat()
         return stamp_provenance(
-            _typed_frame(list_rows, str_date),
-            self.build_url(),
-            SURFACE_SCENARIOS,
-            str_hash,
-            resolve_package_version(_DISTRIBUTION_NAME),
+            _typed_frame(list_rows, str_date=str_date),
+            str_url=self.build_url(),
+            cls_contract=SURFACE_SCENARIOS,
+            str_content_hash=str_hash,
+            str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
         )
 
     def read(self) -> pd.DataFrame:
@@ -557,6 +562,7 @@ class SurfaceScenariosReader(IngestionReader):
     def iter_scenarios(
         self,
         fpr_ids: Sequence[int],
+        *,
         days: Sequence[int] | None = None,
         rows_per_chunk: int = 250_000,
     ) -> Iterator[pd.DataFrame]:
@@ -592,7 +598,7 @@ class SurfaceScenariosReader(IngestionReader):
         cls_run = None
         for cls_member in self._pick(fpr_ids):
             iter_chunks = iter_member(
-                self.build_url(), cls_member, cls_retry_policy=self._cls_retry_policy
+                self.build_url(), cls_member=cls_member, cls_retry_policy=self._cls_retry_policy
             )
             try:
                 str_date, iter_rows = _open_rows(iter_chunks)
@@ -603,19 +609,19 @@ class SurfaceScenariosReader(IngestionReader):
                     list_buf.append(list_row)
                     if len(list_buf) >= rows_per_chunk:
                         df_out, cls_run = _stamp_chunk(
-                            _typed_frame(list_buf, str_date),
-                            self.build_url(),
-                            cls_member.str_name,
-                            cls_run,
+                            _typed_frame(list_buf, str_date=str_date),
+                            str_url=self.build_url(),
+                            str_member=cls_member.str_name,
+                            cls_run=cls_run,
                         )
                         yield df_out
                         list_buf = []
                 if list_buf:
                     df_out, cls_run = _stamp_chunk(
-                        _typed_frame(list_buf, str_date),
-                        self.build_url(),
-                        cls_member.str_name,
-                        cls_run,
+                        _typed_frame(list_buf, str_date=str_date),
+                        str_url=self.build_url(),
+                        str_member=cls_member.str_name,
+                        cls_run=cls_run,
                     )
                     yield df_out
             finally:

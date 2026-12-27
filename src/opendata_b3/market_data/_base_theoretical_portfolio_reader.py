@@ -166,6 +166,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
     def __init__(
         self,
         path_raw: Path | None = None,
+        *,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
@@ -239,7 +240,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
             while int_page <= int_total_pages:
                 str_url = self.build_url(int_page)
                 path_page = fn_download(
-                    str_url, path_dir / f"{self.str_source_key}_page_{int_page:04d}.json"
+                    str_url, path_dest=path_dir / f"{self.str_source_key}_page_{int_page:04d}.json"
                 )
                 list_pages.append(path_page)
                 dict_payload = json.loads(path_page.read_text(encoding="utf-8"))
@@ -256,7 +257,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
                 self._cls_logger.log_message(
                     f"{self.str_source_key}: page {int_page}/{int_total_pages} fetched "
                     f"({len(list_page_rows)} rows)",
-                    "info",
+                    str_level="info",
                 )
                 int_page += 1
             if len(list_rows) != int_total_records:
@@ -264,17 +265,17 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
                     f"{self.str_source_key}: read {len(list_rows)} rows but the source declares "
                     f"totalRecords={int_total_records}"
                 )
-            df_typed = self._to_frame(list_rows, dict_header)
+            df_typed = self._to_frame(list_rows, dict_header=dict_header)
             return stamp_provenance(
                 df_typed,
-                str_first_url,
-                self.cls_contract,
-                hash_artifacts(list_pages),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=str_first_url,
+                cls_contract=self.cls_contract,
+                str_content_hash=hash_artifacts(list_pages),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
     def _to_frame(
-        self, list_rows: list[dict[str, object]], dict_header: dict[str, object]
+        self, list_rows: list[dict[str, object]], *, dict_header: dict[str, object]
     ) -> pd.DataFrame:
         """Build the contract-validated, typed frame from the raw rows and header.
 
@@ -322,7 +323,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         df_raw["THEORICAL_QTY"] = df_raw["THEORICAL_QTY"].map(_br_integer)
         # Shed the source's fixed-width padding ("ON      NM") to single spaces.
         df_raw["TYPE"] = df_raw["TYPE"].map(lambda txt: " ".join(txt.split()) if txt else txt)
-        list_problems = find_contract_problems(df_raw, self.cls_contract)
+        list_problems = find_contract_problems(df_raw, cls_contract=self.cls_contract)
         if list_problems:
             raise ContractError(list_problems)
         return apply_dtypes(

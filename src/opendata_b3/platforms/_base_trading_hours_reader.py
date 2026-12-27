@@ -73,7 +73,7 @@ NOTES_COLUMN = "INFERIDO_NOTAS_DE_RODAPE"
 
 
 @type_checker
-def _header_path(list_header: list[list[HtmlCell]], int_col: int) -> str:
+def _header_path(list_header: list[list[HtmlCell]], *, int_col: int) -> str:
     """Join the distinct, consecutive header texts of one column into a path.
 
     A spanned header repeats in every row it covers, so consecutive equal texts collapse.
@@ -168,7 +168,9 @@ class _BaseTradingHoursReader(IngestionReader):
                 f"{cls.__name__} must set class attribute(s): {', '.join(list_missing)}"
             )
 
-    def __init__(self, path_raw: Path | None = None, cls_logger: LogEmitter | None = None) -> None:
+    def __init__(
+        self, path_raw: Path | None = None, *, cls_logger: LogEmitter | None = None
+    ) -> None:
         """Initialize the reader.
 
         Parameters
@@ -199,22 +201,24 @@ class _BaseTradingHoursReader(IngestionReader):
         from opendata_b3._internal.utils.http_downloader import download_file
 
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = download_file(self.str_url, path_dir / f"{self.str_source_key}_page.html")
+            path_page = download_file(
+                self.str_url, path_dest=path_dir / f"{self.str_source_key}_page.html"
+            )
             str_html = path_page.read_text(encoding="utf-8")
             df_rows = self._frame_from_html(str_html)
-            list_problems = find_contract_problems(df_rows, self.cls_contract)
+            list_problems = find_contract_problems(df_rows, cls_contract=self.cls_contract)
             if list_problems:
                 raise ContractError(list_problems)
-            df_typed = apply_dtypes(df_rows, dict.fromkeys(df_rows.columns, "str"))
+            df_typed = apply_dtypes(df_rows, dict_dtypes=dict.fromkeys(df_rows.columns, "str"))
             self._cls_logger.log_message(
-                f"{self.str_source_key}: {len(df_typed)} rows read", "info"
+                f"{self.str_source_key}: {len(df_typed)} rows read", str_level="info"
             )
             return stamp_provenance(
                 df_typed,
-                self.str_url,
-                self.cls_contract,
-                hash_artifact(path_page),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=self.str_url,
+                cls_contract=self.cls_contract,
+                str_content_hash=hash_artifact(path_page),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
     def _select_table(self, str_html: str) -> HtmlTable:
@@ -261,11 +265,12 @@ class _BaseTradingHoursReader(IngestionReader):
                 [f"table has {int_width} columns; {len(self.list_columns)} are declared"]
             )
         list_header = list_grid[: self.int_header_rows]
+        list_paths = [_header_path(list_header, int_col=int_col) for int_col in range(int_width)]
         list_problems = [
-            f"column {int_col} ({str_name}): header {_header_path(list_header, int_col)!r}, "
+            f"column {int_col} ({str_name}): header {list_paths[int_col]!r}, "
             f"expected {str_expected!r}"
             for int_col, (str_name, str_expected) in enumerate(self.list_columns)
-            if str_expected is not None and _header_path(list_header, int_col) != str_expected
+            if str_expected is not None and list_paths[int_col] != str_expected
         ]
         if list_problems:
             raise ContractError(list_problems)

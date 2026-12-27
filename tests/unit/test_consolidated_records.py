@@ -243,19 +243,21 @@ def test_every_row_of_the_excerpt_closes_and_none_is_null(_patch_download: None)
 
 def test_correct_maximum_keeps_a_right_integer_row() -> None:
     """A right row with whole-number prices is not scaled (``5 / 10^8`` is below the minimum)."""
-    assert correct_maximum(Decimal(5), Decimal(5), Decimal(5)) == Decimal(5)
+    assert correct_maximum(Decimal(5), dec_avg=Decimal(5), dec_max=Decimal(5)) == Decimal(5)
 
 
 def test_correct_maximum_is_null_when_the_row_does_not_close() -> None:
     """An average above the corrected maximum, or a maximum below the minimum, gives null."""
-    assert correct_maximum(Decimal(10), Decimal(12), Decimal(11)) is None
-    assert correct_maximum(Decimal(10), Decimal(10), Decimal(9)) is None
-    assert correct_maximum(Decimal(10), Decimal(9), Decimal(11)) is None
+    assert correct_maximum(Decimal(10), dec_avg=Decimal(12), dec_max=Decimal(11)) is None
+    assert correct_maximum(Decimal(10), dec_avg=Decimal(10), dec_max=Decimal(9)) is None
+    assert correct_maximum(Decimal(10), dec_avg=Decimal(9), dec_max=Decimal(11)) is None
 
 
 def test_correct_maximum_tolerates_a_rounded_average() -> None:
     """The average of a scaled row has 6 decimals, so it may exceed the maximum by 1e-6."""
-    dec_out = correct_maximum(Decimal("1.1"), Decimal("1.100001"), Decimal("110000000"))
+    dec_out = correct_maximum(
+        Decimal("1.1"), dec_avg=Decimal("1.100001"), dec_max=Decimal("110000000")
+    )
 
     assert dec_out == Decimal("1.1")
 
@@ -275,7 +277,7 @@ def test_correct_maximum_is_null_for_missing_zero_or_negative_inputs(
     dec_min: Decimal | None, dec_avg: Decimal | None, dec_max: Decimal | None
 ) -> None:
     """A missing, zero or negative input leaves the maximum null."""
-    assert correct_maximum(dec_min, dec_avg, dec_max) is None
+    assert correct_maximum(dec_min, dec_avg=dec_avg, dec_max=dec_max) is None
 
 
 def test_read_nulls_maximum_but_keeps_raw_when_the_row_does_not_close(

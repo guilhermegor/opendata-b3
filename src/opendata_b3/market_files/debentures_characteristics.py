@@ -83,6 +83,7 @@ class DebenturesCharacteristicsReader(IngestionReader):
     def __init__(
         self,
         path_raw: Path | None = None,
+        *,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
@@ -119,16 +120,18 @@ class DebenturesCharacteristicsReader(IngestionReader):
 
         with raw_workspace(self.path_raw) as path_dir:
             path_body = downloader_for(self._cls_retry_policy)(
-                DEBENTURES_CHARACTERISTICS_URL, path_dir / "Debentures.b64"
+                DEBENTURES_CHARACTERISTICS_URL, path_dest=path_dir / "Debentures.b64"
             )
             df_typed = self._to_frame(path_body.read_bytes())
-            self._cls_logger.log_message(f"{_SOURCE_KEY}: {len(df_typed)} rows read", "info")
+            self._cls_logger.log_message(
+                f"{_SOURCE_KEY}: {len(df_typed)} rows read", str_level="info"
+            )
             return stamp_provenance(
                 df_typed,
-                DEBENTURES_CHARACTERISTICS_URL,
-                DEBENTURES_CHARACTERISTICS,
-                hash_artifact(path_body),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=DEBENTURES_CHARACTERISTICS_URL,
+                cls_contract=DEBENTURES_CHARACTERISTICS,
+                str_content_hash=hash_artifact(path_body),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
     @staticmethod
@@ -152,7 +155,7 @@ class DebenturesCharacteristicsReader(IngestionReader):
         """
         list_names, list_records = DebenturesCharacteristicsReader._split_csv(bytes_body)
         df_raw = pd.DataFrame(list_records, columns=list_names, dtype=object)
-        list_problems = find_contract_problems(df_raw, DEBENTURES_CHARACTERISTICS)
+        list_problems = find_contract_problems(df_raw, cls_contract=DEBENTURES_CHARACTERISTICS)
         if list_problems:
             raise ContractError(list_problems)
         for str_col in _DECIMAL_COLUMNS:

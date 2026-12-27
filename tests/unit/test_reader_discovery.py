@@ -73,7 +73,7 @@ def _exports(path_pkg: Path) -> list[str]:
         The discovered export names.
     """
     importlib.invalidate_caches()
-    return discover_exports("sample_section", [str(path_pkg)], {})
+    return discover_exports("sample_section", iter_path=[str(path_pkg)], dict_namespace={})
 
 
 def test_discovery_picks_up_a_new_reader_module_with_no_list_edit(package: Path) -> None:

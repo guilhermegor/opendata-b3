@@ -122,6 +122,7 @@ class HistoricalSigmaReader(IngestionReader):
     def __init__(
         self,
         path_raw: Path | None = None,
+        *,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
@@ -187,7 +188,8 @@ class HistoricalSigmaReader(IngestionReader):
             int_page = 1
             while int_page <= int_total_pages:
                 path_page = fn_download(
-                    self.build_url(int_page), path_dir / f"{_SOURCE_KEY}_page_{int_page:04d}.json"
+                    self.build_url(int_page),
+                    path_dest=path_dir / f"{_SOURCE_KEY}_page_{int_page:04d}.json",
                 )
                 list_pages.append(path_page)
                 dict_payload = json.loads(path_page.read_text(encoding="utf-8"))
@@ -205,7 +207,7 @@ class HistoricalSigmaReader(IngestionReader):
                 self._cls_logger.log_message(
                     f"{_SOURCE_KEY}: page {int_page}/{int_total_pages} fetched "
                     f"({len(list_page_rows)} rows)",
-                    "info",
+                    str_level="info",
                 )
                 int_page += 1
             if len(list_rows) != int_total_records:
@@ -215,10 +217,10 @@ class HistoricalSigmaReader(IngestionReader):
                 )
             return stamp_provenance(
                 self._to_frame(list_rows),
-                self.build_url(1),
-                HISTORICAL_SIGMA,
-                hash_artifacts(list_pages),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=self.build_url(1),
+                cls_contract=HISTORICAL_SIGMA,
+                str_content_hash=hash_artifacts(list_pages),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
     @staticmethod
@@ -264,7 +266,7 @@ class HistoricalSigmaReader(IngestionReader):
             df_raw[col] = df_raw[col].map(_br_decimal_text)
         # Shed the source's fixed-width padding ("ON      NM") to single spaces.
         df_raw["SERIE"] = df_raw["SERIE"].map(lambda txt: " ".join(txt.split()) if txt else txt)
-        list_problems = find_contract_problems(df_raw, HISTORICAL_SIGMA)
+        list_problems = find_contract_problems(df_raw, cls_contract=HISTORICAL_SIGMA)
         if list_problems:
             raise ContractError(list_problems)
         return apply_dtypes(

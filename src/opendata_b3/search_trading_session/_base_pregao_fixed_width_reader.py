@@ -55,7 +55,7 @@ _RE_ASCII_DIGITS: re.Pattern[str] = re.compile(r"[0-9]+")
 
 
 @type_checker
-def _insert_decimal_point(str_digits: str, int_places: int) -> str:
+def _insert_decimal_point(str_digits: str, *, int_places: int) -> str:
     """Return ``str_digits`` with ``int_places`` implied decimals made explicit, as text.
 
     Done on the text so no digit is lost to a context precision.
@@ -173,7 +173,7 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
             list_outer = zip_outer.namelist()
         if len(list_outer) != 1:
             raise ValueError(f"expected one member in {path_download.name}, got {list_outer}")
-        bytes_exe = extract_member_to_memory(path_download, list_outer[0])
+        bytes_exe = extract_member_to_memory(path_download, str_member=list_outer[0])
         with zipfile.ZipFile(io.BytesIO(bytes_exe)) as zip_inner:  # MZ stub skipped, never run
             list_inner = zip_inner.namelist()
             if len(list_inner) != 1:
@@ -192,10 +192,12 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
                 str_line = str_line.removesuffix("\r")  # noqa: PLW2901
                 if not str_line.strip():
                     continue
-                writer.writerow(self._parse_line(str_line, int_row, list_out_cols))
+                writer.writerow(
+                    self._parse_line(str_line, int_row=int_row, list_out_cols=list_out_cols)
+                )
         return path_csv
 
-    def _parse_line(self, str_line: str, int_row: int, list_out_cols: list[str]) -> list[str]:
+    def _parse_line(self, str_line: str, *, int_row: int, list_out_cols: list[str]) -> list[str]:
         """Slice one record by position and fold implied decimals and signs.
 
         Parameters
@@ -236,7 +238,7 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
             str_digits = dict_cells[str_name]
             if not _RE_ASCII_DIGITS.fullmatch(str_digits):
                 raise ValueError(f"line {int_row}: {str_name} is not numeric: {str_digits!r}")
-            str_value = _insert_decimal_point(str_digits, int_places)
+            str_value = _insert_decimal_point(str_digits, int_places=int_places)
             str_sign = (
                 dict_cells[self.dict_signs[str_name]] if str_name in self.dict_signs else "+"
             )

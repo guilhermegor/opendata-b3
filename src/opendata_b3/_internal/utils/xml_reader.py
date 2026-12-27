@@ -72,7 +72,7 @@ _RE_INDEXED = re.compile(r"^(?P<name>[^\[\]]+)\[(?P<index>\d+)\]$")
 
 
 @type_checker
-def _nth_child(cls_elem: Element, str_local: str, int_index: int) -> Element | None:
+def _nth_child(cls_elem: Element, *, str_local: str, int_index: int) -> Element | None:
     """Return the ``int_index``-th (1-based) direct child with the given local name, or ``None``.
 
     Parameters
@@ -100,7 +100,7 @@ def _nth_child(cls_elem: Element, str_local: str, int_index: int) -> Element | N
 
 
 @type_checker
-def _segment_child(cls_elem: Element, str_seg: str) -> Element | None:
+def _segment_child(cls_elem: Element, *, str_seg: str) -> Element | None:
     """Resolve one path segment — plain local name, or ``Name[n]`` for the n-th repeat.
 
     Parameters
@@ -117,12 +117,12 @@ def _segment_child(cls_elem: Element, str_seg: str) -> Element | None:
     """
     cls_match = _RE_INDEXED.match(str_seg)
     if cls_match is None:
-        return _first_child(cls_elem, str_seg)
-    return _nth_child(cls_elem, cls_match["name"], int(cls_match["index"]))
+        return _first_child(cls_elem, str_local=str_seg)
+    return _nth_child(cls_elem, str_local=cls_match["name"], int_index=int(cls_match["index"]))
 
 
 @type_checker
-def _first_child(cls_elem: Element, str_local: str) -> Element | None:
+def _first_child(cls_elem: Element, *, str_local: str) -> Element | None:
     """Return the first direct child of ``cls_elem`` whose local name matches, or ``None``.
 
     Parameters
@@ -144,7 +144,7 @@ def _first_child(cls_elem: Element, str_local: str) -> Element | None:
 
 
 @type_checker
-def _resolve_text(cls_elem: Element, str_path: str) -> str | None:
+def _resolve_text(cls_elem: Element, *, str_path: str) -> str | None:
     """Resolve a ``/``-joined local-name path of direct children to its leaf text.
 
     A ``*`` segment is a **single-level wildcard**: it matches any direct child under which the
@@ -172,18 +172,20 @@ def _resolve_text(cls_elem: Element, str_path: str) -> str | None:
         return (cls_elem.get(str_seg[1:]) or "").strip() or None
     if str_seg == "*":
         for cls_child in cls_elem:
-            str_val = _resolve_text(cls_child, str_rest) if str_rest else _leaf_text(cls_child)
+            str_val = (
+                _resolve_text(cls_child, str_path=str_rest) if str_rest else _leaf_text(cls_child)
+            )
             if str_val is not None:
                 return str_val
         return None
-    cls_next = _segment_child(cls_elem, str_seg)
+    cls_next = _segment_child(cls_elem, str_seg=str_seg)
     if cls_next is None:
         return None
-    return _resolve_text(cls_next, str_rest) if str_rest else _leaf_text(cls_next)
+    return _resolve_text(cls_next, str_path=str_rest) if str_rest else _leaf_text(cls_next)
 
 
 @type_checker
-def _has_path(cls_elem: Element, str_path: str) -> bool:
+def _has_path(cls_elem: Element, *, str_path: str) -> bool:
     """Return whether ``str_path`` resolves to an existing element under ``cls_elem``.
 
     The existence counterpart of :func:`_resolve_text`: it answers "does this record carry this
@@ -206,11 +208,13 @@ def _has_path(cls_elem: Element, str_path: str) -> bool:
     if str_seg.startswith("@"):
         return str_seg[1:] in cls_elem.attrib
     if str_seg == "*":
-        return any(not str_rest or _has_path(cls_child, str_rest) for cls_child in cls_elem)
-    cls_next = _segment_child(cls_elem, str_seg)
+        return any(
+            not str_rest or _has_path(cls_child, str_path=str_rest) for cls_child in cls_elem
+        )
+    cls_next = _segment_child(cls_elem, str_seg=str_seg)
     if cls_next is None:
         return False
-    return _has_path(cls_next, str_rest) if str_rest else True
+    return _has_path(cls_next, str_path=str_rest) if str_rest else True
 
 
 @type_checker
@@ -232,7 +236,7 @@ def _leaf_text(cls_elem: Element) -> str | None:
 
 
 @type_checker
-def _scalar_from_candidate(cls_elem: Element, str_path: str) -> str | None:
+def _scalar_from_candidate(cls_elem: Element, *, str_path: str) -> str | None:
     """Resolve a file-level scalar path against an element that matches its **first** segment.
 
     Unlike a row-relative path, a scalar's first segment need not be a direct child of the root
@@ -255,12 +259,14 @@ def _scalar_from_candidate(cls_elem: Element, str_path: str) -> str | None:
         The stripped leaf text, or ``None`` when the remainder does not resolve.
     """
     _, _, str_rest = str_path.partition("/")
-    str_text = _resolve_text(cls_elem, str_rest) if str_rest else (cls_elem.text or "").strip()
+    str_text = (
+        _resolve_text(cls_elem, str_path=str_rest) if str_rest else (cls_elem.text or "").strip()
+    )
     return str_text or None
 
 
 @type_checker
-def _check_declared_count(path_file: Path, str_declared: str | None, int_seen: int) -> None:
+def _check_declared_count(path_file: Path, *, str_declared: str | None, int_seen: int) -> None:
     """Verify the record count the file declares against the records actually parsed.
 
     Parameters
@@ -294,6 +300,7 @@ def _check_declared_count(path_file: Path, str_declared: str | None, int_seen: i
 @type_checker
 def read_xml(
     path_file: Path,
+    *,
     str_row_tag: str,
     dict_paths: Mapping[str, Sequence[str]],
     dict_dtypes: dict[str, str],
@@ -406,7 +413,7 @@ def read_xml(
         for str_col, str_head in dict_scalar_heads.items():
             if dict_scalar_vals[str_col] is None and str_local == str_head:
                 dict_scalar_vals[str_col] = _scalar_from_candidate(
-                    cls_elem, (dict_scalars or {})[str_col]
+                    cls_elem, str_path=(dict_scalars or {})[str_col]
                 )
 
         if (
@@ -414,7 +421,7 @@ def read_xml(
             and str_declared_count is None
             and (str_local == str_count_head)
         ):
-            str_declared_count = _scalar_from_candidate(cls_elem, str_declared_count_path)
+            str_declared_count = _scalar_from_candidate(cls_elem, str_path=str_declared_count_path)
 
         if str_local != str_row_tag:
             continue
@@ -424,24 +431,24 @@ def read_xml(
         int_records_seen += 1
 
         for (str_pk, str_value), dict_lookup in dict_lookups.items():
-            str_key = _resolve_text(cls_elem, str_pk)
-            str_val = _resolve_text(cls_elem, str_value)
+            str_key = _resolve_text(cls_elem, str_path=str_pk)
+            str_val = _resolve_text(cls_elem, str_path=str_value)
             if str_key is not None and str_val is not None:
                 dict_lookup[str_key] = str_val
-        if str_row_filter is None or _has_path(cls_elem, str_row_filter):
+        if str_row_filter is None or _has_path(cls_elem, str_path=str_row_filter):
             dict_row: dict[str, str | None] = {}
             for str_col, seq_paths in dict_paths.items():
                 dict_row[str_col] = next(
                     (
                         str_val
                         for str_path in seq_paths
-                        if (str_val := _resolve_text(cls_elem, str_path)) is not None
+                        if (str_val := _resolve_text(cls_elem, str_path=str_path)) is not None
                     ),
                     None,
                 )
             # Store the raw foreign key; it is translated below, once every record has been seen.
             for str_col, (str_fk, _, _) in (dict_joins or {}).items():
-                dict_row[str_col] = _resolve_text(cls_elem, str_fk)
+                dict_row[str_col] = _resolve_text(cls_elem, str_path=str_fk)
             list_rows.append(dict_row)
 
         # Release the record's subtree now that it has been projected — this is what keeps memory
@@ -452,7 +459,9 @@ def read_xml(
     # Checked before anything is projected or validated, because a truncated file's rows are each
     # individually valid — every later gate would pass on data that is merely missing its tail.
     if str_declared_count_path is not None:
-        _check_declared_count(path_file, str_declared_count, int_records_seen)
+        _check_declared_count(
+            path_file, str_declared=str_declared_count, int_seen=int_records_seen
+        )
 
     # Scalars and joins are applied here, not while building each row, because either may only
     # resolve after some rows have already been emitted — a stream cannot look ahead.
@@ -467,7 +476,7 @@ def read_xml(
     list_cols = list(dict_scalars or {}) + list(dict_paths) + list(dict_joins or {})
     df_raw = pd.DataFrame(list_rows, columns=list_cols, dtype="object")
 
-    list_problems = find_contract_problems(df_raw, cls_contract)
+    list_problems = find_contract_problems(df_raw, cls_contract=cls_contract)
     if list_problems:
         raise ContractError(list_problems)
     return apply_dtypes(

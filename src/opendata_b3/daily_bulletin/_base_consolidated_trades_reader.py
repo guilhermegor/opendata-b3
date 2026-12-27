@@ -122,6 +122,7 @@ class _BaseConsolidatedTradesReader(IngestionReader):
     def __init__(
         self,
         date_ref: date,
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -241,7 +242,7 @@ class _BaseConsolidatedTradesReader(IngestionReader):
             self._cls_logger.log_message(
                 f"{self.str_file_name} {self.date_ref:%Y-%m-%d} status is "
                 f"{self.str_file_status!r}, not {_STATUS_FINAL!r}",
-                "warning",
+                str_level="warning",
             )
         path_csv = path_download.with_name(f"{path_download.stem}_table.csv")
         path_csv.write_text(self._normalise(str_body), encoding="utf-8")
@@ -309,28 +310,29 @@ class _BaseConsolidatedTradesReader(IngestionReader):
         with raw_workspace(self.path_raw) as path_dir:
             path_request = fn_download(
                 str_request_url,
-                path_dir / f"{self.str_source_key}_{self.date_ref:%Y-%m-%d}_request.json",
+                path_dest=path_dir
+                / f"{self.str_source_key}_{self.date_ref:%Y-%m-%d}_request.json",
             )
             str_url = self.build_download_url(self.parse_token(path_request))
             path_download = fn_download(
-                str_url, path_dir / f"{self.str_file_name}_{self.date_ref:%Y%m%d}.csv"
+                str_url, path_dest=path_dir / f"{self.str_file_name}_{self.date_ref:%Y%m%d}.csv"
             )
             self._cls_logger.log_message(
-                f"downloaded {self.str_source_key} for {self.date_ref:%Y-%m-%d}", "info"
+                f"downloaded {self.str_source_key} for {self.date_ref:%Y-%m-%d}", str_level="info"
             )
             df_typed = read_table(
                 self.locate_table(path_download),
-                "",
-                self.dict_dtypes,
-                self.cls_contract,
+                str_sheet="",
+                dict_dtypes=self.dict_dtypes,
+                cls_contract=self.cls_contract,
                 list_date_cols=self.list_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
                 str_csv_sep=self.str_csv_sep,
             )
             return stamp_provenance(
                 df_typed,
-                str_request_url,
-                self.cls_contract,
-                hash_artifact(path_download),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=str_request_url,
+                cls_contract=self.cls_contract,
+                str_content_hash=hash_artifact(path_download),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )

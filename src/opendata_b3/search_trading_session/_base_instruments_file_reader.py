@@ -113,7 +113,7 @@ _REQUIRED_ATTRS: tuple[str, ...] = ("str_source_key", "cls_contract")
 
 
 @type_checker
-def _snapshot_stamp(path_zip: Path, str_member: str) -> str:
+def _snapshot_stamp(path_zip: Path, *, str_member: str) -> str:
     """Return the ``CreDtAndTm`` a snapshot declares in its header, without extracting it.
 
     The stamp is ISO-8601 (``2026-07-29T18:39:48``), so it sorts correctly as text — no parsing
@@ -138,7 +138,9 @@ def _snapshot_stamp(path_zip: Path, str_member: str) -> str:
         If the header does not declare one — without it there is no way to tell which snapshot
         is current, and picking the wrong one silently drops instruments.
     """
-    match_stamp = _RE_SNAPSHOT_STAMP.search(peek_member(path_zip, str_member, _HEADER_PROBE_BYTES))
+    match_stamp = _RE_SNAPSHOT_STAMP.search(
+        peek_member(path_zip, str_member=str_member, int_bytes=_HEADER_PROBE_BYTES)
+    )
     if match_stamp is None:
         raise ValueError(
             f"no <CreDtAndTm> in the first {_HEADER_PROBE_BYTES} bytes of {str_member}"
@@ -219,6 +221,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
     def __init__(
         self,
         date_ref: date,
+        *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
         cls_retry_policy: RetryPolicy | None = None,
@@ -311,7 +314,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
         ]
         return (*list_common, *self.list_date_cols)
 
-    def _locate_xml(self, path_download: Path, path_dir: Path) -> Path:
+    def _locate_xml(self, path_download: Path, *, path_dir: Path) -> Path:
         """Extract the ZIP and return the XML member of the session's **latest** snapshot.
 
         The download is a ZIP **inside** a ZIP, and the inner archive carries one XML per
@@ -352,10 +355,13 @@ class _BaseInstrumentsFileReader(IngestionReader):
             list_xml = [str_name for str_name in list_names if str_name.lower().endswith(".xml")]
             if list_xml:
                 dict_stamps = {
-                    str_name: _snapshot_stamp(path_archive, str_name) for str_name in list_xml
+                    str_name: _snapshot_stamp(path_archive, str_member=str_name)
+                    for str_name in list_xml
                 }
                 str_latest = max(dict_stamps, key=dict_stamps.__getitem__)
-                return extract_members(path_archive, path_dir, [str_latest])[0]
+                return extract_members(
+                    path_archive, path_dest_dir=path_dir, list_members=[str_latest]
+                )[0]
             list_zip = [
                 str_name
                 for str_name in list_names
@@ -364,7 +370,9 @@ class _BaseInstrumentsFileReader(IngestionReader):
             if not list_zip:
                 raise ValueError(f"no .xml member in {path_download.name}")
             set_seen.add(list_zip[0])
-            path_archive = extract_members(path_archive, path_dir, [list_zip[0]])[0]
+            path_archive = extract_members(
+                path_archive, path_dest_dir=path_dir, list_members=[list_zip[0]]
+            )[0]
 
     def read(self) -> pd.DataFrame:
         """Fetch, flatten, and provenance-stamp this reader's projection of the file.
@@ -393,18 +401,18 @@ class _BaseInstrumentsFileReader(IngestionReader):
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
             path_download = downloader_for(self._cls_retry_policy)(
-                str_url, path_dir / url_filename(str_url)
+                str_url, path_dest=path_dir / url_filename(str_url)
             )
             self._cls_logger.log_message(
-                f"downloaded {self.str_source_key} from {str_url}", "info"
+                f"downloaded {self.str_source_key} from {str_url}", str_level="info"
             )
-            path_xml = self._locate_xml(path_download, path_dir)
+            path_xml = self._locate_xml(path_download, path_dir=path_dir)
             df_typed = read_xml(
                 path_xml,
-                self.str_row_tag,
-                self.dict_paths,
-                self.dict_dtypes,
-                self.cls_contract,
+                str_row_tag=self.str_row_tag,
+                dict_paths=self.dict_paths,
+                dict_dtypes=self.dict_dtypes,
+                cls_contract=self.cls_contract,
                 list_date_cols=self.list_all_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
                 str_row_filter=(
@@ -415,8 +423,8 @@ class _BaseInstrumentsFileReader(IngestionReader):
             )
             return stamp_provenance(
                 df_typed,
-                str_url,
-                self.cls_contract,
-                hash_artifact(path_download),
-                resolve_package_version(_DISTRIBUTION_NAME),
+                str_url=str_url,
+                cls_contract=self.cls_contract,
+                str_content_hash=hash_artifact(path_download),
+                str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )

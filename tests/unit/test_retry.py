@@ -107,9 +107,32 @@ def test_unknown_strategy_rejected() -> None:
 
 def test_compute_backoff_wait_is_uncapped_when_no_max() -> None:
     """The helper leaves the schedule uncapped when float_max_wait_s is None."""
-    assert _compute_backoff_wait("exponential", 2.0, 3.0, 3, None) == 18.0
-    assert _compute_backoff_wait("linear", 2.0, 3.0, 3, None) == 6.0
-    assert _compute_backoff_wait("constant", 2.0, 3.0, 3, None) == 2.0
+    assert (
+        _compute_backoff_wait(
+            "exponential",
+            float_base_wait_s=2.0,
+            float_factor=3.0,
+            int_attempt=3,
+            float_max_wait_s=None,
+        )
+        == 18.0
+    )
+    assert (
+        _compute_backoff_wait(
+            "linear", float_base_wait_s=2.0, float_factor=3.0, int_attempt=3, float_max_wait_s=None
+        )
+        == 6.0
+    )
+    assert (
+        _compute_backoff_wait(
+            "constant",
+            float_base_wait_s=2.0,
+            float_factor=3.0,
+            int_attempt=3,
+            float_max_wait_s=None,
+        )
+        == 2.0
+    )
 
 
 def test_retry_policy_rejects_bad_attempts() -> None:
@@ -128,7 +151,7 @@ def test_call_with_backoff_retries_then_succeeds(list_waits: list[float]) -> Non
     """The imperative executor retries a transient failure and returns fn's result."""
     cls_flaky = _Flaky(int_failures=2)
     cls_policy = RetryPolicy(int_max_attempts=4, float_base_wait_s=1.0, str_strategy="linear")
-    assert call_with_backoff(cls_flaky, cls_policy) == "ok"
+    assert call_with_backoff(cls_flaky, cls_policy=cls_policy) == "ok"
     assert cls_flaky.int_calls == 3
     assert list_waits == [1.0, 2.0]  # linear schedule from the policy
 
@@ -137,7 +160,7 @@ def test_call_with_backoff_reraises_when_exhausted(list_waits: list[float]) -> N
     """When every attempt fails, the final transient exception propagates."""
     cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.5)
     with pytest.raises(OSError, match="transient"):
-        call_with_backoff(_Flaky(int_failures=9), cls_policy)
+        call_with_backoff(_Flaky(int_failures=9), cls_policy=cls_policy)
     assert list_waits == [0.5]
 
 
@@ -160,5 +183,5 @@ def test_policy_rejects_a_wait_time_sleep_cannot_accept(dict_kwargs: dict) -> No
 def test_zero_wait_retries_without_pausing(list_waits: list[float]) -> None:
     """Zero is a valid wait, and ``float_max_wait_s=None`` stays uncapped."""
     cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0, float_max_wait_s=None)
-    assert call_with_backoff(_Flaky(int_failures=1), cls_policy) == "ok"
+    assert call_with_backoff(_Flaky(int_failures=1), cls_policy=cls_policy) == "ok"
     assert list_waits == [0.0]

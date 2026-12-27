@@ -121,5 +121,5 @@ class DerivativesMarketConsiderationFactorsReader(_BasePregaoFixedWidthReader):
         pd.DataFrame
             The typed, contract-validated, provenance-stamped rows.
         """
-        self._cls_logger.log_message(STR_SOURCE_DISCONTINUED_MESSAGE, "warning")
+        self._cls_logger.log_message(STR_SOURCE_DISCONTINUED_MESSAGE, str_level="warning")
         return super().read()

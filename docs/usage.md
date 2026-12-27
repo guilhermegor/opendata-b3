@@ -47,6 +47,12 @@ importado **de lá, e só de lá**. A raiz do pacote não exporta _readers_.
 `date_ref` é **obrigatório** — o endpoint do BDI é endereçado por data, então não existe um padrão
 "mais recente". Precisa do dia útil anterior? Calcule-o e passe explicitamente.
 
+!!! warning "Só o primeiro argumento é posicional"
+    Em todo _reader_, do segundo argumento em diante o nome é obrigatório:
+    `Reader(date(2025, 1, 2), path_raw=Path("/data"))`. Passá-lo por posição levanta `TypeError`.
+    O mesmo vale para um _logger_ injetado: ele é chamado como
+    `log_message(mensagem, str_level=nivel)`.
+
 ## Mantendo o artefato bruto (camada bronze)
 
 Passe `path_raw` para reter cada página bruta da fonte para a camada bronze de um _datalake_ — uma

@@ -92,14 +92,14 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     ContractError
         If the sheet has no row, a blank identifier or ISIN, or a date cell that is not a date.
     """
-    df_sheet = clean_sheet(df_raw, _SOURCE_COLUMNS, _COLUMNS)
-    require_filled(df_sheet, ("IDENTIFICADOR_DO_INSTRUMENTO", "ISIN"))
+    df_sheet = clean_sheet(df_raw, tuple_source=_SOURCE_COLUMNS, tuple_columns=_COLUMNS)
+    require_filled(df_sheet, tuple_columns=("IDENTIFICADOR_DO_INSTRUMENTO", "ISIN"))
     for str_col, str_label in zip(_DATE_COLUMNS, _SOURCE_COLUMNS[-2:], strict=True):
         # A whitespace-only cell is empty after the strip, and means no date.
         df_sheet[str_col] = (
             df_sheet[str_col]
             .replace("", pd.NA)
-            .map(lambda v, label=str_label: parse_date(v, label), na_action="ignore")
+            .map(lambda v, label=str_label: parse_date(v, str_label=label), na_action="ignore")
         )
     return apply_dtypes(
         df_sheet,
@@ -138,25 +138,27 @@ class WarrantiesInternationalSecuritiesReader(BaseWarrantiesReader):
         with raw_workspace(self.path_raw) as path_dir:
             str_zip_url, path_zip, list_xlsx = self._download_workbooks(
                 _PAGE_URL,
-                lambda str_html: find_zip_url(str_html, _PAGE_URL, _LINK_TEXT),
-                path_dir,
-                WARRANTIES_INTERNATIONAL_SECURITIES.str_source_key,
+                fn_find=lambda str_html: find_zip_url(
+                    str_html, str_page_url=_PAGE_URL, str_link_text=_LINK_TEXT
+                ),
+                path_dir=path_dir,
+                str_source_key=WARRANTIES_INTERNATIONAL_SECURITIES.str_source_key,
             )
             if len(list_xlsx) != 1:
                 raise ContractError([f"expected one .xlsx in {path_zip.name}, found {list_xlsx}"])
             df_raw = read_table(
                 list_xlsx[0],
-                resolve_sheet_name(list_xlsx[0], (_SHEET,)),
-                dict.fromkeys(_SOURCE_COLUMNS, "str"),
-                WARRANTIES_INTERNATIONAL_SECURITIES,
+                str_sheet=resolve_sheet_name(list_xlsx[0], tuple_known_names=(_SHEET,)),
+                dict_dtypes=dict.fromkeys(_SOURCE_COLUMNS, "str"),
+                cls_contract=WARRANTIES_INTERNATIONAL_SECURITIES,
             )
             df_typed = normalize_sheet(df_raw)
             str_key = WARRANTIES_INTERNATIONAL_SECURITIES.str_source_key
-            self._cls_logger.log_message(f"{str_key}: {len(df_typed)} rows read", "info")
+            self._cls_logger.log_message(f"{str_key}: {len(df_typed)} rows read", str_level="info")
             return stamp_provenance(
                 df_typed,
-                str_zip_url,
-                WARRANTIES_INTERNATIONAL_SECURITIES,
-                hash_artifact(path_zip),
-                resolve_package_version(DISTRIBUTION_NAME),
+                str_url=str_zip_url,
+                cls_contract=WARRANTIES_INTERNATIONAL_SECURITIES,
+                str_content_hash=hash_artifact(path_zip),
+                str_package_version=resolve_package_version(DISTRIBUTION_NAME),
             )

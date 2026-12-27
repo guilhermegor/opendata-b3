@@ -88,7 +88,7 @@ class RemoteZipMember(metaclass=TypeChecker):
 
 @type_checker
 def _get_range(
-    str_url: str, str_range: str, int_timeout_s: int
+    str_url: str, *, str_range: str, int_timeout_s: int
 ) -> tuple[int, dict[str, str], bytes]:
     """Issue one ``Range`` GET and return ``(status, headers, body)``.
 
@@ -147,7 +147,7 @@ def _get_range(
 
 @type_checker
 def _check_span(
-    str_range: str, dict_headers: dict[str, str], bytes_body: bytes
+    str_range: str, *, dict_headers: dict[str, str], bytes_body: bytes
 ) -> tuple[int, int]:
     """Check a 206 answer against what was asked and return ``(first_byte, archive_size)``.
 
@@ -191,7 +191,7 @@ def _check_span(
 
 @type_checker
 def _fetch(
-    str_url: str, str_range: str, cls_retry_policy: RetryPolicy | None
+    str_url: str, *, str_range: str, cls_retry_policy: RetryPolicy | None
 ) -> tuple[dict[str, str], bytes]:
     """Run :func:`_get_range` + :func:`_check_span` under the retry schedule.
 
@@ -218,19 +218,21 @@ def _fetch(
         tuple of (dict[str, str], bytes)
             Headers and body of a validated answer.
         """
-        _, dict_headers, bytes_body = _get_range(str_url, str_range, _TIMEOUT_S)
-        _check_span(str_range, dict_headers, bytes_body)
+        _, dict_headers, bytes_body = _get_range(
+            str_url, str_range=str_range, int_timeout_s=_TIMEOUT_S
+        )
+        _check_span(str_range, dict_headers=dict_headers, bytes_body=bytes_body)
         return dict_headers, bytes_body
 
     return call_with_backoff(
-        _once, cls_retry_policy or _DEFAULT_RETRY_POLICY, str_label="remote_zip"
+        _once, cls_policy=cls_retry_policy or _DEFAULT_RETRY_POLICY, str_label="remote_zip"
     )
 
 
 class _TailFile(io.RawIOBase):
     """Seekable read-only view of a whole archive of which only the last bytes are known."""
 
-    def __init__(self, bytes_tail: bytes, int_size: int) -> None:
+    def __init__(self, bytes_tail: bytes, *, int_size: int) -> None:
         """Wrap the fetched tail of an archive of known total size.
 
         Parameters
@@ -321,7 +323,7 @@ class _TailFile(io.RawIOBase):
 
 @type_checker
 def list_members(
-    str_url: str, cls_retry_policy: RetryPolicy | None = None
+    str_url: str, *, cls_retry_policy: RetryPolicy | None = None
 ) -> list[RemoteZipMember]:
     """List the members of a remote ZIP by reading only its tail.
 
@@ -347,10 +349,12 @@ def list_members(
         If the server does not honour ranges or no tail size holds the central directory.
     """
     for int_tail in _TAIL_SIZES:
-        dict_headers, bytes_tail = _fetch(str_url, f"bytes=-{int_tail}", cls_retry_policy)
+        dict_headers, bytes_tail = _fetch(
+            str_url, str_range=f"bytes=-{int_tail}", cls_retry_policy=cls_retry_policy
+        )
         int_size = int(dict_headers["content-range"].rsplit("/", 1)[1])
         try:
-            with zipfile.ZipFile(_TailFile(bytes_tail, int_size)) as cls_zip:
+            with zipfile.ZipFile(_TailFile(bytes_tail, int_size=int_size)) as cls_zip:
                 return [
                     RemoteZipMember(
                         i.filename,
@@ -369,6 +373,7 @@ def list_members(
 @type_checker
 def iter_member(
     str_url: str,
+    *,
     cls_member: RemoteZipMember,
     int_first_block: int = _FIRST_BLOCK,
     cls_retry_policy: RetryPolicy | None = None,
@@ -448,7 +453,9 @@ def iter_member(
     int_block = int_first_block + int_limit - int_pos - cls_member.int_compressed_size
     while int_left > 0 and int_pos < int_limit:
         int_stop = min(int_pos + int_block, int_limit)
-        _, bytes_body = _fetch(str_url, f"bytes={int_pos}-{int_stop - 1}", cls_retry_policy)
+        _, bytes_body = _fetch(
+            str_url, str_range=f"bytes={int_pos}-{int_stop - 1}", cls_retry_policy=cls_retry_policy
+        )
         # A server may answer less than asked (RFC 9110); continue from what it gave.
         int_pos += len(bytes_body)
         int_block = min(int_block * 2, _MAX_BLOCK)

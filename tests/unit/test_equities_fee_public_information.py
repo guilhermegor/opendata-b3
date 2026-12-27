@@ -94,7 +94,7 @@ def test_a_tier_without_exactly_one_price_fails(int_prices: int) -> None:
         SubElement(cls_tier, "CostInf")
 
     with pytest.raises(ValueError, match=f"{int_prices} prices"):
-        _flatten_group(Element("Rows"), cls_group, "bvmf.181.02")
+        _flatten_group(Element("Rows"), cls_group=cls_group, str_msg="bvmf.181.02")
 
 
 def test_an_empty_archive_is_an_explicit_error(

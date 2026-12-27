@@ -117,7 +117,7 @@ def test_decimal_column_may_not_also_be_declared_elsewhere() -> None:
     df_in = pd.DataFrame({"VLM": ["1.50"]})
 
     with pytest.raises(ValueError, match="more than one target type"):
-        apply_dtypes(df_in, {"VLM": "str"}, list_decimal_cols=["VLM"])
+        apply_dtypes(df_in, dict_dtypes={"VLM": "str"}, list_decimal_cols=["VLM"])
 
 
 def test_a_missing_decimal_column_is_reported() -> None:

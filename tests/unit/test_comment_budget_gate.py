@@ -256,10 +256,15 @@ def test_marker_for_recognizes_typescript_suffixes() -> None:
     assert gate.marker_for(Path("app.tsx")) == "//"
 
 
-def test_marker_for_rejects_an_unsupported_extension() -> None:
+def test_marker_for_an_unsupported_extension_is_a_string() -> None:
     """A binary or otherwise unlisted extension is not budgeted at all."""
     str_actual = gate.marker_for(Path("image.png"))
     assert isinstance(str_actual, str)
+
+
+def test_marker_for_rejects_an_unsupported_extension() -> None:
+    """A ``.png`` path has no comment marker."""
+    str_actual = gate.marker_for(Path("image.png"))
     assert not str_actual
 
 

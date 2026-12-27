@@ -10,9 +10,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
 import pytest
+from served_downloads import bdi_body, page_number, serve
 
 from opendata_b3._internal.config.contracts import (
     BDI_CONSOLIDATED_TRADES_DERIVATIVES,
@@ -51,6 +51,13 @@ _ROWS_AFTER = [
 ]  # fmt: skip
 
 
+def _table_body(str_url: str) -> bytes:
+    bool_after = "DerivativesAfter" in str_url
+    list_cols = _COLS_AFTER if bool_after else _COLS
+    list_rows = (_ROWS_AFTER if bool_after else _ROWS) if page_number(str_url) == 1 else []
+    return bdi_body(list_cols, str_values=json.dumps(list_rows))
+
+
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Serve each reader's excerpt as one page and then an empty one.
@@ -60,94 +67,160 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        bool_after = "DerivativesAfter" in str_url
-        list_cols = _COLS_AFTER if bool_after else _COLS
-        list_rows = (_ROWS_AFTER if bool_after else _ROWS) if int_page == 1 else []
-        dict_table = {"columns": [{"name": str_col} for str_col in list_cols], "values": list_rows}
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=_table_body)
 
 
-def test_readers_target_their_endpoints_with_the_ticker_sort() -> None:
+def test_regular_reader_targets_its_endpoint() -> None:
+    """The URL contains ``/ConsolidatedTradesDerivatives/2026-12-07/2026-12-07/1/``."""
+    str_regular = BdiConsolidatedTradesDerivativesReader(_DATE).build_url(1)
+    assert "/ConsolidatedTradesDerivatives/2026-12-07/2026-12-07/1/" in str_regular
+
+
+def test_after_hours_reader_targets_its_endpoint() -> None:
+    """The URL contains ``/ConsolidatedTradesDerivativesAfter/2026-12-07/2026-12-07/1/``."""
+    str_after = BdiConsolidatedTradesDerivativesAfterReader(_DATE).build_url(1)
+    assert "/ConsolidatedTradesDerivativesAfter/2026-12-07/2026-12-07/1/" in str_after
+
+
+def test_regular_reader_sorts_by_ticker() -> None:
     """Each URL names its own table and asks for the unique ticker sort."""
     str_regular = BdiConsolidatedTradesDerivativesReader(_DATE).build_url(1)
-    str_after = BdiConsolidatedTradesDerivativesAfterReader(_DATE).build_url(1)
-
-    assert "/ConsolidatedTradesDerivatives/2026-12-07/2026-12-07/1/" in str_regular
-    assert "/ConsolidatedTradesDerivativesAfter/2026-12-07/2026-12-07/1/" in str_after
     assert str_regular.endswith("?sort=TckrSymb")
+
+
+def test_after_hours_reader_sorts_by_ticker() -> None:
+    """The URL ends with ``?sort=TckrSymb``."""
+    str_after = BdiConsolidatedTradesDerivativesAfterReader(_DATE).build_url(1)
     assert str_after.endswith("?sort=TckrSymb")
 
 
-def test_only_the_regular_table_is_declared_paginated() -> None:
+def test_reader_is_declared_paginated() -> None:
     """The regular table spans eight pages; the after-hours one fits on one."""
     assert BdiConsolidatedTradesDerivativesReader.int_max_pages is None
+
+
+def test_reader_is_declared_single_page() -> None:
+    """The reader class declares a single page."""
     assert BdiConsolidatedTradesDerivativesAfterReader.int_max_pages == 1
 
 
-def test_contracts_pin_the_source_columns() -> None:
+def test_regular_contract_pins_22_columns() -> None:
+    """The regular contract requires 22 columns."""
+    tuple_regular = BDI_CONSOLIDATED_TRADES_DERIVATIVES.tuple_required
+    assert len(tuple_regular) == 22
+
+
+def test_after_hours_contract_pins_19_columns() -> None:
+    """The after-hours contract requires 19 columns."""
+    tuple_after = BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER.tuple_required
+    assert len(tuple_after) == 19
+
+
+def test_after_hours_contract_lacks_only_the_adjustment_columns() -> None:
     """22 regular and 19 after-hours columns; the latter lacks the three file-only ones."""
     tuple_regular = BDI_CONSOLIDATED_TRADES_DERIVATIVES.tuple_required
     tuple_after = BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER.tuple_required
-
-    assert len(tuple_regular) == 22
-    assert len(tuple_after) == 19
     assert set(tuple_regular) - set(tuple_after) == {"ADJSTD_QT_TAX", "PRVS_ADJSTD_QT", "REF_PRIC"}
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_regular_types_every_column() -> None:
+def test_read_regular_returns_every_fixture_row() -> None:
+    """The read yields 2 row(s)."""
+    df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
+    assert len(df_out) == 2
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_parses_the_report_date() -> None:
+    """The report date parses to the session date."""
+    df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
+    assert df_out["RPT_DT"].iloc[0] == _DATE
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_types_trad_qty_as_int64() -> None:
     """Decimals stay exact, counts are Int64 (null without a trade), dates are dates."""
     df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
-
-    assert len(df_out) == 2
-    assert df_out["RPT_DT"].iloc[0] == _DATE
     assert str(df_out["TRAD_QTY"].dtype) == "Int64"
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_one_missing_trade_quantity() -> None:
+    """Exactly one row has no ``TRAD_QTY``."""
+    df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
     assert df_out["TRAD_QTY"].isna().sum() == 1
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_open_price_exact() -> None:
+    """``OPEN_PRIC`` equals the source digits."""
+    df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
     ser_traded = df_out.iloc[0]
     assert ser_traded["OPEN_PRIC"] == Decimal("48.85")
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_oscillation_exact() -> None:
+    """The oscillation equals the source digits, sign included."""
+    df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
+    ser_traded = df_out.iloc[0]
     assert ser_traded["OSC"] == Decimal("-0.77")
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_financial_volume_exact() -> None:
+    """``NTL_FIN_VOL`` equals the source digits."""
+    df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
+    ser_traded = df_out.iloc[0]
     assert ser_traded["NTL_FIN_VOL"] == Decimal("754071")
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_market() -> None:
+    """``MKT`` of the traded row is ``FUTURE``."""
+    df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
+    ser_traded = df_out.iloc[0]
     assert ser_traded["MKT"] == "FUTURE"
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_after_hours_keeps_source_float_noise_exactly() -> None:
-    """``AdjstdValCtrct`` keeps the digits B3 sent, with no binary-float rounding."""
+def test_read_after_hours_returns_every_fixture_row() -> None:
+    """The after-hours read yields both fixture rows."""
     df_out = BdiConsolidatedTradesDerivativesAfterReader(_DATE).read()
-
     assert len(df_out) == 2
-    assert df_out["ADJSTD_VAL_CTRCT"].iloc[0] == Decimal("650.3479999999998")
-    assert df_out["BEST_BID_PRIC"].iloc[0] == Decimal("403.6")
-    assert "REF_PRIC" not in df_out.columns
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
-    """No source column reaches the frame with a pandas-inferred dtype."""
-    for cls_reader in (
-        BdiConsolidatedTradesDerivativesReader,
-        BdiConsolidatedTradesDerivativesAfterReader,
-    ):
-        set_declared = (
-            set(cls_reader.dict_dtypes)
-            | set(cls_reader.list_date_cols)
-            | set(cls_reader.list_decimal_cols)
-        )
+def test_read_keeps_the_float_noise_of_the_contract_value() -> None:
+    """``AdjstdValCtrct`` keeps the digits B3 sent, with no binary-float rounding."""
+    df_out = BdiConsolidatedTradesDerivativesAfterReader(_DATE).read()
+    assert df_out["ADJSTD_VAL_CTRCT"].iloc[0] == Decimal("650.3479999999998")
 
-        assert set(cls_reader.cls_contract.tuple_required) == set_declared
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_best_bid_exact() -> None:
+    """``BEST_BID_PRIC`` equals the source digits."""
+    df_out = BdiConsolidatedTradesDerivativesAfterReader(_DATE).read()
+    assert df_out["BEST_BID_PRIC"].iloc[0] == Decimal("403.6")
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_after_hours_read_has_no_reference_price() -> None:
+    """The after-hours frame has no ``REF_PRIC`` column."""
+    df_out = BdiConsolidatedTradesDerivativesAfterReader(_DATE).read()
+    assert "REF_PRIC" not in df_out.columns
+
+
+@pytest.mark.parametrize(
+    "cls_reader",
+    [BdiConsolidatedTradesDerivativesReader, BdiConsolidatedTradesDerivativesAfterReader],
+)
+def test_every_source_column_is_explicitly_typed(cls_reader: type) -> None:
+    """No source column reaches the frame with a pandas-inferred dtype."""
+    set_declared = (
+        set(cls_reader.dict_dtypes)
+        | set(cls_reader.list_date_cols)
+        | set(cls_reader.list_decimal_cols)
+    )
+
+    assert set(cls_reader.cls_contract.tuple_required) == set_declared

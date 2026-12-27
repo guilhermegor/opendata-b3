@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.daily_bulletin import (
     BdiConsolidatedTradesAfterMktReader,
@@ -54,63 +55,122 @@ def dict_state(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     dict
         ``urls`` (requested, in order); ``bytes`` (the CSV served) a test may swap.
     """
-    dict_out: dict[str, object] = {"urls": [], "bytes": _csv()}
-
-    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        dict_out["urls"].append(str_url)  # type: ignore[attr-defined]
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        if "requestname" in str_url:
-            path_dest.write_text(_REQUEST_JSON, encoding="utf-8")
-        else:
-            path_dest.write_bytes(dict_out["bytes"])  # type: ignore[arg-type]
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    dict_out: dict[str, object] = {"bytes": _csv()}
+    dict_out["urls"] = serve(
+        monkeypatch,
+        fn_body=lambda str_url: (
+            _REQUEST_JSON.encode("utf-8") if "requestname" in str_url else dict_out["bytes"]
+        ),
+    )
     return dict_out
 
 
-def test_read_follows_token_flow(dict_state: dict[str, object]) -> None:
+def test_read_requests_the_token_first(dict_state: dict[str, object]) -> None:
     """The reader requests the name and date, then downloads with the returned token."""
     BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
-
     assert dict_state["urls"][0] == (
         "https://arquivos.b3.com.br/api/download/requestname"
         "?fileName=TradeInformationConsolidatedFile&date=2026-12-07&recaptchaToken="
     )
+
+
+def test_read_downloads_with_the_quoted_token(dict_state: dict[str, object]) -> None:
+    """The download URL carries the token percent-encoded."""
+    BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert (
         dict_state["urls"][1] == "https://arquivos.b3.com.br/api/download/?token=abc%2B%2F%3Ddef"
     )
 
 
-def test_read_types_columns_and_keeps_decimals_exact(dict_state: dict[str, object]) -> None:
+@pytest.mark.usefixtures("dict_state")
+def test_read_returns_the_report_date() -> None:
+    """``RPT_DT`` of the first row is the report date."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
+    assert df_out.loc[0, "RPT_DT"] == date(2026, 12, 7)
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_keeps_the_maximum_price_exact() -> None:
     """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
     df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
-
-    assert df_out.loc[0, "RPT_DT"] == date(2026, 12, 7)
     assert df_out.loc[0, "MAX_PRIC"] == Decimal("404.05")
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_keeps_the_oscillation_exact() -> None:
+    """The oscillation equals the source digits, sign included."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[0, "OSCN_PCTG"] == Decimal("-0.19")
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_keeps_the_financial_volume_exact() -> None:
+    """``NTL_FIN_VOL`` equals the source digits."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[0, "NTL_FIN_VOL"] == Decimal("1333233")
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_types_trad_qty_as_int64() -> None:
+    """``TRAD_QTY`` is typed ``Int64``."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert str(df_out["TRAD_QTY"].dtype) == "Int64"
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_returns_the_trade_quantity() -> None:
+    """``TRAD_QTY`` of the first row is 7."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[0, "TRAD_QTY"] == 7
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_keeps_a_missing_trade_quantity() -> None:
+    """The empty ``TRAD_QTY`` cell reads as missing."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert pd.isna(df_out.loc[1, "TRAD_QTY"])
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_keeps_a_missing_minimum_price() -> None:
+    """The empty ``MIN_PRIC`` cell reads as missing."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert pd.isna(df_out.loc[1, "MIN_PRIC"])
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_keeps_the_adjusted_quote_exact() -> None:
+    """``ADJSTD_QT`` of the second row equals its source digits."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[1, "ADJSTD_QT"] == Decimal("404.05")
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_read_stamps_a_content_hash() -> None:
+    """The frame has a ``content_hash`` column."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert "content_hash" in df_out.columns
 
 
-def test_read_final_status_is_surfaced_without_warning(
-    dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
-) -> None:
+@pytest.mark.usefixtures("dict_state")
+def test_a_final_file_status_is_surfaced(caplog: pytest.LogCaptureFixture) -> None:
     """A Final status is kept on the reader and does not warn."""
     cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
     with caplog.at_level("WARNING"):
         cls_reader.read()
-
     assert cls_reader.str_file_status == "Final"
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_a_final_file_logs_no_warning(caplog: pytest.LogCaptureFixture) -> None:
+    """Reading a ``Final`` file emits no log record."""
+    cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
+    with caplog.at_level("WARNING"):
+        cls_reader.read()
     assert not caplog.records
 
 
-def test_read_non_final_status_warns(
+def test_a_non_final_file_status_is_surfaced(
     dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A non-Final status is surfaced as a warning, not hidden."""
@@ -118,8 +178,17 @@ def test_read_non_final_status_warns(
     cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
     with caplog.at_level("WARNING"):
         cls_reader.read()
-
     assert cls_reader.str_file_status == "Preliminar"
+
+
+def test_a_non_final_file_logs_a_warning(
+    dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The logged warning carries the ``Preliminar`` status."""
+    dict_state["bytes"] = _csv("Status do Arquivo: Preliminar\n")
+    cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
+    with caplog.at_level("WARNING"):
+        cls_reader.read()
     assert any("Preliminar" in str_msg for str_msg in caplog.messages)
 
 
@@ -147,13 +216,17 @@ def test_read_ragged_row_raises(dict_state: dict[str, object]) -> None:
         BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
 
 
-def test_read_keeps_raw_artifacts_when_path_raw_is_set(
-    dict_state: dict[str, object], *, tmp_path: Path
-) -> None:
+@pytest.mark.usefixtures("dict_state")
+def test_the_token_response_is_kept_in_path_raw(tmp_path: Path) -> None:
     """path_raw retains the request JSON and the untouched CSV (bronze layer)."""
     BdiConsolidatedTradesReader(date(2026, 12, 7), path_raw=tmp_path).read()
-
     assert (tmp_path / "bdi_consolidated_trades_2026-12-07_request.json").exists()
+
+
+@pytest.mark.usefixtures("dict_state")
+def test_the_downloaded_table_is_kept_as_sent(tmp_path: Path) -> None:
+    """The kept CSV starts with its status line."""
+    BdiConsolidatedTradesReader(date(2026, 12, 7), path_raw=tmp_path).read()
     str_raw = (tmp_path / "TradeInformationConsolidatedFile_20261207.csv").read_text()
     assert str_raw.startswith("Status do Arquivo: Final")
 
@@ -183,21 +256,30 @@ def test_subclass_missing_attributes_fails_at_definition() -> None:
             str_source_key = "x"
 
 
-def test_raw_files_of_other_sessions_and_tables_are_kept_apart(
-    dict_state: dict[str, object], *, tmp_path: Path
-) -> None:
-    """Two sessions and two files in one directory keep every request JSON and CSV."""
-    for cls_reader, int_day in (
-        (BdiConsolidatedTradesReader, 7),
-        (BdiConsolidatedTradesReader, 7),
-        (BdiConsolidatedTradesReader, 8),
-        (BdiConsolidatedTradesAfterMktReader, 7),
-    ):
+@pytest.fixture
+def path_kept(dict_state: dict[str, object], *, tmp_path: Path) -> Path:
+    """Return one directory holding the raw files of two sessions and two tables."""
+    _ = [
         cls_reader(date(2026, 12, int_day), path_raw=tmp_path).read()
+        for cls_reader, int_day in (
+            (BdiConsolidatedTradesReader, 7),
+            (BdiConsolidatedTradesReader, 7),
+            (BdiConsolidatedTradesReader, 8),
+            (BdiConsolidatedTradesAfterMktReader, 7),
+        )
+    ]
+    return tmp_path
 
-    assert sorted(path.name for path in tmp_path.glob("*.json")) == [
+
+def test_token_responses_of_other_sessions_and_tables_are_kept_apart(path_kept: Path) -> None:
+    """Two sessions and two files in one directory keep every request JSON and CSV."""
+    assert sorted(path.name for path in path_kept.glob("*.json")) == [
         "bdi_consolidated_trades_2026-12-07_request.json",
         "bdi_consolidated_trades_2026-12-08_request.json",
         "bdi_consolidated_trades_after_mkt_2026-12-07_request.json",
     ]
-    assert len([p for p in tmp_path.glob("*.csv") if "_table" not in p.name]) == 3
+
+
+def test_downloads_of_other_sessions_and_tables_are_kept_apart(path_kept: Path) -> None:
+    """Three downloaded CSV files are kept."""
+    assert len([p for p in path_kept.glob("*.csv") if "_table" not in p.name]) == 3

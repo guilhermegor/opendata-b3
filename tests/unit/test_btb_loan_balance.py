@@ -12,9 +12,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import bdi_body, page_number, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -131,34 +132,29 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": _PAGES.get(int_page, []),
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve(
+        monkeypatch,
+        fn_body=lambda str_url: bdi_body(
+            _COLUMNS, str_values=json.dumps(_PAGES.get(page_number(str_url), []))
+        ),
     )
 
 
-def test_reader_targets_the_btb_loan_balance_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiBtbLoanBalanceReader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's BTBLoanBalance table for the requested session."""
     str_url = BdiBtbLoanBalanceReader(_DATE).build_url(1)
-
     assert "/BTBLoanBalance/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL contains ``/2026-12-04/2026-12-04/``."""
+    str_url = BdiBtbLoanBalanceReader(_DATE).build_url(1)
     assert "/2026-12-04/2026-12-04/" in str_url
 
 
@@ -167,49 +163,74 @@ def test_reader_is_declared_paginated() -> None:
     assert BdiBtbLoanBalanceReader.int_max_pages is None
 
 
-def test_reader_asks_b3_for_a_row_unique_sort() -> None:
+def test_reader_is_sorted_by_a_row_unique_key() -> None:
     """Ticker and market identify one row; B3's ticker-only order lets tied rows shift pages."""
     assert BdiBtbLoanBalanceReader.str_sort == "TckrSymb,Market"
+
+
+def test_page_url_carries_the_sort() -> None:
+    """The page URL ends with ``/2/1000?sort=TckrSymb,Market``."""
     assert BdiBtbLoanBalanceReader(_DATE).build_url(2).endswith("/2/1000?sort=TckrSymb,Market")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_concatenates_every_page_without_repeating_a_row() -> None:
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """All pages are read and every (ticker, market) pair appears once."""
-    df_out = BdiBtbLoanBalanceReader(_DATE).read()
-
     assert len(df_out) == 4
+
+
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
+    """No row is read twice."""
     assert not df_out.duplicated(["TCKR_SYMB", "MARKET"]).any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize("str_col", BDI_BTB_LOAN_BALANCE.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries the contract's columns, typed as declared, plus provenance."""
-    df_out = BdiBtbLoanBalanceReader(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_BTB_LOAN_BALANCE.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_qty_ctrcts_day_as_int64(df_out: pd.DataFrame) -> None:
+    """``QTY_CTRCTS_DAY`` is typed ``Int64``."""
     assert str(df_out["QTY_CTRCTS_DAY"].dtype) == "Int64"
+
+
+def test_read_types_val_ctrcts_day_as_int64(df_out: pd.DataFrame) -> None:
+    """``VAL_CTRCTS_DAY`` is typed ``Int64``."""
     assert str(df_out["VAL_CTRCTS_DAY"].dtype) == "Int64"
+
+
+def test_read_parses_the_reference_date(df_out: pd.DataFrame) -> None:
+    """The reference date parses to the session date."""
     assert df_out["DT_REF"].iloc[0] == _DATE
+
+
+def test_read_parses_the_report_date(df_out: pd.DataFrame) -> None:
+    """The report date parses to the session date."""
     assert df_out["RPT_DT"].iloc[0] == _DATE
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_group_header_columns_are_all_null() -> None:
+def test_read_leaves_dnr_all_null(df_out: pd.DataFrame) -> None:
     """``DNR`` and ``TKR`` are table group headers: present, typed and empty on every row."""
-    df_out = BdiBtbLoanBalanceReader(_DATE).read()
-
     assert df_out["DNR"].isna().all()
+
+
+def test_read_leaves_tkr_all_null(df_out: pd.DataFrame) -> None:
+    """``TKR`` is null on every row."""
     assert df_out["TKR"].isna().all()
+
+
+def test_read_types_dnr_as_string(df_out: pd.DataFrame) -> None:
+    """``DNR`` is typed ``string``."""
     assert str(df_out["DNR"].dtype) == "string"
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiBtbLoanBalanceReader(_DATE).read()
     set_provenance = set(BDI_BTB_LOAN_BALANCE.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
@@ -217,38 +238,62 @@ def test_every_source_column_is_explicitly_typed() -> None:
         | set(BdiBtbLoanBalanceReader.list_date_cols)
         | set(BdiBtbLoanBalanceReader.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_rates_and_volume_keep_the_source_text_exactly() -> None:
-    """Rates and BRL volume equal the source's printed digits — no binary-float noise.
+def test_donor_rate_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
+    """``DNR_AVRG_RATE`` of MBRF3 keeps all its printed digits.
+
+    Rates and BRL volume equal the source's printed digits — no binary-float noise.
 
     ``0.19949999999999998`` is how the source prints the rate; it is kept, not rounded, and an
     integer ``BRLValue`` stays an exact ``Decimal`` as well.
     """
-    df_out = BdiBtbLoanBalanceReader(_DATE).read()
     df_mbrf = df_out[df_out["TCKR_SYMB"] == "MBRF3"].iloc[0]
-
     assert df_mbrf["DNR_AVRG_RATE"] == Decimal("0.19949999999999998")
+
+
+def test_volume_of_mbrf_is_exact(df_out: pd.DataFrame) -> None:
+    """``BRLVALUE`` of MBRF3 equals the source digits."""
+    df_mbrf = df_out[df_out["TCKR_SYMB"] == "MBRF3"].iloc[0]
     assert df_mbrf["BRLVALUE"] == Decimal("86864842.44")
+
+
+def test_read_keeps_an_integer_zero_volume_exact(df_out: pd.DataFrame) -> None:
+    """An integer 0 volume reads as ``Decimal(0)``."""
     assert df_out["BRLVALUE"].iloc[0] == Decimal(0)
+
+
+def test_read_returns_brlvalue_as_decimals(df_out: pd.DataFrame) -> None:
+    """``BRLVALUE`` holds only ``Decimal`` values."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["BRLVALUE"])
+
+
+def test_volumes_sum_exactly(df_out: pd.DataFrame) -> None:
+    """The ``BRLVALUE`` column sums to the exact total."""
     assert sum(df_out["BRLVALUE"]) == Decimal("87268073.51")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiBtbLoanBalanceReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_btb_loan_balance").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Rows carry the URL of the page read."""
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the macro-section; the flat root export no longer exists."""
+def test_reader_is_the_section_export() -> None:
+    """The section exports this reader class."""
     assert daily_bulletin.BdiBtbLoanBalanceReader is BdiBtbLoanBalanceReader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """The section's ``__all__`` lists the reader."""
     assert "BdiBtbLoanBalanceReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; the flat root export no longer exists."""
     assert not hasattr(opendata_b3, "BdiBtbLoanBalanceReader")

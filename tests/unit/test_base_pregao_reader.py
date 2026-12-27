@@ -4,23 +4,27 @@ The lifecycle is exercised **offline**: ``download_file`` is patched at its own 
 boundary to materialise a fixture instead of hitting the network, so the test proves the
 fetch → locate → read → stamp orchestration, contract enforcement, dtype coercion, and
 provenance stamping — deterministically, with no real I/O.
+
+``_CONTRACT``: Contracts are normally constructed only in config/contracts (ruff TID251); tests are
+exempt, and a throwaway contract keeps this file independent of whichever real datasets exist.
+
+``_FIXTURE_CSV``: The contract requires ("code", "amount"); the fixture below satisfies it.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.http_downloader import url_filename
 from opendata_b3._internal.utils.tabular_reader import ContractError, FileContract
 from opendata_b3.search_trading_session._base_pregao_reader import _BasePregaoReader
 
 
-# Contracts are normally constructed only in config/contracts (ruff TID251); tests are exempt,
-# and a throwaway contract keeps this file independent of whichever real datasets exist.
 _CONTRACT = FileContract("Sample Pregao", "sample_pregao", ("code", "amount"), ())
-# The contract requires ("code", "amount"); the fixture below satisfies it.
 _FIXTURE_CSV: bytes = b"code;amount\nABC;1.50\nDEF;2.25\n"
 _FAKE_URL: str = "https://www.b3.com.br/data/sample.csv"
 
@@ -54,35 +58,47 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         Fixture used to replace the download seam at its own module boundary (where
         ``run`` looks it up).
     """
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(_FIXTURE_CSV)
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _str_url: _FIXTURE_CSV)
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_run_returns_typed_contract_validated_frame() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return _SampleReader().read()
+
+
+def test_run_returns_the_contract_columns(df_out: pd.DataFrame) -> None:
     """read() yields the source columns typed as declared, plus provenance columns."""
-    df_out = _SampleReader().read()
-
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
+
+
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
+    """The read yields 2 row(s)."""
     assert len(df_out) == 2
+
+
+def test_read_types_code_as_string(df_out: pd.DataFrame) -> None:
+    """``code`` is typed ``string``."""
     assert str(df_out["code"].dtype) == "string"
+
+
+def test_read_types_amount_as_float64(df_out: pd.DataFrame) -> None:
+    """``amount`` is typed ``float64``."""
     assert str(df_out["amount"].dtype) == "float64"
+
+
+def test_run_returns_the_amounts(df_out: pd.DataFrame) -> None:
+    """The ``amount`` values are read as served."""
     assert df_out["amount"].tolist() == [1.50, 2.25]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_run_stamps_source_url_provenance() -> None:
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
     """Every stamped row carries the exact source URL read() fetched from."""
-    df_out = _SampleReader().read()
-
     assert (df_out["url"] == _FAKE_URL).all()
+
+
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Rows carry this dataset's source key."""
     assert df_out["source_key"].iloc[0] == _CONTRACT.str_source_key
 
 
@@ -90,15 +106,7 @@ def test_run_raises_contract_error_when_required_column_missing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A payload missing a required column fails the contract before typing."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(b"code\nABC\n")  # 'amount' missing
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _str_url: b"code\nABC\n")
     with pytest.raises(ContractError):
         _SampleReader().read()
 
@@ -116,6 +124,10 @@ def test_locate_table_default_is_identity(tmp_path: Path) -> None:
     assert _SampleReader().locate_table(path_in) == path_in
 
 
+def _no_url() -> str:
+    return ""
+
+
 def test_missing_required_attr_raises_at_subclass_definition() -> None:
     """An adapter omitting a required class attribute fails when the class is created."""
     with pytest.raises(NotImplementedError, match="dict_dtypes"):
@@ -123,11 +135,8 @@ def test_missing_required_attr_raises_at_subclass_definition() -> None:
         class _Incomplete(_BasePregaoReader):
             str_source_key = "incomplete"
             cls_contract = _CONTRACT
-            # dict_dtypes deliberately omitted
 
-            @staticmethod
-            def build_url() -> str:
-                return _FAKE_URL
+            build_url = staticmethod(_no_url)
 
 
 @pytest.mark.parametrize(
@@ -153,27 +162,43 @@ def test_base_contract_type_is_filecontract() -> None:
     assert isinstance(_SampleReader.cls_contract, FileContract)
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_raw_downloads_of_other_files_and_sessions_are_kept_apart(tmp_path: Path) -> None:
+class _QueryReader(_SampleReader):
+    str_filelist = ""
+
+    def build_url(self) -> str:
+        return f"https://example.com/download?filelist={self.str_filelist}"
+
+
+def _read_filelist(str_name: str, *, path_raw: Path) -> pd.DataFrame:
+    cls_reader = _QueryReader(path_raw=path_raw)
+    cls_reader.str_filelist = str_name
+    return cls_reader.read()
+
+
+@pytest.fixture
+def path_raw(_patch_download: object, *, tmp_path: Path) -> Path:
+    """Return a raw folder after reads of two file codes, two sessions and a hostile name."""
+    path_out = tmp_path / "raw"
+    _ = [
+        _read_filelist(str_name, path_raw=path_out)
+        for str_name in (
+            "LD261222.csv",
+            "LA261222.csv",
+            "LD261223.csv",
+            "LD261223.csv",
+            "../../x.csv",
+        )
+    ]
+    return path_out
+
+
+def test_raw_downloads_stay_under_the_raw_folder(path_raw: Path) -> None:
+    """Nothing is written outside the raw folder."""
+    assert [path.name for path in path_raw.parent.iterdir()] == ["raw"]
+
+
+def test_raw_downloads_have_one_name_per_file_and_session(path_raw: Path) -> None:
     """Two file codes and two sessions keep their files; a hostile name stays inside."""
-    path_raw = tmp_path / "raw"
-    for str_name in (
-        "LD261222.csv",
-        "LA261222.csv",
-        "LD261223.csv",
-        "LD261223.csv",
-        "../../x.csv",
-    ):
-
-        class _QueryReader(_SampleReader):
-            str_filelist = str_name
-
-            def build_url(self) -> str:
-                return f"https://example.com/download?filelist={self.str_filelist}"
-
-        _QueryReader(path_raw=path_raw).read()
-
-    assert [path.name for path in tmp_path.iterdir()] == ["raw"]
     assert sorted(path.name for path in path_raw.iterdir()) == [
         "download_LA261222.csv",
         "download_LD261222.csv",

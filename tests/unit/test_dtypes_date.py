@@ -24,13 +24,17 @@ def test_apply_dtypes_preserves_a_far_future_date_sentinel() -> None:
     assert list(df_out["END_DATE"]) == [date(2026, 7, 29), date(9999, 12, 31)]
 
 
-def test_apply_dtypes_dates_keep_missing_as_missing() -> None:
+def test_a_present_date_is_parsed() -> None:
+    """``9999-12-31`` parses to that ``date``."""
+    df_in = pd.DataFrame({"END_DATE": ["9999-12-31", ""]})
+    df_out = apply_dtypes(df_in, list_date_cols=("END_DATE",))
+    assert df_out["END_DATE"].iloc[0] == date(9999, 12, 31)
+
+
+def test_a_missing_date_stays_missing() -> None:
     """A blank date cell stays missing rather than becoming a bogus date."""
     df_in = pd.DataFrame({"END_DATE": ["9999-12-31", ""]})
-
     df_out = apply_dtypes(df_in, list_date_cols=("END_DATE",))
-
-    assert df_out["END_DATE"].iloc[0] == date(9999, 12, 31)
     assert pd.isna(df_out["END_DATE"].iloc[1])
 
 

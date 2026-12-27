@@ -11,10 +11,11 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
+import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import derivatives_market_dollar_swap as module
 from opendata_b3.search_trading_session.derivatives_market_dollar_swap import (
@@ -50,18 +51,24 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("MM261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _str_url: buf_outer.getvalue())
 
 
-def test_build_url_uses_two_digit_year_date() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return DerivativesMarketDollarSwapReader(date(2026, 12, 4)).read()
+
+
+def test_url_targets_the_endpoint_page() -> None:
     """The URL names ``MM`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
     str_url = DerivativesMarketDollarSwapReader(date(2026, 12, 4)).build_url()
-
     assert str_url.endswith("?filelist=MM261204.ex_")
+
+
+def test_url_uses_the_pregao_download_base() -> None:
+    """The URL is built on ``PREGAO_DOWNLOAD_BASE``."""
+    str_url = DerivativesMarketDollarSwapReader(date(2026, 12, 4)).build_url()
     assert module.PREGAO_DOWNLOAD_BASE in str_url
 
 
@@ -71,50 +78,108 @@ def test_build_url_without_date_raises() -> None:
         DerivativesMarketDollarSwapReader().build_url()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_folds_sign_and_scales_every_decimal() -> None:
+def test_read_returns_every_line(df_out: pd.DataFrame) -> None:
     """The rate is a signed 7-place Decimal; factors have 15 places; the value 7 places."""
-    df_out = DerivativesMarketDollarSwapReader(date(2026, 12, 4)).read()
-
     assert len(df_out) == len(_LINES)
+
+
+def test_read_drops_the_sign_column(df_out: pd.DataFrame) -> None:
+    """The separate sign column is not published."""
     assert "SINAL_DA_TAXA_DE_MERCADO" not in df_out.columns
+
+
+def test_read_folds_the_sign_into_the_market_rate(df_out: pd.DataFrame) -> None:
+    """``TAXA_DE_MERCADO`` carries the sign of its flag column."""
     assert df_out["TAXA_DE_MERCADO"].tolist() == [
         Decimal("-29.7999999"),
         Decimal("0"),
         Decimal("-11.6810000"),
         Decimal("1.1210000"),
     ]
+
+
+def test_read_scales_the_discount_factor(df_out: pd.DataFrame) -> None:
+    """The discount factor carries fifteen decimals."""
     assert df_out["FATOR_DE_DESCONTO"].tolist() == [
         Decimal("0.976822222222222"),
         Decimal("1.000000000000000"),
         Decimal("0.989941361111111"),
         Decimal("1.003674388888888"),
     ]
+
+
+def test_read_scales_the_market_value(df_out: pd.DataFrame) -> None:
+    """The market value carries seven decimals."""
     assert df_out["VALOR_DE_MERCADO"].tolist() == [
         Decimal("51186.3866960"),
         Decimal("50000.0000000"),
         Decimal("50508.0421570"),
         Decimal("49816.9531409"),
     ]
+
+
+def test_read_scales_the_basic_rate_discount_factor(df_out: pd.DataFrame) -> None:
+    """The basic-rate discount factor gets its scale."""
     assert df_out["FATOR_DE_DESCONTO_TAXA_OPERACIONAL_BASICA"].tolist()[0] == Decimal(
         "0.982834444444444"
     )
+
+
+def test_read_keeps_a_zero_basic_rate_discount_factor(df_out: pd.DataFrame) -> None:
+    """A zero discount factor stays zero, not missing."""
     assert df_out["FATOR_DE_DESCONTO_TAXA_OPERACIONAL_BASICA"].tolist()[3] == Decimal("0")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_types_codes_dates_and_days() -> None:
+def test_read_keeps_leading_zeros_in_the_transaction_id(df_out: pd.DataFrame) -> None:
     """Codes stay text with their padding, dates are dates, the term is an integer."""
-    df_out = DerivativesMarketDollarSwapReader(date(2026, 12, 4)).read()
-
     assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist()[3] == "000004"
+
+
+def test_read_keeps_the_padded_transaction_complement(df_out: pd.DataFrame) -> None:
+    """Complement ``001`` keeps its zeros."""
     assert df_out["COMPLEMENTO_DA_TRANSACAO"].iloc[0] == "001"
+
+
+def test_read_keeps_the_padded_record_type(df_out: pd.DataFrame) -> None:
+    """Record type ``01`` keeps its zero."""
     assert df_out["TIPO_DE_REGISTRO"].iloc[0] == "01"
+
+
+def test_read_keeps_the_reference_code_as_text(df_out: pd.DataFrame) -> None:
+    """``REFERENCIA`` is the text ``0``."""
     assert df_out["REFERENCIA"].iloc[0] == "0"
+
+
+def test_read_returns_the_product_codes(df_out: pd.DataFrame) -> None:
+    """The product codes are read in order."""
     assert df_out["CODIGO_DO_PRODUTO"].tolist() == ["SCC", "SCS", "SCS", "SCS"]
+
+
+def test_read_returns_the_series(df_out: pd.DataFrame) -> None:
+    """The series codes are read in order."""
     assert df_out["SERIE"].tolist() == ["Z801", "G003", "F704", "J701"]
+
+
+def test_read_returns_the_adjustment_indicator(df_out: pd.DataFrame) -> None:
+    """The periodic adjustment indicator is ``S`` on all rows."""
     assert df_out["INDICADOR_DE_AJUSTE_PERIODICO"].unique().tolist() == ["S"]
+
+
+def test_read_parses_the_file_generation_date(df_out: pd.DataFrame) -> None:
+    """The file generation date parses to a ``date``."""
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2008, 11, 3)
+
+
+def test_read_parses_the_maturity_date(df_out: pd.DataFrame) -> None:
+    """The maturity date parses to a ``date``."""
     assert df_out["DATA_DE_VENCIMENTO"].tolist()[2] == date(2027, 1, 4)
+
+
+def test_read_returns_the_calendar_days(df_out: pd.DataFrame) -> None:
+    """The calendar-day counts are read in order."""
     assert df_out["PRAZO_EM_DIAS_CORRIDOS"].tolist() == [28, 0, 31, 118]
+
+
+def test_read_leaves_no_leading_column_missing(df_out: pd.DataFrame) -> None:
+    """The leading layout columns have no missing value."""
     assert not df_out[list(df_out.columns[:14])].isna().any().any()

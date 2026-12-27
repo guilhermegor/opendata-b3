@@ -13,7 +13,9 @@ import datetime
 from decimal import Decimal
 from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts.market_files.debentures_characteristics import (
     DEBENTURES_CHARACTERISTICS,
@@ -36,27 +38,65 @@ def _edit_row(int_line: int, *, bytes_old: bytes, bytes_new: bytes) -> bytes:
     return _body(b"\r\n".join(list_lines))
 
 
-def test_read_types_the_export_and_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def df_out(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Return the frame read from the fixture export, indexed by debenture code."""
+    serve(monkeypatch, fn_body=lambda _str_url: _body(_CSV))
+    return DebenturesCharacteristicsReader().read().set_index("CODIGO", drop=False)
+
+
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """``read`` decodes the base64 body and types money, dates and text."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        path_dest.write_bytes(_body(_CSV))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
-    df_out = DebenturesCharacteristicsReader().read().set_index("CODIGO", drop=False)
     assert len(df_out) == 6
+
+
+def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> None:
+    """The contract's columns lead the frame, in order."""
     assert list(df_out.columns[:11]) == list(DEBENTURES_CHARACTERISTICS.tuple_required)
+
+
+def test_read_stamps_the_update_time(df_out: pd.DataFrame) -> None:
+    """The frame has an ``updated_at`` column."""
     assert "updated_at" in df_out.columns
+
+
+def test_read_keeps_the_issue_volume_exact(df_out: pd.DataFrame) -> None:
+    """The issue volume reads as an exact ``Decimal``."""
     assert df_out.loc["ENEY12", "VOLUME_EMISSAO"] == Decimal("255000000.00")
+
+
+def test_read_parses_the_issue_date(df_out: pd.DataFrame) -> None:
+    """The issue date parses to a ``date``."""
     assert df_out.loc["ENEY12", "DATA_DE_EMISSAO"] == datetime.date(2026, 10, 15)
+
+
+def test_read_keeps_a_year_9999_maturity(df_out: pd.DataFrame) -> None:
+    """A maturity in year 9999 survives as a date."""
     assert df_out.loc["TCTB12", "DATA_DE_VENCIMENTO"] == datetime.date(9999, 1, 1)
+
+
+def test_read_keeps_the_leading_zeros_of_the_issue_number(df_out: pd.DataFrame) -> None:
+    """Issue number ``0002`` keeps its zeros."""
     assert df_out.loc["TCTB12", "N_DA_EMISSAO"] == "0002"
+
+
+def test_read_keeps_an_accented_series(df_out: pd.DataFrame) -> None:
+    """The series ``ÚNICA`` keeps its accent."""
     assert df_out.loc["ENEY12", "N_DA_SERIE"] == "ÚNICA"
+
+
+def test_read_keeps_the_remuneration_text_as_sent(df_out: pd.DataFrame) -> None:
+    """The remuneration text keeps its leading space."""
     assert df_out.loc["EN2W22", "REMUNERACAO"] == " 100% DI +6,50%"
+
+
+def test_read_keeps_one_missing_isin(df_out: pd.DataFrame) -> None:
+    """Exactly one row has no ISIN."""
     assert df_out["ISIN"].isna().sum() == 1
+
+
+def test_read_keeps_one_missing_trustee(df_out: pd.DataFrame) -> None:
+    """Exactly one row has no fiduciary agent."""
     assert df_out["AGENTE_FIDUCIARIO"].isna().sum() == 1
 
 

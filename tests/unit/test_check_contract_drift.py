@@ -13,6 +13,7 @@ issue. "Exercised in the weekly job" is not coverage — nobody reads a green sc
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 from pathlib import Path
 
@@ -44,29 +45,43 @@ def test_no_drift_when_mapped_equals_layout() -> None:
     )
 
 
-def test_reports_a_mapped_column_missing_from_the_layout() -> None:
+def test_a_mapped_column_missing_from_the_layout_is_one_finding() -> None:
     """A column the reader maps but B3's layout no longer declares is drift (silent null risk)."""
     set_mapped = frozenset({"TCKR_SYMB", "ISIN"})
-    set_layout = frozenset({"TCKR_SYMB"})  # ISIN gone from B3
-
+    set_layout = frozenset({"TCKR_SYMB"})
     list_problems = drift.layout_drift(
         "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
     )
-
     assert len(list_problems) == 1
+
+
+def test_a_mapped_column_missing_from_the_layout_is_named() -> None:
+    """The finding carries the missing column name."""
+    set_mapped = frozenset({"TCKR_SYMB", "ISIN"})
+    set_layout = frozenset({"TCKR_SYMB"})
+    list_problems = drift.layout_drift(
+        "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
+    )
     assert "ISIN" in list_problems[0]
 
 
-def test_reports_a_layout_column_the_reader_does_not_map() -> None:
+def test_an_unmapped_layout_column_is_one_finding() -> None:
     """A field B3 added to the layout that the reader does not map is drift (a missing mapping)."""
     set_mapped = frozenset({"TCKR_SYMB"})
-    set_layout = frozenset({"TCKR_SYMB", "NEW_FIELD"})  # B3 added a field
-
+    set_layout = frozenset({"TCKR_SYMB", "NEW_FIELD"})
     list_problems = drift.layout_drift(
         "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
     )
-
     assert len(list_problems) == 1
+
+
+def test_an_unmapped_layout_column_is_named() -> None:
+    """The finding carries the unmapped field name."""
+    set_mapped = frozenset({"TCKR_SYMB"})
+    set_layout = frozenset({"TCKR_SYMB", "NEW_FIELD"})
+    list_problems = drift.layout_drift(
+        "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
+    )
     assert "NEW_FIELD" in list_problems[0]
 
 
@@ -82,7 +97,9 @@ def test_reports_both_directions_at_once() -> None:
 
 
 def test_mapped_columns_are_the_consolidated_reader_paths_and_joins() -> None:
-    """The mapped set is the consolidated reader's path columns **plus** its self-joined ones.
+    """Mapped means paths plus joins, minus attributes.
+
+    The mapped set is the consolidated reader's path columns **plus** its self-joined ones.
 
     A column filled by resolving a reference to another record (a strategy leg's underlying) is
     just as mapped as one resolved by a direct path — and B3's layout declares both the same way,
@@ -97,11 +114,17 @@ def test_mapped_columns_are_the_consolidated_reader_paths_and_joins() -> None:
         drift.mapped_columns()
         == (frozenset(inst._DICT_PATHS) | frozenset(inst._DICT_JOINS)) - frozenset_attr
     )
+
+
+def test_mapped_columns_include_every_join() -> None:
+    """Every self-joined column is in the mapped set."""
     assert frozenset(inst._DICT_JOINS) <= drift.mapped_columns()
 
 
-def test_mapped_columns_exclude_attribute_derived_columns() -> None:
-    """An XML-attribute column is read but never compared against B3's flat layout (#147).
+def test_the_attribute_column_fixture_still_exists() -> None:
+    """The reader still maps an attribute-derived column.
+
+    An XML-attribute column is read but never compared against B3's flat layout (#147).
 
     ``EXRC_PRIC_CCY`` comes from ``ExrcPric/@Ccy`` — an *attribute* of a value the UP2DATA layout
     already declares as a field. The layout enumerates flat fields, so it can never list it;
@@ -110,44 +133,68 @@ def test_mapped_columns_exclude_attribute_derived_columns() -> None:
     column is excluded automatically rather than by name.
     """
     assert "EXRC_PRIC_CCY" in inst._DICT_PATHS, "fixture drifted — the attribute column is gone"
+
+
+def test_mapped_columns_exclude_attribute_derived_columns() -> None:
+    """Columns read from XML attributes are not mapped."""
     assert not (drift.mapped_columns() & frozenset({"EXRC_PRIC_CCY", "MKT_CPTLSTN_CCY"}))
-    # The value columns themselves stay in the comparison — only the attributes are excluded.
+
+
+def test_mapped_columns_keep_the_elements_that_own_the_attributes() -> None:
+    """The elements carrying those attributes stay."""
     assert frozenset({"EXRC_PRIC", "MKT_CPTLSTN"}) <= drift.mapped_columns()
 
 
 def test_mapped_columns_exclude_the_per_type_readers() -> None:
-    """A per-type reader's own columns never leak into the UP2DATA-pinned drift comparison.
+    """No per-type reader column is counted as mapped.
+
+    A per-type reader's own columns never leak into the UP2DATA-pinned drift comparison.
 
     The oracle compares against B3's consolidated UP2DATA layout, which does not describe the
     ``InstrmInf`` sub-blocks — so a sub-block column appearing here would be reported as drift
     against a layout that was never meant to declare it.
     """
-    set_adr_only = frozenset(adr._DICT_PATHS) - frozenset({"TCKR_SYMB", "ISIN", "CFICD"})
-
     assert not (drift.mapped_columns() & frozenset({"CUSIP", "PRGM_LVL", "PPSN_CCY"}))
+
+
+def test_the_per_type_column_fixture_still_exists() -> None:
+    """The ADR reader still has a column of its own."""
+    set_adr_only = frozenset(adr._DICT_PATHS) - frozenset({"TCKR_SYMB", "ISIN", "CFICD"})
     assert "PPSN_CCY" in set_adr_only
 
 
-def test_an_unreadable_layout_is_a_skip_not_an_absence_of_drift(
+def test_an_unreadable_layout_collects_no_drift_result(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``collect_drift`` returns ``None``, not ``[]``."""
+    monkeypatch.setattr(drift, "fetch_layout_columns", lambda _timeout=60: None)
+    assert drift.collect_drift() is None
+
+
+def test_an_unreadable_layout_exits_clean(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``main`` returns 0 when no drift result exists."""
+    monkeypatch.setattr(drift, "collect_drift", lambda: None)
+    assert drift.main() == 0
+
+
+def test_an_unreadable_layout_is_announced_as_skipped(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A B3 outage reports SKIPPED, never "no layout drift detected".
+    """The output says the comparison was ``SKIPPED``.
+
+    A B3 outage reports SKIPPED, never "no layout drift detected".
 
     ``None`` and ``[]`` say different things — "I never compared" and "I compared and found
     nothing". Collapsing them printed a green line asserting a comparison that never happened,
     which is precisely the blindness this job exists to remove.
     """
-    monkeypatch.setattr(drift, "fetch_layout_columns", lambda _timeout=60: None)
-
-    assert drift.collect_drift() is None
-
     monkeypatch.setattr(drift, "collect_drift", lambda: None)
-    assert drift.main() == 0
+    drift.main()
     assert "SKIPPED" in capsys.readouterr().out
 
 
-def test_a_closed_tracker_is_found_so_it_can_be_reopened() -> None:
-    """A closed marked issue is still THE tracker — otherwise each run opens a weekly duplicate.
+def test_a_closed_tracker_is_found() -> None:
+    """A closed issue carrying the marker is returned, not ``None``.
+
+    A closed marked issue is still THE tracker — otherwise each run opens a weekly duplicate.
 
     The issue body this job writes promises "O job a reabre se a deriva persistir". Searching open
     issues only made that promise false: closing the tracker while the drift persisted turned the
@@ -156,13 +203,21 @@ def test_a_closed_tracker_is_found_so_it_can_be_reopened() -> None:
     dict_found = drift.find_drift_issue(
         [{"number": 7, "state": "closed", "body": "<!-- contract-drift-bot -->\nold"}]
     )
-
     assert dict_found is not None
+
+
+def test_the_closed_tracker_found_is_the_marked_one() -> None:
+    """The returned issue is number 7."""
+    dict_found = drift.find_drift_issue(
+        [{"number": 7, "state": "closed", "body": "<!-- contract-drift-bot -->\nold"}]
+    )
     assert dict_found["number"] == 7
 
 
 def test_the_drift_issue_is_told_apart_from_the_catalog_issue() -> None:
-    """The marker, not the shared label, identifies this job's issue.
+    """The issue with the drift marker is picked.
+
+    The marker, not the shared label, identifies this job's issue.
 
     Both weekly jobs carry the ``contract-drift`` label, so matching on the label alone would make
     each one hijack and overwrite the other's tracker.
@@ -171,36 +226,53 @@ def test_the_drift_issue_is_told_apart_from_the_catalog_issue() -> None:
         {"number": 1, "state": "open", "body": "<!-- bdi-catalog-bot -->\ncatalog"},
         {"number": 2, "state": "open", "body": "<!-- contract-drift-bot -->\nlayout"},
     ]
-
     assert drift.find_drift_issue(list_issues)["number"] == 2
+
+
+def test_the_catalog_issue_alone_is_not_a_drift_issue() -> None:
+    """A list with only the catalog issue yields ``None``."""
+    list_issues = [
+        {"number": 1, "state": "open", "body": "<!-- bdi-catalog-bot -->\ncatalog"},
+        {"number": 2, "state": "open", "body": "<!-- contract-drift-bot -->\nlayout"},
+    ]
     assert drift.find_drift_issue([list_issues[0]]) is None
 
 
-def test_a_github_failure_does_not_redden_the_job(
-    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Drift still exits 0 when GitHub cannot be reached — it is already on stdout.
+def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
+    raise OSError("GitHub is down")
+
+
+def test_a_github_failure_does_not_redden_the_job(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``main`` returns 0 when the issue upsert raises.
+
+    Drift still exits 0 when GitHub cannot be reached — it is already on stdout.
 
     The job reports by opening an issue rather than by failing, so a hiccup talking to GitHub must
     not turn a scheduled run red.
     """
-
-    def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
-        raise OSError("GitHub is down")
-
     monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
     monkeypatch.setattr(drift, "upsert_issue", _boom)
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
     monkeypatch.setenv("GITHUB_TOKEN", "x")
-
     assert drift.main() == 0
+
+
+def test_a_github_failure_is_reported(
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The failed issue upsert is written to the error output."""
+    monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
+    monkeypatch.setattr(drift, "upsert_issue", _boom)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    drift.main()
     assert "could not report to GitHub" in capsys.readouterr().err
 
 
-def test_a_missing_token_reports_to_stdout_instead_of_crashing(
-    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Without a token the run reports locally rather than raising ``KeyError`` from ``_api``.
+def test_a_missing_token_does_not_crash(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``main`` returns 0 with no ``GITHUB_TOKEN`` set.
+
+    Without a token the run reports locally rather than raising ``KeyError`` from ``_api``.
 
     The guard used to check only ``GITHUB_REPOSITORY`` while ``_api`` reads ``GITHUB_TOKEN``
     directly, so a repo variable without a token crashed the job on an unhandled ``KeyError``.
@@ -208,51 +280,90 @@ def test_a_missing_token_reports_to_stdout_instead_of_crashing(
     monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-
     assert drift.main() == 0
+
+
+def test_a_missing_token_is_reported(
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The error output says the run is reporting to stdout only."""
+    monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    drift.main()
     assert "reporting to stdout only" in capsys.readouterr().err
 
 
-def test_a_tracker_on_a_later_page_is_found_instead_of_duplicated(
-    monkeypatch: pytest.MonkeyPatch,
+def _paged_api(
+    str_method: str,
+    *,
+    str_url: str,
+    list_calls: list[tuple[str, str]],
+    dict_body: dict | None = None,  # noqa: ARG001
+) -> object:
+    list_calls.append((str_method, str_url))
+    list_page_one = [{"number": i, "state": "open", "body": "outra"} for i in range(100)]
+    str_body = f"{drift._ISSUE_MARKER}\nold"
+    list_page_two = [{"number": 999, "state": "closed", "body": str_body}]
+    list_page = list_page_two if "page=2" in str_url else list_page_one
+    return {"GET": list_page}.get(str_method)
+
+
+@pytest.fixture
+def list_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+    """Return the API calls of one upsert with the tracker on the second page."""
+    list_out: list[tuple[str, str]] = []
+    monkeypatch.setattr(drift, "_api", functools.partial(_paged_api, list_calls=list_out))
+    drift.upsert_issue("https://api.github.com/repos/o/r", list_problems=["derivou"])
+    return list_out
+
+
+def test_a_tracker_on_a_later_page_is_patched_not_posted(
+    list_calls: list[tuple[str, str]],
 ) -> None:
-    """The lookup walks pages, so a tracker past the first 100 issues is updated, not duplicated.
+    """The calls are two ``GET`` then one ``PATCH``.
+
+    The lookup walks pages, so a tracker past the first 100 issues is updated, not duplicated.
 
     A single ``per_page=100`` request only ever sees page one. Once the label carries more issues
     than that, the tracker becomes invisible and every weekly run opens a new one — the same
     duplicate failure as searching ``state=open`` only, reached by a different route.
     """
-    list_page_one = [{"number": i, "state": "open", "body": "outra"} for i in range(100)]
-    list_page_two = [{"number": 999, "state": "closed", "body": f"{drift._ISSUE_MARKER}\nold"}]
-    list_calls: list[tuple[str, str]] = []
-
-    def _fake_api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
-        list_calls.append((str_method, str_url))
-        if str_method != "GET":
-            return None
-        return list_page_two if "page=2" in str_url else list_page_one
-
-    monkeypatch.setattr(drift, "_api", _fake_api)
-
-    drift.upsert_issue("https://api.github.com/repos/o/r", list_problems=["derivou"])
-
     assert [m for m, _ in list_calls] == ["GET", "GET", "PATCH"], "must PATCH, never POST"
+
+
+def test_the_patched_tracker_is_the_later_one(list_calls: list[tuple[str, str]]) -> None:
+    """The patched issue is number 999, from page 2."""
     assert list_calls[-1][1].endswith("/issues/999")
 
 
+def _short_page(
+    str_method: str,  # noqa: ARG001
+    *,
+    str_url: str,
+    list_calls: list[str],
+    dict_body: dict | None = None,  # noqa: ARG001
+) -> object:
+    list_calls.append(str_url)
+    return [{"number": 1, "state": "open", "body": "sem marcador"}]
+
+
+def test_a_search_without_a_tracker_finds_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No issue carrying the marker yields ``None``."""
+    list_calls: list[str] = []
+    monkeypatch.setattr(drift, "_api", functools.partial(_short_page, list_calls=list_calls))
+    assert drift.search_tracker("https://api.github.com/repos/o/r") is None
+
+
 def test_the_page_walk_stops_on_a_short_page(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A page shorter than the page size is the last one — no further request is made.
+    """Only one API call is made.
+
+    A page shorter than the page size is the last one — no further request is made.
 
     Without this the walk would keep asking for pages until the ceiling, spending 20 API calls to
     learn what the short page already said.
     """
     list_calls: list[str] = []
-
-    def _fake_api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
-        list_calls.append(str_url)
-        return [{"number": 1, "state": "open", "body": "sem marcador"}]
-
-    monkeypatch.setattr(drift, "_api", _fake_api)
-
-    assert drift.search_tracker("https://api.github.com/repos/o/r") is None
+    monkeypatch.setattr(drift, "_api", functools.partial(_short_page, list_calls=list_calls))
+    drift.search_tracker("https://api.github.com/repos/o/r")
     assert len(list_calls) == 1

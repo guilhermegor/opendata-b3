@@ -281,3 +281,18 @@ def test_zip64_archive_lists_and_streams(monkeypatch: pytest.MonkeyPatch) -> Non
     assert list_found[1].int_uncompressed_size == len(BIG)
     assert b"".join(iter_member(_URL, list_found[1], int_first_block=512)) == BIG
     assert b"".join(iter_member(_URL, list_found[0], int_first_block=512)) == b"alpha\n"
+
+
+def test_get_range_closes_the_http_error_it_wraps(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A refused range request leaves no response open."""
+    cls_error = error.HTTPError(_URL, 404, "x", {}, io.BytesIO(b""))  # type: ignore[arg-type]
+
+    def _open(*args: object, **kwargs: object) -> None:
+        raise cls_error
+
+    monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
+    monkeypatch.setattr(remote_zip._OPENER, "open", _open)
+    with pytest.raises(RemoteZipError):
+        remote_zip._get_range(_URL, "bytes=0-1", 5)
+
+    assert cls_error.fp.closed

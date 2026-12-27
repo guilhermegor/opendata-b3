@@ -138,6 +138,7 @@ nav:
           - Classificação setorial: api/market_data/b3_industry_classification.md
           - Proventos em dinheiro: api/market_data/b3_listed_cash_dividends.md
           - Detalhe de ISIN: api/market_data/b3_isin_detail.md
+          - Resumo mensal de negociação: api/market_data/b3_monthly_trading_summary.md
           # readers:market_data:end
       - Arquivos de mercado:
           - Visão geral: api/market_files/index.md

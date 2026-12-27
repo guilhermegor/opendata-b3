@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
-from http.client import HTTPMessage
+from http.client import HTTPMessage, HTTPResponse
 import ipaddress
 from pathlib import Path
 import re
@@ -26,6 +26,7 @@ from typing import IO, TYPE_CHECKING
 from urllib import error, request
 from urllib.parse import parse_qs, urlsplit
 
+from opendata_b3._internal.utils.provenance import resolve_package_version
 from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff
 
 
@@ -41,6 +42,9 @@ else:
         from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
+# Some B3 hosts answer 403 to urllib's default ``Python-urllib/x.y``; an honest package
+# identification is accepted.
+_USER_AGENT: str = f"opendata-b3/{resolve_package_version('opendata-b3')}"
 _TIMEOUT_SECONDS: int = 30
 _HTTP_OK_MIN: int = 200
 _HTTP_OK_MAX: int = 299
@@ -68,7 +72,7 @@ class _NoRedirectHandler(request.HTTPRedirectHandler, metaclass=TypeChecker):
     def redirect_request(
         self,
         req: request.Request,
-        fp: IO[bytes],
+        fp: IO[bytes] | HTTPResponse,
         code: int,
         msg: str,
         headers: HTTPMessage,
@@ -80,8 +84,8 @@ class _NoRedirectHandler(request.HTTPRedirectHandler, metaclass=TypeChecker):
         ----------
         req : urllib.request.Request
             The original request.
-        fp : IO[bytes]
-            The response file object.
+        fp : IO[bytes] or http.client.HTTPResponse
+            The response file object; beartype does not accept the latter as ``IO``.
         code : int
             The 3xx status code.
         msg : str
@@ -142,6 +146,7 @@ def download_file(
     bytes_payload: bytes | None = None,
     str_content_type: str | None = None,
     cls_retry_policy: RetryPolicy | None = None,
+    str_user_agent: str | None = None,
 ) -> Path:
     """Download ``str_url`` to ``path_dest`` and return the written path.
 
@@ -171,6 +176,9 @@ def download_file(
         The retry schedule for transient failures; it **replaces** the default (3 attempts,
         2 s exponential base wait, ``OSError`` only) rather than nesting inside it. ``None``
         (default) keeps the default schedule.
+    str_user_agent : str, optional
+        ``User-Agent`` to send. ``bvmf.bmfbovespa.com.br`` answered 403 to urllib's default
+        (measured 2026-12-26).
 
     Returns
     -------
@@ -187,7 +195,9 @@ def download_file(
         the last attempt.
     """
     return call_with_backoff(
-        lambda: _download_once(str_url, path_dest, int_timeout_s, bytes_payload, str_content_type),
+        lambda: _download_once(
+            str_url, path_dest, int_timeout_s, bytes_payload, str_content_type, str_user_agent
+        ),
         cls_retry_policy or _DEFAULT_RETRY_POLICY,
         str_label="download_file",
     )
@@ -222,6 +232,7 @@ def _download_once(
     int_timeout_s: int,
     bytes_payload: bytes | None,
     str_content_type: str | None,
+    str_user_agent: str | None,
 ) -> Path:
     """Run one download attempt; :func:`download_file` wraps it in the retry schedule.
 
@@ -237,6 +248,8 @@ def _download_once(
         Request body; ``None`` issues a ``GET``.
     str_content_type : str or None
         ``Content-Type`` for the payload.
+    str_user_agent : str or None
+        ``User-Agent``; ``None`` keeps urllib's.
 
     Returns
     -------
@@ -260,6 +273,8 @@ def _download_once(
     # Scheme is validated and redirects are blocked by _OPENER, so the S310 arbitrary-scheme
     # / auto-redirect concerns do not apply here.
     dict_headers = {} if str_content_type is None else {"Content-Type": str_content_type}
+    if str_user_agent is not None:
+        dict_headers["User-Agent"] = str_user_agent
     cls_request = request.Request(  # noqa: S310
         str_url,
         data=bytes_payload,
@@ -273,6 +288,8 @@ def _download_once(
                 raise OSError(f"Download returned status {int_status} for {str_url!r}")
             bytes_body = cls_response.read()
     except error.URLError as cls_err:
+        if isinstance(cls_err, error.HTTPError):
+            cls_err.close()  # holds the response open; its headers stay readable
         raise OSError(f"Failed to download {str_url!r}: {cls_err}") from cls_err
     path_dest.write_bytes(bytes_body)
     return path_dest

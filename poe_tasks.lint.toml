@@ -6,6 +6,30 @@ help = "Run every lint gate in the order CI runs them"
 cmd = "bash bin/install_shell_linters.sh"
 help = "Optionally install shellcheck + shfmt as system binaries (choco/scoop/brew/apt)"
 
+[tool.poe.tasks.check_complexity]
+cmd = "bash bin/check_complexity.sh"
+help = "Cyclomatic complexity gate"
+
+[tool.poe.tasks.check_function_length]
+cmd = "python bin/check_function_length.py"
+help = "Function length gate"
+
+[tool.poe.tasks.check_one_assert]
+cmd = "python bin/check_one_assert.py"
+help = "One assert gate"
+
+[tool.poe.tasks.check_layer_imports]
+cmd = "python bin/check_layer_imports.py"
+help = "Layer imports gate"
+
+[tool.poe.tasks.check_dead_code]
+cmd = "python bin/check_dead_code.py --require-vulture"
+help = "Dead code gate"
+
+[tool.poe.tasks.check_all_exports]
+cmd = "python bin/check_all_exports.py"
+help = "All exports gate"
+
 [tool.poe.tasks.check_docstrings]
 cmd = "python bin/check_docstrings.py"
 help = "Verify NumPy docstrings against their signatures"

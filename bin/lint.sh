@@ -39,6 +39,24 @@ $POETRY run python bin/check_provenance.py
 print_status info "docs skeleton (slug + nav)"
 $POETRY run python bin/check_docs_sections.py
 
+print_status info "cyclomatic complexity"
+bash bin/check_complexity.sh
+
+print_status info "function length"
+$POETRY run python bin/check_function_length.py
+
+print_status info "one assert"
+$POETRY run python bin/check_one_assert.py
+
+print_status info "layer imports"
+$POETRY run python bin/check_layer_imports.py
+
+print_status info "dead code"
+$POETRY run python bin/check_dead_code.py --require-vulture
+
+print_status info "all exports"
+$POETRY run python bin/check_all_exports.py
+
 print_status info "README structure"
 bash bin/check_readme_structure.sh --require-footer README.md
 

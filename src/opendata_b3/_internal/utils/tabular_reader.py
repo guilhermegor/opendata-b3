@@ -329,6 +329,24 @@ def find_file_problems(
 
 
 @type_checker
+def _has_valid_cnpj(series_values: pd.Series) -> bool:
+    """Return whether a column holds at least one valid CNPJ.
+
+    Parameters
+    ----------
+    series_values : pandas.Series
+        The column.
+
+    Returns
+    -------
+    bool
+        ``True`` when any value is a valid CNPJ.
+    """
+    series_valid = series_values.astype(str).map(lambda v: is_valid_cnpj(unmask_cnpj(v)))
+    return bool(series_valid.any())
+
+
+@type_checker
 def find_contract_problems(df_input: pd.DataFrame, *, cls_contract: FileContract) -> list[str]:
     """Return the contract problems of an already-read frame (never raises).
 
@@ -344,22 +362,18 @@ def find_contract_problems(df_input: pd.DataFrame, *, cls_contract: FileContract
     list of str
         Missing required columns and CNPJ columns holding no valid CNPJ.
     """
-    list_problems: list[str] = []
-    for str_col in cls_contract.tuple_required:
-        if str_col not in df_input.columns:
-            list_problems.append(
-                f"Required column missing in '{cls_contract.str_name}': '{str_col}'"
-            )
-    for str_col in cls_contract.tuple_cnpj_cols:
-        if str_col not in df_input.columns:
-            continue
-        series_valid = df_input[str_col].astype(str).map(lambda v: is_valid_cnpj(unmask_cnpj(v)))
-        if not bool(series_valid.any()):
-            list_problems.append(
-                f"Column '{str_col}' in '{cls_contract.str_name}' holds no valid CNPJ "
-                f"(unexpected data type)"
-            )
-    return list_problems
+    list_missing = [
+        f"Required column missing in '{cls_contract.str_name}': '{str_col}'"
+        for str_col in cls_contract.tuple_required
+        if str_col not in df_input.columns
+    ]
+    list_invalid = [
+        f"Column '{str_col}' in '{cls_contract.str_name}' holds no valid CNPJ "
+        f"(unexpected data type)"
+        for str_col in cls_contract.tuple_cnpj_cols
+        if str_col in df_input.columns and not _has_valid_cnpj(df_input[str_col])
+    ]
+    return list_missing + list_invalid
 
 
 @type_checker
@@ -378,6 +392,71 @@ def list_workbook_sheets(path_file: Path) -> list[str]:
     """
     with pd.ExcelFile(path_file, engine="openpyxl") as cls_excel:
         return list(cls_excel.book.sheetnames)
+
+
+@type_checker
+def _pick_known_sheet(
+    path_file: Path, *, list_sheets: list[str], tuple_known_names: tuple[str, ...]
+) -> str:
+    """Return the first known name the workbook holds, ignoring case.
+
+    Parameters
+    ----------
+    path_file : pathlib.Path
+        The workbook, for the error message.
+    list_sheets : list of str
+        Its sheets.
+    tuple_known_names : tuple of str
+        Accepted names, in order of preference.
+
+    Returns
+    -------
+    str
+        The sheet, spelled as the workbook spells it.
+
+    Raises
+    ------
+    ContractError
+        If none is present.
+    """
+    dict_by_lower = {s.casefold(): s for s in list_sheets}
+    iter_matches = (dict_by_lower.get(str_known.casefold()) for str_known in tuple_known_names)
+    str_match = next((match for match in iter_matches if match is not None), None)
+    if str_match is None:
+        raise ContractError(
+            [
+                f"{path_file.name}: multiple sheets {list_sheets} and none with a known name "
+                f"{list(tuple_known_names)}"
+            ]
+        )
+    return str_match
+
+
+@type_checker
+def _choose_sheet(
+    path_file: Path, *, list_sheets: list[str], tuple_known_names: tuple[str, ...]
+) -> str:
+    """Return the only sheet, or the first known one among several.
+
+    Parameters
+    ----------
+    path_file : pathlib.Path
+        The workbook.
+    list_sheets : list of str
+        Its sheets.
+    tuple_known_names : tuple of str
+        Accepted names, in order of preference.
+
+    Returns
+    -------
+    str
+        The sheet to read.
+    """
+    if len(list_sheets) == 1:
+        return list_sheets[0]
+    return _pick_known_sheet(
+        path_file, list_sheets=list_sheets, tuple_known_names=tuple_known_names
+    )
 
 
 @type_checker
@@ -411,19 +490,7 @@ def resolve_sheet_name(path_file: Path, *, tuple_known_names: tuple[str, ...]) -
         return ""
     with pd.ExcelFile(path_file) as cls_excel:
         list_sheets = [str(s) for s in cls_excel.sheet_names]
-    if len(list_sheets) == 1:
-        return list_sheets[0]
-    dict_by_lower = {s.casefold(): s for s in list_sheets}
-    for str_known in tuple_known_names:
-        str_match = dict_by_lower.get(str_known.casefold())
-        if str_match is not None:
-            return str_match
-    raise ContractError(
-        [
-            f"{path_file.name}: multiple sheets {list_sheets} and none with a known name "
-            f"{list(tuple_known_names)}"
-        ]
-    )
+    return _choose_sheet(path_file, list_sheets=list_sheets, tuple_known_names=tuple_known_names)
 
 
 @type_checker
@@ -473,6 +540,62 @@ def _finalize(
 
 
 @type_checker
+def _require_file(path_file: Path) -> None:
+    """Refuse a path that does not exist.
+
+    Parameters
+    ----------
+    path_file : pathlib.Path
+        The path.
+
+    Raises
+    ------
+    FileNotFoundError
+        If nothing is there.
+    """
+    if not path_file.exists():
+        raise FileNotFoundError(f"File not found: {path_file}")
+
+
+@type_checker
+def _read_non_csv(
+    path_file: Path, *, str_sheet: str, str_dtype: str | None, int_header_row: int
+) -> pd.DataFrame:
+    """Read a JSON or Excel file.
+
+    An empty sheet name means "the first worksheet, whatever it is named": external files arrive
+    with locale-dependent default sheet names such as Planilha1 or Sheet1, so the first sheet is
+    read by position rather than by a guessed name.
+
+    Parameters
+    ----------
+    path_file : pathlib.Path
+        The file.
+    str_sheet : str
+        The Excel sheet.
+    str_dtype : str or None
+        Dtype of every column.
+    int_header_row : int
+        Excel header row.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The frame as read.
+    """
+    if path_file.suffix.lower() == ".json":
+        df_json = pd.read_json(path_file)
+        return df_json.astype(str_dtype) if str_dtype is not None else df_json
+    return pd.read_excel(
+        path_file,
+        sheet_name=str_sheet or 0,
+        dtype=str_dtype,
+        header=int_header_row,
+        **_ONLY_EMPTY_IS_NA,
+    )
+
+
+@type_checker
 def _read_raw(
     path_file: Path,
     *,
@@ -518,42 +641,20 @@ def _read_raw(
     FileNotFoundError
         If ``path_file`` does not exist (fail fast at the read boundary).
     """
-    if not path_file.exists():
-        raise FileNotFoundError(f"File not found: {path_file}")
-    str_suffix = path_file.suffix.lower()
-    if str_suffix == ".csv":
-        if list_columns is not None:
-            return pd.read_csv(
-                path_file,
-                dtype=str_dtype,
-                sep=str_csv_sep,
-                header=None,
-                names=list(list_columns),
-                encoding=str_encoding,
-                quoting=int_csv_quoting,
-                **_ONLY_EMPTY_IS_NA,
-            )
+    _require_file(path_file)
+    if path_file.suffix.lower() == ".csv":
+        dict_header = {} if list_columns is None else {"header": None, "names": list(list_columns)}
         return pd.read_csv(
             path_file,
             dtype=str_dtype,
             sep=str_csv_sep,
             encoding=str_encoding,
             quoting=int_csv_quoting,
+            **dict_header,
             **_ONLY_EMPTY_IS_NA,
         )
-    if str_suffix == ".json":
-        df_json = pd.read_json(path_file)
-        return df_json.astype(str_dtype) if str_dtype is not None else df_json
-    # An empty sheet name means "the first worksheet, whatever it is named" — external files
-    # arrive with locale-dependent default sheet names such as Planilha1 or Sheet1, so read the
-    # first sheet by position rather than guessing its name.
-    sheet_excel: str | int = str_sheet or 0
-    return pd.read_excel(
-        path_file,
-        sheet_name=sheet_excel,
-        dtype=str_dtype,
-        header=int_header_row,
-        **_ONLY_EMPTY_IS_NA,
+    return _read_non_csv(
+        path_file, str_sheet=str_sheet, str_dtype=str_dtype, int_header_row=int_header_row
     )
 
 

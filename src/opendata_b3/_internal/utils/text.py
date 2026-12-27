@@ -75,9 +75,7 @@ def safe_str(value: object, *, default: str = "") -> str:
     str
         ``str(value).strip()``, or ``default`` when ``value`` is ``None``/NaN.
     """
-    if value is None:
-        return default
-    if isinstance(value, float) and math.isnan(value):
+    if value is None or (isinstance(value, float) and math.isnan(value)):
         return default
     return str(value).strip()
 

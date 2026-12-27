@@ -30,6 +30,83 @@ else:
 
 
 @type_checker
+def _require_zip(path_zip: Path) -> None:
+    """Refuse an archive that does not exist.
+
+    Parameters
+    ----------
+    path_zip : pathlib.Path
+        The archive.
+
+    Raises
+    ------
+    FileNotFoundError
+        If nothing is there.
+    """
+    if not path_zip.exists():
+        raise FileNotFoundError(f"Zip not found: {path_zip}")
+
+
+@type_checker
+def _require_member(cls_zip: zipfile.ZipFile, *, str_member: str, path_zip: Path) -> None:
+    """Refuse a member the archive does not hold.
+
+    Parameters
+    ----------
+    cls_zip : zipfile.ZipFile
+        The open archive.
+    str_member : str
+        The member name.
+    path_zip : pathlib.Path
+        The archive path, for the error message.
+
+    Raises
+    ------
+    KeyError
+        If the member is absent.
+    """
+    if str_member not in set(cls_zip.namelist()):
+        raise KeyError(f"Member {str_member!r} not in {path_zip}")
+
+
+@type_checker
+def _present_members(cls_zip: zipfile.ZipFile, *, list_members: list[str]) -> list[str]:
+    """Return the requested members the archive holds, in the requested order.
+
+    Parameters
+    ----------
+    cls_zip : zipfile.ZipFile
+        The open archive.
+    list_members : list of str
+        Names wanted.
+
+    Returns
+    -------
+    list of str
+        The names present.
+    """
+    set_names = set(cls_zip.namelist())
+    return [str_member for str_member in list_members if str_member in set_names]
+
+
+@type_checker
+def _password_bytes(str_password: str | None) -> bytes | None:
+    """Encode an archive password, treating an empty one as none.
+
+    Parameters
+    ----------
+    str_password : str or None
+        The password.
+
+    Returns
+    -------
+    bytes or None
+        The encoded password.
+    """
+    return str_password.encode() if str_password else None
+
+
+@type_checker
 def unzip_if_needed(
     path_zip: Path,
     *,
@@ -61,9 +138,7 @@ def unzip_if_needed(
         ``True`` when extraction was performed, ``False`` when skipped (target already
         present, extraction disabled, or the zip is absent).
     """
-    if path_target.exists():
-        return False
-    if not bool_enabled or not path_zip.exists():
+    if path_target.exists() or not bool_enabled or not path_zip.exists():
         return False
     extract_all(path_zip, path_dest_dir=path_target.parent, str_password=str_password)
     return True
@@ -95,17 +170,13 @@ def extract_members(path_zip: Path, *, path_dest_dir: Path, list_members: list[s
     FileNotFoundError
         If ``path_zip`` does not exist.
     """
-    if not path_zip.exists():
-        raise FileNotFoundError(f"Zip not found: {path_zip}")
+    _require_zip(path_zip)
     path_dest_dir.mkdir(parents=True, exist_ok=True)
-    list_out: list[Path] = []
     with zipfile.ZipFile(path_zip) as cls_zip:
-        set_names = set(cls_zip.namelist())
-        for str_member in list_members:
-            if str_member in set_names:
-                # The returned path: ``extract`` strips ``..`` and drives from the name.
-                list_out.append(Path(cls_zip.extract(str_member, path_dest_dir)))
-    return list_out
+        return [
+            Path(cls_zip.extract(str_member, path_dest_dir))
+            for str_member in _present_members(cls_zip, list_members=list_members)
+        ]
 
 
 @type_checker
@@ -250,16 +321,13 @@ def extract_members_to_memory(
     FileNotFoundError
         If ``path_zip`` does not exist.
     """
-    if not path_zip.exists():
-        raise FileNotFoundError(f"Zip not found: {path_zip}")
-    bytes_pwd = str_password.encode() if str_password else None
-    dict_out: dict[str, bytes] = {}
+    _require_zip(path_zip)
+    bytes_pwd = _password_bytes(str_password)
     with zipfile.ZipFile(path_zip) as cls_zip:
-        set_names = set(cls_zip.namelist())
-        for str_member in list_members:
-            if str_member in set_names:
-                dict_out[str_member] = cls_zip.read(str_member, pwd=bytes_pwd)
-    return dict_out
+        return {
+            str_member: cls_zip.read(str_member, pwd=bytes_pwd)
+            for str_member in _present_members(cls_zip, list_members=list_members)
+        }
 
 
 @type_checker
@@ -330,13 +398,10 @@ def peek_member(
     """
     if int_bytes < 0:
         raise ValueError(f"int_bytes must be non-negative, got {int_bytes}")
-    if not path_zip.exists():
-        raise FileNotFoundError(f"Zip not found: {path_zip}")
-    bytes_pwd = str_password.encode() if str_password else None
+    _require_zip(path_zip)
     with zipfile.ZipFile(path_zip) as cls_zip:
-        if str_member not in set(cls_zip.namelist()):
-            raise KeyError(f"Member {str_member!r} not in {path_zip}")
-        with cls_zip.open(str_member, pwd=bytes_pwd) as file_member:
+        _require_member(cls_zip, str_member=str_member, path_zip=path_zip)
+        with cls_zip.open(str_member, pwd=_password_bytes(str_password)) as file_member:
             return file_member.read(int_bytes)
 
 
@@ -370,10 +435,7 @@ def extract_member_to_memory(
     KeyError
         If ``str_member`` is not present in the archive.
     """
-    if not path_zip.exists():
-        raise FileNotFoundError(f"Zip not found: {path_zip}")
-    bytes_pwd = str_password.encode() if str_password else None
+    _require_zip(path_zip)
     with zipfile.ZipFile(path_zip) as cls_zip:
-        if str_member not in set(cls_zip.namelist()):
-            raise KeyError(f"Member {str_member!r} not in {path_zip}")
-        return cls_zip.read(str_member, pwd=bytes_pwd)
+        _require_member(cls_zip, str_member=str_member, path_zip=path_zip)
+        return cls_zip.read(str_member, pwd=_password_bytes(str_password))

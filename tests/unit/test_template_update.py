@@ -5,10 +5,13 @@ moving on) and a project stamped with the base commit, then runs the updater aga
 The checkout's scaffold lib is a stand-in speaking the ``--list-copies`` contract.
 """
 
+from collections.abc import Iterator
+import contextlib
 import importlib.util
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 from types import ModuleType
@@ -20,6 +23,7 @@ _BIN = Path(__file__).resolve().parents[2] / "bin"
 _COMMON = "templates/python-common"
 _TIER = "mvc-service-native-db"
 _LIB = "bin/lib/scaffold_python_templates.sh"
+_LOCK = ".git/template-update-merges-lock"
 
 
 def _load(str_name: str) -> ModuleType:
@@ -1004,19 +1008,37 @@ def test_resuming_an_interrupted_update_reports_a_failure(
 
 
 @pytest.fixture
-def locked_project(tmp_path: Path) -> tuple[Path, Path]:
-    """Return a project where another update holds the lock.
+def locked_project(tmp_path: Path) -> Iterator[tuple[Path, Path]]:
+    """Yield a project where another update holds the lock.
 
-    Returns
-    -------
+    Yields
+    ------
     tuple of (pathlib.Path, pathlib.Path)
             The project root and the checkout root.
     """
     path_project, path_bx, _ = _scenario(
         tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
     )
-    (path_project / ".git/template-update-merges-lock").touch()
-    return path_project, path_bx
+    with contextlib.closing(sqlite3.connect(path_project / _LOCK, timeout=0)) as cls_lock:
+        cls_lock.execute("BEGIN EXCLUSIVE")
+        yield path_project, path_bx
+
+
+def _lock_is_free(path_project: Path) -> bool:
+    """Return whether an update could take the lock now.
+
+    Parameters
+    ----------
+    path_project : pathlib.Path
+        The project root.
+
+    Returns
+    -------
+    bool
+        ``False`` when a connection holds it.
+    """
+    with contextlib.closing(sqlite3.connect(path_project / _LOCK, timeout=0)) as cls_lock:
+        return updater._take_lock(cls_lock)
 
 
 def test_a_second_update_at_the_same_time_is_refused(locked_project: tuple[Path, Path]) -> None:
@@ -1041,7 +1063,7 @@ def test_a_refused_second_update_leaves_the_lock(locked_project: tuple[Path, Pat
 
     _update(path_project, "--apply", path_bx=path_bx)
 
-    assert (path_project / ".git/template-update-merges-lock").exists()
+    assert not _lock_is_free(path_project)
 
 
 def test_a_finished_update_releases_the_lock(tmp_path: Path) -> None:
@@ -1052,7 +1074,17 @@ def test_a_finished_update_releases_the_lock(tmp_path: Path) -> None:
 
     _update(path_project, "--apply", path_bx=path_bx)
 
-    assert not (path_project / ".git/template-update-merges-lock").exists()
+    assert _lock_is_free(path_project)
+
+
+def test_the_lock_file_of_an_earlier_run_does_not_block(tmp_path: Path) -> None:
+    """Only a live process holds the lock, so nobody has to delete the file of a killed one."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
+    )
+    (path_project / _LOCK).touch()
+
+    assert _update(path_project, "--apply", path_bx=path_bx) == 0
 
 
 def test_an_interrupted_update_keeps_the_stamp(interrupted_update: tuple[Path, Path]) -> None:

@@ -19,9 +19,11 @@ ships are listed, with their successor, in both modes and never deleted. Rationa
 """
 
 import argparse
+import contextlib
 import os
 import pathlib
 import re
+import sqlite3
 import shutil
 import subprocess
 import sys
@@ -644,18 +646,34 @@ def main(list_argv: list) -> int:
     if _find_base(path_root, path_blueprintx=path_blueprintx) is None:
         return 0
     path_lock = _attempts_file(path_root, str_branch="lock")
-    try:
-        path_lock.touch(exist_ok=False)
-    except FileExistsError:
-        print(
-            f"ERROR: another update is running in {path_root}, or one was killed. If none is "
-            f"running, delete {path_lock} and run this again; nothing was changed."
-        )
-        return 1
-    try:
+    with contextlib.closing(sqlite3.connect(path_lock, timeout=0)) as cls_lock:
+        if not _take_lock(cls_lock):
+            print(f"ERROR: another update is running in {path_root}; nothing was changed.")
+            return 1
         return _update(path_root, path_blueprintx=path_blueprintx, bool_apply=True)
-    finally:
-        path_lock.unlink()
+
+
+def _take_lock(cls_lock: sqlite3.Connection) -> bool:
+    """Take the exclusive lock of an empty SQLite file, held until the connection closes.
+
+    SQLite locks through the operating system on Linux, macOS and Windows, so the lock of a
+    killed run ends with its process and nobody has to delete a file.
+
+    Parameters
+    ----------
+    cls_lock : sqlite3.Connection
+        A connection to the lock file that does not wait.
+
+    Returns
+    -------
+    bool
+            ``False`` when another process holds it.
+    """
+    try:
+        cls_lock.execute("BEGIN EXCLUSIVE")
+    except sqlite3.OperationalError:
+        return False
+    return True
 
 
 def _find_base(

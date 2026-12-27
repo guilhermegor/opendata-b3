@@ -28,6 +28,7 @@ from pathlib import Path
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils.http_downloader import DownloadFn
 from opendata_b3._internal.utils.provenance import (
     hash_artifacts,
     resolve_package_version,
@@ -142,7 +143,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
     def _read_pages(
         self,
-        fn_download: Callable[..., Path],
+        fn_download: DownloadFn,
         path_dir: Path,
         dict_extra: dict[str, object],
         str_tag: str,
@@ -151,7 +152,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
         Parameters
         ----------
-        fn_download : Callable
+        fn_download : DownloadFn
             The HTTP downloader.
         path_dir : pathlib.Path
             Directory receiving the raw pages.

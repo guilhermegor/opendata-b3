@@ -28,7 +28,7 @@ import csv
 from dataclasses import dataclass
 import io
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 import pandas as pd
 
@@ -39,7 +39,7 @@ from opendata_b3._internal.utils.dtypes import apply_dtypes
 # pandas' default missing list turns real text (``NA``, ``N/A``, ``null``, ``None``) into NaN
 # even with ``dtype="str"``. B3 codes and names can be any of these, so only an empty field is
 # missing.
-_ONLY_EMPTY_IS_NA: dict[str, Any] = {"keep_default_na": False, "na_values": [""]}
+_ONLY_EMPTY_IS_NA: dict[str, object] = {"keep_default_na": False, "na_values": [""]}
 
 
 # Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
@@ -229,11 +229,11 @@ def read_table(
 
 @type_checker
 def read_query(
-    cls_connection: Any,  # noqa: ANN401 — opaque DB-API connection; any driver's object is valid
+    cls_connection: object,  # opaque DB-API connection; any driver's object is valid
     str_sql: str,
     dict_dtypes: dict[str, str],
     cls_contract: FileContract,
-    list_params: Sequence[Any] | None = None,
+    list_params: Sequence[object] | None = None,
     list_date_cols: Sequence[str] | None = None,
 ) -> pd.DataFrame:
     """Run a parameterized SQL query into a typed, contract-validated DataFrame.
@@ -245,7 +245,7 @@ def read_query(
 
     Parameters
     ----------
-    cls_connection : Any
+    cls_connection : object
         An open DB-API 2.0 connection (e.g. from ``config.connection_db.build_connection``).
         Opaque by design — any driver's connection object is accepted.
     str_sql : str

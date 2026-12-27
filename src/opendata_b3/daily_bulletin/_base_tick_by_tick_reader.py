@@ -22,8 +22,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from datetime import date
 from decimal import Decimal
+import io
 from pathlib import Path
 import re
+from typing import cast
 import zipfile
 import zlib
 
@@ -180,7 +182,9 @@ class _BaseTickByTickReader(IngestionReader):
             tuple_run = None
             int_rows = 0
             with zipfile.ZipFile(path_zip) as cls_zip, cls_zip.open(str_member) as file_member:
-                for df_raw in iter_csv_chunks(file_member, rows_per_chunk):
+                # typeshed types the member IO[bytes]; it is a ZipExtFile, a BufferedIOBase.
+                file_csv = cast(io.BufferedIOBase, file_member)
+                for df_raw in iter_csv_chunks(file_csv, rows_per_chunk):
                     df_out = stamp_provenance(
                         self._type_chunk(df_raw),
                         str_url,

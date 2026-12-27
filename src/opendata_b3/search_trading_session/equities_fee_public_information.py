@@ -206,16 +206,16 @@ def _flatten(path_xml: Path, *, path_flat: Path) -> None:
     """
     cls_rows = Element("Rows")
     for cls_doc in parse(str(path_xml)).iter():
-        if _local_name(cls_doc) not in ("EqtsFeeInf", "EqtsFeePblcInf"):
+        if _local_name(cls_doc) not in {"EqtsFeeInf", "EqtsFeePblcInf"}:
             continue
         str_msg = cls_doc.tag.partition("}")[0].removeprefix("{urn:").removesuffix(".xsd")
         cls_rows.extend(
             cls_child
             for cls_child in cls_doc
-            if _local_name(cls_child) in ("RptParams", "VldtyPrd")
+            if _local_name(cls_child) in {"RptParams", "VldtyPrd"}
         )
         for cls_group in cls_doc.iter():
-            if _local_name(cls_group) in ("FeeInstrmInf", "FeeInf"):
+            if _local_name(cls_group) in {"FeeInstrmInf", "FeeInf"}:
                 _flatten_group(cls_rows, cls_group=cls_group, str_msg=str_msg)
     ElementTree(cls_rows).write(path_flat, encoding="utf-8")
 

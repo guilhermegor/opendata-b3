@@ -47,7 +47,7 @@ def dict_state(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     Parameters
     ----------
     monkeypatch : pytest.MonkeyPatch
-        Replaces ``download_file`` where the reader imports it lazily.
+        Replaces ``download_file`` where the reader looks it up.
 
     Returns
     -------

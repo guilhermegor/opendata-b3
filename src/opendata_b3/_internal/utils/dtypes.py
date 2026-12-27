@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
+import math
 from typing import TYPE_CHECKING
 
 import pandas as pd
@@ -99,7 +100,7 @@ def _to_decimal(value: object) -> object:
     # NaN is a float, but it means "missing", not "a value we lost precision on" — pandas uses
     # it as the missing marker in any numeric column. Test it before the float rejection below,
     # or every blank cell in such a column would raise instead of staying NA.
-    if isinstance(value, float) and value != value:
+    if isinstance(value, float) and math.isnan(value):
         return pd.NA
     if isinstance(value, float):
         raise ValueError(

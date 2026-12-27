@@ -8,6 +8,7 @@ opener, so the request shape is pinned without touching the network.
 
 from __future__ import annotations
 
+from datetime import date
 from http.client import HTTPMessage, HTTPResponse
 from io import BytesIO
 from pathlib import Path
@@ -19,6 +20,10 @@ import pytest
 
 import opendata_b3._internal.utils.http_downloader as http_downloader
 from opendata_b3._internal.utils.retry import RetryPolicy
+from opendata_b3.search_trading_session.index_report import IndexReportReader
+from opendata_b3.search_trading_session.instruments_file_csh import InstrumentsFileCshReader
+from opendata_b3.search_trading_session.instruments_layout_meta import InstrumentsLayoutMetaReader
+from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
 
 
 class _FakeResponse:
@@ -225,19 +230,6 @@ def test_downloader_for_accepts_a_replaced_download_seam(
 
 def _readers(cls_policy: RetryPolicy) -> list[object]:
     """One concrete reader per download site, each built with the same policy."""
-    from datetime import date
-
-    from opendata_b3.search_trading_session.index_report import IndexReportReader
-    from opendata_b3.search_trading_session.instruments_file_csh import (
-        InstrumentsFileCshReader,
-    )
-    from opendata_b3.search_trading_session.instruments_layout_meta import (
-        InstrumentsLayoutMetaReader,
-    )
-    from opendata_b3.search_trading_session.primitive_risk_factors import (
-        PrimitiveRiskFactorsReader,
-    )
-
     cls_date = date(2026, 12, 4)
     return [
         PrimitiveRiskFactorsReader(cls_date, cls_retry_policy=cls_policy),

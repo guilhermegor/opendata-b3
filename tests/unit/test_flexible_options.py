@@ -17,6 +17,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_FLEXIBLE_OPTIONS
 from opendata_b3.daily_bulletin import BdiFlexibleOptionsReader
 
@@ -285,9 +287,6 @@ def test_read_stamps_this_readers_source_key() -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiFlexibleOptionsReader is BdiFlexibleOptionsReader
     assert "BdiFlexibleOptionsReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiFlexibleOptionsReader")

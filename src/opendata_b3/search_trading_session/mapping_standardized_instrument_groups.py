@@ -140,7 +140,8 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
         for str_line in str_text.split("\n"):
             str_body = str_line.removesuffix("\r")
             list_fields = str_body.split(sep)
-            if list_fields[0] == self.str_body_type and len(list_fields) == _INT_DOCUMENTED_FIELDS:
-                str_line = str_body + sep * 2
-            list_lines.append(str_line)
+            bool_short = (
+                list_fields[0] == self.str_body_type and len(list_fields) == _INT_DOCUMENTED_FIELDS
+            )
+            list_lines.append(str_body + sep * 2 if bool_short else str_line)
         return "\n".join(list_lines)

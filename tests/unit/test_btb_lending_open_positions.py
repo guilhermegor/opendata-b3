@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_BTB_LENDING_OPEN_POSITIONS
 from opendata_b3.daily_bulletin import BdiBtbLendingOpenPositionsReader
 
@@ -207,9 +209,6 @@ def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     Inverted from the #122 contract by #163: the section path is now the only public one, so the
     root must NOT resolve the name (a re-export would quietly restore the flat surface).
     """
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiBtbLendingOpenPositionsReader is BdiBtbLendingOpenPositionsReader
     assert "BdiBtbLendingOpenPositionsReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiBtbLendingOpenPositionsReader")

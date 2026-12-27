@@ -242,7 +242,7 @@ class _BasePregaoFixedWidthReader(_BasePregaoReader):
             str_sign = (
                 dict_cells[self.dict_signs[str_name]] if str_name in self.dict_signs else "+"
             )
-            if str_sign not in ("+", "-"):
+            if str_sign not in {"+", "-"}:
                 raise ValueError(f"line {int_row}: bad sign for {str_name}: {str_sign!r}")
             dict_cells[str_name] = ("-" if str_sign == "-" else "") + str_value
         return [dict_cells[str_name] for str_name in list_out_cols]

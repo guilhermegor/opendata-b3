@@ -42,6 +42,7 @@ from opendata_b3._internal.utils.remote_zip import RemoteZipMember, iter_member,
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
+    RawLayout,
     find_contract_problems,
     read_table,
 )
@@ -422,7 +423,7 @@ class SurfaceScenariosReader(IngestionReader):
                 dict_dtypes=cls_fp.dict_dtypes,
                 cls_contract=cls_fp.cls_contract,
                 list_date_cols=cls_fp.list_date_cols,
-                str_csv_sep=cls_fp.str_csv_sep,
+                cls_layout=RawLayout(str_csv_sep=cls_fp.str_csv_sep),
             )
         return dict(zip(df_fp["ID_DO_FPR"].tolist(), df_fp["NOME_DO_FPR"].tolist(), strict=True))
 

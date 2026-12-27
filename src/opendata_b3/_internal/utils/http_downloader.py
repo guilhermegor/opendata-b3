@@ -124,7 +124,7 @@ class _NoRedirectHandler(request.HTTPRedirectHandler, metaclass=TypeChecker):
     here turns any redirect into an error the caller treats as a failed (broken) download.
     """
 
-    def redirect_request(
+    def redirect_request(  # noqa: PLR0917, PLR6301 -- urllib's signature
         self,
         req: request.Request,
         fp: IO[bytes] | HTTPResponse,
@@ -386,12 +386,14 @@ def _assert_public_host(str_url: str) -> None:
         raise OSError(f"Host not resolved ({str_host!r}): {cls_err}") from cls_err
     for tuple_info in list_info:
         cls_ip = ipaddress.ip_address(tuple_info[4][0])
-        if (
-            cls_ip.is_private
-            or cls_ip.is_loopback
-            or cls_ip.is_link_local
-            or cls_ip.is_reserved
-            or cls_ip.is_unspecified
-            or cls_ip.is_multicast
+        if any(
+            (
+                cls_ip.is_private,
+                cls_ip.is_loopback,
+                cls_ip.is_link_local,
+                cls_ip.is_reserved,
+                cls_ip.is_unspecified,
+                cls_ip.is_multicast,
+            )
         ):
             raise ValueError(f"Host {str_host!r} resolves to a non-public address ({cls_ip})")

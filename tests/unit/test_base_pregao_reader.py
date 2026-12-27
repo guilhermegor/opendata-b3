@@ -51,7 +51,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     ----------
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary (where
-        ``run`` imports it lazily).
+        ``run`` looks it up).
     """
 
     def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:

@@ -18,6 +18,11 @@ from pathlib import Path
 
 import pytest
 
+from opendata_b3.search_trading_session import (
+    instruments_file as inst,
+    instruments_file_adr as adr,
+)
+
 
 _SPEC = importlib.util.spec_from_file_location(
     "check_contract_drift",
@@ -82,8 +87,6 @@ def test_mapped_columns_are_the_consolidated_reader_paths_and_joins() -> None:
     just as mapped as one resolved by a direct path — and B3's layout declares both the same way,
     so omitting the joins would report them as drift against a layout that does list them.
     """
-    from opendata_b3.search_trading_session import instruments_file as inst
-
     frozenset_attr = frozenset(
         str_col
         for str_col, tuple_paths in inst._DICT_PATHS.items()
@@ -105,8 +108,6 @@ def test_mapped_columns_exclude_attribute_derived_columns() -> None:
     the flat layout can express. The rule keys off the ``/@`` in the path, so a future attribute
     column is excluded automatically rather than by name.
     """
-    from opendata_b3.search_trading_session import instruments_file as inst
-
     assert "EXRC_PRIC_CCY" in inst._DICT_PATHS, "fixture drifted — the attribute column is gone"
     assert not (drift.mapped_columns() & frozenset({"EXRC_PRIC_CCY", "MKT_CPTLSTN_CCY"}))
     # The value columns themselves stay in the comparison — only the attributes are excluded.
@@ -120,8 +121,6 @@ def test_mapped_columns_exclude_the_per_type_readers() -> None:
     ``InstrmInf`` sub-blocks — so a sub-block column appearing here would be reported as drift
     against a layout that was never meant to declare it.
     """
-    from opendata_b3.search_trading_session import instruments_file_adr as adr
-
     set_adr_only = frozenset(adr._DICT_PATHS) - frozenset({"TCKR_SYMB", "ISIN", "CFICD"})
 
     assert not (drift.mapped_columns() & frozenset({"CUSIP", "PRGM_LVL", "PPSN_CCY"}))

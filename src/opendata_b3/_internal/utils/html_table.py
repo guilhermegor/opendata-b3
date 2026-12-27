@@ -119,7 +119,7 @@ class _TableCollector(HTMLParser):
         self._tuple_span = (1, 1)
         self._int_depth = 0
 
-    def handle_starttag(self, str_tag: str, list_attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(self, str_tag: str, list_attrs: list[tuple[str, str | None]]) -> None:  # noqa: PLR0917 -- HTMLParser's signature
         """Track headings, tables, rows and cells.
 
         Parameters
@@ -130,7 +130,7 @@ class _TableCollector(HTMLParser):
             The tag's ``(name, value)`` attribute pairs; a bare attribute has value ``None``.
         """
         dict_attrs = dict(list_attrs)
-        if str_tag in ("h1", "h2", "h3"):
+        if str_tag in {"h1", "h2", "h3"}:
             self._bool_in_heading = True
             self._str_heading = ""
         elif str_tag == "table":
@@ -139,7 +139,7 @@ class _TableCollector(HTMLParser):
                 self._list_rows = []
         elif str_tag == "tr" and self._list_rows is not None:
             self._list_row = []
-        elif str_tag in ("td", "th") and self._list_row is not None:
+        elif str_tag in {"td", "th"} and self._list_row is not None:
             self._list_text = []
             self._list_sup = []
             self._int_sup_depth = 0
@@ -161,12 +161,12 @@ class _TableCollector(HTMLParser):
         str_tag : str
             Lower-cased name of the closing tag.
         """
-        if str_tag in ("h1", "h2", "h3"):
+        if str_tag in {"h1", "h2", "h3"}:
             self._bool_in_heading = False
         elif str_tag == "sup" and self._int_sup_depth:
             self._int_sup_depth -= 1
         elif (
-            str_tag in ("td", "th") and self._list_text is not None and self._list_row is not None
+            str_tag in {"td", "th"} and self._list_text is not None and self._list_row is not None
         ):
             cell = _build_cell("".join(self._list_text), list_sup=self._list_sup)
             self._list_row.append((cell, *self._tuple_span))

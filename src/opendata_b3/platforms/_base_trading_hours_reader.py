@@ -36,6 +36,7 @@ import re
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.html_table import HtmlCell, HtmlTable, parse_html_tables
 from opendata_b3._internal.utils.provenance import (
@@ -198,10 +199,8 @@ class _BaseTradingHoursReader(IngestionReader):
             If the page has no such table, or its header or width differs from the declared
             columns.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file
-
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = download_file(
+            path_page = http_downloader.download_file(
                 self.str_url, path_dest=path_dir / f"{self.str_source_key}_page.html"
             )
             str_html = path_page.read_text(encoding="utf-8")

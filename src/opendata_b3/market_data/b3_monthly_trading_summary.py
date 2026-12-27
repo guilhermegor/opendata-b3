@@ -34,6 +34,7 @@ from opendata_b3._internal.config.contracts.market_data.b3_monthly_trading_summa
     B3_MONTHLY_TRADING_SUMMARY,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.html_table import parse_html_tables
 from opendata_b3._internal.utils.provenance import (
@@ -154,11 +155,6 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         OSError
             If the download fails.
         """
-        from opendata_b3._internal.utils.http_downloader import (
-            _USER_AGENT,
-            downloader_for,
-        )
-
         str_url = MONTHLY_TRADING_SUMMARY_URL + "?" + self._query()
         str_version = resolve_package_version(_DISTRIBUTION_NAME)
         with raw_workspace(self.path_raw) as path_dir:
@@ -166,10 +162,10 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
                 f"{_SOURCE_KEY}_{self.company_code}_{self.reference_month:%Y%m}.html"
             )
             try:
-                downloader_for(self._cls_retry_policy)(
+                http_downloader.downloader_for(self._cls_retry_policy)(
                     str_url,
                     path_dest=path_page,
-                    str_user_agent=_USER_AGENT,
+                    str_user_agent=http_downloader._USER_AGENT,
                 )
             except OSError as cls_err:
                 self._raise_refusal(cls_err)

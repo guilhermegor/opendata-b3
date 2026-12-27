@@ -71,7 +71,7 @@ class InstrumentsFileIndicatorsReader(_BaseInstrumentsFileReader):
     dict_full_paths = _PATHS
     list_date_cols = ("RPT_DT",)
     dict_dtypes = {  # noqa: RUF012 - never mutated
-        **{str_col: "str" for str_col in _PATHS if str_col not in (*_COUNT_COLS, "RPT_DT")},
+        **{str_col: "str" for str_col in _PATHS if str_col not in {*_COUNT_COLS, "RPT_DT"}},
         **dict.fromkeys(_COUNT_COLS, "Int64"),
     }
 

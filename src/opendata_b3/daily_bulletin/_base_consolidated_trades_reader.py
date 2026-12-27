@@ -39,6 +39,7 @@ from urllib.parse import quote, urlencode
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,
@@ -46,7 +47,7 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
-from opendata_b3._internal.utils.tabular_reader import FileContract, read_table
+from opendata_b3._internal.utils.tabular_reader import FileContract, RawLayout, read_table
 from opendata_b3._internal.utils.text import pascal_to_upper_snake
 
 
@@ -297,15 +298,8 @@ class _BaseConsolidatedTradesReader(IngestionReader):
         -------
         pd.DataFrame
             The typed, contract-validated, provenance-stamped rows.
-
-        Notes
-        -----
-        The download seam is imported inside this method so importing the package never
-        triggers network setup.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         str_request_url = self.build_request_url()
         with raw_workspace(self.path_raw) as path_dir:
             path_request = fn_download(
@@ -327,7 +321,7 @@ class _BaseConsolidatedTradesReader(IngestionReader):
                 cls_contract=self.cls_contract,
                 list_date_cols=self.list_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
-                str_csv_sep=self.str_csv_sep,
+                cls_layout=RawLayout(str_csv_sep=self.str_csv_sep),
             )
             return stamp_provenance(
                 df_typed,

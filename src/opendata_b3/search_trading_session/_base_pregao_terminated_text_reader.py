@@ -31,6 +31,7 @@ from opendata_b3._internal.utils.zip_extractor import extract_all, find_member
 from opendata_b3.search_trading_session._base_pregao_reader import _BasePregaoReader
 
 
+_DATE_AND_ONE_RECORD: int = 2
 _REQUIRED_TERMINATED_ATTRS: tuple[str, ...] = (
     "str_source_key",
     "cls_contract",
@@ -144,7 +145,7 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
         list_lines = [(int_line, s) for int_line, s in list_lines if s.strip()]
         if not list_lines:
             raise ValueError(f"{self.str_member}: empty file")
-        if self.bool_records_required and len(list_lines) < 2:
+        if self.bool_records_required and len(list_lines) < _DATE_AND_ONE_RECORD:
             raise ValueError(f"{self.str_member}: no records after the date line")
         # The file is decoded as plain UTF-8, so a BOM (U+FEFF) would stay on the first line.
         str_date_line = list_lines[0][1].removeprefix("\N{ZERO WIDTH NO-BREAK SPACE}").strip()

@@ -30,6 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
     hash_artifacts,
@@ -226,9 +227,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         ContractError
             If the assembled frame violates :attr:`cls_contract`.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with raw_workspace(self.path_raw) as path_dir:
             list_pages: list[Path] = []
             list_rows: list[dict[str, object]] = []

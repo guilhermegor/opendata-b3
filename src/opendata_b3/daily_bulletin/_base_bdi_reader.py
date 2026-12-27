@@ -93,6 +93,7 @@ from typing import TypedDict
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
@@ -527,16 +528,9 @@ class _BaseBdiReader(IngestionReader):
         -------
         _Page
             The page's file path, source URL, parsed rows, and content digest.
-
-        Notes
-        -----
-        The download seam is imported inside this method, not at module load, so importing the
-        package never triggers network setup — only a reader that actually runs pulls it in.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file
-
         str_url = self.build_url(int_page)
-        path_page = download_file(
+        path_page = http_downloader.download_file(
             str_url,
             path_dest=path_dir
             / f"{self.str_source_key}_{self.date_ref:%Y-%m-%d}_page_{int_page:04d}.json",

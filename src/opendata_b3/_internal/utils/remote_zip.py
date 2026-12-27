@@ -247,7 +247,7 @@ class _TailFile(io.RawIOBase):
         self._int_start = int_size - len(bytes_tail)
         self._int_pos = 0
 
-    def readable(self) -> bool:
+    def readable(self) -> bool:  # noqa: PLR6301 -- io.RawIOBase override
         """Report that the view can be read.
 
         Returns
@@ -257,7 +257,7 @@ class _TailFile(io.RawIOBase):
         """
         return True
 
-    def seekable(self) -> bool:
+    def seekable(self) -> bool:  # noqa: PLR6301 -- io.RawIOBase override
         """Report that the view supports seeking.
 
         Returns
@@ -277,7 +277,7 @@ class _TailFile(io.RawIOBase):
         """
         return self._int_pos
 
-    def seek(self, int_off: int, int_whence: int = 0) -> int:
+    def seek(self, int_off: int, int_whence: int = 0) -> int:  # noqa: PLR0917 -- io.RawIOBase's signature
         """Move the position.
 
         Parameters
@@ -371,6 +371,36 @@ def list_members(
 
 
 @type_checker
+def _strip_local_header(bytes_head: bytes, *, str_name: str) -> bytes | None:
+    """Return the data after the member's local header, or ``None`` while it is incomplete.
+
+    Parameters
+    ----------
+    bytes_head : bytes
+        The bytes received so far, starting at the local header.
+    str_name : str
+        The member name, for the error message.
+
+    Returns
+    -------
+    bytes or None
+        The compressed bytes that follow the header.
+
+    Raises
+    ------
+    RemoteZipError
+        If the bytes do not start with a local header.
+    """
+    if len(bytes_head) < _LOCAL_HEADER_LEN:
+        return None
+    if bytes_head[:4] != _LOCAL_HEADER_MAGIC:
+        raise RemoteZipError(f"{str_name}: bad local header")
+    int_name, int_extra = struct.unpack("<HH", bytes_head[26:30])
+    int_skip = _LOCAL_HEADER_LEN + int_name + int_extra
+    return None if len(bytes_head) < int_skip else bytes_head[int_skip:]
+
+
+@type_checker
 def iter_member(
     str_url: str,
     *,
@@ -440,8 +470,8 @@ def iter_member(
         RemoteZipError
             If the deflate stream is corrupt.
         """
+        bytes_pending = bytes_in
         try:
-            bytes_pending = bytes_in
             while bytes_pending:
                 bytes_out = cls_inflate.decompress(bytes_pending, _MAX_CHUNK)
                 bytes_pending = cls_inflate.unconsumed_tail
@@ -461,15 +491,10 @@ def iter_member(
         int_block = min(int_block * 2, _MAX_BLOCK)
         if not bool_header_done:
             bytes_head += bytes_body
-            if len(bytes_head) < _LOCAL_HEADER_LEN:
+            bytes_data = _strip_local_header(bytes_head, str_name=cls_member.str_name)
+            if bytes_data is None:
                 continue
-            if bytes_head[:4] != _LOCAL_HEADER_MAGIC:
-                raise RemoteZipError(f"{cls_member.str_name}: bad local header")
-            int_name, int_extra = struct.unpack("<HH", bytes_head[26:30])
-            int_skip = _LOCAL_HEADER_LEN + int_name + int_extra
-            if len(bytes_head) < int_skip:
-                continue
-            bytes_body, bytes_head, bool_header_done = bytes_head[int_skip:], b"", True
+            bytes_body, bytes_head, bool_header_done = bytes_data, b"", True
         bytes_take = bytes_body[:int_left]
         int_left -= len(bytes_take)
         for bytes_out in _inflate(bytes_take) if bool_deflated else [bytes_take]:

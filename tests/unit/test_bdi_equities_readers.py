@@ -15,6 +15,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import (
     BDI_DEBENTURES_BUSINESS,
     BDI_OPEN_POSITIONS_EQUITIES,
@@ -278,9 +280,6 @@ def test_read_stamps_this_readers_source_key_and_endpoint(
 @pytest.mark.parametrize("str_table", list(_CASES))
 def test_reader_is_exported_from_its_section_and_not_from_the_root(str_table: str) -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     cls_reader = _CASES[str_table][0]
     assert getattr(daily_bulletin, cls_reader.__name__) is cls_reader
     assert cls_reader.__name__ in daily_bulletin.__all__

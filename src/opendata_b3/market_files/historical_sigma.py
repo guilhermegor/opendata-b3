@@ -42,6 +42,7 @@ from opendata_b3._internal.config.contracts.market_files.historical_sigma import
     HISTORICAL_SIGMA,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
     hash_artifacts,
@@ -141,7 +142,8 @@ class HistoricalSigmaReader(IngestionReader):
         self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
         self._cls_retry_policy = cls_retry_policy
 
-    def build_url(self, int_page: int) -> str:
+    @staticmethod
+    def build_url(int_page: int) -> str:
         """Return the endpoint URL for one page.
 
         Parameters
@@ -177,9 +179,7 @@ class HistoricalSigmaReader(IngestionReader):
             If a row lacks a contract key, a number is not pt-BR text, or the frame violates the
             contract.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with raw_workspace(self.path_raw) as path_dir:
             list_pages: list[Path] = []
             list_rows: list[dict[str, object]] = []

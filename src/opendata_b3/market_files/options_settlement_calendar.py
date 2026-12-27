@@ -33,6 +33,7 @@ from opendata_b3._internal.config.contracts.market_files.options_settlement_cale
     OPTIONS_SETTLEMENT_CALENDAR,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.html_table import parse_html_tables
 from opendata_b3._internal.utils.provenance import (
@@ -95,10 +96,8 @@ class OptionsSettlementCalendarReader(IngestionReader):
         ContractError
             If the page has no calendar table, or a table's header differs from the contract.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file
-
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = download_file(
+            path_page = http_downloader.download_file(
                 SETTLEMENT_CALENDAR_URL, path_dest=path_dir / f"{_SOURCE_KEY}_page.html"
             )
             df_typed = self._to_frame(path_page.read_text(encoding="utf-8"))

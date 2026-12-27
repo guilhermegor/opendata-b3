@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_REGISTER
 from opendata_b3.daily_bulletin import BdiRegisterReader
 
@@ -143,9 +145,6 @@ def test_read_stamps_this_readers_source_key() -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the section; the package root exports no readers."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiRegisterReader is BdiRegisterReader
     assert "BdiRegisterReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiRegisterReader")

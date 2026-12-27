@@ -56,6 +56,7 @@ from pathlib import Path
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.http_downloader import url_filename
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
@@ -64,7 +65,7 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
-from opendata_b3._internal.utils.tabular_reader import FileContract, read_table
+from opendata_b3._internal.utils.tabular_reader import FileContract, RawLayout, read_table
 
 
 # Root every trading-session download serves from. Declared once for the whole section so a
@@ -184,7 +185,7 @@ class _BasePregaoReader(IngestionReader):
         """
         raise NotImplementedError
 
-    def locate_table(self, path_download: Path) -> Path:
+    def locate_table(self, path_download: Path) -> Path:  # noqa: PLR6301 -- overridable hook
         """Return the path of the tabular file to read from the downloaded artifact.
 
         The default is identity: the download **is** the table (a direct CSV/XLSX/JSON). A
@@ -217,18 +218,10 @@ class _BasePregaoReader(IngestionReader):
         -------
         pd.DataFrame
             The typed, contract-validated, provenance-stamped rows.
-
-        Notes
-        -----
-        The download seam is imported inside this method rather than at module load, so that
-        importing the package never triggers network setup — only a reader that actually runs
-        pulls it in.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_download = downloader_for(self._cls_retry_policy)(
+            path_download = http_downloader.downloader_for(self._cls_retry_policy)(
                 str_url, path_dest=path_dir / url_filename(str_url)
             )
             str_msg = f"downloaded {self.str_source_key} from {str_url}"
@@ -241,7 +234,7 @@ class _BasePregaoReader(IngestionReader):
                 cls_contract=self.cls_contract,
                 list_date_cols=self.list_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
-                str_csv_sep=self.str_csv_sep,
+                cls_layout=RawLayout(str_csv_sep=self.str_csv_sep),
             )
             return stamp_provenance(
                 df_typed,

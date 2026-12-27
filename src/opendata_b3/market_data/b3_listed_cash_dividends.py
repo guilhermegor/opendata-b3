@@ -22,6 +22,7 @@ import pandas as pd
 from opendata_b3._internal.config.contracts.market_data.b3_listed_cash_dividends import (
     B3_LISTED_CASH_DIVIDENDS,
 )
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract
@@ -74,11 +75,6 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
     cls_retry_policy : RetryPolicy, optional
         Injected retry schedule.
 
-    Raises
-    ------
-    ValueError
-        If ``trading_names`` is empty or holds a blank name (the source then answers 0 records).
-
     Attributes
     ----------
     str_source_key : str
@@ -87,6 +83,11 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
         ``GetListedCashDividends``.
     cls_contract : FileContract
         The columns a consumer may rely on.
+
+    Raises
+    ------
+    ValueError
+        If ``trading_names`` is empty or holds a blank name (the source then answers 0 records).
     """
 
     str_source_key = "b3_listed_cash_dividends"
@@ -141,9 +142,7 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
             If the source refuses the page size, a page is empty, the totals disagree or a row
             carries an unknown field.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
             list_rows: list[dict[str, object]] = []
             list_pages: list[Path] = []

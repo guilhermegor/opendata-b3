@@ -15,6 +15,7 @@ from urllib.parse import unquote, urljoin
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3._internal.utils.text import normalize_text
@@ -239,14 +240,13 @@ class BaseWarrantiesReader(IngestionReader):
         tuple of (str, pathlib.Path, list of pathlib.Path)
             The ZIP URL, the downloaded ZIP and its ``.xlsx`` members, sorted.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         path_page = fn_download(str_page_url, path_dest=path_dir / f"{str_source_key}_page.html")
         str_zip_url = fn_find(path_page.read_text(encoding="utf-8"))
         path_zip = fn_download(
             str_zip_url,
-            path_dest=path_dir / f"{str_source_key}_{url_filename(unquote(str_zip_url))}",
+            path_dest=path_dir
+            / f"{str_source_key}_{http_downloader.url_filename(unquote(str_zip_url))}",
         )
         list_xlsx = sorted(
             path

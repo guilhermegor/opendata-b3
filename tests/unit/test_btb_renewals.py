@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_BTB_RENEWALS
 from opendata_b3.daily_bulletin import BdiBtbRenewalsReader
 
@@ -210,9 +212,6 @@ def test_read_stamps_this_readers_source_key() -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; there is no flat root export."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert daily_bulletin.BdiBtbRenewalsReader is BdiBtbRenewalsReader
     assert "BdiBtbRenewalsReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiBtbRenewalsReader")

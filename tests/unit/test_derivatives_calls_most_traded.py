@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+import opendata_b3
+from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_DERIVATIVES_CALLS_MOST_TRADED
 from opendata_b3.daily_bulletin import BdiDerivativesCallsMostTradedReader
 
@@ -131,9 +133,6 @@ def test_read_stamps_this_readers_source_key() -> None:
 
 def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
-    import opendata_b3
-    from opendata_b3 import daily_bulletin
-
     assert (
         daily_bulletin.BdiDerivativesCallsMostTradedReader is BdiDerivativesCallsMostTradedReader
     )

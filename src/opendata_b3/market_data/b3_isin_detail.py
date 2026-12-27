@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from opendata_b3._internal.config.contracts.market_data.b3_isin_detail import B3_ISIN_DETAIL
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract
@@ -36,6 +37,7 @@ from opendata_b3.market_data._base_listed_companies_reader import _BaseListedCom
 _URL_BASE: str = "https://sistemaswebb3-listados.b3.com.br/isinProxy/IsinCall/GetDetail"
 _RE_ISIN: re.Pattern[str] = re.compile(r"[A-Z]{2}[A-Z0-9]{9}[0-9]")
 
+_NO_DATE_YEAR: int = 9999
 _COLUMNS: tuple[str, ...] = (
     *B3_ISIN_DETAIL.tuple_required[:18],  # ISIN, CFI, FISN, EMISSOR_*, SIGLA_*, ESPECIE_*
     "INDEXADOR_CODIGO",
@@ -167,7 +169,7 @@ def _sao_paulo_date_text(value: object) -> str | None:
         return None
     dt_utc = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=int(str(value)))
     dt_local = dt_utc.astimezone(ZoneInfo("America/Sao_Paulo"))
-    return None if dt_local.year == 9999 else dt_local.date().isoformat()
+    return None if dt_local.year == _NO_DATE_YEAR else dt_local.date().isoformat()
 
 
 class B3IsinDetailReader(_BaseListedCompaniesReader):
@@ -184,11 +186,6 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
     cls_retry_policy : RetryPolicy, optional
         Injected retry schedule.
 
-    Raises
-    ------
-    ValueError
-        If ``isins`` is a bare string, empty, or holds an invalid ISIN.
-
     Attributes
     ----------
     str_source_key : str
@@ -197,6 +194,11 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         ``GetDetail``.
     cls_contract : FileContract
         The columns a consumer may rely on.
+
+    Raises
+    ------
+    ValueError
+        If ``isins`` is a bare string, empty, or holds an invalid ISIN.
     """
 
     str_source_key = "b3_isin_detail"
@@ -239,7 +241,8 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         super().__init__(path_raw, cls_logger=cls_logger, cls_retry_policy=cls_retry_policy)
         self.isins = list(isins)
 
-    def build_url(self, dict_payload: dict[str, object]) -> str:
+    @staticmethod
+    def build_url(dict_payload: dict[str, object]) -> str:
         """Return the lookup URL with ``dict_payload`` base64-encoded into the path.
 
         Parameters
@@ -269,9 +272,7 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         ValueError
             If B3 does not know an ISIN, answers another one, or drops a required field.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
             list_rows: list[dict[str, object]] = []
             list_files: list[Path] = []

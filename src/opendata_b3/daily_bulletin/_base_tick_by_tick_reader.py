@@ -32,6 +32,7 @@ import zlib
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
@@ -58,6 +59,66 @@ _DATE_COLUMNS: tuple[str, ...] = ("DATA_REFERENCIA", "DATA_NEGOCIO")
 _PRICE_COLUMN: str = "PRECO_NEGOCIO"
 _QUANTITY_COLUMN: str = "QUANTIDADE_NEGOCIADA"
 _RE_PRICE: re.Pattern[str] = re.compile(r"-?\d+(?:,\d+)?")
+
+
+@type_checker
+def _check_utf8(bytes_line: bytes, *, int_line: int) -> None:
+    """Refuse a line that is not UTF-8.
+
+    Parameters
+    ----------
+    bytes_line : bytes
+        One line of the member.
+    int_line : int
+        Its 1-based number.
+
+    Raises
+    ------
+    ContractError
+        If the line does not decode.
+    """
+    try:
+        bytes_line.decode("utf-8")
+    except UnicodeDecodeError as err:
+        raise ContractError([f"line {int_line} is not UTF-8: {err}"]) from err
+
+
+@type_checker
+def _scan_only_member(cls_zip: zipfile.ZipFile) -> tuple[str, int, bytes]:
+    """Check every line of the archive's only member.
+
+    Parameters
+    ----------
+    cls_zip : zipfile.ZipFile
+        The open archive.
+
+    Returns
+    -------
+    tuple of (str, int, bytes)
+        The member's name, its number of lines (the header included) and its last line.
+
+    Raises
+    ------
+    ContractError
+        If there is not exactly one member, or a line is not UTF-8, holds a NUL byte or has
+        another number of ``;`` than the header.
+    """
+    list_names = cls_zip.namelist()
+    if len(list_names) != 1:
+        raise ContractError([f"expected one file in the ZIP, got {list_names}"])
+    with cls_zip.open(list_names[0]) as file_member:
+        int_line = 1
+        bytes_line = file_member.readline()
+        _check_utf8(bytes_line, int_line=int_line)
+        int_separators = bytes_line.count(b";")
+        for int_line, bytes_line in enumerate(file_member, start=2):
+            _check_utf8(bytes_line, int_line=int_line)
+            # The CSV parser drops what follows a NUL, so a price would be cut.
+            if b"\0" in bytes_line:
+                raise ContractError([f"line {int_line} holds a NUL byte"])
+            if bytes_line.count(b";") != int_separators:
+                raise ContractError([f"line {int_line} is not {int_separators + 1} fields wide"])
+    return list_names[0], int_line, bytes_line
 
 
 class _BaseTickByTickReader(IngestionReader):
@@ -169,12 +230,11 @@ class _BaseTickByTickReader(IngestionReader):
         """
         if rows_per_chunk < 1:
             raise ValueError(f"rows_per_chunk must be positive, got {rows_per_chunk}")
-        from opendata_b3._internal.utils.http_downloader import downloader_for
 
         str_url = self.build_url()
         str_key = self.cls_contract.str_source_key
         with raw_workspace(self.path_raw) as path_dir:
-            path_zip = downloader_for(self._cls_retry_policy)(
+            path_zip = http_downloader.downloader_for(self._cls_retry_policy)(
                 str_url, path_dest=path_dir / f"{str_key}_{self.date_ref}.zip"
             )
             str_member = self._check_file(path_zip)
@@ -228,32 +288,14 @@ class _BaseTickByTickReader(IngestionReader):
         """
         try:
             with zipfile.ZipFile(path_zip) as cls_zip:
-                list_names = cls_zip.namelist()
-                if len(list_names) != 1:
-                    raise ContractError([f"expected one file in the ZIP, got {list_names}"])
-                with cls_zip.open(list_names[0]) as file_member:
-                    int_line = 1
-                    bytes_line = file_member.readline()
-                    bytes_line.decode("utf-8")
-                    int_separators = bytes_line.count(b";")
-                    for int_line, bytes_line in enumerate(file_member, start=2):
-                        bytes_line.decode("utf-8")
-                        # The CSV parser drops what follows a NUL, so a price would be cut.
-                        if b"\0" in bytes_line:
-                            raise ContractError([f"line {int_line} holds a NUL byte"])
-                        if bytes_line.count(b";") != int_separators:
-                            raise ContractError(
-                                [f"line {int_line} is not {int_separators + 1} fields wide"]
-                            )
+                str_member, int_line, bytes_last = _scan_only_member(cls_zip)
         except (zipfile.BadZipFile, zlib.error, EOFError) as err:
             raise ContractError([f"not a complete ZIP: {err}"]) from err
-        except UnicodeDecodeError as err:
-            raise ContractError([f"line {int_line} is not UTF-8: {err}"]) from err
         if int_line == 1:
             raise ContractError(["the file holds no trade"])
-        if not bytes_line.endswith(b"\n"):
+        if not bytes_last.endswith(b"\n"):
             raise ContractError([f"the file is cut inside line {int_line}"])
-        return list_names[0]
+        return str_member
 
     def _type_chunk(self, df_raw: pd.DataFrame) -> pd.DataFrame:
         """Rename, check and type one chunk of text.

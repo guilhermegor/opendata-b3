@@ -19,6 +19,7 @@ import pandas as pd
 from opendata_b3._internal.config.contracts.market_data.b3_industry_classification import (
     B3_INDUSTRY_CLASSIFICATION,
 )
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.tabular_reader import FileContract
 from opendata_b3.market_data._base_listed_companies_reader import _BaseListedCompaniesReader
@@ -49,9 +50,7 @@ class B3IndustryClassificationReader(_BaseListedCompaniesReader):
         pd.DataFrame
             One row per segment, provenance columns appended.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
-
-        fn_download = downloader_for(self._cls_retry_policy)
+        fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
             str_url = self.build_url({})
             path_page = fn_download(str_url, path_dest=path_dir / "industry_classification.json")

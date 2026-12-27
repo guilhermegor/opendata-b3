@@ -36,6 +36,7 @@ from opendata_b3._internal.config.contracts.market_files.updates_search_by_tradi
     UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.html_table import parse_html_tables
 from opendata_b3._internal.utils.provenance import (
@@ -102,10 +103,8 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
             file row is listed, an ``Atualização`` is not ``dd/mm/yy HH:MM``, or the
             frame violates the contract.
         """
-        from opendata_b3._internal.utils.http_downloader import download_file
-
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = download_file(
+            path_page = http_downloader.download_file(
                 SEARCH_BY_TRADING_SESSION_URL, path_dest=path_dir / "page.html"
             )
             df_typed = self._to_frame(

@@ -47,6 +47,7 @@ import re
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,
@@ -56,7 +57,7 @@ from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract
 from opendata_b3._internal.utils.typing import type_checker
-from opendata_b3._internal.utils.xml_reader import read_xml
+from opendata_b3._internal.utils.xml_reader import XmlLayout, read_xml
 from opendata_b3._internal.utils.zip_extractor import (
     extract_members,
     list_member_names,
@@ -257,7 +258,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
 
     @property
     def dict_paths(self) -> dict[str, tuple[str, ...]]:
-        """Return the full column → alternative-paths map this reader flattens with.
+        """The full column → alternative-paths map this reader flattens with.
 
         Composed from the common per-record blocks plus this reader's own sub-block fields,
         each prefixed with ``InstrmInf/<sub_block>/``. A reader that spans every type (the
@@ -282,7 +283,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
 
     @property
     def dict_dtypes(self) -> dict[str, str]:
-        """Return the dtype map: text for every column that is not a date or a decimal.
+        """The dtype map: text for every column that is not a date or a decimal.
 
         Every column the source sends must be typed explicitly — never pandas' inference — so
         this is derived from :attr:`dict_paths` rather than restated per reader. Non-date,
@@ -302,7 +303,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
 
     @property
     def list_all_date_cols(self) -> tuple[str, ...]:
-        """Return the reader's date columns, including the common block's.
+        """The reader's date columns, including the common block's.
 
         Returns
         -------
@@ -314,7 +315,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
         ]
         return (*list_common, *self.list_date_cols)
 
-    def _locate_xml(self, path_download: Path, *, path_dir: Path) -> Path:
+    def _locate_xml(self, path_download: Path, *, path_dir: Path) -> Path:  # noqa: PLR6301 -- overridable hook
         """Extract the ZIP and return the XML member of the session's **latest** snapshot.
 
         The download is a ZIP **inside** a ZIP, and the inner archive carries one XML per
@@ -390,18 +391,11 @@ class _BaseInstrumentsFileReader(IngestionReader):
             When the archive holds no XML member; when a snapshot inside it does not declare its
             ``CreDtAndTm``; or when the chosen snapshot's declared record count is absent,
             non-numeric, or different from the number of records parsed (an incomplete download).
-
-        Notes
-        -----
-        The download seam is imported inside this method rather than at module load, so that
-        importing the package never triggers network setup — only a reader that runs pulls it in.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
-
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_download = downloader_for(self._cls_retry_policy)(
-                str_url, path_dest=path_dir / url_filename(str_url)
+            path_download = http_downloader.downloader_for(self._cls_retry_policy)(
+                str_url, path_dest=path_dir / http_downloader.url_filename(str_url)
             )
             self._cls_logger.log_message(
                 f"downloaded {self.str_source_key} from {str_url}", str_level="info"
@@ -409,17 +403,19 @@ class _BaseInstrumentsFileReader(IngestionReader):
             path_xml = self._locate_xml(path_download, path_dir=path_dir)
             df_typed = read_xml(
                 path_xml,
-                str_row_tag=self.str_row_tag,
-                dict_paths=self.dict_paths,
+                cls_layout=XmlLayout(
+                    str_row_tag=self.str_row_tag,
+                    dict_paths=self.dict_paths,
+                    str_row_filter=None
+                    if self.str_sub_block is None
+                    else f"InstrmInf/{self.str_sub_block}",
+                    dict_joins=self.dict_joins,
+                    str_declared_count_path=_DECLARED_COUNT_PATH,
+                ),
                 dict_dtypes=self.dict_dtypes,
                 cls_contract=self.cls_contract,
                 list_date_cols=self.list_all_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
-                str_row_filter=(
-                    None if self.str_sub_block is None else f"InstrmInf/{self.str_sub_block}"
-                ),
-                dict_joins=self.dict_joins,
-                str_declared_count_path=_DECLARED_COUNT_PATH,
             )
             return stamp_provenance(
                 df_typed,

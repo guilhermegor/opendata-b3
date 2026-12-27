@@ -18,13 +18,14 @@ from collections.abc import Mapping
 
 import pandas as pd
 
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,
     stamp_provenance,
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
-from opendata_b3._internal.utils.xml_reader import read_xml
+from opendata_b3._internal.utils.xml_reader import XmlLayout, read_xml
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
     _DISTRIBUTION_NAME,
     _BaseInstrumentsFileReader,
@@ -53,7 +54,7 @@ class _BaseFeeFileReader(_BaseInstrumentsFileReader):
 
     @property
     def dict_dtypes(self) -> dict[str, str]:
-        """Return the dtype map, adding the file-level scalar columns to the base's.
+        """The dtype map, adding the file-level scalar columns to the base's.
 
         Returns
         -------
@@ -92,12 +93,10 @@ class _BaseFeeFileReader(_BaseInstrumentsFileReader):
             When the archive holds no XML (a date outside the file's publication calendar) or
             the XML holds no record.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
-
         str_url = self.build_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_download = downloader_for(self._cls_retry_policy)(
-                str_url, path_dest=path_dir / url_filename(str_url)
+            path_download = http_downloader.downloader_for(self._cls_retry_policy)(
+                str_url, path_dest=path_dir / http_downloader.url_filename(str_url)
             )
             self._cls_logger.log_message(
                 f"downloaded {self.str_source_key} from {str_url}", str_level="info"
@@ -105,11 +104,13 @@ class _BaseFeeFileReader(_BaseInstrumentsFileReader):
             path_xml = self._locate_xml(path_download, path_dir=path_dir)
             df_typed = read_xml(
                 path_xml,
-                str_row_tag=self.str_row_tag,
-                dict_paths=self.dict_paths,
+                cls_layout=XmlLayout(
+                    str_row_tag=self.str_row_tag,
+                    dict_paths=self.dict_paths,
+                    dict_scalars=self.dict_scalars,
+                ),
                 dict_dtypes=self.dict_dtypes,
                 cls_contract=self.cls_contract,
-                dict_scalars=self.dict_scalars,
                 list_date_cols=self.list_all_date_cols,
                 list_decimal_cols=self.list_decimal_cols,
             )

@@ -33,6 +33,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.instruments_l
     INSTRUMENTS_LAYOUT_META,
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
@@ -41,7 +42,7 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
-from opendata_b3._internal.utils.tabular_reader import read_table
+from opendata_b3._internal.utils.tabular_reader import RawLayout, read_table
 from opendata_b3._internal.utils.text import pascal_to_upper_snake
 
 
@@ -129,11 +130,10 @@ class InstrumentsLayoutMetaReader(IngestionReader):
         ContractError
             When the sheet does not carry the expected layout header.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
-
         with raw_workspace(self.path_raw) as path_dir:
-            path_xlsx = downloader_for(self._cls_retry_policy)(
-                _LAYOUT_XLSX_URL, path_dest=path_dir / url_filename(_LAYOUT_XLSX_URL)
+            path_xlsx = http_downloader.downloader_for(self._cls_retry_policy)(
+                _LAYOUT_XLSX_URL,
+                path_dest=path_dir / http_downloader.url_filename(_LAYOUT_XLSX_URL),
             )
             self._cls_logger.log_message(
                 f"downloaded instruments_layout_meta from {_LAYOUT_XLSX_URL}", str_level="info"
@@ -143,7 +143,7 @@ class InstrumentsLayoutMetaReader(IngestionReader):
                 str_sheet=self.str_sheet,
                 dict_dtypes=dict.fromkeys(_COLUMN_RENAMES, "str"),
                 cls_contract=INSTRUMENTS_LAYOUT_META,
-                int_header_row=1,
+                cls_layout=RawLayout(int_header_row=1),
             )
             df_snapshot = self._build_snapshot(df_raw)
             return stamp_provenance(
@@ -154,7 +154,8 @@ class InstrumentsLayoutMetaReader(IngestionReader):
                 str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
 
-    def _build_snapshot(self, df_raw: pd.DataFrame) -> pd.DataFrame:
+    @staticmethod
+    def _build_snapshot(df_raw: pd.DataFrame) -> pd.DataFrame:
         """Select, rename, drop blank rows, derive canonical names, and type the layout frame.
 
         Parameters

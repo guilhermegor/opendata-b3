@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils.tabular_reader import ContractError, FileContract
-from opendata_b3._internal.utils.xml_reader import read_xml
+from opendata_b3._internal.utils.xml_reader import XmlLayout, read_xml
 
 
 _NS = "urn:bvmf.100.02.xsd"
@@ -69,11 +69,11 @@ def test_read_xml_extracts_rows_resolving_alternative_paths_and_scalar(tmp_path:
 
     df_out = read_xml(
         _write(tmp_path),
-        str_row_tag="InstrmRcrd",
-        dict_paths=_DICT_PATHS,
+        cls_layout=XmlLayout(
+            str_row_tag="InstrmRcrd", dict_paths=_DICT_PATHS, dict_scalars=_DICT_SCALARS
+        ),
         dict_dtypes={"TICKER_SYMBOL": "str", "ASSET": "str", "ALLOCATION_ROUND_LOT": "int64"},
         cls_contract=cls_contract,
-        dict_scalars=_DICT_SCALARS,
         list_date_cols=("REPORT_DATE",),
     )
 
@@ -97,8 +97,10 @@ def test_read_xml_raises_contract_error_when_a_required_column_never_resolves(
     with pytest.raises(ContractError):
         read_xml(
             _write(tmp_path),
-            str_row_tag="InstrmRcrd",
-            dict_paths={"TICKER_SYMBOL": _DICT_PATHS["TICKER_SYMBOL"]},
+            cls_layout=XmlLayout(
+                str_row_tag="InstrmRcrd",
+                dict_paths={"TICKER_SYMBOL": _DICT_PATHS["TICKER_SYMBOL"]},
+            ),
             dict_dtypes={"TICKER_SYMBOL": "str"},
             cls_contract=cls_contract,
         )
@@ -115,11 +117,13 @@ def test_read_xml_keeps_decimal_columns_exact(tmp_path: Path) -> None:
 
     df_out = read_xml(
         _write(tmp_path),
-        str_row_tag="InstrmRcrd",
-        dict_paths={
-            "TICKER_SYMBOL": _DICT_PATHS["TICKER_SYMBOL"],
-            "CONTRACT_MULTIPLIER": ("InstrmInf/FutrCtrctsInf/CtrctMltplr",),
-        },
+        cls_layout=XmlLayout(
+            str_row_tag="InstrmRcrd",
+            dict_paths={
+                "TICKER_SYMBOL": _DICT_PATHS["TICKER_SYMBOL"],
+                "CONTRACT_MULTIPLIER": ("InstrmInf/FutrCtrctsInf/CtrctMltplr",),
+            },
+        ),
         dict_dtypes={"TICKER_SYMBOL": "str"},
         cls_contract=cls_contract,
         list_decimal_cols=("CONTRACT_MULTIPLIER",),
@@ -142,8 +146,9 @@ def test_read_xml_star_wildcard_matches_any_sub_block(tmp_path: Path) -> None:
 
     df_out = read_xml(
         _write(tmp_path),
-        str_row_tag="InstrmRcrd",
-        dict_paths={"TICKER_SYMBOL": ("InstrmInf/*/TckrSymb",)},
+        cls_layout=XmlLayout(
+            str_row_tag="InstrmRcrd", dict_paths={"TICKER_SYMBOL": ("InstrmInf/*/TckrSymb",)}
+        ),
         dict_dtypes={"TICKER_SYMBOL": "str"},
         cls_contract=cls_contract,
     )
@@ -189,16 +194,18 @@ def test_read_xml_row_filter_keeps_only_records_carrying_the_block(tmp_path: Pat
 
     df_out = read_xml(
         _write_attr(tmp_path),
-        str_row_tag="Instrm",
-        dict_paths={
-            "TICKER_SYMBOL": ("InstrmInf/ADRInf/TckrSymb",),
-            "ASSET": ("FinInstrmAttrCmon/Asst",),
-            "REPORT_DATE": ("RptParams/RptDtAndTm/Dt",),
-        },
+        cls_layout=XmlLayout(
+            str_row_tag="Instrm",
+            dict_paths={
+                "TICKER_SYMBOL": ("InstrmInf/ADRInf/TckrSymb",),
+                "ASSET": ("FinInstrmAttrCmon/Asst",),
+                "REPORT_DATE": ("RptParams/RptDtAndTm/Dt",),
+            },
+            str_row_filter="InstrmInf/ADRInf",
+        ),
         dict_dtypes={"TICKER_SYMBOL": "str", "ASSET": "str"},
         cls_contract=cls_contract,
         list_date_cols=("REPORT_DATE",),
-        str_row_filter="InstrmInf/ADRInf",
     )
 
     assert list(df_out["TICKER_SYMBOL"]) == ["AAPL34"]
@@ -218,12 +225,14 @@ def test_read_xml_row_filter_applies_before_contract_validation(tmp_path: Path) 
 
     df_out = read_xml(
         _write_attr(tmp_path),
-        str_row_tag="Instrm",
-        dict_paths={"PROPORTION": ("InstrmInf/ADRInf/Ppsn",)},
+        cls_layout=XmlLayout(
+            str_row_tag="Instrm",
+            dict_paths={"PROPORTION": ("InstrmInf/ADRInf/Ppsn",)},
+            str_row_filter="InstrmInf/ADRInf",
+        ),
         dict_dtypes={},
         cls_contract=cls_contract,
         list_decimal_cols=("PROPORTION",),
-        str_row_filter="InstrmInf/ADRInf",
     )
 
     assert len(df_out) == 1
@@ -240,15 +249,17 @@ def test_read_xml_reads_an_attribute_with_an_at_segment(tmp_path: Path) -> None:
 
     df_out = read_xml(
         _write_attr(tmp_path),
-        str_row_tag="Instrm",
-        dict_paths={
-            "PROPORTION": ("InstrmInf/ADRInf/Ppsn",),
-            "PROPORTION_CCY": ("InstrmInf/ADRInf/Ppsn/@Ccy",),
-        },
+        cls_layout=XmlLayout(
+            str_row_tag="Instrm",
+            dict_paths={
+                "PROPORTION": ("InstrmInf/ADRInf/Ppsn",),
+                "PROPORTION_CCY": ("InstrmInf/ADRInf/Ppsn/@Ccy",),
+            },
+            str_row_filter="InstrmInf/ADRInf",
+        ),
         dict_dtypes={"PROPORTION_CCY": "str"},
         cls_contract=cls_contract,
         list_decimal_cols=("PROPORTION",),
-        str_row_filter="InstrmInf/ADRInf",
     )
 
     assert df_out.loc[0, "PROPORTION"] == Decimal("2.5")
@@ -261,11 +272,13 @@ def test_read_xml_attribute_is_none_when_absent(tmp_path: Path) -> None:
 
     df_out = read_xml(
         _write_attr(tmp_path),
-        str_row_tag="Instrm",
-        dict_paths={"MISSING": ("InstrmInf/ADRInf/Ppsn/@Nope",)},
+        cls_layout=XmlLayout(
+            str_row_tag="Instrm",
+            dict_paths={"MISSING": ("InstrmInf/ADRInf/Ppsn/@Nope",)},
+            str_row_filter="InstrmInf/ADRInf",
+        ),
         dict_dtypes={"MISSING": "str"},
         cls_contract=cls_contract,
-        str_row_filter="InstrmInf/ADRInf",
     )
 
     assert df_out["MISSING"].isna().all()
@@ -312,14 +325,16 @@ def test_read_xml_indexed_segment_addresses_the_nth_repeat(tmp_path: Path) -> No
 
     df_out = read_xml(
         _write_legs(tmp_path),
-        str_row_tag="Instrm",
-        dict_paths={
-            "SD_TP_CD1": ("InstrmInf/StrtgyInf/StrtgyLegList[1]/SdTpCd",),
-            "SD_TP_CD2": ("InstrmInf/StrtgyInf/StrtgyLegList[2]/SdTpCd",),
-        },
+        cls_layout=XmlLayout(
+            str_row_tag="Instrm",
+            dict_paths={
+                "SD_TP_CD1": ("InstrmInf/StrtgyInf/StrtgyLegList[1]/SdTpCd",),
+                "SD_TP_CD2": ("InstrmInf/StrtgyInf/StrtgyLegList[2]/SdTpCd",),
+            },
+            str_row_filter="InstrmInf/StrtgyInf",
+        ),
         dict_dtypes={"SD_TP_CD1": "str", "SD_TP_CD2": "str"},
         cls_contract=cls_contract,
-        str_row_filter="InstrmInf/StrtgyInf",
     )
 
     assert df_out.loc[0, "SD_TP_CD1"] == "BUYI"
@@ -333,11 +348,13 @@ def test_read_xml_indexed_segment_is_none_past_the_last_repeat(tmp_path: Path) -
 
     df_out = read_xml(
         _write_legs(tmp_path),
-        str_row_tag="Instrm",
-        dict_paths={"LEG3": ("InstrmInf/StrtgyInf/StrtgyLegList[3]/SdTpCd",)},
+        cls_layout=XmlLayout(
+            str_row_tag="Instrm",
+            dict_paths={"LEG3": ("InstrmInf/StrtgyInf/StrtgyLegList[3]/SdTpCd",)},
+            str_row_filter="InstrmInf/StrtgyInf",
+        ),
         dict_dtypes={"LEG3": "str"},
         cls_contract=cls_contract,
-        str_row_filter="InstrmInf/StrtgyInf",
     )
 
     assert df_out["LEG3"].isna().all()
@@ -353,23 +370,25 @@ def test_read_xml_self_join_resolves_a_reference_to_another_record(tmp_path: Pat
 
     df_out = read_xml(
         _write_legs(tmp_path),
-        str_row_tag="Instrm",
-        dict_paths={"TCKR_SYMB": ("InstrmInf/*/TckrSymb",)},
+        cls_layout=XmlLayout(
+            str_row_tag="Instrm",
+            dict_paths={"TCKR_SYMB": ("InstrmInf/*/TckrSymb",)},
+            str_row_filter="InstrmInf/StrtgyInf",
+            dict_joins={
+                "UNDRLYG_TCKR_SYMB1": (
+                    "InstrmInf/StrtgyInf/StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
+                    "FinInstrmId/OthrId/Id",
+                    "InstrmInf/*/TckrSymb",
+                ),
+                "UNDRLYG_TCKR_SYMB2": (
+                    "InstrmInf/StrtgyInf/StrtgyLegList[2]/UndrlygInstrmId/OthrId/Id",
+                    "FinInstrmId/OthrId/Id",
+                    "InstrmInf/*/TckrSymb",
+                ),
+            },
+        ),
         dict_dtypes={"TCKR_SYMB": "str", "UNDRLYG_TCKR_SYMB1": "str", "UNDRLYG_TCKR_SYMB2": "str"},
         cls_contract=cls_contract,
-        str_row_filter="InstrmInf/StrtgyInf",
-        dict_joins={
-            "UNDRLYG_TCKR_SYMB1": (
-                "InstrmInf/StrtgyInf/StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
-                "FinInstrmId/OthrId/Id",
-                "InstrmInf/*/TckrSymb",
-            ),
-            "UNDRLYG_TCKR_SYMB2": (
-                "InstrmInf/StrtgyInf/StrtgyLegList[2]/UndrlygInstrmId/OthrId/Id",
-                "FinInstrmId/OthrId/Id",
-                "InstrmInf/*/TckrSymb",
-            ),
-        },
     )
 
     # Leg 1 points at a record present in the file, so the id becomes that record's ticker. The
@@ -394,16 +413,18 @@ def _write_counted(path_dir: Path, *, str_declared: str) -> Path:
     return path_xml
 
 
-def _read_counted(path_xml: Path, **kwargs: object) -> pd.DataFrame:
+def _read_counted(path_xml: Path, *, str_row_filter: str | None = None) -> pd.DataFrame:
     """Read the counted document with the seam's count check on."""
     return read_xml(
         path_xml,
-        str_row_tag="InstrmRcrd",
-        dict_paths=_DICT_PATHS,
+        cls_layout=XmlLayout(
+            str_row_tag="InstrmRcrd",
+            dict_paths=_DICT_PATHS,
+            str_declared_count_path=_COUNT_PATH,
+            str_row_filter=str_row_filter,
+        ),
         dict_dtypes={"TICKER_SYMBOL": "str", "ASSET": "str", "ALLOCATION_ROUND_LOT": "int64"},
         cls_contract=FileContract("Test Instruments", "test_instruments", ("TICKER_SYMBOL",), ()),
-        str_declared_count_path=_COUNT_PATH,
-        **kwargs,
     )
 
 
@@ -457,8 +478,7 @@ def test_read_xml_verifies_no_count_when_no_path_is_given(tmp_path: Path) -> Non
     """
     df_out = read_xml(
         _write_counted(tmp_path, str_declared="999"),
-        str_row_tag="InstrmRcrd",
-        dict_paths=_DICT_PATHS,
+        cls_layout=XmlLayout(str_row_tag="InstrmRcrd", dict_paths=_DICT_PATHS),
         dict_dtypes={"TICKER_SYMBOL": "str", "ASSET": "str", "ALLOCATION_ROUND_LOT": "int64"},
         cls_contract=FileContract("Test Instruments", "test_instruments", ("TICKER_SYMBOL",), ()),
     )

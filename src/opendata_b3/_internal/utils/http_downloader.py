@@ -155,6 +155,7 @@ class _NoRedirectHandler(request.HTTPRedirectHandler, metaclass=TypeChecker):
         urllib.error.HTTPError
             Always — redirects are not followed.
         """
+        del msg
         raise error.HTTPError(req.full_url, code, f"redirect blocked to {newurl!r}", headers, fp)
 
 

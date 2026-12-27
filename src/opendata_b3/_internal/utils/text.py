@@ -7,30 +7,21 @@ stripped, internal whitespace collapsed to single spaces, and trimmed.
 
 Typical use is normalising an environment name or a free-text key before an
 allow-list membership test (e.g. ``normalize_text(ENV) in {"prod", "production"}``).
+
+``_RE_CASE_BOUNDARY``: PascalCase/camelCase boundary: "TckrSymb" -> "TCKR_SYMB", "VlmTradedDay"
+-> "VLM_TRADED_DAY".
 """
 
 from __future__ import annotations
 
 import math
 import re
-from typing import TYPE_CHECKING
 import unicodedata
 
-
-# Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
-# DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
-# import (no redefinition); at runtime the try/except picks whichever layout shipped.
-if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import type_checker
-else:
-    try:
-        from opendata_b3._internal.utils.typing import type_checker
-    except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.typing import type_checker
 
 
 _RE_WHITESPACE = re.compile(r"\s+")
-# PascalCase/camelCase boundary: "TckrSymb" -> "TCKR_SYMB", "VlmTradedDay" -> "VLM_TRADED_DAY".
 _RE_CASE_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 

@@ -13,6 +13,16 @@ B3 publishes some ZIPs that are tens of gigabytes (``CenariosTipoSuperficie{yymm
 Transport is stdlib ``urllib`` through the download seam's SSRF-hardened opener (no redirects,
 public hosts only). A server that ignores ``Range`` and answers 200 is refused up front: retrying
 that would download the whole archive.
+
+``_TAIL_SIZES``: Sizes tried, in order, for the tail that holds the central directory.
+
+``_EXTRA_SLACK``: The local header is 30 bytes + file name + an extra field the central directory
+does not report; the first block budgets for an extra field of this size.
+
+``_MAX_CHUNK``: Inflated bytes yielded at once, so one 8 MB block of a hostile or corrupt stream
+(deflate expands up to ~1000x) cannot allocate gigabytes.
+
+``_RETRYABLE_4XX``: Client errors a CDN raises under load; worth a retry, unlike 403/404/416.
 """
 
 from __future__ import annotations
@@ -40,19 +50,13 @@ from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 _HTTP_PARTIAL: int = 206
 _TIMEOUT_S: int = 60
-# Sizes tried, in order, for the tail that holds the central directory.
 _TAIL_SIZES: tuple[int, ...] = (64 << 10, 128 << 10, 1 << 20)
 _LOCAL_HEADER_LEN: int = 30
 _LOCAL_HEADER_MAGIC: bytes = b"PK\x03\x04"
-# The local header is 30 bytes + file name + an extra field the central directory does not
-# report; the first block budgets for an extra field of this size.
 _EXTRA_SLACK: int = 256
 _FIRST_BLOCK: int = 64 << 10
 _MAX_BLOCK: int = 8 << 20
-# Inflated bytes yielded at once, so one 8 MB block of a hostile or corrupt stream (deflate
-# expands up to ~1000x) cannot allocate gigabytes.
 _MAX_CHUNK: int = 1 << 20
-# Client errors a CDN raises under load; worth a retry, unlike 403/404/416.
 _RETRYABLE_4XX: frozenset[int] = frozenset({408, 429})
 _RE_CONTENT_RANGE = re.compile(r"bytes (?P<first>\d+)-(?P<last>\d+)/(?P<size>\d+)")
 _RE_FROM = re.compile(r"bytes=(?P<first>\d+)-\d+")

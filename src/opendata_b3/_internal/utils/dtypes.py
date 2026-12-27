@@ -5,6 +5,15 @@ must declare its column types* — instead of trusting pandas' inference, which 
 turns a zero-padded code into an int or a mixed column into ``object``. Pass an
 ``astype`` dict for the plain types plus optional lists for ``date`` / ``datetime``
 columns, which need ``to_datetime`` rather than ``astype``.
+
+``_DTYPE_TEXT``: pandas < 3 has no real ``str`` dtype: ``astype("str")`` on a missing value
+yields the LITERAL three-character string ``"nan"`` (object dtype), and ``.isna()`` then reports
+``False`` — a blank source field becomes indistinguishable from one the source actually sent, and
+nothing raises. pandas 3 introduced a true ``str`` dtype that preserves NA. A ``poetry.lock``
+routinely ships BOTH majors keyed by Python marker, so the same dtype declaration would produce
+different DATA on different CI legs (and a dev box on pandas 3 sees a fully green suite). The
+nullable ``"string"`` dtype behaves identically on 2 and 3, and its elements are still ordinary
+``str`` — ``isinstance(x, str)`` keeps passing.
 """
 
 from __future__ import annotations
@@ -15,31 +24,12 @@ from datetime import date, datetime
 from decimal import Decimal
 from functools import partial, singledispatch
 import math
-from typing import TYPE_CHECKING
 
 import pandas as pd
 
-
-# Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
-# DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
-# import (no redefinition); at runtime the try/except picks whichever layout shipped.
-if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import type_checker
-else:
-    try:
-        from opendata_b3._internal.utils.typing import type_checker
-    except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.typing import type_checker
 
 
-# pandas < 3 has no real ``str`` dtype: ``astype("str")`` on a missing value yields the
-# LITERAL three-character string ``"nan"`` (object dtype), and ``.isna()`` then reports
-# ``False`` — a blank source field becomes indistinguishable from one the source actually
-# sent, and nothing raises. pandas 3 introduced a true ``str`` dtype that preserves NA.
-# A ``poetry.lock`` routinely ships BOTH majors keyed by Python marker, so the same dtype
-# declaration would produce different DATA on different CI legs (and a dev box on pandas 3
-# sees a fully green suite). The nullable ``"string"`` dtype behaves identically on 2 and 3,
-# and its elements are still ordinary ``str`` — ``isinstance(x, str)`` keeps passing.
 _DTYPE_TEXT = "string"
 
 

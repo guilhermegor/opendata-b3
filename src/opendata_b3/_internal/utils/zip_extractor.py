@@ -15,20 +15,9 @@ from __future__ import annotations
 import io
 import itertools
 from pathlib import Path
-from typing import TYPE_CHECKING
 import zipfile
 
-
-# Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
-# DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
-# import (no redefinition); at runtime the try/except picks whichever layout shipped.
-if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import type_checker
-else:
-    try:
-        from opendata_b3._internal.utils.typing import type_checker
-    except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.typing import type_checker
 
 
 @type_checker
@@ -275,6 +264,8 @@ def extract_all(
 ) -> list[Path]:
     """Extract every member of ``path_zip`` into ``path_dest_dir``.
 
+    The returned path: ``extract`` strips ``..`` and drives from the name.
+
     Parameters
     ----------
     path_zip : pathlib.Path
@@ -299,7 +290,6 @@ def extract_all(
     path_dest_dir.mkdir(parents=True, exist_ok=True)
     bytes_pwd = str_password.encode() if str_password else None
     with zipfile.ZipFile(path_zip) as cls_zip:
-        # The returned path: ``extract`` strips ``..`` and drives from the name.
         return [
             Path(cls_zip.extract(str_name, path_dest_dir, bytes_pwd))
             for str_name in cls_zip.namelist()

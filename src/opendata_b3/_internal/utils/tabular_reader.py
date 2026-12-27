@@ -19,6 +19,10 @@ Bare ``pd.read_*`` is banned project-wide (ruff ``TID251``); this seam (and test
 exempt place, so every read funnels through a contract + dtype check. Projects keep their
 concrete contract instances next to their models (or in ``config/contracts/``); the machinery
 here stays domain-agnostic.
+
+``_ONLY_EMPTY_IS_NA``: pandas' default missing list turns real text (``NA``, ``N/A``, ``null``,
+``None``) into NaN even with ``dtype="str"``. B3 codes and names can be any of these, so only an
+empty field is missing.
 """
 
 from __future__ import annotations
@@ -28,30 +32,16 @@ import csv
 from dataclasses import dataclass
 import io
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import pandas as pd
 
 from opendata_b3._internal.utils.br_identifiers import is_valid_cnpj, unmask_cnpj
 from opendata_b3._internal.utils.dtypes import apply_dtypes
+from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
-# pandas' default missing list turns real text (``NA``, ``N/A``, ``null``, ``None``) into NaN
-# even with ``dtype="str"``. B3 codes and names can be any of these, so only an empty field is
-# missing.
 _ONLY_EMPTY_IS_NA: dict[str, object] = {"keep_default_na": False, "na_values": [""]}
-
-
-# Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
-# DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
-# import (no redefinition); at runtime the try/except picks whichever layout shipped.
-if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import TypeChecker, type_checker
-else:
-    try:
-        from opendata_b3._internal.utils.typing import TypeChecker, type_checker
-    except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
 @dataclass(frozen=True)
@@ -250,7 +240,7 @@ def read_table(
 
 @type_checker
 def read_query(
-    cls_connection: object,  # opaque DB-API connection; any driver's object is valid
+    cls_connection: object,
     *,
     str_sql: str,
     dict_dtypes: dict[str, str],

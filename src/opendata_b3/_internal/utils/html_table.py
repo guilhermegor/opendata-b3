@@ -12,6 +12,9 @@ Two details of those tables drive the design:
 - **Footnote markers.** A cell such as ``09:00<sup>(1)</sup>`` carries a footnote marker. The
   marker is *not* part of the value, so it is split off into :attr:`HtmlCell.tuple_notes`
   instead of being left glued to the text, where it would corrupt the value.
+
+``_TRAILING_MARKERS``: A footnote marker written as plain text at the end of a cell:
+"18:25(2)(7)", "Contract (3)".
 """
 
 from __future__ import annotations
@@ -26,7 +29,6 @@ from typing import ClassVar
 from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
-# A footnote marker written as plain text at the end of a cell: "18:25(2)(7)", "Contract (3)".
 _TRAILING_MARKERS = re.compile(r"((?:\s*\(\d+\))+)\s*$")
 _MARKER_NUMBER = re.compile(r"\d+")
 

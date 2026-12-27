@@ -1170,19 +1170,19 @@ def str_actual_gh_api_text_reads_a_404(monkeypatch: pytest.MonkeyPatch) -> str:
     return _load_gate()._gh_api_text(["x"])
 
 
-def test_gh_api_text_reads_a_404_as_empty_with_isinstance_str_actual_str(
+def test_a_404_reads_as_a_str(
     str_actual_gh_api_text_reads_a_404: str,
 ) -> None:
-    """Gh api text reads a 404 as empty with isinstance str actual str."""
+    """A 404 reads as a str."""
     str_actual = str_actual_gh_api_text_reads_a_404
 
     assert isinstance(str_actual, str)
 
 
-def test_gh_api_text_reads_a_404_as_empty_with_not_str_actual(
+def test_a_404_reads_as_empty_text(
     str_actual_gh_api_text_reads_a_404: str,
 ) -> None:
-    """Gh api text reads a 404 as empty with not str actual."""
+    """A 404 reads as empty text."""
     str_actual = str_actual_gh_api_text_reads_a_404
 
     assert not str_actual
@@ -1843,19 +1843,19 @@ def str_actual_fetch_head_push_time_is_empty(monkeypatch: pytest.MonkeyPatch) ->
     return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
 
 
-def test_fetch_head_push_time_is_empty_when_no_run_with_isinstance_str_actual_str(
+def test_head_push_time_without_an_own_run_is_a_str(
     str_actual_fetch_head_push_time_is_empty: str,
 ) -> None:
-    """Fetch head push time is empty when no run with isinstance str actual str."""
+    """Head push time without an own run is a str."""
     str_actual = str_actual_fetch_head_push_time_is_empty
 
     assert isinstance(str_actual, str)
 
 
-def test_fetch_head_push_time_is_empty_when_no_run_belongs_to_with_not_str_actual(
+def test_head_push_time_without_an_own_run_is_empty(
     str_actual_fetch_head_push_time_is_empty: str,
 ) -> None:
-    """Fetch head push time is empty when no run belongs to with not str actual."""
+    """Head push time without an own run is empty."""
     str_actual = str_actual_fetch_head_push_time_is_empty
 
     assert not str_actual
@@ -1885,19 +1885,19 @@ def str_actual_fetch_head_push_time_has_no(monkeypatch: pytest.MonkeyPatch) -> s
     return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
 
 
-def test_fetch_head_push_time_has_no_repository_wide_with_isinstance_str_actual_str(
+def test_head_push_time_without_a_repo_wide_check_is_a_str(
     str_actual_fetch_head_push_time_has_no: str,
 ) -> None:
-    """Fetch head push time has no repository wide with isinstance str actual str."""
+    """Head push time without a repo wide check is a str."""
     str_actual = str_actual_fetch_head_push_time_has_no
 
     assert isinstance(str_actual, str)
 
 
-def test_fetch_head_push_time_has_no_repository_wide_check_with_not_str_actual(
+def test_head_push_time_ignores_a_repo_wide_check(
     str_actual_fetch_head_push_time_has_no: str,
 ) -> None:
-    """Fetch head push time has no repository wide check with not str actual."""
+    """Head push time ignores a repo wide check."""
     str_actual = str_actual_fetch_head_push_time_has_no
 
     assert not str_actual
@@ -1921,19 +1921,19 @@ def str_actual_fetch_head_push_time_is_empty_2(monkeypatch: pytest.MonkeyPatch) 
     return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
 
 
-def test_fetch_head_push_time_is_empty_when_neither_with_isinstance_str_actual_str(
+def test_head_push_time_without_any_source_is_a_str(
     str_actual_fetch_head_push_time_is_empty_2: str,
 ) -> None:
-    """Fetch head push time is empty when neither with isinstance str actual str."""
+    """Head push time without any source is a str."""
     str_actual = str_actual_fetch_head_push_time_is_empty_2
 
     assert isinstance(str_actual, str)
 
 
-def test_fetch_head_push_time_is_empty_when_neither_source_with_not_str_actual(
+def test_head_push_time_without_any_source_is_empty(
     str_actual_fetch_head_push_time_is_empty_2: str,
 ) -> None:
-    """Fetch head push time is empty when neither source with not str actual."""
+    """Head push time without any source is empty."""
     str_actual = str_actual_fetch_head_push_time_is_empty_2
 
     assert not str_actual
@@ -4076,19 +4076,19 @@ def str_actual_review_covers_head_carry_forward_notice(capsys: pytest.CaptureFix
     return capsys.readouterr().out
 
 
-def test_review_covers_head_carry_forward_notice_with_isinstance_str_actual_str(
+def test_carry_forward_notice_output_is_a_str(
     str_actual_review_covers_head_carry_forward_notice: str,
 ) -> None:
-    """Review covers head carry forward notice with isinstance str actual str."""
+    """Carry forward notice output is a str."""
     str_actual = str_actual_review_covers_head_carry_forward_notice
 
     assert isinstance(str_actual, str)
 
 
-def test_review_covers_head_carry_forward_notice_leaves_stdout_with_not_str_actual(
+def test_carry_forward_notice_leaves_stdout_empty(
     str_actual_review_covers_head_carry_forward_notice: str,
 ) -> None:
-    """Review covers head carry forward notice leaves stdout with not str actual."""
+    """Carry forward notice leaves stdout empty."""
     str_actual = str_actual_review_covers_head_carry_forward_notice
 
     assert not str_actual
@@ -4532,19 +4532,19 @@ def str_actual_find_missing_review_problem_failing_head(
     return capsys.readouterr().out
 
 
-def test_find_missing_review_problem_failing_head_with_isinstance_str_actual_str(
+def test_failing_head_compare_output_is_a_str(
     str_actual_find_missing_review_problem_failing_head: str,
 ) -> None:
-    """Find missing review problem failing head with isinstance str actual str."""
+    """Failing head compare output is a str."""
     str_actual = str_actual_find_missing_review_problem_failing_head
 
     assert isinstance(str_actual, str)
 
 
-def test_find_missing_review_problem_failing_head_compare_leaves_with_not_str_actual(
+def test_failing_head_compare_leaves_stdout_empty(
     str_actual_find_missing_review_problem_failing_head: str,
 ) -> None:
-    """Find missing review problem failing head compare leaves with not str actual."""
+    """Failing head compare leaves stdout empty."""
     str_actual = str_actual_find_missing_review_problem_failing_head
 
     assert not str_actual

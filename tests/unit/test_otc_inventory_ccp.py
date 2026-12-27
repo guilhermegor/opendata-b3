@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
-from _downloads import page_number, serve_downloads, table_body
 import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -39,12 +40,7 @@ def _install_download(monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[o
     list_rows : list of list of object
         Positional rows of the single page.
     """
-    serve_downloads(
-        monkeypatch,
-        fn_answer=lambda str_url: table_body(
-            _COLUMNS, list_rows=list_rows if page_number(str_url) == 1 else []
-        ),
-    )
+    serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages={1: json.dumps(list_rows)})
 
 
 @pytest.fixture
@@ -80,15 +76,13 @@ def test_reader_targets_the_endpoint_in_ending_in_otcinventoryccp_2026_12_07_202
     assert str_url.endswith("/OTCInventoryCCP/2026-12-07/2026-12-07/1/1000")
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_in_one")
-def test_reader_targets_the_endpoint_in_one_page_with_max_pages() -> None:
-    """Reader targets the endpoint in one page with max pages."""
+def test_reader_targets_the_endpoint_in_one_page_reads_at_most_one_page() -> None:
+    """Reader targets the endpoint in one page reads at most one page."""
     assert BdiOtcInventoryCcpReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_in_one")
-def test_reader_targets_the_endpoint_in_one_page_with_sort_unset() -> None:
-    """Reader targets the endpoint in one page with sort unset."""
+def test_reader_targets_the_endpoint_in_one_page_sends_no_sort() -> None:
+    """Reader targets the endpoint in one page sends no sort."""
     assert BdiOtcInventoryCcpReader.str_sort is None
 
 

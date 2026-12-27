@@ -13,10 +13,11 @@ import datetime
 import io
 from pathlib import Path
 
-from _downloads import recording, run_all, serve_downloads, zip_bytes
+from _fakes import run_all, zip_bytes
 import openpyxl
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.warranties import (
@@ -100,19 +101,14 @@ def _fake_downloads(
     str_sheet: str = "Títulos Públicos Federais",
     n_xlsx: int = 1,
 ) -> list[str]:
-    list_urls: list[str] = []
     bytes_book = _workbook_bytes(str_sheet=str_sheet)
     bytes_zip = zip_bytes({f"book{idx}.xlsx": bytes_book for idx in range(n_xlsx)})
-    serve_downloads(
+    return serve(
         monkeypatch,
-        fn_answer=recording(
-            list_urls,
-            fn_answer=lambda str_url: (
-                _page().encode("utf-8") if str_url == WARRANTIES_PAGE_URL else bytes_zip
-            ),
+        fn_body=lambda str_url: (
+            _page().encode("utf-8") if str_url == WARRANTIES_PAGE_URL else bytes_zip
         ),
     )
-    return list_urls
 
 
 def _sheet(**kwargs: list[object]) -> pd.DataFrame:
@@ -178,10 +174,10 @@ def df_out_normalize_cleans_whitespace_and_parses_both() -> pd.DataFrame:
     return normalize_sheet(df_raw)
 
 
-def test_normalize_cleans_whitespace_and_parses_both_date_with_the_columns_in_order(
+def test_normalize_cleans_whitespace_and_parses_both_date_keeps_the_column_order(
     df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
 ) -> None:
-    """Normalize cleans whitespace and parses both date with the columns in order."""
+    """Normalize cleans whitespace and parses both date keeps the column order."""
     df_out = df_out_normalize_cleans_whitespace_and_parses_both
 
     assert list(df_out.columns) == [
@@ -325,19 +321,19 @@ def arranged_read_downloads_page_then_zip_and(
     return list_urls, df_out
 
 
-def test_read_downloads_page_then_zip_and_stamps_provenance_checking_urls(
+def test_read_downloads_the_page_then_the_zip(
     arranged_read_downloads_page_then_zip_and: tuple,
 ) -> None:
-    """Read downloads page then zip and stamps provenance checking urls."""
+    """Read downloads the page then the zip."""
     list_urls, _ = arranged_read_downloads_page_then_zip_and
 
     assert list_urls == [WARRANTIES_PAGE_URL, _ZIP_URL]
 
 
-def test_read_downloads_page_then_zip_and_stamps_provenance_counting_out(
+def test_read_returns_one_row_per_workbook_row(
     arranged_read_downloads_page_then_zip_and: tuple,
 ) -> None:
-    """Read downloads page then zip and stamps provenance counting out."""
+    """Read returns one row per workbook row."""
     _, df_out = arranged_read_downloads_page_then_zip_and
 
     assert len(df_out) == len(_ROWS)
@@ -361,19 +357,19 @@ def test_read_downloads_page_then_zip_and_stamps_with_the_vencimento_values(
     assert df_out["VENCIMENTO"].tolist()[1] == datetime.date(2027, 5, 15)
 
 
-def test_read_downloads_page_then_zip_and_stamps_provenance_with_the_url(
+def test_read_downloads_page_then_zip_and_stamps_provenance_stamps_the_url(
     arranged_read_downloads_page_then_zip_and: tuple,
 ) -> None:
-    """Read downloads page then zip and stamps provenance with the url."""
+    """Read downloads page then zip and stamps provenance stamps the url."""
     _, df_out = arranged_read_downloads_page_then_zip_and
 
     assert (df_out["url"] == _ZIP_URL).all()
 
 
-def test_read_downloads_page_then_zip_and_stamps_provenance_with_the_source_key(
+def test_read_downloads_page_then_zip_and_stamps_provenance_stamps_the_source_key(
     arranged_read_downloads_page_then_zip_and: tuple,
 ) -> None:
-    """Read downloads page then zip and stamps provenance with the source key."""
+    """Read downloads page then zip and stamps provenance stamps the source key."""
     _, df_out = arranged_read_downloads_page_then_zip_and
 
     assert df_out["source_key"].iloc[0] == "warranties_br_sovereign_bonds"

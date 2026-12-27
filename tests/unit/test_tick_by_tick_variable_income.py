@@ -11,8 +11,9 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from _downloads import recording, serve_downloads, zip_bytes
+from _fakes import zip_bytes
 import pytest
+from served_downloads import serve
 
 from opendata_b3.daily_bulletin import BdiTickByTickVariableIncomeReader
 
@@ -34,10 +35,9 @@ def tuple_read_type_2(monkeypatch: pytest.MonkeyPatch) -> tuple:
     tuple
         The frame and the URLs asked for.
     """
-    list_urls: list[str] = []
     str_text = (_FIXTURES / "trades_2026-12-22.txt").read_bytes()
     bytes_zip = zip_bytes({"trades.txt": str_text})
-    serve_downloads(monkeypatch, fn_answer=recording(list_urls, fn_answer=lambda _url: bytes_zip))
+    list_urls = serve(monkeypatch, fn_body=lambda _url: bytes_zip)
     return BdiTickByTickVariableIncomeReader(date(2026, 12, 22)).read(), list_urls
 
 

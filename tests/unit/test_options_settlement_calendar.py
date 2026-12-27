@@ -9,9 +9,9 @@ from __future__ import annotations
 import datetime
 from pathlib import Path
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import OptionsSettlementCalendarReader
@@ -43,10 +43,10 @@ def df_out_reads_every_year_with_real_dates() -> pd.DataFrame:
     return OptionsSettlementCalendarReader._to_frame(str_html)
 
 
-def test_reads_every_year_with_real_dates_with_the_columns_in_order(
+def test_reads_every_year_with_real_dates_keeps_the_column_order(
     df_out_reads_every_year_with_real_dates: pd.DataFrame,
 ) -> None:
-    """Reads every year with real dates with the columns in order."""
+    """Reads every year with real dates keeps the column order."""
     df_out = df_out_reads_every_year_with_real_dates
 
     assert list(df_out.columns) == ["MES", "DIA", "DETALHE"]
@@ -104,7 +104,7 @@ def df_out_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> pd.DataFra
     pd.DataFrame
         df_out, as arranged.
     """
-    serve_downloads(monkeypatch, fn_answer=lambda _url: _table([_ROW_IBOV]).encode("utf-8"))
+    serve(monkeypatch, fn_body=lambda _url: _table([_ROW_IBOV]).encode("utf-8"))
     return OptionsSettlementCalendarReader().read()
 
 
@@ -115,10 +115,10 @@ def test_read_stamps_provenance_with_one_row(df_out_read_stamps_provenance: pd.D
     assert len(df_out) == 1
 
 
-def test_read_stamps_provenance_checking_mes_dia_detalhe_updated_at(
+def test_read_adds_the_calendar_and_timestamp_columns(
     df_out_read_stamps_provenance: pd.DataFrame,
 ) -> None:
-    """Read stamps provenance checking mes dia detalhe updated at."""
+    """Read adds the calendar and timestamp columns."""
     df_out = df_out_read_stamps_provenance
 
     assert {"MES", "DIA", "DETALHE", "updated_at"} <= set(df_out.columns)
@@ -128,7 +128,7 @@ def test_raw_page_carries_the_source_key(
     monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """The kept page does not take the name other HTML readers use."""
-    serve_downloads(monkeypatch, fn_answer=lambda _url: _table([_ROW_IBOV]).encode("utf-8"))
+    serve(monkeypatch, fn_body=lambda _url: _table([_ROW_IBOV]).encode("utf-8"))
     OptionsSettlementCalendarReader(path_raw=tmp_path).read()
 
     assert sorted(path.name for path in tmp_path.iterdir()) == [

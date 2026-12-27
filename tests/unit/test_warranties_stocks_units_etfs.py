@@ -10,10 +10,11 @@ from functools import partial
 import io
 from pathlib import Path
 
-from _downloads import run_all, serve_downloads, zip_bytes
+from _fakes import run_all, zip_bytes
 import openpyxl
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.warranties import WarrantiesStocksUnitsEtfsReader
@@ -90,9 +91,8 @@ def _serve(
         **{str_name: _limits_book(dict_sheets) for str_name, dict_sheets in dict_books.items()},
     }
     bytes_zip = zip_bytes(dict_members)
-    serve_downloads(
-        monkeypatch,
-        fn_answer=lambda str_url: bytes_zip if str_url.endswith(".zip") else bytes_page,
+    serve(
+        monkeypatch, fn_body=lambda str_url: bytes_zip if str_url.endswith(".zip") else bytes_page
     )
 
 
@@ -122,10 +122,10 @@ def df_out_both_months_and_all_sheets_with(monkeypatch: pytest.MonkeyPatch) -> p
     return _read(monkeypatch)
 
 
-def test_both_months_and_all_sheets_with_their_labels_with_the_columns_in_order(
+def test_both_months_and_all_sheets_with_their_labels_keeps_the_column_order(
     df_out_both_months_and_all_sheets_with: pd.DataFrame,
 ) -> None:
-    """Both months and all sheets with their labels with the columns in order."""
+    """Both months and all sheets with their labels keeps the column order."""
     df_out = df_out_both_months_and_all_sheets_with
 
     assert list(df_out.columns[:5]) == [
@@ -217,10 +217,10 @@ def test_latest_month_filter_counts_each_security_once_with_codigo(
     assert df_out["CODIGO"].duplicated().sum() == 3
 
 
-def test_latest_month_filter_counts_each_security_once_with_codigo_2(
+def test_the_latest_month_lists_each_code_once(
     arranged_latest_month_filter_counts_each_security: tuple,
 ) -> None:
-    """Latest month filter counts each security once with codigo 2."""
+    """The latest month lists each code once."""
     _, df_latest = arranged_latest_month_filter_counts_each_security
 
     assert not df_latest["CODIGO"].duplicated().any()
@@ -350,10 +350,10 @@ def test_raw_files_carry_the_source_key_with_3_rows(
     assert len(list_names) == 3
 
 
-def test_raw_files_carry_the_source_key_with_all_name_startswith_warranties_stocks(
+def test_raw_file_names_start_stamps_the_source_key(
     list_names_raw_files_carry_the_source_key: list,
 ) -> None:
-    """Raw files carry the source key with all name startswith warranties stocks."""
+    """Raw file names start stamps the source key."""
     list_names = list_names_raw_files_carry_the_source_key
 
     assert all(name.startswith("warranties_stocks_units_etfs_") for name in list_names)

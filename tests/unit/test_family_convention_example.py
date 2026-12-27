@@ -62,8 +62,8 @@ def test_discovery_matches_declared_surface_with_family() -> None:
     assert _FAMILY, "the family must not be empty"
 
 
-def test_discovery_matches_declared_surface_counting_family() -> None:
-    """Discovery matches declared surface counting family."""
+def test_discovery_finds_as_many_members_as_declared() -> None:
+    """Discovery finds as many members as declared."""
     assert len(_FAMILY) == len(_FAMILY_NAMES)
 
 

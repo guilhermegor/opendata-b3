@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 from types import ModuleType
 
-from _downloads import run_all
+from _fakes import run_all
 import pytest
 
 from opendata_b3._internal.utils.discovery import discover_exports

@@ -918,19 +918,19 @@ def arranged_a_resolution_that_restores_the_original(tmp_path: Path) -> tuple:
     return path_project, str_head
 
 
-def test_a_resolution_that_restores_the_checking_drift_read_commit_path_project(
+def test_a_restored_resolution_is_recorded_as_the_new_head(
     arranged_a_resolution_that_restores_the_original: tuple,
 ) -> None:
-    """A resolution that restores the checking drift read commit path project."""
+    """A restored resolution is recorded as the new head."""
     path_project, str_head = arranged_a_resolution_that_restores_the_original
 
     assert drift.read_commit(path_project) == str_head
 
 
-def test_a_resolution_that_restores_the_original_checking_path_project_a_txt_read(
+def test_a_restored_resolution_keeps_the_local_text(
     arranged_a_resolution_that_restores_the_original: tuple,
 ) -> None:
-    """A resolution that restores the original checking path project a txt read."""
+    """A restored resolution keeps the local text."""
     path_project, _ = arranged_a_resolution_that_restores_the_original
 
     assert (path_project / "a.txt").read_text(encoding="utf-8") == "mine\n"

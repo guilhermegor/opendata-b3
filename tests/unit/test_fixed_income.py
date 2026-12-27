@@ -11,9 +11,9 @@ from decimal import Decimal
 import io
 import zipfile
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import fixed_income as module
 from opendata_b3.search_trading_session.fixed_income import FixedIncomeReader
@@ -43,7 +43,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("RF261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
 @pytest.fixture
@@ -69,10 +69,10 @@ def test_build_url_uses_two_digit_year_date_ending_in_filelist_rf261204_ex(
     assert str_url.endswith("?filelist=RF261204.ex_")
 
 
-def test_build_url_uses_two_digit_year_date_checking_module_pregao_download_base(
+def test_build_url_is_under_the_pregao_download_base(
     str_url_build_url_uses_two_digit_year: str,
 ) -> None:
-    """Build url uses two digit year date checking module pregao download base."""
+    """Build url is under the pregao download base."""
     str_url = str_url_build_url_uses_two_digit_year
 
     assert module.PREGAO_DOWNLOAD_BASE in str_url

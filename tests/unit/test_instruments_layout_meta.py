@@ -18,10 +18,11 @@ from __future__ import annotations
 
 import io
 
-from _downloads import run_all, serve_downloads
+from _fakes import run_all
 import openpyxl
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import InstrumentsLayoutMetaReader
 
@@ -80,7 +81,7 @@ def _workbook_bytes() -> bytes:
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop a synthetic UP2DATA XLSX where the reader expects it."""
     bytes_book = _workbook_bytes()
-    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_book)
+    serve(monkeypatch, fn_body=lambda _url: bytes_book)
 
 
 @pytest.fixture
@@ -130,10 +131,10 @@ def test_read_parses_layout_rows_with_canonical_names_and_with_campo_no_bvbg_028
     assert list(df_out["CAMPO_NO_BVBG_028"]) == ["<RptParams>", "<EqtyInf>", "<EqtyInf>"]
 
 
-def test_read_parses_layout_rows_with_canonical_names_and_with_the_source_key(
+def test_read_parses_layout_rows_with_canonical_names_and_stamps_the_source_key(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read parses layout rows with canonical names and with the source key."""
+    """Read parses layout rows with canonical names and stamps the source key."""
     assert (df_out["source_key"] == "instruments_layout_meta").all()
 
 

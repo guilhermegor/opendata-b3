@@ -11,10 +11,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
-from _downloads import page_number, serve_downloads, table_body
 import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -49,12 +50,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    serve_downloads(
-        monkeypatch,
-        fn_answer=lambda str_url: table_body(
-            _COLUMNS, list_rows=_ROWS if page_number(str_url) == 1 else []
-        ),
-    )
+    serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages={1: json.dumps(_ROWS)})
 
 
 @pytest.fixture
@@ -87,13 +83,13 @@ def test_reader_targets_the_repurchase_dealings_endpoint_naming_2026_11_11_2026_
     assert "/2026-11-11/2026-11-11/" in str_url
 
 
-def test_reader_is_declared_single_page_and_unsorted_with_max_pages() -> None:
-    """Reader is declared single page and unsorted with max pages."""
+def test_reader_is_declared_single_page_and_unsorted_reads_at_most_one_page() -> None:
+    """Reader is declared single page and unsorted reads at most one page."""
     assert BdiRepurchaseDealingsReader.int_max_pages == 1
 
 
-def test_reader_is_declared_single_page_and_unsorted_with_sort_unset() -> None:
-    """Reader is declared single page and unsorted with sort unset."""
+def test_reader_is_declared_single_page_and_unsorted_sends_no_sort() -> None:
+    """Reader is declared single page and unsorted sends no sort."""
     assert BdiRepurchaseDealingsReader.str_sort is None
 
 
@@ -122,10 +118,8 @@ def test_read_returns_all_4_rows(df_out: pd.DataFrame) -> None:
 
 
 @pytest.mark.parametrize("str_col", BDI_REPURCHASE_DEALINGS.output_columns)
-def test_read_returns_the_contract_columns_typed_checking_col_for_each_col(
-    df_out: pd.DataFrame, *, str_col: str
-) -> None:
-    """Read returns the contract columns typed checking col for each col."""
+def test_read_returns_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns each contract column."""
     assert str_col in df_out.columns
 
 
@@ -231,10 +225,10 @@ def test_money_keeps_the_source_text_exactly_with_decimal_values_in_financial_va
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["FINANCIAL_VALUE"])
 
 
-def test_money_keeps_the_source_text_exactly_with_financial_value_2(
+def test_financial_values_add_up_exactly(
     arranged_money_keeps_the_source_text_exactly: tuple,
 ) -> None:
-    """Money keeps the source text exactly with financial value 2."""
+    """Financial values add up exactly."""
     df_out, _ = arranged_money_keeps_the_source_text_exactly
 
     assert sum(df_out["FINANCIAL_VALUE"]) == Decimal("315390071.03")

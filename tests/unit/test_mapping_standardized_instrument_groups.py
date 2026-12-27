@@ -11,9 +11,9 @@ from datetime import date
 import io
 import zipfile
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import MAPPING_STANDARDIZED_INSTRUMENT_GROUPS
 from opendata_b3.search_trading_session.mapping_standardized_instrument_groups import (
@@ -63,7 +63,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     str_text : str
         Content of the ``.txt`` the fake archive carries.
     """
-    serve_downloads(monkeypatch, fn_answer=lambda _url: _nested_zip(str_text))
+    serve(monkeypatch, fn_body=lambda _url: _nested_zip(str_text))
 
 
 @pytest.fixture
@@ -86,10 +86,10 @@ def df_out_read_types_every_column_and_keeps(monkeypatch: pytest.MonkeyPatch) ->
     return MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()
 
 
-def test_read_types_every_column_and_keeps_checking_list_df_out_columns_12(
+def test_read_orders_the_contract_columns_first(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps checking list df out columns 12."""
+    """Read orders the contract columns first."""
     df_out = df_out_read_types_every_column_and_keeps
 
     assert list(df_out.columns)[:12] == list(MAPPING_STANDARDIZED_INSTRUMENT_GROUPS.tuple_required)
@@ -131,10 +131,10 @@ def test_read_types_every_column_and_keeps_with_the_data_inicial_do_intervalo_va
     assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2017, 4, 17)
 
 
-def test_read_types_every_column_and_keeps_with_the_data_inicial_do_intervalo_values_2(
+def test_read_types_the_interval_start_date(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps with the data inicial do intervalo values 2."""
+    """Read types the interval start date."""
     df_out = df_out_read_types_every_column_and_keeps
 
     assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[3] == date(2017, 6, 5)
@@ -149,10 +149,10 @@ def test_read_types_every_column_and_keeps_with_the_data_final_do_intervalo_valu
     assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2018, 8, 15)
 
 
-def test_read_types_every_column_and_keeps_with_the_data_final_do_intervalo_values_2(
+def test_read_leaves_the_missing_interval_end_dates_null(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps with the data final do intervalo values 2."""
+    """Read leaves the missing interval end dates null."""
     df_out = df_out_read_types_every_column_and_keeps
 
     assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].isna().tolist() == [
@@ -271,10 +271,10 @@ def df_out_nine_field_record_reads_with_null(monkeypatch: pytest.MonkeyPatch) ->
     return MappingStandardizedInstrumentGroupsReader(date(2025, 12, 1)).read()
 
 
-def test_nine_field_record_reads_with_null_checking_list_df_out_columns_12(
+def test_a_nine_field_record_keeps_the_contract_columns_first(
     df_out_nine_field_record_reads_with_null: pd.DataFrame,
 ) -> None:
-    """Nine field record reads with null checking list df out columns 12."""
+    """A nine field record keeps the contract columns first."""
     df_out = df_out_nine_field_record_reads_with_null
 
     assert list(df_out.columns)[:12] == list(MAPPING_STANDARDIZED_INSTRUMENT_GROUPS.tuple_required)

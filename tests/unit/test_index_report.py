@@ -17,9 +17,10 @@ from pathlib import Path
 import re
 import zipfile
 
-from _downloads import serve_downloads, zip_bytes
+from _fakes import zip_bytes
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import INDEX_REPORT
 from opendata_b3.search_trading_session import IndexReportReader
@@ -32,7 +33,7 @@ _SESSION = date(2026, 12, 4)
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IR.zip`` where the reader expects it."""
-    serve_downloads(monkeypatch, fn_answer=lambda _url: _FIXTURE.read_bytes())
+    serve(monkeypatch, fn_body=lambda _url: _FIXTURE.read_bytes())
 
 
 def test_build_url_is_date_addressed() -> None:
@@ -73,18 +74,16 @@ def test_read_stacks_the_three_blocks_and_stamps_provenance_with_trad_dt(
     assert (df_out["TRAD_DT"] == _SESSION).all()
 
 
-def test_read_stacks_the_three_blocks_and_stamps_provenance_with_the_source_key(
+def test_read_stacks_the_three_blocks_and_stamps_provenance_stamps_the_source_key(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read stacks the three blocks and stamps provenance with the source key."""
+    """Read stacks the three blocks and stamps provenance stamps the source key."""
     assert (df_out["source_key"] == "index_report").all()
 
 
 @pytest.mark.parametrize("str_col", INDEX_REPORT.PROVENANCE_COLUMNS)
-def test_read_stacks_the_three_blocks_and_stamps_checking_col_for_each_col(
-    df_out: pd.DataFrame, *, str_col: str
-) -> None:
-    """Read stacks the three blocks and stamps checking col for each col."""
+def test_the_stacked_frame_has_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """The stacked frame has each contract column."""
     assert str_col in df_out.columns
 
 
@@ -135,10 +134,10 @@ def test_each_block_fills_only_the_columns_it_declares_with_oscn_val(
     assert df_idx["OSCN_VAL"].notna().all()
 
 
-def test_each_block_fills_only_the_columns_it_declares_with_asst_desc_2(
+def test_the_iopv_block_leaves_the_asset_description_null(
     arranged_each_block_fills_only_the_columns: tuple,
 ) -> None:
-    """Each block fills only the columns it declares with asst desc 2."""
+    """The iopv block leaves the asset description null."""
     _, df_iopv, _ = arranged_each_block_fills_only_the_columns
 
     assert df_iopv["ASST_DESC"].isna().all()
@@ -162,19 +161,19 @@ def test_each_block_fills_only_the_columns_it_declares_with_ref_pric(
     assert df_bdr["REF_PRIC"].notna().all()
 
 
-def test_each_block_fills_only_the_columns_it_declares_with_clsg_pric_2(
+def test_the_bdr_block_leaves_the_closing_price_null(
     arranged_each_block_fills_only_the_columns: tuple,
 ) -> None:
-    """Each block fills only the columns it declares with clsg pric 2."""
+    """The bdr block leaves the closing price null."""
     _, _, df_bdr = arranged_each_block_fills_only_the_columns
 
     assert df_bdr["CLSG_PRIC"].isna().all()
 
 
-def test_each_block_fills_only_the_columns_it_declares_with_ref_pric_2(
+def test_the_index_block_leaves_the_reference_price_null(
     arranged_each_block_fills_only_the_columns: tuple,
 ) -> None:
-    """Each block fills only the columns it declares with ref pric 2."""
+    """The index block leaves the reference price null."""
     df_idx, _, _ = arranged_each_block_fills_only_the_columns
 
     assert df_idx["REF_PRIC"].isna().all()
@@ -283,7 +282,7 @@ def _fixture_without(monkeypatch: pytest.MonkeyPatch, *, tuple_blocks: tuple[str
     str_blocks = "|".join(tuple_blocks) or "(?!)"
     str_xml = re.sub(rf"[ \t]*<({str_blocks})>.*?</\1>\n?", "", str_xml, flags=re.S)
     bytes_outer = zip_bytes({"IR261204.zip": zip_bytes({str_name: str_xml})})
-    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
+    serve(monkeypatch, fn_body=lambda _url: bytes_outer)
 
 
 _TUPLE_ABSENT = [(), ("BDRInf",), ("IndxInf",), ("IndxInf", "IOPVInf"), ("IOPVInf", "BDRInf")]

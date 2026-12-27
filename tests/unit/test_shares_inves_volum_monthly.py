@@ -15,9 +15,9 @@ from decimal import Decimal
 from functools import partial
 import json
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve as serve_downloads
 
 from opendata_b3._internal.config.contracts.daily_bulletin.shares_inves_volum_monthly import (  # noqa: E501
     BDI_SHARES_INVES_VOLUM_MONTHLY,
@@ -103,7 +103,7 @@ def _serve_table(
     str_body = (
         f'{{"table": {{"columns": {str_columns}, "texts": {str_texts}, "values": {str_rows}}}}}'
     )
-    serve_downloads(monkeypatch, fn_answer=lambda _url: str_body.encode("utf-8"))
+    serve_downloads(monkeypatch, fn_body=lambda _url: str_body.encode("utf-8"))
 
 
 @pytest.fixture

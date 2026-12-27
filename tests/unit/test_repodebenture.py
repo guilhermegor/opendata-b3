@@ -11,10 +11,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
-from _downloads import page_number, serve_downloads, table_body
 import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -50,12 +51,8 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    serve_downloads(
-        monkeypatch,
-        fn_answer=lambda str_url: table_body(
-            _COLUMNS, list_rows=_PAGES.get(page_number(str_url), [])
-        ),
-    )
+    dict_pages = dict(zip(_PAGES, map(json.dumps, _PAGES.values()), strict=True))
+    serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages=dict_pages)
 
 
 @pytest.fixture
@@ -109,18 +106,18 @@ def arranged_reader_sorts_by_every_column_but() -> tuple:
     return list_sort, list_fields
 
 
-def test_reader_sorts_by_every_column_but_the_report_date_checking_sorted_list_sort(
+def test_the_sort_names_every_field_but_the_report_date(
     arranged_reader_sorts_by_every_column_but: tuple,
 ) -> None:
-    """Reader sorts by every column but the report date checking sorted list sort."""
+    """The sort names every field but the report date."""
     list_sort, list_fields = arranged_reader_sorts_by_every_column_but
 
     assert sorted(list_sort) == sorted(list_fields)
 
 
 @pytest.mark.usefixtures("arranged_reader_sorts_by_every_column_but")
-def test_reader_sorts_by_every_column_with_bdirepodebenturereader_date_build_url_2() -> None:
-    """Reader sorts by every column with bdirepodebenturereader date build url 2."""
+def test_a_later_page_is_requested_with_the_same_sort() -> None:
+    """A later page is requested with the same sort."""
     assert (
         BdiRepodebentureReader(_DATE)
         .build_url(2)
@@ -154,10 +151,10 @@ def test_read_concatenates_every_page_without_repeating_a_row_with_5_rows(
     assert len(df_out) == 5
 
 
-def test_read_concatenates_every_page_without_with_not_df_out_duplicated_list(
+def test_no_row_is_repeated_across_pages(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read concatenates every page without with not df out duplicated list."""
+    """No row is repeated across pages."""
     assert not df_out.duplicated(list(BDI_REPODEBENTURE.tuple_required)).any()
 
 
@@ -169,10 +166,8 @@ def test_read_concatenates_every_page_without_repeating_a_row_with_tckr_symb(
 
 
 @pytest.mark.parametrize("str_col", BDI_REPODEBENTURE.output_columns)
-def test_read_returns_the_contract_columns_typed_checking_col_for_each_col(
-    df_out: pd.DataFrame, *, str_col: str
-) -> None:
-    """Read returns the contract columns typed checking col for each col."""
+def test_read_returns_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns each contract column."""
     assert str_col in df_out.columns
 
 
@@ -182,10 +177,8 @@ def test_read_types_tckr_symb(df_out: pd.DataFrame) -> None:
 
 
 @pytest.mark.parametrize("str_col", ["NUMBER_OF_DEALINGS", "QUANTITY_TRADED", "TERM"])
-def test_read_returns_the_contract_columns_typed_checking_str_df_out_for_each_col(
-    df_out: pd.DataFrame, *, str_col: str
-) -> None:
-    """Read returns the contract columns typed checking str df out for each col."""
+def test_read_types_the_integer_columns(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read types the integer columns."""
     assert str(df_out[str_col].dtype) == "Int64"
 
 

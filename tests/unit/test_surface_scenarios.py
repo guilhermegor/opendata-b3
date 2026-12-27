@@ -7,10 +7,11 @@ from datetime import date
 from decimal import Decimal
 from functools import partial
 import itertools
+from pathlib import Path
 from urllib import error
 import zipfile
 
-from _downloads import answer_range, raising, write_answer, zip_bytes
+from _fakes import answer_range, raising, zip_bytes
 import pandas as pd
 import pytest
 
@@ -137,7 +138,7 @@ def test_read_day0_returns_only_first_sscenario_day0_as_with_data_of_the_first_r
     assert df_out["DATA"].iloc[0] == date(2026, 12, 7)
 
 
-def test_read_day0_returns_only_first_sscenario_day0_as_decimal_with_the_url(
+def test_read_day0_returns_only_first_sscenario_day0_as_decimal_stamps_the_url(
     df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
 ) -> None:
     """Read day0 returns only first scenario day0 as decimal with the url."""
@@ -175,7 +176,7 @@ def list_frames_iter_scenarios_streams_every_row_in(ranges: list[str]) -> list:
     return list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([20], rows_per_chunk=3))
 
 
-def test_iter_sscenarios_streams_every_row_in_chunks_checking_len_f_for_f_in(
+def test_iter_scenarios_chunks_by_the_requested_size(
     list_frames_iter_scenarios_streams_every_row_in: list,
 ) -> None:
     """Iter scenarios streams every row in chunks checking len f for f in."""
@@ -184,7 +185,7 @@ def test_iter_sscenarios_streams_every_row_in_chunks_checking_len_f_for_f_in(
     assert [len(f) for f in list_frames] == [3, 3, 2]
 
 
-def test_iter_sscenarios_streams_every_row_in_chunks_checking_sum_len_f_for_f(
+def test_iter_scenarios_yields_all_eight_rows(
     list_frames_iter_scenarios_streams_every_row_in: list,
 ) -> None:
     """Iter scenarios streams every row in chunks checking sum len f for f."""
@@ -432,6 +433,29 @@ def test_fp_download_allows_three_attempts(dict_fp_download_options: dict[str, o
     assert dict_fp_download_options["cls_retry_policy"].int_max_attempts == 3
 
 
+def _write_bytes(_str_url: str, *, path_dest: Path, bytes_body: bytes, **_kwargs: object) -> Path:
+    """Write ``bytes_body`` where the reader's own ``download_file`` was asked to.
+
+    Parameters
+    ----------
+    _str_url : str
+        Requested URL.
+    path_dest : Path
+        Destination file.
+    bytes_body : bytes
+        Body written.
+    **_kwargs : object
+        Other options of the seam.
+
+    Returns
+    -------
+    Path
+        ``path_dest``.
+    """
+    path_dest.write_bytes(bytes_body)
+    return path_dest
+
+
 def test_fp_names_join_the_columns_the_fp_reader_publishes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -444,9 +468,7 @@ def test_fp_names_join_the_columns_the_fp_reader_publishes(
         }
     )
     bytes_outer = zip_bytes({"FP261207.zip": bytes_inner})
-    monkeypatch.setattr(
-        mod, "download_file", partial(write_answer, fn_answer=lambda _url: bytes_outer)
-    )
+    monkeypatch.setattr(mod, "download_file", partial(_write_bytes, bytes_body=bytes_outer))
 
     assert SurfaceScenariosReader(date(2026, 12, 7))._fp_names() == {1422: "VLRAPT4"}
 
@@ -491,7 +513,7 @@ def test_iter_sscenarios_yields_six_chunks(list_frames: list) -> None:
     assert len(list_frames) == 6
 
 
-def test_iter_sscenarios_stamps_every_chunk_with_the_url(df_all: pd.DataFrame) -> None:
+def test_iter_sscenarios_stamps_every_chunk_stamps_the_url(df_all: pd.DataFrame) -> None:
     """Every streamed chunk carries the url."""
     assert set(df_all["url"]) == {SurfaceScenariosReader(date(2026, 12, 7)).build_url()}
 

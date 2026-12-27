@@ -11,9 +11,9 @@ from decimal import Decimal
 import io
 import zipfile
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import securities_market_government_securities_prices as m
 from opendata_b3.search_trading_session.securities_market_government_securities_prices import (
@@ -47,7 +47,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, list_records: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("PU261208.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
 @pytest.fixture
@@ -73,10 +73,10 @@ def test_build_url_uses_two_digit_year_date_ending_in_filelist_pu261208_ex(
     assert str_url.endswith("?filelist=PU261208.ex_")
 
 
-def test_build_url_uses_two_digit_year_date_checking_m_pregao_download_base(
+def test_build_url_is_under_the_pregao_download_base(
     str_url_build_url_uses_two_digit_year: str,
 ) -> None:
-    """Build url uses two digit year date checking m pregao download base."""
+    """Build url is under the pregao download base."""
     str_url = str_url_build_url_uses_two_digit_year
 
     assert m.PREGAO_DOWNLOAD_BASE in str_url
@@ -108,10 +108,10 @@ def df_out_read_types_every_column_and_keeps(monkeypatch: pytest.MonkeyPatch) ->
     return SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
 
 
-def test_read_types_every_column_and_keeps_scale_counting_out(
+def test_read_returns_one_row_per_line(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps scale counting out."""
+    """Read returns one row per line."""
     df_out = df_out_read_types_every_column_and_keeps
 
     assert len(df_out) == len(_LINES)
@@ -171,10 +171,10 @@ def test_read_types_every_column_and_keeps_scale_with_the_valor_de_mercado_em_va
     assert df_out["VALOR_DE_MERCADO_EM_PU"].tolist()[1] == Decimal("20456.01440000")
 
 
-def test_read_types_every_column_and_keeps_scale_with_the_valor_de_mercado_em_values_2(
+def test_read_keeps_eight_places_of_the_market_value(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps scale with the valor de mercado em values 2."""
+    """Read keeps eight places of the market value."""
     df_out = df_out_read_types_every_column_and_keeps
 
     assert df_out["VALOR_DE_MERCADO_EM_PU_PARA_D_MAIS_1"].tolist()[2] == Decimal("140.48560000")

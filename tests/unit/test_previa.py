@@ -12,9 +12,9 @@ from datetime import date
 from decimal import Decimal
 import json
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.previa import BDI_PREVIA
 from opendata_b3.daily_bulletin import BdiPreviaReader
@@ -277,9 +277,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, dict_table: dict) -> None:
     dict_table : dict
         The payload's ``table`` object.
     """
-    serve_downloads(
-        monkeypatch, fn_answer=lambda _url: json.dumps({"table": dict_table}).encode("utf-8")
-    )
+    serve(monkeypatch, fn_body=lambda _url: json.dumps({"table": dict_table}).encode("utf-8"))
 
 
 @pytest.fixture
@@ -303,13 +301,11 @@ def test_reader_targets_a_single_page_and_two_ending_in_previa_2026_12_22_2026(
     assert str_url.endswith("/Previa/2026-12-22/2026-12-22/1/1000")
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_a_single_page_and")
-def test_reader_targets_a_single_page_and_two_levels_with_max_pages() -> None:
-    """Reader targets a single page and two levels with max pages."""
+def test_reader_targets_a_single_page_and_two_levels_reads_at_most_one_page() -> None:
+    """Reader targets a single page and two levels reads at most one page."""
     assert BdiPreviaReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_a_single_page_and")
 def test_reader_targets_a_single_page_and_two_levels_with_child_cols() -> None:
     """Reader targets a single page and two levels with child cols."""
     assert BdiPreviaReader.tuple_child_cols == ("PREVIEW", "INDEX_CODE")
@@ -335,10 +331,10 @@ def df_out_read_stacks_the_filled_preview_typed(monkeypatch: pytest.MonkeyPatch)
     return BdiPreviaReader(_DATE).read()
 
 
-def test_read_stacks_the_filled_preview_typed_with_the_columns_in_order(
+def test_read_stacks_the_filled_preview_typed_keeps_the_column_order(
     df_out_read_stacks_the_filled_preview_typed: pd.DataFrame,
 ) -> None:
-    """Read stacks the filled preview typed with the columns in order."""
+    """Read stacks the filled preview typed keeps the column order."""
     df_out = df_out_read_stacks_the_filled_preview_typed
 
     assert list(df_out.columns) == list(BDI_PREVIA.tuple_required) + list(

@@ -13,8 +13,8 @@ from functools import partial
 import json
 from pathlib import Path
 
-from _downloads import serve_downloads
 import pytest
+from served_downloads import serve
 
 from opendata_b3.market_data import (
     IbovTheoreticalPortfolioReader,
@@ -89,9 +89,9 @@ def _install(
 ) -> list[int]:
     """Serve ``int_total`` rows in pages of 120; return the list of requested pages."""
     list_requested: list[int] = []
-    serve_downloads(
+    serve(
         monkeypatch,
-        fn_answer=partial(
+        fn_body=partial(
             _answer_page,
             int_total=int_total,
             int_declared=int_total if int_declared is None else int_declared,
@@ -120,10 +120,10 @@ def arranged_ibra_pages_until_declared_total_is(monkeypatch: pytest.MonkeyPatch)
     return list_requested, df_out
 
 
-def test_ibra_pages_until_declared_total_is_reached_checking_requested(
+def test_ibra_requests_both_pages_in_order(
     arranged_ibra_pages_until_declared_total_is: tuple,
 ) -> None:
-    """Ibra pages until declared total is reached checking requested."""
+    """Ibra requests both pages in order."""
     list_requested, _ = arranged_ibra_pages_until_declared_total_is
 
     assert list_requested == [1, 2]

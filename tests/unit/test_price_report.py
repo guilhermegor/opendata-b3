@@ -24,9 +24,9 @@ from pathlib import Path
 import re
 import zipfile
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import PRICE_REPORT
 from opendata_b3.search_trading_session import PriceReportReader
@@ -39,7 +39,7 @@ _SESSION = date(2026, 12, 7)
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``PR.zip`` where the reader expects it."""
-    serve_downloads(monkeypatch, fn_answer=lambda _url: _FIXTURE.read_bytes())
+    serve(monkeypatch, fn_body=lambda _url: _FIXTURE.read_bytes())
 
 
 @pytest.fixture
@@ -67,18 +67,16 @@ def test_read_yields_one_row_per_record_and_stamps_provenance_with_10_rows(
     assert len(df_out) == 10
 
 
-def test_read_yields_one_row_per_record_and_stamps_provenance_with_the_source_key(
+def test_read_yields_one_row_per_record_and_stamps_provenance_stamps_the_source_key(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read yields one row per record and stamps provenance with the source key."""
+    """Read yields one row per record and stamps provenance stamps the source key."""
     assert (df_out["source_key"] == "price_report").all()
 
 
 @pytest.mark.parametrize("str_col", PRICE_REPORT.PROVENANCE_COLUMNS)
-def test_read_yields_one_row_per_record_and_stamps_checking_col_for_each_col(
-    df_out: pd.DataFrame, *, str_col: str
-) -> None:
-    """Read yields one row per record and stamps checking col for each col."""
+def test_read_returns_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns each contract column."""
     assert str_col in df_out.columns
 
 
@@ -261,7 +259,6 @@ def test_a_term_instrument_is_one_row_per_days_to_with_the_days_to_sttlm_values(
     assert df_term["DAYS_TO_STTLM"].tolist() == ["150", "197"]
 
 
-@pytest.mark.usefixtures("df_term_a_term_instrument_is_one_row")
 def test_a_term_instrument_is_one_row_per_days_to_settlement_with_days_to_sttlm(
     df_out: pd.DataFrame,
 ) -> None:
@@ -333,10 +330,10 @@ def list_cols_non_regular_session_figures_exist_only(df_out: pd.DataFrame) -> li
     ]
 
 
-def test_non_regular_session_figures_exist_only_checking_out_list_cols_notna_sum(
+def test_only_one_record_has_non_regular_session_figures(
     list_cols_non_regular_session_figures_exist_only: list, *, df_out: pd.DataFrame
 ) -> None:
-    """Non regular session figures exist only checking out list cols notna sum."""
+    """Only one record has non regular session figures."""
     list_cols = list_cols_non_regular_session_figures_exist_only
 
     assert df_out[list_cols].notna().sum(axis=1).tolist() == [0, 0, 0, 0, 4, 0, 0, 0, 0, 0]
@@ -364,7 +361,7 @@ def _serve_edited(monkeypatch: pytest.MonkeyPatch, *, fn_edit: Callable[[str], s
     with zipfile.ZipFile(buf_outer, "w") as cls_outer:
         cls_outer.writestr("PR261207.zip", buf_inner.getvalue())
 
-    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
 def test_a_file_missing_records_it_declares_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:

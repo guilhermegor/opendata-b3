@@ -8,9 +8,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from _downloads import raw_table_body, serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.securities_earnings import (
     BDI_SECURITIES_EARNINGS,
@@ -45,9 +45,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    serve_downloads(
-        monkeypatch, fn_answer=lambda _url: raw_table_body(_COLUMNS, str_rows=_RAW_ROWS)
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
 @pytest.fixture
@@ -71,9 +69,8 @@ def test_reader_targets_its_table_on_a_naming_proventioncreditvariable_2026_12_1
     assert "/ProventionCreditVariable/2026-12-18/2026-12-18/" in str_url
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_its_table_on_a")
-def test_reader_targets_its_table_on_a_single_page_with_max_pages() -> None:
-    """Reader targets its table on a single page with max pages."""
+def test_reader_targets_its_table_on_a_single_page_reads_at_most_one_page() -> None:
+    """Reader targets its table on a single page reads at most one page."""
     assert BdiSecuritiesEarningsReader.int_max_pages == 1
 
 
@@ -112,19 +109,19 @@ def test_read_returns_every_column_declared_with_3_rows(
     assert len(df_out) == 3
 
 
-def test_read_returns_every_column_declared_checking_source(
+def test_source_declared_and_contract_columns_are_the_same(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared checking source."""
+    """Source declared and contract columns are the same."""
     _, set_source, set_declared = arranged_read_returns_every_column_declared
 
     assert set_source == set_declared == set(BDI_SECURITIES_EARNINGS.tuple_required)
 
 
-def test_read_returns_every_column_declared_with_the_source_key(
+def test_read_returns_every_column_declared_stamps_the_source_key(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared with the source key."""
+    """Read returns every column declared stamps the source key."""
     df_out, _, _ = arranged_read_returns_every_column_declared
 
     assert (df_out["source_key"] == "bdi_securities_earnings").all()
@@ -148,10 +145,10 @@ def df_pair_rows_can_differ_only_in_value(_patch_download: None) -> pd.DataFrame
     return df_out.iloc[1:]
 
 
-def test_rows_can_differ_only_in_value_counting_pair_drop_duplicates_code(
+def test_the_pair_differs_outside_code_type_and_date(
     df_pair_rows_can_differ_only_in_value: pd.DataFrame,
 ) -> None:
-    """Rows can differ only in value counting pair drop duplicates code."""
+    """The pair differs outside code type and date."""
     df_pair = df_pair_rows_can_differ_only_in_value
 
     assert len(df_pair.drop_duplicates(["CODE", "EARNINGS_TYPE", "DATE_AGE"])) == 1

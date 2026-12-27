@@ -31,9 +31,10 @@ import io
 from pathlib import Path
 import zipfile
 
-from _downloads import serve_downloads, zip_bytes
+from _fakes import zip_bytes
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE
 from opendata_b3.search_trading_session import InstrumentsFileReader
@@ -46,7 +47,7 @@ _SESSION = date(2026, 7, 29)
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IN.zip`` where the reader expects it."""
-    serve_downloads(monkeypatch, fn_answer=lambda _url: _FIXTURE.read_bytes())
+    serve(monkeypatch, fn_body=lambda _url: _FIXTURE.read_bytes())
 
 
 @pytest.fixture
@@ -98,17 +99,17 @@ def test_read_flattens_real_records_types_and_stamps_provenance_with_tckr_symb(
 
 
 @pytest.mark.parametrize("str_col", INSTRUMENTS_FILE.PROVENANCE_COLUMNS)
-def test_read_flattens_real_records_types_and_stamps_checking_col_for_each_col(
+def test_read_returns_each_contract_column_from_real_records(
     df_out: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Read flattens real records types and stamps checking col for each col."""
+    """Read returns each contract column from real records."""
     assert str_col in df_out.columns
 
 
-def test_read_flattens_real_records_types_and_stamps_provenance_with_the_source_key(
+def test_read_flattens_real_records_types_and_stamps_provenance_stamps_the_source_key(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read flattens real records types and stamps provenance with the source key."""
+    """Read flattens real records types and stamps provenance stamps the source key."""
     assert (df_out["source_key"] == "instruments_file").all()
 
 
@@ -215,7 +216,7 @@ def test_build_url_is_date_addressed() -> None:
 
 def test_read_raises_when_archive_holds_no_xml(monkeypatch: pytest.MonkeyPatch) -> None:
     """An archive with no XML member anywhere fails loudly, never guesses a member."""
-    serve_downloads(monkeypatch, fn_answer=lambda _url: zip_bytes({"readme.txt": "not xml"}))
+    serve(monkeypatch, fn_body=lambda _url: zip_bytes({"readme.txt": "not xml"}))
 
     with pytest.raises(ValueError, match="no .xml member"):
         InstrumentsFileReader(date(2025, 1, 2)).read()
@@ -265,7 +266,7 @@ def test_read_rejects_a_snapshot_that_holds_fewer_records_than_it_declares(
             for str_name in cls_src.namelist()
         }
     bytes_outer = zip_bytes({"IN260729.zip": zip_bytes(dict_members)})
-    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
+    serve(monkeypatch, fn_body=lambda _url: bytes_outer)
 
     with pytest.raises(ValueError, match="declares 51 records but holds 50"):
         InstrumentsFileReader(_SESSION).read()
@@ -277,7 +278,7 @@ def test_read_raises_when_a_snapshot_does_not_declare_its_generation_time(
     """A snapshot with no CreDtAndTm fails loudly — an undated snapshot cannot be ordered."""
     bytes_inner = zip_bytes({"BVBG.028.02_UNDATED.xml": "<Document><BizFileHdr/></Document>"})
     bytes_outer = zip_bytes({"IN250102.zip": bytes_inner})
-    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
+    serve(monkeypatch, fn_body=lambda _url: bytes_outer)
 
     with pytest.raises(ValueError, match="no <CreDtAndTm>"):
         InstrumentsFileReader(date(2025, 1, 2)).read()

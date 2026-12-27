@@ -11,9 +11,9 @@ from decimal import Decimal
 import io
 import zipfile
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import OTHER_DAILY_LIQUIDITY_LIMITS
 from opendata_b3.search_trading_session.other_daily_liquidity_limits import (
@@ -62,7 +62,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     str_text : str
         Content of the ``.txt`` the fake archive carries.
     """
-    serve_downloads(monkeypatch, fn_answer=lambda _url: _nested_zip(str_text))
+    serve(monkeypatch, fn_body=lambda _url: _nested_zip(str_text))
 
 
 @pytest.fixture
@@ -85,10 +85,10 @@ def df_out_read_types_the_six_field_records(monkeypatch: pytest.MonkeyPatch) -> 
     return OtherDailyLiquidityLimitsReader(date(2026, 12, 7)).read()
 
 
-def test_read_types_the_six_field_records_with_the_columns_in_order(
+def test_read_types_the_six_field_records_keeps_the_column_order(
     df_out_read_types_the_six_field_records: pd.DataFrame,
 ) -> None:
-    """Read types the six field records with the columns in order."""
+    """Read types the six field records keeps the column order."""
     df_out = df_out_read_types_the_six_field_records
 
     assert list(df_out.columns) == list(OTHER_DAILY_LIQUIDITY_LIMITS.output_columns)

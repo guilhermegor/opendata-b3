@@ -299,19 +299,19 @@ def str_actual_a_comment_only_note_does_not() -> str:
     return gate._parse_scalar("# reason")
 
 
-def test_a_comment_only_note_does_not_satisfy_the_with_isinstance_str_actual_str(
+def test_a_comment_only_note_value_is_a_str(
     str_actual_a_comment_only_note_does_not: str,
 ) -> None:
-    """A comment only note does not satisfy the with isinstance str actual str."""
+    """A comment only note value is a str."""
     str_actual = str_actual_a_comment_only_note_does_not
 
     assert isinstance(str_actual, str)
 
 
-def test_a_comment_only_note_does_not_satisfy_the_reason_with_not_str_actual(
+def test_a_comment_only_note_value_is_empty(
     str_actual_a_comment_only_note_does_not: str,
 ) -> None:
-    """A comment only note does not satisfy the reason with not str actual."""
+    """A comment only note value is empty."""
     str_actual = str_actual_a_comment_only_note_does_not
 
     assert not str_actual
@@ -329,19 +329,19 @@ def str_actual_a_bare_hash_is_an_empty() -> str:
     return gate._parse_scalar("  #")
 
 
-def test_a_bare_hash_is_an_empty_value_with_isinstance_str_actual_str(
+def test_a_bare_hash_value_is_a_str(
     str_actual_a_bare_hash_is_an_empty: str,
 ) -> None:
-    """A bare hash is an empty value with isinstance str actual str."""
+    """A bare hash value is a str."""
     str_actual = str_actual_a_bare_hash_is_an_empty
 
     assert isinstance(str_actual, str)
 
 
-def test_a_bare_hash_is_an_empty_value_with_not_str_actual(
+def test_a_bare_hash_value_is_empty(
     str_actual_a_bare_hash_is_an_empty: str,
 ) -> None:
-    """A bare hash is an empty value with not str actual."""
+    """A bare hash value is empty."""
     str_actual = str_actual_a_bare_hash_is_an_empty
 
     assert not str_actual

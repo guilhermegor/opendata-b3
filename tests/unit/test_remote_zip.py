@@ -15,7 +15,7 @@ import re
 from urllib import error
 import zipfile
 
-from _downloads import answer_range, raising
+from _fakes import answer_range, raising
 import pytest
 
 from opendata_b3._internal.utils import remote_zip
@@ -63,27 +63,27 @@ def list_found_list_members_reads_only_the_tail(server: list[str]) -> list:
     return list_members("https://example.com/x.zip")
 
 
-def test_list_members_reads_only_the_tail_checking_m_str_name_for_m(
+def test_list_members_names_both_members(
     list_found_list_members_reads_only_the_tail: list,
 ) -> None:
-    """List members reads only the tail checking m str name for m."""
+    """List members names both members."""
     list_found = list_found_list_members_reads_only_the_tail
 
     assert [m.str_name for m in list_found] == ["a.txt", "big.txt"]
 
 
-def test_list_members_reads_only_the_tail_checking_found_1_int_uncompressed_size(
+def test_list_members_reports_the_uncompressed_size(
     list_found_list_members_reads_only_the_tail: list,
 ) -> None:
-    """List members reads only the tail checking found 1 int uncompressed size."""
+    """List members reports the uncompressed size."""
     list_found = list_found_list_members_reads_only_the_tail
 
     assert list_found[1].int_uncompressed_size == len(BIG)
 
 
 @pytest.mark.usefixtures("list_found_list_members_reads_only_the_tail")
-def test_list_members_reads_only_the_tail_checking_server(server: list[str]) -> None:
-    """List members reads only the tail checking server."""
+def test_list_members_requests_only_the_tail(server: list[str]) -> None:
+    """List members requests only the tail."""
     assert server == ["bytes=-65536"]
 
 
@@ -107,18 +107,18 @@ def bytes_out_iter_member_roundtrips_a_member(server: list[str]) -> bytes:
     )
 
 
-def test_iter_member_roundtrips_a_member_checking_bytes_out(
+def test_iter_member_yields_the_original_bytes(
     bytes_out_iter_member_roundtrips_a_member: bytes,
 ) -> None:
-    """Iter member roundtrips a member checking bytes out."""
+    """Iter member yields the original bytes."""
     bytes_out = bytes_out_iter_member_roundtrips_a_member
 
     assert bytes_out == BIG
 
 
 @pytest.mark.usefixtures("bytes_out_iter_member_roundtrips_a_member")
-def test_iter_member_roundtrips_a_member_counting_server(server: list[str]) -> None:
-    """Iter member roundtrips a member counting server."""
+def test_iter_member_needs_several_range_requests(server: list[str]) -> None:
+    """Iter member needs several range requests."""
     assert len(server) > 2
 
 
@@ -273,10 +273,10 @@ def test_get_range_sends_a_package_user_agent_with_list_seen_0_startswith_openda
     assert list_seen[0].startswith("opendata-b3/")
 
 
-def test_get_range_sends_a_package_user_agent_with_not_list_seen_0_startswith(
+def test_the_user_agent_is_not_the_urllib_default(
     list_seen_get_range_sends_a_package_user: list,
 ) -> None:
-    """Get range sends a package user agent with not list seen 0 startswith."""
+    """The user agent is not the urllib default."""
     list_seen = list_seen_get_range_sends_a_package_user
 
     assert not list_seen[0].startswith("Python-urllib")
@@ -376,10 +376,10 @@ def arranged_short_body_is_retried_then_succeeds(monkeypatch: pytest.MonkeyPatch
     return list_calls, bytes_body
 
 
-def test_short_body_is_retried_then_succeeds_checking_bytes_body(
+def test_a_short_body_is_replaced_by_the_full_one(
     arranged_short_body_is_retried_then_succeeds: tuple,
 ) -> None:
-    """Short body is retried then succeeds checking bytes body."""
+    """A short body is replaced by the full one."""
     _, bytes_body = arranged_short_body_is_retried_then_succeeds
 
     assert bytes_body == b"0123456789"
@@ -451,19 +451,19 @@ def list_chunks_iter_member_yields_bounded_chunks(
     return list(iter_member(_URL, cls_member=cls_big, int_first_block=1 << 20))
 
 
-def test_iter_member_yields_bounded_chunks_checking_max_map_len_list_chunks(
+def test_no_chunk_exceeds_the_inflate_cap(
     list_chunks_iter_member_yields_bounded_chunks: list,
 ) -> None:
-    """Iter member yields bounded chunks checking max map len list chunks."""
+    """No chunk exceeds the inflate cap."""
     list_chunks = list_chunks_iter_member_yields_bounded_chunks
 
     assert max(map(len, list_chunks)) <= 1000
 
 
-def test_iter_member_yields_bounded_chunks_checking_b_join_list_chunks(
+def test_bounded_chunks_join_to_the_original_bytes(
     list_chunks_iter_member_yields_bounded_chunks: list,
 ) -> None:
-    """Iter member yields bounded chunks checking b join list chunks."""
+    """Bounded chunks join to the original bytes."""
     list_chunks = list_chunks_iter_member_yields_bounded_chunks
 
     assert b"".join(list_chunks) == BIG

@@ -16,10 +16,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
-from _downloads import recording, serve_downloads, table_body
 import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -110,8 +111,7 @@ def _install_download(
     monkeypatch: pytest.MonkeyPatch,
     *,
     dict_pages: dict[int, list[list[object]]],
-    list_urls: list[str] | None = None,
-) -> None:
+) -> list[str]:
     """Serve ``dict_pages`` by page number and an empty page after the last one.
 
     Parameters
@@ -120,18 +120,14 @@ def _install_download(
         Fixture used to replace the download seam at its own module boundary.
     dict_pages : dict of {int: list of list of object}
         Positional rows of each page; a page not listed is empty.
-    list_urls : list of str, optional
-        When given, every requested URL is appended to it.
+
+    Returns
+    -------
+    list of str
+        Every requested URL, in order.
     """
-    serve_downloads(
-        monkeypatch,
-        fn_answer=recording(
-            [] if list_urls is None else list_urls,
-            fn_answer=lambda str_url: table_body(
-                _COLUMNS, list_rows=dict_pages.get(_requested_page(str_url), [])
-            ),
-        ),
-    )
+    dict_texts = dict(zip(dict_pages, map(json.dumps, dict_pages.values()), strict=True))
+    return serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages=dict_texts)
 
 
 @pytest.fixture
@@ -177,14 +173,13 @@ def test_reader_targets_the_endpoint_ending_in_sort_bdiflexibleoptionsreader_str
 
 
 @pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_sorted_on")
-def test_reader_targets_the_endpoint_checking_bdiflexibleoptionsreader_str_sort() -> None:
-    """Reader targets the endpoint checking bdiflexibleoptionsreader str sort."""
+def test_the_sort_names_every_source_column_in_order() -> None:
+    """The sort names every source column in order."""
     assert BdiFlexibleOptionsReader.str_sort.split(",") == _COLUMNS
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_sorted_on")
-def test_reader_targets_the_endpoint_sorted_on_every_column_with_max_pages_unset() -> None:
-    """Reader targets the endpoint sorted on every column with max pages unset."""
+def test_reader_targets_the_endpoint_sorted_on_every_column_has_no_page_limit() -> None:
+    """Reader targets the endpoint sorted on every column has no page limit."""
     assert BdiFlexibleOptionsReader.int_max_pages is None
 
 
@@ -204,25 +199,24 @@ def arranged_read_paginates_until_the_first_empty(monkeypatch: pytest.MonkeyPatc
     tuple
         list_urls, df_out, as arranged.
     """
-    list_urls: list[str] = []
-    _install_download(monkeypatch, dict_pages={1: _ROWS[:4], 2: _ROWS[4:]}, list_urls=list_urls)
+    list_urls = _install_download(monkeypatch, dict_pages={1: _ROWS[:4], 2: _ROWS[4:]})
     df_out = BdiFlexibleOptionsReader(_DATE).read()
     return list_urls, df_out
 
 
-def test_read_paginates_until_the_first_empty_page_counting_out(
+def test_read_returns_every_row_of_all_pages(
     arranged_read_paginates_until_the_first_empty: tuple,
 ) -> None:
-    """Read paginates until the first empty page counting out."""
+    """Read returns every row of all pages."""
     _, df_out = arranged_read_paginates_until_the_first_empty
 
     assert len(df_out) == len(_ROWS)
 
 
-def test_read_paginates_until_the_first_empty_checking_requested_page_str_url_for(
+def test_read_requests_pages_until_the_first_empty_one(
     arranged_read_paginates_until_the_first_empty: tuple,
 ) -> None:
-    """Read paginates until the first empty checking requested page str url for."""
+    """Read requests pages until the first empty one."""
     list_urls, _ = arranged_read_paginates_until_the_first_empty
 
     assert [_requested_page(str_url) for str_url in list_urls] == [1, 2, 3]
@@ -326,16 +320,15 @@ def test_fractional_prices_stay_exact_with_avrg_premium_of_the_row_5_row(
     assert df_out["AVRG_PREMIUM"].iloc[5] == Decimal("27932.7092")
 
 
-def test_the_unnamed_null_tail_is_trimmed_not_published_with_not_str_col_for_str(
+def test_no_unnamed_column_is_published(
     df_out: pd.DataFrame,
 ) -> None:
-    """The unnamed null tail is trimmed not published with not str col for str."""
-    assert not [str_col for str_col in df_out.columns if str_col.startswith("Unnamed")]
+    """No unnamed column is published."""
+    assert not [str_col for str_col in df_out.columns if str_col.upper().startswith("UNNAMED")]
 
 
-@pytest.mark.usefixtures("df_out")
-def test_the_unnamed_null_tail_is_checking_bdi_flexible_options_tuple_required() -> None:
-    """The unnamed null tail is checking bdi flexible options tuple required."""
+def test_the_last_contract_column_is_the_average_price() -> None:
+    """The last contract column is the average price."""
     assert BDI_FLEXIBLE_OPTIONS.tuple_required[-1] == "AVRG_PRICE"
 
 
@@ -354,23 +347,22 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
         BdiFlexibleOptionsReader(_DATE).read()
 
 
-@pytest.mark.usefixtures("df_out")
-def test_field_names_are_kept_as_the_source_sends_them_with_field_renames_unset() -> None:
-    """Field names are kept as the source sends them with field renames unset."""
+def test_field_names_are_kept_as_the_source_sends_them_renames_no_field() -> None:
+    """Field names are kept as the source sends them renames no field."""
     assert BdiFlexibleOptionsReader.dict_field_renames is None
 
 
-def test_field_names_are_kept_as_the_source_checking_option_neg_avrg_premium_avrg(
+def test_the_option_and_premium_columns_keep_the_source_names(
     df_out: pd.DataFrame,
 ) -> None:
-    """Field names are kept as the source checking option neg avrg premium avrg."""
+    """The option and premium columns keep the source names."""
     assert {"OPTION_NEG", "AVRG_PREMIUM", "AVRG_PRICE"} <= set(df_out.columns)
 
 
-def test_field_names_are_kept_as_the_source_sends_them_with_not_str_col_for_str(
+def test_no_column_is_marked_as_inferred(
     df_out: pd.DataFrame,
 ) -> None:
-    """Field names are kept as the source sends them with not str col for str."""
+    """No column is marked as inferred."""
     assert not [str_col for str_col in df_out.columns if str_col.startswith("INFERIDO_")]
 
 
@@ -436,15 +428,14 @@ def test_a_session_without_data_keeps_the_contract_columns(
     assert list(df_out.columns[:8]) == list(BDI_FLEXIBLE_OPTIONS.tuple_required)
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_the_contract_is_full_column_with_full_column_set() -> None:
-    """The contract is full column with full column set."""
+def test_the_contract_is_full_column_reports_added_columns() -> None:
+    """The contract is full column reports added columns."""
     assert BDI_FLEXIBLE_OPTIONS.bool_full_column is True
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_the_contract_is_full_column_counting_bdi_flexible_options_tuple() -> None:
-    """The contract is full column counting bdi flexible options tuple."""
+def test_the_contract_requires_one_column_per_source_column() -> None:
+    """The contract requires one column per source column."""
     assert len(BDI_FLEXIBLE_OPTIONS.tuple_required) == len(_COLUMNS)
 
 
@@ -475,7 +466,7 @@ def test_the_package_root_does_not_export_the_reader() -> None:
 
 def _serve_header(
     monkeypatch: pytest.MonkeyPatch, *, list_header: list[str], list_rows: list[list[object]]
-) -> None:
+) -> list[str]:
     """Serve ``list_rows`` under ``list_header`` as page 1 and an empty page after it.
 
     Parameters
@@ -487,12 +478,7 @@ def _serve_header(
     list_rows : list of list of object
         Positional rows of the single page.
     """
-    serve_downloads(
-        monkeypatch,
-        fn_answer=lambda str_url: table_body(
-            list_header, list_rows=list_rows if _requested_page(str_url) == 1 else []
-        ),
-    )
+    serve_bdi(monkeypatch, list_columns=list_header, dict_pages={1: json.dumps(list_rows)})
 
 
 def test_a_missing_source_column_raises(monkeypatch: pytest.MonkeyPatch) -> None:

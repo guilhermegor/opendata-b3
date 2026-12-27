@@ -118,19 +118,19 @@ def str_actual_env_reason_is_blank_when_unset(monkeypatch: pytest.MonkeyPatch) -
     return gate.env_reason()
 
 
-def test_env_reason_is_blank_when_unset_with_isinstance_str_actual_str(
+def test_env_reason_unset_is_a_str(
     str_actual_env_reason_is_blank_when_unset: str,
 ) -> None:
-    """Env reason is blank when unset with isinstance str actual str."""
+    """Env reason unset is a str."""
     str_actual = str_actual_env_reason_is_blank_when_unset
 
     assert isinstance(str_actual, str)
 
 
-def test_env_reason_is_blank_when_unset_with_not_str_actual(
+def test_env_reason_unset_is_empty(
     str_actual_env_reason_is_blank_when_unset: str,
 ) -> None:
-    """Env reason is blank when unset with not str actual."""
+    """Env reason unset is empty."""
     str_actual = str_actual_env_reason_is_blank_when_unset
 
     assert not str_actual
@@ -164,19 +164,19 @@ def str_actual_env_reason_rejects_whitespace_only(monkeypatch: pytest.MonkeyPatc
     return gate.env_reason()
 
 
-def test_env_reason_rejects_whitespace_only_with_isinstance_str_actual_str(
+def test_env_reason_whitespace_only_is_a_str(
     str_actual_env_reason_rejects_whitespace_only: str,
 ) -> None:
-    """Env reason rejects whitespace only with isinstance str actual str."""
+    """Env reason whitespace only is a str."""
     str_actual = str_actual_env_reason_rejects_whitespace_only
 
     assert isinstance(str_actual, str)
 
 
-def test_env_reason_rejects_whitespace_only_with_not_str_actual(
+def test_env_reason_whitespace_only_is_empty(
     str_actual_env_reason_rejects_whitespace_only: str,
 ) -> None:
-    """Env reason rejects whitespace only with not str actual."""
+    """Env reason whitespace only is empty."""
     str_actual = str_actual_env_reason_rejects_whitespace_only
 
     assert not str_actual
@@ -296,20 +296,20 @@ def str_actual_env_reason_is_ignored_under_ci(
 
 
 @pytest.mark.parametrize("str_marker", ["CI", "GITHUB_ACTIONS"])
-def test_env_reason_is_ignored_under_ci_with_isinstance_str_actual_str(
+def test_env_reason_under_ci_is_a_str(
     str_actual_env_reason_is_ignored_under_ci: str, *, str_marker: str
 ) -> None:
-    """Env reason is ignored under ci with isinstance str actual str."""
+    """Env reason under ci is a str."""
     str_actual = str_actual_env_reason_is_ignored_under_ci
 
     assert isinstance(str_actual, str)
 
 
 @pytest.mark.parametrize("str_marker", ["CI", "GITHUB_ACTIONS"])
-def test_env_reason_is_ignored_under_ci_with_not_str_actual(
+def test_env_reason_under_ci_is_empty(
     str_actual_env_reason_is_ignored_under_ci: str, *, str_marker: str
 ) -> None:
-    """Env reason is ignored under ci with not str actual."""
+    """Env reason under ci is empty."""
     str_actual = str_actual_env_reason_is_ignored_under_ci
 
     assert not str_actual
@@ -956,19 +956,19 @@ def str_actual_gate_env_note_is_empty_with(monkeypatch: pytest.MonkeyPatch) -> s
     return gate_env.no_terminal_note()
 
 
-def test_gate_env_note_is_empty_with_a_terminal_with_isinstance_str_actual_str(
+def test_gate_env_note_with_a_terminal_is_a_str(
     str_actual_gate_env_note_is_empty_with: str,
 ) -> None:
-    """Gate env note is empty with a terminal with isinstance str actual str."""
+    """Gate env note with a terminal is a str."""
     str_actual = str_actual_gate_env_note_is_empty_with
 
     assert isinstance(str_actual, str)
 
 
-def test_gate_env_note_is_empty_with_a_terminal_with_not_str_actual(
+def test_gate_env_note_with_a_terminal_is_empty(
     str_actual_gate_env_note_is_empty_with: str,
 ) -> None:
-    """Gate env note is empty with a terminal with not str actual."""
+    """Gate env note with a terminal is empty."""
     str_actual = str_actual_gate_env_note_is_empty_with
 
     assert not str_actual
@@ -2567,19 +2567,19 @@ def str_actual_local_run_ignores_a_bare_trailer(
     return gate.justification_reason(_git_in(path_branch, "rev-parse", "main"))
 
 
-def test_local_run_ignores_a_bare_trailer_in_history_with_isinstance_str_actual_str(
+def test_local_run_bare_trailer_reason_is_a_str(
     str_actual_local_run_ignores_a_bare_trailer: str,
 ) -> None:
-    """Local run ignores a bare trailer in history with isinstance str actual str."""
+    """Local run bare trailer reason is a str."""
     str_actual = str_actual_local_run_ignores_a_bare_trailer
 
     assert isinstance(str_actual, str)
 
 
-def test_local_run_ignores_a_bare_trailer_in_history_with_not_str_actual(
+def test_local_run_bare_trailer_reason_is_empty(
     str_actual_local_run_ignores_a_bare_trailer: str,
 ) -> None:
-    """Local run ignores a bare trailer in history with not str actual."""
+    """Local run bare trailer reason is empty."""
     str_actual = str_actual_local_run_ignores_a_bare_trailer
 
     assert not str_actual

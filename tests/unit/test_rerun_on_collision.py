@@ -284,19 +284,19 @@ def str_actual_a_failed_head_read_yields_no(monkeypatch: pytest.MonkeyPatch) -> 
     return cls_module._update_one("o/r", int_num=1, str_token="", bool_track_head=True)
 
 
-def test_a_failed_head_read_yields_no_review_head_with_isinstance_str_actual_str(
+def test_a_failed_head_read_returns_a_str(
     str_actual_a_failed_head_read_yields_no: str,
 ) -> None:
-    """A failed head read yields no review head with isinstance str actual str."""
+    """A failed head read returns a str."""
     str_actual = str_actual_a_failed_head_read_yields_no
 
     assert isinstance(str_actual, str)
 
 
-def test_a_failed_head_read_yields_no_review_head_with_not_str_actual(
+def test_a_failed_head_read_returns_nothing(
     str_actual_a_failed_head_read_yields_no: str,
 ) -> None:
-    """A failed head read yields no review head with not str actual."""
+    """A failed head read returns nothing."""
     str_actual = str_actual_a_failed_head_read_yields_no
 
     assert not str_actual

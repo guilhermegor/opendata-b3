@@ -13,9 +13,9 @@ from datetime import date
 from decimal import Decimal
 import json
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -50,7 +50,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         }
     }
 
-    serve_downloads(monkeypatch, fn_answer=lambda _url: json.dumps(dict_payload).encode("utf-8"))
+    serve(monkeypatch, fn_body=lambda _url: json.dumps(dict_payload).encode("utf-8"))
 
 
 @pytest.fixture
@@ -117,10 +117,8 @@ def test_read_returns_all_2_rows(df_out: pd.DataFrame) -> None:
 
 
 @pytest.mark.parametrize("str_col", BDI_STOCKS_SUMMARY.output_columns)
-def test_read_returns_the_contract_columns_typed_checking_col_for_each_col(
-    df_out: pd.DataFrame, *, str_col: str
-) -> None:
-    """Read returns the contract columns typed checking col for each col."""
+def test_read_returns_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns each contract column."""
     assert str_col in df_out.columns
 
 
@@ -168,10 +166,10 @@ def arranged_every_source_column_is_explicitly_typed(_patch_download: None) -> t
     return df_out, set_source_cols, set_declared
 
 
-def test_every_source_column_is_explicitly_typed_checking_source_cols(
+def test_the_declared_types_cover_exactly_the_source_columns(
     arranged_every_source_column_is_explicitly_typed: tuple,
 ) -> None:
-    """Every source column is explicitly typed checking source cols."""
+    """The declared types cover exactly the source columns."""
     _, set_source_cols, set_declared = arranged_every_source_column_is_explicitly_typed
 
     assert set_source_cols == set_declared, (
@@ -233,10 +231,10 @@ def test_traded_volume_is_exact_not_approximate_with_vlm_traded_day_of_the_first
     assert df_out["VLM_TRADED_DAY"].iloc[0] == Decimal("1984223115.42")
 
 
-def test_traded_volume_is_exact_not_approximate_with_vlm_traded_day_of_the_first_row_2(
+def test_the_traded_volume_of_the_first_row_is_exact(
     df_out: pd.DataFrame,
 ) -> None:
-    """Traded volume is exact not approximate with vlm traded day of the first row 2."""
+    """The traded volume of the first row is exact."""
     assert Decimal(str(df_out["VLM_TRADED_DAY"].iloc[0])) == Decimal("1984223115.42")
 
 

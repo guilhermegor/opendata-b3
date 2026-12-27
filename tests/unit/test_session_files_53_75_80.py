@@ -9,9 +9,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from _downloads import serve_downloads, zip_bytes
+from _fakes import zip_bytes
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     DerivativesMarketMarginScenariosReader,
@@ -75,7 +76,7 @@ def _nested(dict_members: dict[str, str]) -> bytes:
 
 def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_zip: bytes) -> None:
     """Make the download seam write ``bytes_zip`` instead of hitting the network."""
-    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_zip)
+    serve(monkeypatch, fn_body=lambda _url: bytes_zip)
 
 
 @pytest.fixture

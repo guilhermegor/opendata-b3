@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from _downloads import raw_table_body, serve_downloads
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.stocks_forwards import (
     BDI_STOCKS_FORWARDS,
@@ -52,9 +52,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    serve_downloads(
-        monkeypatch, fn_answer=lambda _url: raw_table_body(_COLUMNS, str_rows=_RAW_ROWS)
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
 @pytest.fixture
@@ -78,9 +76,8 @@ def test_reader_targets_its_table_on_a_single_naming_forwardmarket_2026_12_22_20
     assert "/ForwardMarket/2026-12-22/2026-12-22/" in str_url
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_its_table_on_a")
-def test_reader_targets_its_table_on_a_single_page_with_max_pages() -> None:
-    """Reader targets its table on a single page with max pages."""
+def test_reader_targets_its_table_on_a_single_page_reads_at_most_one_page() -> None:
+    """Reader targets its table on a single page reads at most one page."""
     assert BdiStocksForwardsReader.int_max_pages == 1
 
 
@@ -119,28 +116,28 @@ def test_read_returns_every_column_declared_and_keyed_with_2_rows(
     assert len(df_out) == 2
 
 
-def test_read_returns_every_column_declared_and_keyed_checking_source(
+def test_source_declared_and_contract_columns_are_the_same(
     arranged_read_returns_every_column_declared_and: tuple,
 ) -> None:
-    """Read returns every column declared and keyed checking source."""
+    """Source declared and contract columns are the same."""
     _, set_source, set_declared = arranged_read_returns_every_column_declared_and
 
     assert set_source == set_declared == set(BDI_STOCKS_FORWARDS.tuple_required)
 
 
-def test_read_returns_every_column_declared_and_with_not_df_out_duplicated_tckr(
+def test_no_ticker_and_term_row_repeats(
     arranged_read_returns_every_column_declared_and: tuple,
 ) -> None:
-    """Read returns every column declared and with not df out duplicated tckr."""
+    """No ticker and term row repeats."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
 
     assert not df_out.duplicated(["TCKR_SYMB", "TERM"]).any()
 
 
-def test_read_returns_every_column_declared_and_keyed_with_the_source_key(
+def test_read_returns_every_column_declared_and_keyed_stamps_the_source_key(
     arranged_read_returns_every_column_declared_and: tuple,
 ) -> None:
-    """Read returns every column declared and keyed with the source key."""
+    """Read returns every column declared and keyed stamps the source key."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
 
     assert (df_out["source_key"] == "bdi_stocks_forwards").all()

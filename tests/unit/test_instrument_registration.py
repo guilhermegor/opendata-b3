@@ -19,10 +19,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
-from _downloads import page_number, recording, serve_downloads, table_body
 import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -202,17 +203,8 @@ def _install_download(
     list of str
         The URLs requested, in order, filled as the reader runs.
     """
-    list_urls: list[str] = []
-    serve_downloads(
-        monkeypatch,
-        fn_answer=recording(
-            list_urls,
-            fn_answer=lambda str_url: table_body(
-                _COLUMNS, list_rows=dict_pages.get(page_number(str_url), [])
-            ),
-        ),
-    )
-    return list_urls
+    dict_texts = dict(zip(dict_pages, map(json.dumps, dict_pages.values()), strict=True))
+    return serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages=dict_texts)
 
 
 @pytest.fixture
@@ -255,9 +247,8 @@ def test_reader_is_paginated_and_sorted_ending_in_instrumentregistration_2026_12
     assert str_url.endswith("/InstrumentRegistration/2026-12-07/2026-12-07/2/1000?sort=TckrSymb")
 
 
-@pytest.mark.usefixtures("str_url_reader_is_paginated_and_sorted_by")
-def test_reader_is_paginated_and_sorted_by_the_unique_ticker_with_max_pages_unset() -> None:
-    """Reader is paginated and sorted by the unique ticker with max pages unset."""
+def test_reader_is_paginated_and_sorted_by_the_unique_ticker_has_no_page_limit() -> None:
+    """Reader is paginated and sorted by the unique ticker has no page limit."""
     assert BdiInstrumentRegistrationReader.int_max_pages is None
 
 
@@ -288,10 +279,10 @@ def test_read_follows_the_pages_until_the_first_empty_one_with_6_rows(
 
 
 @pytest.mark.usefixtures("df_out_read_follows_the_pages_until_the")
-def test_read_follows_the_pages_until_the_first_checking_str_url_split_0_rsplit(
+def test_read_requests_pages_until_the_first_empty_one(
     patch_download: list[str],
 ) -> None:
-    """Read follows the pages until the first checking str url split 0 rsplit."""
+    """Read requests pages until the first empty one."""
     assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in patch_download] == [
         "1",
         "2",

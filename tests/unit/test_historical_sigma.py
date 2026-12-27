@@ -12,9 +12,9 @@ from functools import partial
 import json
 from pathlib import Path
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import HistoricalSigmaReader
@@ -74,9 +74,9 @@ def _install(
 ) -> list[int]:
     """Serve ``int_total`` rows in pages of 120; return the requested pages."""
     list_requested: list[int] = []
-    serve_downloads(
+    serve(
         monkeypatch,
-        fn_answer=partial(
+        fn_body=partial(
             _answer_page,
             int_total=int_total,
             int_declared=int_total if int_declared is None else int_declared,
@@ -105,10 +105,10 @@ def arranged_pages_until_declared_total(monkeypatch: pytest.MonkeyPatch) -> tupl
     return list_requested, df_out
 
 
-def test_pages_until_declared_total_checking_requested(
+def test_all_four_pages_are_requested_in_order(
     arranged_pages_until_declared_total: tuple,
 ) -> None:
-    """Pages until declared total checking requested."""
+    """All four pages are requested in order."""
     list_requested, _ = arranged_pages_until_declared_total
 
     assert list_requested == [1, 2, 3, 4]
@@ -168,10 +168,10 @@ def test_values_are_exact_decimals_and_serie_is_trimmed_with_serie_of_the_first_
     assert df_out["SERIE"].iloc[0] == "ON NM"
 
 
-def test_values_are_exact_decimals_and_checking_code_trading_name_standard(
+def test_read_names_the_code_trading_name_and_deviation_columns(
     df_out_values_are_exact_decimals_and_serie: pd.DataFrame,
 ) -> None:
-    """Values are exact decimals and checking code trading name standard."""
+    """Read names the code trading name and deviation columns."""
     df_out = df_out_values_are_exact_decimals_and_serie
 
     assert {"CODE", "TRADING_NAME", "STANDARD_DEVIATION6"} <= set(df_out.columns)

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import date
 
-from _downloads import serve_downloads, zip_bytes
+from _fakes import zip_bytes
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session._primitive_risk_factor_names import (
     LIST_RULES,
@@ -129,7 +130,7 @@ def df_out_read_appends_names_and_keeps_raw(monkeypatch: pytest.MonkeyPatch) -> 
     )
     bytes_inner = zip_bytes({"FatoresPrimitivosRisco.txt": str_text})
     bytes_outer = zip_bytes({"FP261204.zip": bytes_inner})
-    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
+    serve(monkeypatch, fn_body=lambda _url: bytes_outer)
     return PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
 

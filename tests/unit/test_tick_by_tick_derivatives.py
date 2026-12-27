@@ -13,8 +13,8 @@ import io
 from pathlib import Path
 import zipfile
 
-from _downloads import recording, serve_downloads
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.daily_bulletin import BdiTickByTickDerivativesReader
@@ -52,9 +52,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, bytes_body: bytes) -> list[str]:
     list of str
         Filled as the reader runs.
     """
-    list_urls: list[str] = []
-    serve_downloads(monkeypatch, fn_answer=recording(list_urls, fn_answer=lambda _url: bytes_body))
-    return list_urls
+    return serve(monkeypatch, fn_body=lambda _url: bytes_body)
 
 
 @pytest.fixture
@@ -156,10 +154,10 @@ def list_frames_chunks_share_the_run_and_keep(monkeypatch: pytest.MonkeyPatch) -
     return list(BdiTickByTickDerivativesReader(_DATE).iter_trades(rows_per_chunk=4))
 
 
-def test_chunks_share_the_run_and_keep_the_order_checking_len_df_for_df_in(
+def test_chunks_keep_the_requested_sizes_in_order(
     list_frames_chunks_share_the_run_and_keep: list,
 ) -> None:
-    """Chunks share the run and keep the order checking len df for df in."""
+    """Chunks keep the requested sizes in order."""
     list_frames = list_frames_chunks_share_the_run_and_keep
 
     assert [len(df) for df in list_frames] == [4, 2]

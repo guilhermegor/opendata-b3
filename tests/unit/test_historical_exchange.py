@@ -19,9 +19,9 @@ from datetime import date
 from decimal import Decimal
 import json
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import BDI_HISTORICAL_EXCHANGE
 from opendata_b3.daily_bulletin import BdiHistoricalExchangeReader
@@ -55,7 +55,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         }
     }
 
-    serve_downloads(monkeypatch, fn_answer=lambda _url: json.dumps(dict_payload).encode("utf-8"))
+    serve(monkeypatch, fn_body=lambda _url: json.dumps(dict_payload).encode("utf-8"))
 
 
 @pytest.fixture
@@ -96,10 +96,10 @@ def test_read_publishes_the_glossary_semantics_not_the_api_with_the_tckr_symb_va
     assert df_out["TCKR_SYMB"].tolist() == ["RTDOLD2", "RTDOLD1"]
 
 
-def test_read_strips_the_padding_the_source_puts_on_checking_str_col_for_str_col(
+def test_read_strips_the_padding_from_every_column_name(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read strips the padding the source puts on checking str col for str col."""
+    """Read strips the padding from every column name."""
     assert [str_col for str_col in df_out.columns if str_col != str_col.strip()] == []
 
 
@@ -131,17 +131,17 @@ def test_read_types_the_session_date_and_stamps_provenance_with_the_rpt_dt_value
     assert df_out["RPT_DT"].tolist() == [_DATE, _DATE]
 
 
-def test_read_types_the_session_date_and_stamps_provenance_with_the_source_key(
+def test_read_types_the_session_date_and_stamps_provenance_stamps_the_source_key(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read types the session date and stamps provenance with the source key."""
+    """Read types the session date and stamps provenance stamps the source key."""
     assert (df_out["source_key"] == BDI_HISTORICAL_EXCHANGE.str_source_key).all()
 
 
-def test_read_types_the_session_date_and_stamps_provenance_with_the_url(
+def test_read_types_the_session_date_and_stamps_provenance_stamps_the_url(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read types the session date and stamps provenance with the url."""
+    """Read types the session date and stamps provenance stamps the url."""
     assert df_out["url"].str.contains("HistoricalExchange").all()
 
 
@@ -150,6 +150,6 @@ def test_reader_declares_the_resolution_120_endpoint_with_endpoint() -> None:
     assert BdiHistoricalExchangeReader.str_endpoint == "HistoricalExchange"
 
 
-def test_reader_declares_the_resolution_120_endpoint_with_max_pages() -> None:
-    """Reader declares the resolution 120 endpoint with max pages."""
+def test_reader_declares_the_resolution_120_endpoint_reads_at_most_one_page() -> None:
+    """Reader declares the resolution 120 endpoint reads at most one page."""
     assert BdiHistoricalExchangeReader.int_max_pages == 1

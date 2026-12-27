@@ -14,9 +14,9 @@ from datetime import date
 from decimal import Decimal
 import json
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.indexes_closing_evolution import (
     BDI_INDEXES_CLOSING_EVOLUTION,
@@ -389,9 +389,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, dict_table: dict) -> None:
     dict_table : dict
         The payload's ``table`` object.
     """
-    serve_downloads(
-        monkeypatch, fn_answer=lambda _url: json.dumps({"table": dict_table}).encode("utf-8")
-    )
+    serve(monkeypatch, fn_body=lambda _url: json.dumps({"table": dict_table}).encode("utf-8"))
 
 
 @pytest.fixture
@@ -419,10 +417,10 @@ def df_out_each_reader_picks_its_own_leaf(
 
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
-def test_each_reader_picks_its_own_leaf_of_every_index_with_the_columns_in_order(
+def test_each_reader_picks_its_own_leaf_of_every_index_keeps_the_column_order(
     df_out_each_reader_picks_its_own_leaf: pd.DataFrame, *, cls_contract: object, cls_reader: type
 ) -> None:
-    """Each reader picks its own leaf of every index with the columns in order."""
+    """Each reader picks its own leaf of every index keeps the column order."""
     df_out = df_out_each_reader_picks_its_own_leaf
 
     assert list(df_out.columns) == list(cls_contract.tuple_required) + list(
@@ -491,10 +489,10 @@ def test_the_leaf_is_chosen_by_label_not_by_position_with_the_index_code_values(
 
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
-def test_the_leaf_is_chosen_by_label_not_by_checking_contract_tuple_required_1(
+def test_a_leaf_chosen_by_label_keeps_the_last_contract_column(
     df_out_the_leaf_is_chosen_by_label: pd.DataFrame, *, cls_contract: object, cls_reader: type
 ) -> None:
-    """The leaf is chosen by label not by checking contract tuple required 1."""
+    """A leaf chosen by label keeps the last contract column."""
     df_out = df_out_the_leaf_is_chosen_by_label
 
     assert cls_contract.tuple_required[-1] in df_out.columns
@@ -745,10 +743,10 @@ def test_closing_evolution_is_a_fraction_with_the_source_with_in_day_in_ibovespa
     assert df_out.loc["IBOVESPA", "IN_DAY"] == Decimal("-0.0086")
 
 
-def test_closing_evolution_is_a_fraction_with_the_source_with_in_day_in_ibovespa_2(
+def test_the_ibovespa_day_change_matches_its_prices(
     arranged_closing_evolution_is_a_fraction_with: tuple,
 ) -> None:
-    """Closing evolution is a fraction with the source with in day in ibovespa 2."""
+    """The ibovespa day change matches its prices."""
     df_out, decimal_change = arranged_closing_evolution_is_a_fraction_with
 
     assert abs(decimal_change - df_out.loc["IBOVESPA", "IN_DAY"]) < Decimal("0.0001")

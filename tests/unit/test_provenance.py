@@ -76,19 +76,19 @@ def arranged_hash_artifact_is_stable_and_content(tmp_path: Path) -> tuple:
     return path_a, path_b, path_c
 
 
-def test_hash_artifact_is_stable_and_content_sensitive_checking_hash_artifact_path_a(
+def test_identical_files_hash_alike(
     arranged_hash_artifact_is_stable_and_content: tuple,
 ) -> None:
-    """Hash artifact is stable and content sensitive checking hash artifact path a."""
+    """Identical files hash alike."""
     path_a, path_b, _ = arranged_hash_artifact_is_stable_and_content
 
     assert hash_artifact(path_a) == hash_artifact(path_b)
 
 
-def test_hash_artifact_is_stable_and_content_sensitive_checking_hash_artifact_path_a_2(
+def test_different_files_hash_differently(
     arranged_hash_artifact_is_stable_and_content: tuple,
 ) -> None:
-    """Hash artifact is stable and content sensitive checking hash artifact path a 2."""
+    """Different files hash differently."""
     path_a, _, path_c = arranged_hash_artifact_is_stable_and_content
 
     assert hash_artifact(path_a) != hash_artifact(path_c)
@@ -123,19 +123,19 @@ def arranged_hash_artifacts_detects_a_change_in(tmp_path: Path) -> tuple:
     return path_p1, str_before, str_after
 
 
-def test_hash_artifacts_detects_a_change_in_any_artifact_checking_before(
+def test_a_changed_artifact_changes_the_combined_hash(
     arranged_hash_artifacts_detects_a_change_in: tuple,
 ) -> None:
-    """Hash artifacts detects a change in any artifact checking before."""
+    """A changed artifact changes the combined hash."""
     _, str_before, str_after = arranged_hash_artifacts_detects_a_change_in
 
     assert str_before != str_after, "drift on a later page must change the composite hash"
 
 
-def test_hash_artifacts_detects_a_change_in_any_checking_hash_artifact_path_p1(
+def test_hashing_one_artifact_twice_gives_the_same_hash(
     arranged_hash_artifacts_detects_a_change_in: tuple,
 ) -> None:
-    """Hash artifacts detects a change in any checking hash artifact path p1."""
+    """Hashing one artifact twice gives the same hash."""
     path_p1, _, _ = arranged_hash_artifacts_detects_a_change_in
 
     assert hash_artifact(path_p1) == hash_artifact(path_p1), "page 1 itself is unchanged"
@@ -209,10 +209,10 @@ def df_out_stamp_appends_provenance_after_the_source() -> pd.DataFrame:
     )
 
 
-def test_stamp_appends_provenance_after_the_source_columns_with_the_columns_in_order(
+def test_stamp_appends_provenance_after_the_source_columns_keeps_the_column_order(
     df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
 ) -> None:
-    """Stamp appends provenance after the source columns with the columns in order."""
+    """Stamp appends provenance after the source columns keeps the column order."""
     df_out = df_out_stamp_appends_provenance_after_the_source
 
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
@@ -245,19 +245,19 @@ def test_stamp_appends_provenance_after_the_source_columns_with_package_version(
     assert (df_out["package_version"] == "1.2.3").all()
 
 
-def test_stamp_appends_provenance_after_the_source_columns_with_the_url(
+def test_stamp_appends_provenance_after_the_source_columns_stamps_the_url(
     df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
 ) -> None:
-    """Stamp appends provenance after the source columns with the url."""
+    """Stamp appends provenance after the source columns stamps the url."""
     df_out = df_out_stamp_appends_provenance_after_the_source
 
     assert (df_out["url"] == "https://example.com/x.csv").all()
 
 
-def test_stamp_appends_provenance_after_the_source_columns_with_the_source_key(
+def test_stamp_appends_provenance_after_the_source_columns_stamps_the_source_key(
     df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
 ) -> None:
-    """Stamp appends provenance after the source columns with the source key."""
+    """Stamp appends provenance after the source columns stamps the source key."""
     df_out = df_out_stamp_appends_provenance_after_the_source
 
     assert (df_out["source_key"] == "sample_source").all()
@@ -327,8 +327,8 @@ def df_out() -> pd.DataFrame:
     )
 
 
-def test_stamp_handles_an_empty_frame_with_the_columns_in_order(df_out: pd.DataFrame) -> None:
-    """Stamp handles an empty frame with the columns in order."""
+def test_stamp_handles_an_empty_frame_keeps_the_column_order(df_out: pd.DataFrame) -> None:
+    """Stamp handles an empty frame keeps the column order."""
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
 
 

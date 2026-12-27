@@ -213,10 +213,10 @@ def test_read_xml_keeps_decimal_columns_exact_with_contract_multiplier_in_1(
     assert df_out.loc[1, "CONTRACT_MULTIPLIER"] == Decimal("50.00025")
 
 
-def test_read_xml_keeps_decimal_columns_exact_with_contract_multiplier_in_1_2(
+def test_read_xml_keeps_the_scale_of_the_contract_multiplier(
     df_out_read_xml_keeps_decimal_columns_exact: pd.DataFrame,
 ) -> None:
-    """Read xml keeps decimal columns exact with contract multiplier in 1 2."""
+    """Read xml keeps the scale of the contract multiplier."""
     df_out = df_out_read_xml_keeps_decimal_columns_exact
 
     assert str(df_out.loc[1, "CONTRACT_MULTIPLIER"]) == "50.00025"

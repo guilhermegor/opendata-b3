@@ -14,10 +14,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
-from _downloads import page_number, recording, serve_downloads, table_body
 import pandas as pd
 import pytest
+from served_downloads import bdi_body, page_number, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -38,9 +39,8 @@ def _install_download(
     monkeypatch: pytest.MonkeyPatch,
     *,
     list_rows: list[list[object]],
-    list_urls: list[str] | None = None,
     str_raw_body: str | None = None,
-) -> None:
+) -> list[str]:
     """Serve ``list_rows`` as page 1 of the endpoint and an empty page after it.
 
     Parameters
@@ -49,21 +49,20 @@ def _install_download(
         Fixture used to replace the download seam at its own module boundary.
     list_rows : list of list of object
         Positional rows of the single page.
-    list_urls : list of str, optional
-        When given, every requested URL is appended to it.
     str_raw_body : str, optional
         Raw JSON text served verbatim as page 1 (page 2 stays empty), to control number literals.
+
+    Returns
+    -------
+    list of str
+        Every requested URL, in order.
     """
-    dict_pages = {1: table_body(_COLUMNS, list_rows=list_rows)}
+    bytes_empty = bdi_body(_COLUMNS, str_values="[]")
+    dict_pages = {1: bdi_body(_COLUMNS, str_values=json.dumps(list_rows))}
     dict_pages[1] = dict_pages[1] if str_raw_body is None else str_raw_body.encode("utf-8")
-    serve_downloads(
+    return serve(
         monkeypatch,
-        fn_answer=recording(
-            [] if list_urls is None else list_urls,
-            fn_answer=lambda str_url: dict_pages.get(
-                page_number(str_url), table_body(_COLUMNS, list_rows=[])
-            ),
-        ),
+        fn_body=lambda str_url: dict_pages.get(page_number(str_url), bytes_empty),
     )
 
 
@@ -111,7 +110,6 @@ def test_reader_targets_the_endpoint_ending_in_f_sort_bdieletronictermreader_str
     assert str_url.endswith(f"?sort={BdiEletronicTermReader.str_sort}")
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_sorted_on")
 def test_reader_targets_the_endpoint_sorted_on_every_column_with_sort() -> None:
     """Reader targets the endpoint sorted on every column with sort."""
     assert BdiEletronicTermReader.str_sort == (
@@ -119,9 +117,8 @@ def test_reader_targets_the_endpoint_sorted_on_every_column_with_sort() -> None:
     )
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_the_endpoint_sorted_on")
-def test_reader_targets_the_endpoint_sorted_on_every_column_with_max_pages_unset() -> None:
-    """Reader targets the endpoint sorted on every column with max pages unset."""
+def test_reader_targets_the_endpoint_sorted_on_every_column_has_no_page_limit() -> None:
+    """Reader targets the endpoint sorted on every column has no page limit."""
     assert BdiEletronicTermReader.int_max_pages is None
 
 
@@ -141,8 +138,7 @@ def arranged_read_stops_at_the_first_empty(monkeypatch: pytest.MonkeyPatch) -> t
     tuple
         list_urls, df_out, as arranged.
     """
-    list_urls: list[str] = []
-    _install_download(monkeypatch, list_rows=_ROWS, list_urls=list_urls)
+    list_urls = _install_download(monkeypatch, list_rows=_ROWS)
     df_out = BdiEletronicTermReader(_DATE).read()
     return list_urls, df_out
 
@@ -156,10 +152,10 @@ def test_read_stops_at_the_first_empty_page_with_3_rows(
     assert len(df_out) == 3
 
 
-def test_read_stops_at_the_first_empty_page_checking_str_url_split_0_rsplit(
+def test_read_requests_page_one_then_the_empty_page_two(
     arranged_read_stops_at_the_first_empty: tuple,
 ) -> None:
-    """Read stops at the first empty page checking str url split 0 rsplit."""
+    """Read requests page one then the empty page two."""
     list_urls, _ = arranged_read_stops_at_the_first_empty
 
     assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in list_urls] == ["1", "2"]
@@ -284,16 +280,15 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
         BdiEletronicTermReader(_DATE).read()
 
 
-@pytest.mark.usefixtures("df_out")
-def test_field_names_are_kept_as_the_source_sends_them_with_field_renames_unset() -> None:
-    """Field names are kept as the source sends them with field renames unset."""
+def test_field_names_are_kept_as_the_source_sends_them_renames_no_field() -> None:
+    """Field names are kept as the source sends them renames no field."""
     assert BdiEletronicTermReader.dict_field_renames is None
 
 
-def test_field_names_are_kept_as_the_checking_nmbr_businesses_national_vol(
+def test_the_volume_and_business_columns_keep_the_source_names(
     df_out: pd.DataFrame,
 ) -> None:
-    """Field names are kept as the checking nmbr businesses national vol."""
+    """The volume and business columns keep the source names."""
     assert {"NMBR_BUSINESSES", "NATIONAL_VOL", "INTERNATIONAL_VOL"} <= set(df_out.columns)
 
 
@@ -353,13 +348,13 @@ def test_a_session_without_data_keeps_the_contract_columns(df_empty_2: pd.DataFr
     assert list(df_out.columns[:5]) == list(BDI_ELETRONIC_TERM.tuple_required)
 
 
-def test_the_contract_is_full_column_with_full_column_set() -> None:
-    """The contract is full column with full column set."""
+def test_the_contract_is_full_column_reports_added_columns() -> None:
+    """The contract is full column reports added columns."""
     assert BDI_ELETRONIC_TERM.bool_full_column is True
 
 
-def test_the_contract_is_full_column_counting_contract_tuple() -> None:
-    """The contract is full column counting contract tuple."""
+def test_the_contract_requires_one_column_per_source_column() -> None:
+    """The contract requires one column per source column."""
     assert len(BDI_ELETRONIC_TERM.tuple_required) == len(_COLUMNS)
 
 

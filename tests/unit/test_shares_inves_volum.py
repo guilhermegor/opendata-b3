@@ -15,9 +15,9 @@ from decimal import Decimal
 from functools import partial
 import json
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve as serve_downloads
 
 from opendata_b3._internal.config.contracts.daily_bulletin.shares_inves_volum import (  # noqa: E501
     BDI_SHARES_INVES_VOLUM,
@@ -67,7 +67,7 @@ def _serve_table(
     str_body = (
         f'{{"table": {{"columns": {str_columns}, "texts": {str_texts}, "values": {str_rows}}}}}'
     )
-    serve_downloads(monkeypatch, fn_answer=lambda _url: str_body.encode("utf-8"))
+    serve_downloads(monkeypatch, fn_body=lambda _url: str_body.encode("utf-8"))
 
 
 @pytest.fixture
@@ -105,10 +105,10 @@ def df_out_read_names_columns_after_b3_labels(serve: Callable[..., None]) -> pd.
     return BdiSharesInvesVolumReader(date(2026, 12, 22)).read()
 
 
-def test_read_names_columns_after_b3_labels_with_the_columns_in_order(
+def test_read_names_columns_after_b3_labels_keeps_the_column_order(
     df_out_read_names_columns_after_b3_labels: pd.DataFrame,
 ) -> None:
-    """Read names columns after b3 labels with the columns in order."""
+    """Read names columns after b3 labels keeps the column order."""
     df_out = df_out_read_names_columns_after_b3_labels
 
     assert list(df_out.columns[:6]) == list(BDI_SHARES_INVES_VOLUM.tuple_required)

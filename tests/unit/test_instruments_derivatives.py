@@ -15,9 +15,9 @@ from datetime import date
 from decimal import Decimal
 import json
 
-from _downloads import page_number, raw_table_body, recording, serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -303,18 +303,7 @@ def _install_download(
     list of str
         The URLs requested, in order, filled as the reader runs.
     """
-    list_urls: list[str] = []
-    list_header = list_columns or _COLUMNS
-    serve_downloads(
-        monkeypatch,
-        fn_answer=recording(
-            list_urls,
-            fn_answer=lambda str_url: raw_table_body(
-                list_header, str_rows=dict_pages.get(page_number(str_url), "[]")
-            ),
-        ),
-    )
-    return list_urls
+    return serve_bdi(monkeypatch, list_columns=list_columns or _COLUMNS, dict_pages=dict_pages)
 
 
 @pytest.fixture
@@ -339,8 +328,8 @@ def test_fixture_rows_are_as_wide_as_the_header_with_39_rows() -> None:
     assert len(_COLUMNS) == 39
 
 
-def test_fixture_rows_are_as_wide_as_the_header_checking_len_list_row_for_list() -> None:
-    """Fixture rows are as wide as the header checking len list row for list."""
+def test_every_fixture_row_is_as_wide_as_the_header() -> None:
+    """Every fixture row is as wide as the header."""
     assert {len(list_row) for list_row in _PAGE_ONE + _PAGE_TWO} == {39}
 
 
@@ -367,9 +356,8 @@ def test_reader_is_paginated_and_sorted_ending_in_instrumentsderivatives_2026_12
     assert str_url.endswith("/InstrumentsDerivatives/2026-12-09/2026-12-09/2/1000?sort=TckrSymb")
 
 
-@pytest.mark.usefixtures("str_url_reader_is_paginated_and_sorted_by")
-def test_reader_is_paginated_and_sorted_by_the_unique_ticker_with_max_pages_unset() -> None:
-    """Reader is paginated and sorted by the unique ticker with max pages unset."""
+def test_reader_is_paginated_and_sorted_by_the_unique_ticker_has_no_page_limit() -> None:
+    """Reader is paginated and sorted by the unique ticker has no page limit."""
     assert BdiInstrumentsDerivativesReader.int_max_pages is None
 
 
@@ -400,10 +388,10 @@ def test_read_follows_the_pages_until_the_first_empty_one_with_8_rows(
 
 
 @pytest.mark.usefixtures("df_out_read_follows_the_pages_until_the")
-def test_read_follows_the_pages_until_the_first_checking_str_url_split_0_rsplit(
+def test_read_requests_pages_until_the_first_empty_one(
     patch_download: list[str],
 ) -> None:
-    """Read follows the pages until the first checking str url split 0 rsplit."""
+    """Read requests pages until the first empty one."""
     assert [str_url.split("?")[0].rsplit("/", 2)[1] for str_url in patch_download] == [
         "1",
         "2",
@@ -442,10 +430,10 @@ def test_read_returns_the_typed_xprtn_dt_of_the_first_row(
     "str_col",
     ["BASE_CD", "ALLCN_RND_LOT", "WDRWL_DAYS", "WRKG_DAYS", "CLNR_DAYS", "OPNG_FUTR_POS_DAY"],
 )
-def test_read_returns_the_contract_columns_typed_checking_str_df_out_for_each_col(
+def test_read_types_the_integer_columns(
     df_out_read_follows_the_pages_until_the: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Read returns the contract columns typed checking str df out for each col."""
+    """Read types the integer columns."""
     df_out = df_out_read_follows_the_pages_until_the
 
     assert str(df_out[str_col].dtype) == "Int64", str_col
@@ -709,7 +697,6 @@ def test_an_added_source_column_flows_through_without_raising_with_new_field(
     assert "NEW_FIELD" in df_out.columns
 
 
-@pytest.mark.usefixtures("df_out_an_added_source_column_flows_through")
 def test_an_added_source_column_flows_with_bdi_instruments_derivatives_bool_full() -> None:
     """An added source column flows with bdi instruments derivatives bool full."""
     assert BDI_INSTRUMENTS_DERIVATIVES.bool_full_column

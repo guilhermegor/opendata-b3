@@ -11,9 +11,9 @@ from pathlib import Path
 from xml.etree.ElementTree import Element, SubElement  # noqa: S405 - build only
 import zipfile
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import EquitiesFeePublicInformationReader
 from opendata_b3.search_trading_session.equities_fee_public_information import _flatten_group
@@ -24,7 +24,7 @@ _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 def _serve(monkeypatch: pytest.MonkeyPatch, *, path_zip: Path) -> None:
     """Patch the download seam to drop ``path_zip`` where the reader expects the download."""
-    serve_downloads(monkeypatch, fn_answer=lambda _url: path_zip.read_bytes())
+    serve(monkeypatch, fn_body=lambda _url: path_zip.read_bytes())
 
 
 def _read(monkeypatch: pytest.MonkeyPatch, *, date_ref: date) -> pd.DataFrame:

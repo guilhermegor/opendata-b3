@@ -10,9 +10,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from _downloads import raw_table_body, serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.stocks_most_traded import (  # noqa: E501
     BDI_STOCKS_MOST_TRADED,
@@ -41,9 +41,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    serve_downloads(
-        monkeypatch, fn_answer=lambda _url: raw_table_body(_COLUMNS, str_rows=_RAW_ROWS)
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
 @pytest.fixture
@@ -69,9 +67,8 @@ def test_reader_targets_its_table_and_reads_one_page_naming_incash_2026_12_01_20
     assert "/InCash/2026-12-01/2026-12-01/" in str_url
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_its_table_and_reads")
-def test_reader_targets_its_table_and_reads_one_page_with_max_pages() -> None:
-    """Reader targets its table and reads one page with max pages."""
+def test_reader_targets_its_table_and_reads_one_page_reads_at_most_one_page() -> None:
+    """Reader targets its table and reads one page reads at most one page."""
     assert BdiStocksMostTradedReader.int_max_pages == 1
 
 
@@ -99,10 +96,10 @@ def test_read_returns_every_row_with_the_contract_columns_with_6_rows(
     assert len(df_out) == 6
 
 
-def test_read_returns_every_row_with_the_contract_columns_with_the_columns_in_order(
+def test_read_returns_every_row_with_the_contract_columns_keeps_the_column_order(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read returns every row with the contract columns with the columns in order."""
+    """Read returns every row with the contract columns keeps the column order."""
     assert list(df_out.columns[:4]) == list(BDI_STOCKS_MOST_TRADED.tuple_required)
 
 
@@ -118,10 +115,10 @@ def test_read_returns_every_row_with_the_contract_columns_typing_cod(df_out: pd.
     assert str(df_out["COD"].dtype) == "string"
 
 
-def test_read_returns_every_row_with_the_contract_columns_with_the_source_key(
+def test_read_returns_every_row_with_the_contract_columns_stamps_the_source_key(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read returns every row with the contract columns with the source key."""
+    """Read returns every row with the contract columns stamps the source key."""
     assert (df_out["source_key"] == "bdi_stocks_most_traded").all()
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 import contextlib
 import itertools
 
-from _downloads import raising
+from _fakes import raising
 import pytest
 
 from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff, retry_with_backoff
@@ -62,18 +62,18 @@ def str_result_exponential_is_the_default_schedule(list_waits: list[float]) -> s
     return fn()
 
 
-def test_exponential_is_the_default_schedule_checking_result(
+def test_exponential_returns_the_result_after_retries(
     str_result_exponential_is_the_default_schedule: str,
 ) -> None:
-    """Exponential is the default schedule checking result."""
+    """Exponential returns the result after retries."""
     str_result = str_result_exponential_is_the_default_schedule
 
     assert str_result == "ok"
 
 
 @pytest.mark.usefixtures("str_result_exponential_is_the_default_schedule")
-def test_exponential_is_the_default_schedule_checking_waits(list_waits: list[float]) -> None:
-    """Exponential is the default schedule checking waits."""
+def test_exponential_doubles_each_wait(list_waits: list[float]) -> None:
+    """Exponential doubles each wait."""
     assert list_waits == [1.0, 2.0, 4.0]
 
 
@@ -97,18 +97,18 @@ def str_result_linear_grows_by_base_each_retry(list_waits: list[float]) -> str:
     return fn()
 
 
-def test_linear_grows_by_base_each_retry_checking_result(
+def test_linear_returns_the_result_after_retries(
     str_result_linear_grows_by_base_each_retry: str,
 ) -> None:
-    """Linear grows by base each retry checking result."""
+    """Linear returns the result after retries."""
     str_result = str_result_linear_grows_by_base_each_retry
 
     assert str_result == "ok"
 
 
 @pytest.mark.usefixtures("str_result_linear_grows_by_base_each_retry")
-def test_linear_grows_by_base_each_retry_checking_waits(list_waits: list[float]) -> None:
-    """Linear grows by base each retry checking waits."""
+def test_linear_grows_each_wait_by_the_base(list_waits: list[float]) -> None:
+    """Linear grows each wait by the base."""
     assert list_waits == [1.0, 2.0, 3.0]
 
 
@@ -132,18 +132,18 @@ def str_result_constant_keeps_the_wait_fixed(list_waits: list[float]) -> str:
     return fn()
 
 
-def test_constant_keeps_the_wait_fixed_checking_result(
+def test_constant_returns_the_result_after_retries(
     str_result_constant_keeps_the_wait_fixed: str,
 ) -> None:
-    """Constant keeps the wait fixed checking result."""
+    """Constant returns the result after retries."""
     str_result = str_result_constant_keeps_the_wait_fixed
 
     assert str_result == "ok"
 
 
 @pytest.mark.usefixtures("str_result_constant_keeps_the_wait_fixed")
-def test_constant_keeps_the_wait_fixed_checking_waits(list_waits: list[float]) -> None:
-    """Constant keeps the wait fixed checking waits."""
+def test_constant_keeps_every_wait_equal(list_waits: list[float]) -> None:
+    """Constant keeps every wait equal."""
     assert list_waits == [1.5, 1.5, 1.5]
 
 
@@ -169,18 +169,18 @@ def str_result_max_wait_caps_the_exponential_schedule(list_waits: list[float]) -
     return fn()
 
 
-def test_max_wait_caps_the_exponential_schedule_checking_result(
+def test_a_capped_schedule_returns_the_result_after_retries(
     str_result_max_wait_caps_the_exponential_schedule: str,
 ) -> None:
-    """Max wait caps the exponential schedule checking result."""
+    """A capped schedule returns the result after retries."""
     str_result = str_result_max_wait_caps_the_exponential_schedule
 
     assert str_result == "ok"
 
 
 @pytest.mark.usefixtures("str_result_max_wait_caps_the_exponential_schedule")
-def test_max_wait_caps_the_exponential_schedule_checking_waits(list_waits: list[float]) -> None:
-    """Max wait caps the exponential schedule checking waits."""
+def test_a_capped_schedule_stops_growing_at_the_maximum(list_waits: list[float]) -> None:
+    """A capped schedule stops growing at the maximum."""
     assert list_waits == [1.0, 2.0, 3.0, 3.0]
 
 
@@ -236,8 +236,8 @@ def test_unknown_strategy_rejected() -> None:
         retry_with_backoff(str_strategy="fibonacci")
 
 
-def test_compute_backoff_wait_is_checking_compute_backoff_wait_exponential_float() -> None:
-    """Compute backoff wait is checking compute backoff wait exponential float."""
+def test_an_uncapped_exponential_wait_keeps_growing() -> None:
+    """An uncapped exponential wait keeps growing."""
     assert (
         _compute_backoff_wait(
             "exponential",
@@ -250,8 +250,8 @@ def test_compute_backoff_wait_is_checking_compute_backoff_wait_exponential_float
     )
 
 
-def test_compute_backoff_wait_is_uncapped_checking_compute_backoff_wait_linear_float() -> None:
-    """Compute backoff wait is uncapped checking compute backoff wait linear float."""
+def test_an_uncapped_linear_wait_keeps_growing() -> None:
+    """An uncapped linear wait keeps growing."""
     assert (
         _compute_backoff_wait(
             "linear", float_base_wait_s=2.0, float_factor=3.0, int_attempt=3, float_max_wait_s=None
@@ -260,8 +260,8 @@ def test_compute_backoff_wait_is_uncapped_checking_compute_backoff_wait_linear_f
     )
 
 
-def test_compute_backoff_wait_is_checking_compute_backoff_wait_constant_float() -> None:
-    """Compute backoff wait is checking compute backoff wait constant float."""
+def test_an_uncapped_constant_wait_stays_at_the_base() -> None:
+    """An uncapped constant wait stays at the base."""
     assert (
         _compute_backoff_wait(
             "constant",
@@ -308,27 +308,27 @@ def arranged_call_with_backoff_retries_then_succeeds(list_waits: list[float]) ->
     return cls_flaky, str_result
 
 
-def test_call_with_backoff_retries_then_succeeds_checking_result(
+def test_call_with_backoff_returns_the_result_after_retries(
     arranged_call_with_backoff_retries_then_succeeds: tuple,
 ) -> None:
-    """Call with backoff retries then succeeds checking result."""
+    """Call with backoff returns the result after retries."""
     _, str_result = arranged_call_with_backoff_retries_then_succeeds
 
     assert str_result == "ok"
 
 
-def test_call_with_backoff_retries_then_succeeds_checking_flaky_int_calls(
+def test_call_with_backoff_calls_until_it_succeeds(
     arranged_call_with_backoff_retries_then_succeeds: tuple,
 ) -> None:
-    """Call with backoff retries then succeeds checking flaky int calls."""
+    """Call with backoff calls until it succeeds."""
     cls_flaky, _ = arranged_call_with_backoff_retries_then_succeeds
 
     assert cls_flaky.int_calls == 3
 
 
 @pytest.mark.usefixtures("arranged_call_with_backoff_retries_then_succeeds")
-def test_call_with_backoff_retries_then_succeeds_checking_waits(list_waits: list[float]) -> None:
-    """Call with backoff retries then succeeds checking waits."""
+def test_call_with_backoff_follows_the_policy_schedule(list_waits: list[float]) -> None:
+    """Call with backoff follows the policy schedule."""
     assert list_waits == [1.0, 2.0]
 
 
@@ -384,16 +384,16 @@ def str_result_zero_wait_retries_without_pausing(list_waits: list[float]) -> str
     return call_with_backoff(_Flaky(int_failures=1), cls_policy=cls_policy)
 
 
-def test_zero_wait_retries_without_pausing_checking_result(
+def test_a_zero_wait_policy_returns_the_result(
     str_result_zero_wait_retries_without_pausing: str,
 ) -> None:
-    """Zero wait retries without pausing checking result."""
+    """A zero wait policy returns the result."""
     str_result = str_result_zero_wait_retries_without_pausing
 
     assert str_result == "ok"
 
 
 @pytest.mark.usefixtures("str_result_zero_wait_retries_without_pausing")
-def test_zero_wait_retries_without_pausing_checking_waits(list_waits: list[float]) -> None:
-    """Zero wait retries without pausing checking waits."""
+def test_a_zero_wait_policy_sleeps_for_zero_seconds(list_waits: list[float]) -> None:
+    """A zero wait policy sleeps for zero seconds."""
     assert list_waits == [0.0]

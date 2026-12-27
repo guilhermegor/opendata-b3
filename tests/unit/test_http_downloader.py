@@ -18,7 +18,7 @@ from unittest.mock import Mock
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
-from _downloads import raising
+from _fakes import raising
 import pytest
 
 from opendata_b3._internal.utils import http_downloader
@@ -106,19 +106,19 @@ def cls_request_download_file_issues_a_get_when(
     return capture_request[0]
 
 
-def test_download_file_issues_a_get_when_no_payload_is_checking_request_get_method(
+def test_a_download_without_payload_uses_get(
     cls_request_download_file_issues_a_get_when: object,
 ) -> None:
-    """Download file issues a get when no payload is checking request get method."""
+    """A download without payload uses get."""
     cls_request = cls_request_download_file_issues_a_get_when
 
     assert cls_request.get_method() == "GET"
 
 
-def test_download_file_issues_a_get_when_no_payload_is_given_checking_request_data(
+def test_a_download_without_payload_sends_no_body(
     cls_request_download_file_issues_a_get_when: object,
 ) -> None:
-    """Download file issues a get when no payload is given checking request data."""
+    """A download without payload sends no body."""
     cls_request = cls_request_download_file_issues_a_get_when
 
     assert cls_request.data is None
@@ -156,28 +156,28 @@ def cls_request_download_file_issues_a_post_carrying(
     return capture_request[0]
 
 
-def test_download_file_issues_a_post_carrying_the_checking_request_get_method(
+def test_a_download_with_payload_uses_post(
     cls_request_download_file_issues_a_post_carrying: object,
 ) -> None:
-    """Download file issues a post carrying the checking request get method."""
+    """A download with payload uses post."""
     cls_request = cls_request_download_file_issues_a_post_carrying
 
     assert cls_request.get_method() == "POST"
 
 
-def test_download_file_issues_a_post_carrying_the_payload_and_checking_request_data(
+def test_a_download_with_payload_sends_it_as_the_body(
     cls_request_download_file_issues_a_post_carrying: object,
 ) -> None:
-    """Download file issues a post carrying the payload and checking request data."""
+    """A download with payload sends it as the body."""
     cls_request = cls_request_download_file_issues_a_post_carrying
 
     assert cls_request.data == b"{}"
 
 
-def test_download_file_issues_a_post_checking_request_get_header_content_type(
+def test_a_download_with_payload_sends_its_content_type(
     cls_request_download_file_issues_a_post_carrying: object,
 ) -> None:
-    """Download file issues a post checking request get header content type."""
+    """A download with payload sends its content type."""
     cls_request = cls_request_download_file_issues_a_post_carrying
 
     assert cls_request.get_header("Content-type") == "application/json"

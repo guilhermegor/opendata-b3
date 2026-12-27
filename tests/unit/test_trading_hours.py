@@ -13,9 +13,9 @@ from pathlib import Path
 import re
 import unicodedata
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import TRADING_HOURS_STOCKS
 from opendata_b3._internal.utils.html_table import parse_html_tables
@@ -71,7 +71,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, str_html: str) -> None:
     str_html : str
         The page the reader will "download".
     """
-    serve_downloads(monkeypatch, fn_answer=lambda _url: str_html.encode("utf-8"))
+    serve(monkeypatch, fn_body=lambda _url: str_html.encode("utf-8"))
 
 
 def _read(monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, str_fixture: str):  # noqa: ANN202
@@ -119,28 +119,28 @@ def df_out_read_returns_the_declared_columns_and(
 
 
 @pytest.mark.parametrize(("cls_reader", "str_fixture", "int_rows"), _CASES)
-def test_read_returns_the_declared_columns_and_every_row_counting_out(
+def test_read_returns_every_row(
     df_out_read_returns_the_declared_columns_and: pd.DataFrame,
     *,
     int_rows: int,
     cls_reader: type,
     str_fixture: str,
 ) -> None:
-    """Read returns the declared columns and every row counting out."""
+    """Read returns every row."""
     df_out = df_out_read_returns_the_declared_columns_and
 
     assert len(df_out) == int_rows
 
 
 @pytest.mark.parametrize(("cls_reader", "str_fixture", "int_rows"), _CASES)
-def test_read_returns_the_declared_columns_and_every_row_with_the_columns_in_order(
+def test_read_returns_the_declared_columns_and_every_row_keeps_the_column_order(
     df_out_read_returns_the_declared_columns_and: pd.DataFrame,
     *,
     cls_reader: type,
     int_rows: int,
     str_fixture: str,
 ) -> None:
-    """Read returns the declared columns and every row with the columns in order."""
+    """Read returns the declared columns and every row keeps the column order."""
     df_out = df_out_read_returns_the_declared_columns_and
 
     assert list(df_out.columns[: len(cls_reader.cls_contract.tuple_required)]) == list(
@@ -150,33 +150,32 @@ def test_read_returns_the_declared_columns_and_every_row_with_the_columns_in_ord
 
 @pytest.mark.usefixtures("df_out_read_returns_the_declared_columns_and")
 @pytest.mark.parametrize(("cls_reader", "str_fixture", "int_rows"), _CASES)
-def test_read_returns_the_declared_columns_and_every_checking_str_name_for_str_name(
+def test_the_declared_columns_match_the_contract_order(
     cls_reader: type, *, int_rows: int, str_fixture: str
 ) -> None:
-    """Read returns the declared columns and every checking str name for str name."""
+    """The declared columns match the contract order."""
     assert [str_name for str_name, _ in cls_reader.list_columns] == list(
         cls_reader.cls_contract.tuple_required[:-1]
     )
 
 
-@pytest.mark.usefixtures("df_out_read_returns_the_declared_columns_and")
 @pytest.mark.parametrize(("cls_reader", "str_fixture", "int_rows"), _CASES)
-def test_read_returns_the_declared_checking_reader_cls_contract_tuple_required(
+def test_the_last_contract_column_is_the_footnotes(
     cls_reader: type, *, int_rows: int, str_fixture: str
 ) -> None:
-    """Read returns the declared checking reader cls contract tuple required."""
+    """The last contract column is the footnotes."""
     assert cls_reader.cls_contract.tuple_required[-1] == "INFERIDO_NOTAS_DE_RODAPE"
 
 
 @pytest.mark.parametrize(("cls_reader", "str_fixture", "int_rows"), _CASES)
-def test_read_returns_the_declared_columns_and_every_row_with_the_url(
+def test_read_returns_the_declared_columns_and_every_row_stamps_the_url(
     df_out_read_returns_the_declared_columns_and: pd.DataFrame,
     *,
     cls_reader: type,
     int_rows: int,
     str_fixture: str,
 ) -> None:
-    """Read returns the declared columns and every row with the url."""
+    """Read returns the declared columns and every row stamps the url."""
     df_out = df_out_read_returns_the_declared_columns_and
 
     assert {"url", "updated_at"} <= set(df_out.columns)
@@ -427,37 +426,37 @@ def list_rows_html_parser_expands_spans_and_splits() -> list:
     return parse_html_tables(str_html)[0].list_rows
 
 
-def test_html_parser_expands_spans_and_splits_checking_cell_str_text_for_cell(
+def test_a_column_span_repeats_the_header_cell(
     list_rows_html_parser_expands_spans_and_splits: list,
 ) -> None:
-    """Html parser expands spans and splits checking cell str text for cell."""
+    """A column span repeats the header cell."""
     list_rows = list_rows_html_parser_expands_spans_and_splits
 
     assert [cell.str_text for cell in list_rows[0]] == ["A", "B", "B"]
 
 
-def test_html_parser_expands_spans_and_splits_checking_cell_str_text_for_cell_2(
+def test_body_cells_are_split_one_per_column(
     list_rows_html_parser_expands_spans_and_splits: list,
 ) -> None:
-    """Html parser expands spans and splits checking cell str text for cell 2."""
+    """Body cells are split one per column."""
     list_rows = list_rows_html_parser_expands_spans_and_splits
 
     assert [cell.str_text for cell in list_rows[1]] == ["A", "x", "y"]
 
 
-def test_html_parser_expands_spans_and_splits_markers_checking_rows_0_0_tuple_notes(
+def test_a_single_footnote_marker_is_extracted(
     list_rows_html_parser_expands_spans_and_splits: list,
 ) -> None:
-    """Html parser expands spans and splits markers checking rows 0 0 tuple notes."""
+    """A single footnote marker is extracted."""
     list_rows = list_rows_html_parser_expands_spans_and_splits
 
     assert list_rows[0][0].tuple_notes == ("1",)
 
 
-def test_html_parser_expands_spans_and_splits_markers_checking_rows_1_2_tuple_notes(
+def test_two_footnote_markers_are_extracted(
     list_rows_html_parser_expands_spans_and_splits: list,
 ) -> None:
-    """Html parser expands spans and splits markers checking rows 1 2 tuple notes."""
+    """Two footnote markers are extracted."""
     list_rows = list_rows_html_parser_expands_spans_and_splits
 
     assert list_rows[1][2].tuple_notes == ("2", "3")
@@ -468,8 +467,8 @@ def test_contract_is_full_column_and_ends_in_with_trading_hours_stocks_bool_full
     assert TRADING_HOURS_STOCKS.bool_full_column
 
 
-def test_contract_is_full_column_and_checking_trading_hours_stocks_tuple_required() -> None:
-    """Contract is full column and checking trading hours stocks tuple required."""
+def test_the_stocks_contract_ends_with_the_footnotes() -> None:
+    """The stocks contract ends with the footnotes."""
     assert TRADING_HOURS_STOCKS.tuple_required[-1] == "INFERIDO_NOTAS_DE_RODAPE"
 
 

@@ -11,9 +11,9 @@ from datetime import date
 from decimal import Decimal
 import json
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.indexes_composition_portfolios_preview import (  # noqa: E501
     BDI_INDEXES_COMPOSITION_PORTFOLIOS_PREVIEW,
@@ -77,9 +77,9 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    serve_downloads(
+    serve(
         monkeypatch,
-        fn_answer=lambda _url: json.dumps(
+        fn_body=lambda _url: json.dumps(
             {"table": {"columns": [], "values": [], "children": _CHILDREN}}
         ).encode("utf-8"),
     )
@@ -106,9 +106,8 @@ def test_reader_targets_a_single_page_ending_in_previaquadrimestral_2026_12_22_2
     assert str_url.endswith("/PreviaQuadrimestral/2026-12-22/2026-12-22/1/1000")
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_a_single_page_of")
-def test_reader_targets_a_single_page_of_the_endpoint_with_max_pages() -> None:
-    """Reader targets a single page of the endpoint with max pages."""
+def test_reader_targets_a_single_page_of_the_endpoint_reads_at_most_one_page() -> None:
+    """Reader targets a single page of the endpoint reads at most one page."""
     assert BdiIndexesCompositionPortfoliosPreviewReader.int_max_pages == 1
 
 
@@ -133,10 +132,10 @@ def arranged_read_gives_one_typed_frame_with(_patch_download: None) -> tuple:
     return df_out, tuple_cols
 
 
-def test_read_gives_one_typed_frame_with_the_index_of_each_with_the_columns_in_order(
+def test_read_gives_one_typed_frame_with_the_index_of_each_keeps_the_column_order(
     arranged_read_gives_one_typed_frame_with: tuple,
 ) -> None:
-    """Read gives one typed frame with the index of each with the columns in order."""
+    """Read gives one typed frame with the index of each keeps the column order."""
     df_out, tuple_cols = arranged_read_gives_one_typed_frame_with
 
     assert list(df_out.columns[:6]) == list(tuple_cols)
@@ -205,10 +204,10 @@ def test_read_gives_one_typed_frame_with_with_stock_participation_of_the_third_r
     assert df_out["STOCK_PARTICIPATION"].iloc[2] == Decimal("2.292")
 
 
-def test_read_gives_one_typed_frame_with_the_index_of_each_row_with_the_source_key(
+def test_read_gives_one_typed_frame_with_the_index_of_each_row_stamps_the_source_key(
     arranged_read_gives_one_typed_frame_with: tuple,
 ) -> None:
-    """Read gives one typed frame with the index of each row with the source key."""
+    """Read gives one typed frame with the index of each row stamps the source key."""
     df_out, _ = arranged_read_gives_one_typed_frame_with
 
     assert (df_out["source_key"] == "bdi_indexes_composition_portfolios_preview").all()
@@ -236,19 +235,19 @@ def df_out_a_session_with_every_child_empty(
     return BdiIndexesCompositionPortfoliosPreviewReader(date(2026, 12, 24)).read()
 
 
-def test_a_session_with_every_child_empty_is_an_empty_contract_frame_with_no_rows(
+def test_a_session_with_every_child_empty_is_an_empty_contract_frame_has_no_rows(
     df_out_a_session_with_every_child_empty: pd.DataFrame,
 ) -> None:
-    """A session with every child empty is an empty contract frame with no rows."""
+    """A session with every child empty is an empty contract frame has no rows."""
     df_out = df_out_a_session_with_every_child_empty
 
     assert df_out.empty
 
 
-def test_a_session_with_every_child_empty_is_an_empty_with_the_columns_in_order(
+def test_a_session_with_every_child_empty_is_an_empty_keeps_the_column_order(
     df_out_a_session_with_every_child_empty: pd.DataFrame,
 ) -> None:
-    """A session with every child empty is an empty with the columns in order."""
+    """A session with every child empty is an empty keeps the column order."""
     df_out = df_out_a_session_with_every_child_empty
 
     assert list(df_out.columns[:6]) == list(

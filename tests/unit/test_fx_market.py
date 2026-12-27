@@ -11,9 +11,9 @@ from decimal import Decimal
 import io
 import zipfile
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     FxMarketNetSettledVolumeReader,
@@ -55,7 +55,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, str_name: str, list_lines: list[s
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr(f"{str_name}.zip", buf_inner.getvalue())
 
-    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
 def test_ct_build_url_uses_two_digit_year_date() -> None:
@@ -188,10 +188,10 @@ def test_cv_read_types_net_settled_with_the_valor_liquido_compensado_em_values(
     ]
 
 
-def test_cv_read_types_net_settled_with_the_valor_liquido_compensado_em_values_2(
+def test_net_settled_amounts_in_reais_are_exact(
     df_out_cv_read_types_net_settled_amounts: pd.DataFrame,
 ) -> None:
-    """Cv read types net settled with the valor liquido compensado em values 2."""
+    """Net settled amounts in reais are exact."""
     df_out = df_out_cv_read_types_net_settled_amounts
 
     assert df_out["VALOR_LIQUIDO_COMPENSADO_EM_R"].tolist() == [
@@ -204,10 +204,10 @@ def test_cv_read_types_net_settled_with_the_valor_liquido_compensado_em_values_2
 @pytest.mark.parametrize(
     "str_col", ["VALOR_LIQUIDO_COMPENSADO_EM_US", "VALOR_LIQUIDO_COMPENSADO_EM_R"]
 )
-def test_cv_read_types_net_settled_amounts_as_exact_checking_out_iloc_0_for_each_col(
+def test_net_settled_amounts_keep_two_decimal_places(
     df_out_cv_read_types_net_settled_amounts: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Cv read types net settled amounts as exact checking out iloc 0 for each col."""
+    """Net settled amounts keep two decimal places."""
     df_out = df_out_cv_read_types_net_settled_amounts
 
     assert df_out[str_col].iloc[0].as_tuple().exponent == -2
@@ -258,10 +258,10 @@ def list_fields_fixed_width_fields_match_contract_and(cls_reader: type) -> list:
     ("cls_reader", "int_width"),
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
-def test_fixed_width_fields_match_contract_and_are_checking_tuple_f_0_for_f(
+def test_the_fixed_width_fields_are_the_contract_columns(
     list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
 ) -> None:
-    """Fixed width fields match contract and are checking tuple f 0 for f."""
+    """The fixed width fields are the contract columns."""
     list_fields = list_fields_fixed_width_fields_match_contract_and
 
     assert tuple(f[0] for f in list_fields) == cls_reader.cls_contract.tuple_required
@@ -271,10 +271,10 @@ def test_fixed_width_fields_match_contract_and_are_checking_tuple_f_0_for_f(
     ("cls_reader", "int_width"),
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
-def test_fixed_width_fields_match_contract_and_are_contiguous_checking_fields_0_1(
+def test_the_first_fixed_width_field_starts_at_position_one(
     list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
 ) -> None:
-    """Fixed width fields match contract and are contiguous checking fields 0 1."""
+    """The first fixed width field starts at position one."""
     list_fields = list_fields_fixed_width_fields_match_contract_and
 
     assert list_fields[0][1] == 1
@@ -284,10 +284,10 @@ def test_fixed_width_fields_match_contract_and_are_contiguous_checking_fields_0_
     ("cls_reader", "int_width"),
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
-def test_fixed_width_fields_match_contract_and_are_contiguous_with_all_nxt_1_cur_2(
+def test_each_fixed_width_field_starts_where_the_previous_ends(
     list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
 ) -> None:
-    """Fixed width fields match contract and are contiguous with all nxt 1 cur 2."""
+    """Each fixed width field starts where the previous ends."""
     list_fields = list_fields_fixed_width_fields_match_contract_and
 
     assert all(
@@ -299,10 +299,10 @@ def test_fixed_width_fields_match_contract_and_are_contiguous_with_all_nxt_1_cur
     ("cls_reader", "int_width"),
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
-def test_fixed_width_fields_match_contract_and_are_contiguous_checking_fields_1_2(
+def test_the_last_fixed_width_field_ends_at_the_record_width(
     list_fields_fixed_width_fields_match_contract_and: list, *, int_width: int, cls_reader: type
 ) -> None:
-    """Fixed width fields match contract and are contiguous checking fields 1 2."""
+    """The last fixed width field ends at the record width."""
     list_fields = list_fields_fixed_width_fields_match_contract_and
 
     assert list_fields[-1][2] == int_width

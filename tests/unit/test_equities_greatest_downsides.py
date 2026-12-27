@@ -11,9 +11,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from _downloads import raw_table_body, serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -40,9 +40,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    serve_downloads(
-        monkeypatch, fn_answer=lambda _url: raw_table_body(_COLUMNS, str_rows=_RAW_ROWS)
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
 @pytest.fixture
@@ -104,18 +102,16 @@ def test_read_returns_each_row_once_keyed_by_ticker_with_4_rows(df_out: pd.DataF
     assert len(df_out) == 4
 
 
-def test_read_returns_each_row_once_keyed_by_ticker_with_not_df_out_duplicated_tckr(
+def test_no_ticker_appears_twice(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read returns each row once keyed by ticker with not df out duplicated tckr."""
+    """No ticker appears twice."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
 @pytest.mark.parametrize("str_col", BDI_EQUITIES_GREATEST_DOWNSIDES.output_columns)
-def test_read_returns_the_contract_columns_typed_checking_col_for_each_col(
-    df_out: pd.DataFrame, *, str_col: str
-) -> None:
-    """Read returns the contract columns typed checking col for each col."""
+def test_read_returns_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns each contract column."""
     assert str_col in df_out.columns
 
 
@@ -231,10 +227,10 @@ def test_decimals_come_from_source_text_not_a_float_with_price_of_the_first_row(
     assert str(df_out["PRICE"].iloc[0]) == "10.50"
 
 
-def test_decimals_come_from_source_text_not_a_float_with_price_of_the_first_row_2(
+def test_a_price_keeps_two_decimal_places(
     df_out_decimals_come_from_source_text_not: pd.DataFrame,
 ) -> None:
-    """Decimals come from source text not a float with price of the first row 2."""
+    """A price keeps two decimal places."""
     df_out = df_out_decimals_come_from_source_text_not
 
     assert df_out["PRICE"].iloc[0].as_tuple().exponent == -2

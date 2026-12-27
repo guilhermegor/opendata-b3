@@ -8,9 +8,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from _downloads import raw_table_body, serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.swap_flex import (
     BDI_SWAP_FLEX,
@@ -48,9 +48,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    serve_downloads(
-        monkeypatch, fn_answer=lambda _url: raw_table_body(_COLUMNS, str_rows=_RAW_ROWS)
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
 @pytest.fixture
@@ -74,9 +72,8 @@ def test_reader_targets_its_table_on_a_single_page_naming_swapflex_2026_12_14_20
     assert "/SwapFlex/2026-12-14/2026-12-14/" in str_url
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_its_table_on_a")
-def test_reader_targets_its_table_on_a_single_page_with_max_pages() -> None:
-    """Reader targets its table on a single page with max pages."""
+def test_reader_targets_its_table_on_a_single_page_reads_at_most_one_page() -> None:
+    """Reader targets its table on a single page reads at most one page."""
     assert BdiSwapFlexReader.int_max_pages == 1
 
 
@@ -115,28 +112,28 @@ def test_read_returns_every_column_declared_with_7_rows(
     assert len(df_out) == 7
 
 
-def test_read_returns_every_column_declared_checking_source(
+def test_source_declared_and_contract_columns_are_the_same(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared checking source."""
+    """Source declared and contract columns are the same."""
     _, set_source, set_declared = arranged_read_returns_every_column_declared
 
     assert set_source == set_declared == set(BDI_SWAP_FLEX.tuple_required)
 
 
-def test_read_returns_every_column_declared_with_not_df_out_duplicated_tckr(
+def test_no_ticker_and_due_date_row_repeats(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared with not df out duplicated tckr."""
+    """No ticker and due date row repeats."""
     df_out, _, _ = arranged_read_returns_every_column_declared
 
     assert not df_out.duplicated(["TCKR_SYMB", "DUE_DATE"]).any()
 
 
-def test_read_returns_every_column_declared_with_the_source_key(
+def test_read_returns_every_column_declared_stamps_the_source_key(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared with the source key."""
+    """Read returns every column declared stamps the source key."""
     df_out, _, _ = arranged_read_returns_every_column_declared
 
     assert (df_out["source_key"] == "bdi_swap_flex").all()
@@ -199,19 +196,19 @@ def df_out_session_without_trades_returns_an_empty(
     return BdiSwapFlexReader(_DATE).read()
 
 
-def test_session_without_trades_returns_an_empty_frame_with_no_rows(
+def test_session_without_trades_returns_an_empty_frame_has_no_rows(
     df_out_session_without_trades_returns_an_empty: pd.DataFrame,
 ) -> None:
-    """Session without trades returns an empty frame with no rows."""
+    """Session without trades returns an empty frame has no rows."""
     df_out = df_out_session_without_trades_returns_an_empty
 
     assert df_out.empty
 
 
-def test_session_without_trades_returns_an_empty_checking_set_bdi_swap_flex_tuple(
+def test_a_session_without_trades_keeps_the_contract_columns(
     df_out_session_without_trades_returns_an_empty: pd.DataFrame,
 ) -> None:
-    """Session without trades returns an empty checking set bdi swap flex tuple."""
+    """A session without trades keeps the contract columns."""
     df_out = df_out_session_without_trades_returns_an_empty
 
     assert set(BDI_SWAP_FLEX.tuple_required) <= set(df_out.columns)

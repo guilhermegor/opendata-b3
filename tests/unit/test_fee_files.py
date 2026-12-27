@@ -11,9 +11,9 @@ from decimal import Decimal
 from pathlib import Path
 import zipfile
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     FeeDailyUnitCostReader,
@@ -32,7 +32,7 @@ _CASES = {
 
 def _serve(monkeypatch: pytest.MonkeyPatch, *, path_zip: Path) -> None:
     """Patch the download seam to drop ``path_zip`` where the reader expects the download."""
-    serve_downloads(monkeypatch, fn_answer=lambda _url: path_zip.read_bytes())
+    serve(monkeypatch, fn_body=lambda _url: path_zip.read_bytes())
 
 
 def _read(monkeypatch: pytest.MonkeyPatch, *, str_code: str) -> pd.DataFrame:
@@ -147,10 +147,10 @@ def test_daily_unit_cost_values_dates_and_optional_columns_with_strtgy_leg_cd(
     assert df_out["STRTGY_LEG_CD"].notna().any()
 
 
-def test_daily_unit_cost_values_dates_and_optional_columns_with_strtgy_leg_cd_2(
+def test_some_records_have_no_strategy_leg_code(
     df_out_daily_unit_cost_values_dates_and: pd.DataFrame,
 ) -> None:
-    """Daily unit cost values dates and optional columns with strtgy leg cd 2."""
+    """Some records have no strategy leg code."""
     df_out = df_out_daily_unit_cost_values_dates_and
 
     assert df_out["STRTGY_LEG_CD"].isna().any()

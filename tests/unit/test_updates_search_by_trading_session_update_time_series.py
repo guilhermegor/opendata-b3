@@ -10,9 +10,9 @@ import datetime
 import hashlib
 import logging
 
-from _downloads import serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import UpdatesSearchByTradingSessionUpdateTimeSeriesReader as Reader
@@ -55,10 +55,10 @@ def df_out_reads_both_tables_with_datetimes() -> pd.DataFrame:
     return Reader._to_frame(str_html)
 
 
-def test_reads_both_tables_with_datetimes_with_the_columns_in_order(
+def test_reads_both_tables_with_datetimes_keeps_the_column_order(
     df_out_reads_both_tables_with_datetimes: pd.DataFrame,
 ) -> None:
-    """Reads both tables with datetimes with the columns in order."""
+    """Reads both tables with datetimes keeps the column order."""
     df_out = df_out_reads_both_tables_with_datetimes
 
     assert list(df_out.columns) == ["INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "ATUALIZACAO"]
@@ -223,7 +223,7 @@ def df_stamped(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
     pd.DataFrame
         The frame.
     """
-    serve_downloads(monkeypatch, fn_answer=lambda _url: _PAGE.encode("utf-8"))
+    serve(monkeypatch, fn_body=lambda _url: _PAGE.encode("utf-8"))
     return Reader().read()
 
 

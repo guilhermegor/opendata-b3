@@ -10,10 +10,11 @@ from datetime import date, datetime
 import io
 from pathlib import Path
 
-from _downloads import run_all, serve_downloads, zip_bytes
+from _fakes import run_all, zip_bytes
 import openpyxl
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.warranties import WarrantiesInternationalSecuritiesReader
@@ -79,9 +80,8 @@ def _serve(
     bytes_page = (str_link if str_page is None else str_page).encode("utf-8")
     dict_members = {"book.xlsx": _international_book(rows), **dict.fromkeys(tuple_other, b"")}
     bytes_zip = zip_bytes(dict_members)
-    serve_downloads(
-        monkeypatch,
-        fn_answer=lambda str_url: bytes_zip if str_url.endswith(".zip") else bytes_page,
+    serve(
+        monkeypatch, fn_body=lambda str_url: bytes_zip if str_url.endswith(".zip") else bytes_page
     )
 
 
@@ -109,10 +109,10 @@ def df_out_columns_and_every_row_kept(monkeypatch: pytest.MonkeyPatch) -> pd.Dat
     return _read(monkeypatch)
 
 
-def test_columns_and_every_row_kept_with_the_columns_in_order(
+def test_columns_and_every_row_kept_keeps_the_column_order(
     df_out_columns_and_every_row_kept: pd.DataFrame,
 ) -> None:
-    """Columns and every row kept with the columns in order."""
+    """Columns and every row kept keeps the column order."""
     df_out = df_out_columns_and_every_row_kept
 
     assert list(df_out.columns[:7]) == [
@@ -126,10 +126,10 @@ def test_columns_and_every_row_kept_with_the_columns_in_order(
     ]
 
 
-def test_columns_and_every_row_kept_counting_out(
+def test_read_keeps_every_row(
     df_out_columns_and_every_row_kept: pd.DataFrame,
 ) -> None:
-    """Columns and every row kept counting out."""
+    """Read keeps every row."""
     df_out = df_out_columns_and_every_row_kept
 
     assert len(df_out) == len(_ROWS)
@@ -144,10 +144,10 @@ def test_columns_and_every_row_kept_with_codigo_titulo(
     assert df_out["CODIGO_TITULO"].duplicated().sum() == 1
 
 
-def test_columns_and_every_row_kept_with_the_source_key(
+def test_columns_and_every_row_kept_stamps_the_source_key(
     df_out_columns_and_every_row_kept: pd.DataFrame,
 ) -> None:
-    """Columns and every row kept with the source key."""
+    """Columns and every row kept stamps the source key."""
     df_out = df_out_columns_and_every_row_kept
 
     assert df_out["source_key"].iloc[0] == "warranties_international_securities"
@@ -180,10 +180,10 @@ def test_dates_are_cut_to_the_day_and_may_be_past_with_the_data_de_vencimento_va
     assert df_out["DATA_DE_VENCIMENTO"].tolist()[4] == date(2028, 2, 15)
 
 
-def test_dates_are_cut_to_the_day_and_may_be_past_with_the_data_de_vencimento_values_2(
+def test_a_past_due_date_is_kept(
     df_out_columns_and_every_row_kept: pd.DataFrame,
 ) -> None:
-    """Dates are cut to the day and may be past with the data de vencimento values 2."""
+    """A past due date is kept."""
     df_out = df_out_columns_and_every_row_kept
 
     assert df_out["DATA_DE_VENCIMENTO"].tolist()[0] == date(2026, 12, 22)
@@ -306,10 +306,10 @@ def test_raw_files_carry_the_source_key_with_3_rows(
     assert len(list_names) == 3
 
 
-def test_raw_files_carry_the_source_key_with_all_name_startswith_warranties(
+def test_raw_file_names_start_stamps_the_source_key(
     list_names_raw_files_carry_the_source_key: list,
 ) -> None:
-    """Raw files carry the source key with all name startswith warranties."""
+    """Raw file names start stamps the source key."""
     list_names = list_names_raw_files_carry_the_source_key
 
     assert all(name.startswith("warranties_international_securities_") for name in list_names)

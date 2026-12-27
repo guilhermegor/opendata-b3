@@ -17,9 +17,10 @@ from decimal import Decimal
 import io
 import zipfile
 
-from _downloads import serve_downloads, zip_bytes
+from _fakes import zip_bytes
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts.search_trading_session import TRADABLE_SECURITY_LIST
 from opendata_b3._internal.utils.text import pascal_to_upper_snake
@@ -82,7 +83,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("SecurityList261207.zip", buf_inner.getvalue())
 
-    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
 def test_contract_is_the_71_column_header_with_71_rows() -> None:
@@ -126,10 +127,10 @@ def test_read_types_decimals_dates_and_keeps_all_columns_with_2_rows(df_out: pd.
     assert len(df_out) == 2
 
 
-def test_read_types_decimals_dates_and_keeps_all_columns_checking_set_columns(
+def test_read_keeps_every_source_column(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read types decimals dates and keeps all columns checking set columns."""
+    """Read keeps every source column."""
     assert set(_COLUMNS) <= set(df_out.columns)
 
 
@@ -154,10 +155,10 @@ def test_read_types_decimals_dates_and_keeps_all_columns_with_min_price_incremen
     assert [d.as_tuple().exponent for d in df_out["MIN_PRICE_INCREMENT"]] == [-3, -2]
 
 
-def test_read_types_decimals_dates_and_keeps_all_with_strike_price_of_the_second_row_2(
+def test_the_strike_price_keeps_two_decimal_places(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read types decimals dates and keeps all with strike price of the second row 2."""
+    """The strike price keeps two decimal places."""
     assert df_out["STRIKE_PRICE"].iloc[1].as_tuple().exponent == -2
 
 
@@ -254,7 +255,7 @@ def _serve_members(monkeypatch: pytest.MonkeyPatch, *, dict_members: dict[str, s
         Member name to text content.
     """
     bytes_outer = zip_bytes({"SecurityList261207.zip": zip_bytes(dict_members)})
-    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
+    serve(monkeypatch, fn_body=lambda _url: bytes_outer)
 
 
 def test_contract_equals_the_verbatim_real_header() -> None:

@@ -11,8 +11,8 @@ from decimal import Decimal
 import io
 import zipfile
 
-from _downloads import serve_downloads
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     InstrumentGroupParametersReader,
@@ -34,7 +34,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_member: str, str_tex
     with zipfile.ZipFile(buf_outer, "w") as zip_outer:
         zip_outer.writestr("inner.zip", buf_inner.getvalue())
 
-    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
 @pytest.fixture
@@ -283,10 +283,10 @@ def test_group_parameters_types_dates_and_with_the_data_final_do_intervalo_value
     assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2018, 8, 15)
 
 
-def test_group_parameters_types_dates_and_with_the_data_inicial_do_intervalo_values_2(
+def test_group_parameters_leave_an_absent_interval_start_null(
     arranged_group_parameters_types_dates_and_decimal: tuple,
 ) -> None:
-    """Group parameters types dates and with the data inicial do intervalo values 2."""
+    """Group parameters leave an absent interval start null."""
     _, df_out = arranged_group_parameters_types_dates_and_decimal
 
     assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].isna().tolist() == [True, False]

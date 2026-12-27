@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from _downloads import raw_table_body, serve_downloads
 import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.securities_deadline_deposities import (
     BDI_SECURITIES_DEADLINE_DEPOSITIES,
@@ -42,9 +42,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    serve_downloads(
-        monkeypatch, fn_answer=lambda _url: raw_table_body(_COLUMNS, str_rows=_RAW_ROWS)
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
 @pytest.fixture
@@ -68,9 +66,8 @@ def test_reader_targets_its_table_on_a_naming_deadlinedepositsecurities_2026_12_
     assert "/DeadlineDepositSecurities/2026-12-03/2026-12-03/" in str_url
 
 
-@pytest.mark.usefixtures("str_url_reader_targets_its_table_on_a")
-def test_reader_targets_its_table_on_a_single_page_with_max_pages() -> None:
-    """Reader targets its table on a single page with max pages."""
+def test_reader_targets_its_table_on_a_single_page_reads_at_most_one_page() -> None:
+    """Reader targets its table on a single page reads at most one page."""
     assert BdiSecuritiesDeadlineDepositiesReader.int_max_pages == 1
 
 
@@ -109,28 +106,28 @@ def test_read_returns_every_column_declared_with_3_rows(
     assert len(df_out) == 3
 
 
-def test_read_returns_every_column_declared_checking_source(
+def test_source_declared_and_contract_columns_are_the_same(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared checking source."""
+    """Source declared and contract columns are the same."""
     _, set_source, set_declared = arranged_read_returns_every_column_declared
 
     assert set_source == set_declared == set(BDI_SECURITIES_DEADLINE_DEPOSITIES.tuple_required)
 
 
-def test_read_returns_every_column_declared_with_not_df_out_duplicated_tckr(
+def test_no_ticker_code_and_earnings_row_repeats(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared with not df out duplicated tckr."""
+    """No ticker code and earnings row repeats."""
     df_out, _, _ = arranged_read_returns_every_column_declared
 
     assert not df_out.duplicated(["TCKR_SYMB", "CODE", "EARNINGS"]).any()
 
 
-def test_read_returns_every_column_declared_with_the_source_key(
+def test_read_returns_every_column_declared_stamps_the_source_key(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared with the source key."""
+    """Read returns every column declared stamps the source key."""
     df_out, _, _ = arranged_read_returns_every_column_declared
 
     assert (df_out["source_key"] == "bdi_securities_deadline_deposities").all()

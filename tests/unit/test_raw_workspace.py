@@ -68,10 +68,10 @@ def test_given_path_keeps_the_artifact_after_exit_with_path_bronze_is_dir(
     assert path_bronze.is_dir()
 
 
-def test_given_path_keeps_the_artifact_after_checking_path_bronze_in250102_zip_read(
+def test_a_given_path_keeps_the_artifact_bytes_after_exit(
     path_bronze_given_path_keeps_the_artifact_after: Path,
 ) -> None:
-    """Given path keeps the artifact after checking path bronze in250102 zip read."""
+    """A given path keeps the artifact bytes after exit."""
     path_bronze = path_bronze_given_path_keeps_the_artifact_after
 
     assert (path_bronze / "IN250102.zip").read_bytes() == b"PK\x03\x04stub"
@@ -146,19 +146,19 @@ def path_bronze_existing_directory_is_reused_not_cleared(tmp_path: Path) -> Path
     return path_bronze
 
 
-def test_existing_directory_is_reused_not_checking_path_bronze_earlier_csv_read(
+def test_a_reused_directory_keeps_the_earlier_file(
     path_bronze_existing_directory_is_reused_not_cleared: Path,
 ) -> None:
-    """Existing directory is reused not checking path bronze earlier csv read."""
+    """A reused directory keeps the earlier file."""
     path_bronze = path_bronze_existing_directory_is_reused_not_cleared
 
     assert (path_bronze / "earlier.csv").read_bytes() == b"kept"
 
 
-def test_existing_directory_is_reused_not_checking_path_bronze_later_csv_read(
+def test_a_reused_directory_holds_the_later_file(
     path_bronze_existing_directory_is_reused_not_cleared: Path,
 ) -> None:
-    """Existing directory is reused not checking path bronze later csv read."""
+    """A reused directory holds the later file."""
     path_bronze = path_bronze_existing_directory_is_reused_not_cleared
 
     assert (path_bronze / "later.csv").read_bytes() == b"also kept"

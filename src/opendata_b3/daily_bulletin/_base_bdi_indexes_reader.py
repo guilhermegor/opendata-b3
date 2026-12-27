@@ -56,14 +56,14 @@ class _BaseBdiIndexesReader(_BaseBdiReader):
 
         Parameters
         ----------
-        dict_node : dict
+        dict_node : _Table
             The index's node.
         tuple_path : tuple of str
             The labels leading to it.
 
         Returns
         -------
-        dict
+        _Table
             The table labelled ``str_leaf_label``.
 
         Raises

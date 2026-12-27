@@ -158,7 +158,7 @@ def _require_same_total(dict_payload: _Payload, *, int_page: int, int_total_reco
 
     Parameters
     ----------
-    dict_payload : dict
+    dict_payload : _Payload
         The page.
     int_page : int
         Its number.
@@ -387,7 +387,7 @@ class HistoricalSigmaReader(IngestionReader):
 
         Returns
         -------
-        dict
+        _Payload
             The parsed payload.
         """
         path_page = fn_download(

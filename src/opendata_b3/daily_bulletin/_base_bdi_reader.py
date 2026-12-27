@@ -722,7 +722,7 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        dict_table : dict
+        dict_table : _Table
             The root table.
 
         Returns
@@ -764,7 +764,7 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        dict_leaf : dict
+        dict_leaf : _Table
             The leaf table.
         tuple_path : tuple of str
             The labels leading to it.
@@ -839,11 +839,11 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        dict_node : dict
+        dict_node : _Table
             The node.
         tuple_path : tuple of str
             The labels leading to it.
-        list_children : list of dict
+        list_children : list[_Table]
             Its children.
         """
         self._require_no_children(list_children, tuple_path=tuple_path)
@@ -856,7 +856,7 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        list_children : list of dict
+        list_children : list[_Table]
             The leaf's children.
         tuple_path : tuple of str
             The labels leading to it.
@@ -874,7 +874,7 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        dict_node : dict
+        dict_node : _Table
             The leaf.
         tuple_path : tuple of str
             The labels leading to it.
@@ -897,11 +897,11 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        dict_node : dict
+        dict_node : _Table
             The node.
         tuple_path : tuple of str
             The labels leading to it.
-        list_children : list of dict
+        list_children : list[_Table]
             Its children.
 
         Returns
@@ -923,7 +923,7 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        dict_node : dict
+        dict_node : _Table
             The inner node.
         tuple_path : tuple of str
             The labels leading to it.
@@ -945,7 +945,7 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        list_children : list of dict
+        list_children : list[_Table]
             The node's children.
         tuple_path : tuple of str
             The labels leading to it.

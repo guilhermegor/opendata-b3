@@ -93,6 +93,7 @@ class RemoteZipMember(metaclass=TypeChecker):
 
 
 @functools.singledispatch
+@type_checker
 def _range_error(cls_err: object, *, str_url: str, str_range: str) -> Exception:
     """Translate a transport failure of a range request into the error to raise.
 
@@ -119,6 +120,7 @@ def _range_error(cls_err: object, *, str_url: str, str_range: str) -> Exception:
 
 
 @_range_error.register
+@type_checker
 def _http_status_error(cls_err: error.HTTPError, *, str_url: str, str_range: str) -> Exception:
     """Translate an HTTP error status, closing the response it holds open.
 
@@ -143,6 +145,7 @@ def _http_status_error(cls_err: error.HTTPError, *, str_url: str, str_range: str
 
 
 @_range_error.register
+@type_checker
 def _url_error(cls_err: error.URLError, *, str_url: str, str_range: str) -> Exception:
     """Translate a failure to reach the server.
 
@@ -164,6 +167,7 @@ def _url_error(cls_err: error.URLError, *, str_url: str, str_range: str) -> Exce
 
 
 @_range_error.register
+@type_checker
 def _broken_body_error(
     cls_err: http.client.HTTPException, *, str_url: str, str_range: str
 ) -> Exception:

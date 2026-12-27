@@ -57,6 +57,7 @@ def _resolve_text_dtypes(dict_dtypes: dict[str, str]) -> dict[str, str]:
 
 
 @singledispatch
+@type_checker
 def _decimal_from(value: object) -> object:
     """Convert a value of any other type through its text.
 
@@ -78,6 +79,7 @@ def _decimal_from(value: object) -> object:
 
 @_decimal_from.register(type(None))
 @_decimal_from.register(type(pd.NA))
+@type_checker
 def _decimal_from_missing(value: object) -> object:
     """Keep a missing value missing.
 
@@ -95,6 +97,7 @@ def _decimal_from_missing(value: object) -> object:
 
 
 @_decimal_from.register(Decimal)
+@type_checker
 def _decimal_from_decimal(value: Decimal) -> Decimal:
     """Return an exact value unchanged.
 
@@ -112,6 +115,7 @@ def _decimal_from_decimal(value: Decimal) -> Decimal:
 
 
 @_decimal_from.register(float)
+@type_checker
 def _decimal_from_float(value: float) -> object:
     """Treat NaN as missing and refuse every other float.
 
@@ -143,12 +147,15 @@ def _decimal_from_float(value: float) -> object:
 
 
 @_decimal_from.register(int)
-def _decimal_from_int(value: int) -> Decimal:
+@type_checker
+def _decimal_from_int(value: int | bool) -> Decimal:
     """Convert an integer exactly.
+
+    ``bool`` is named too: the type checker refuses it where only ``int`` is declared.
 
     Parameters
     ----------
-    value : int
+    value : int or bool
         The value.
 
     Returns
@@ -192,6 +199,7 @@ def _to_decimal(value: object) -> object:
 
 
 @singledispatch
+@type_checker
 def _date_from(value: object) -> object:
     """Parse a value of any other type through its text.
 
@@ -216,6 +224,7 @@ def _date_from(value: object) -> object:
 
 @_date_from.register(type(None))
 @_date_from.register(type(pd.NA))
+@type_checker
 def _date_from_missing(value: object) -> object:
     """Keep a missing value missing.
 
@@ -233,6 +242,7 @@ def _date_from_missing(value: object) -> object:
 
 
 @_date_from.register(datetime)
+@type_checker
 def _date_from_datetime(value: datetime) -> date:
     """Drop the time of a datetime.
 
@@ -250,6 +260,7 @@ def _date_from_datetime(value: datetime) -> date:
 
 
 @_date_from.register(date)
+@type_checker
 def _date_from_date(value: date) -> date:
     """Return a date unchanged.
 

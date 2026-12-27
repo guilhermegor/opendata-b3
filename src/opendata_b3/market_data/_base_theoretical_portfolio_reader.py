@@ -326,7 +326,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
 
         Returns
         -------
-        dict
+        _Payload
             The parsed payload.
         """
         path_page = fn_download(

@@ -250,7 +250,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
         Returns
         -------
-        tuple of (str, dict)
+        tuple[str, _Payload]
             The URL asked for and the parsed payload.
         """
         str_url = self.build_url(
@@ -267,7 +267,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
         Parameters
         ----------
-        dict_page : dict
+        dict_page : _PageBlock
             The ``page`` block.
 
         Returns
@@ -299,7 +299,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
         Parameters
         ----------
-        dict_payload : dict
+        dict_payload : _Payload
             The page.
         int_page : int
             Its number.
@@ -371,7 +371,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
         Parameters
         ----------
-        set_missing : set of str
+        set_missing : AbstractSet[str]
             Declared fields the row lacks.
 
         Raises
@@ -389,7 +389,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
         Parameters
         ----------
-        set_unknown : set of str
+        set_unknown : AbstractSet[str]
             Fields of the row that are not declared.
 
         Raises

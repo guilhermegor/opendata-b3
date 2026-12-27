@@ -9,6 +9,7 @@ nav:
   - Referência da API:
       - Visão geral: api/index.md
       - Referência: api/reference.md
+      - Configuração: api/config.md
       - Boletim Diário (BDI):
           - Visão geral: api/daily_bulletin/index.md
           - Posições em aberto de BTB: api/daily_bulletin/btb_lending_open_positions.md

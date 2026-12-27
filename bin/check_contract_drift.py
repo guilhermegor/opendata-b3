@@ -34,8 +34,7 @@ import sys
 from typing import Any
 import urllib.request
 
-from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE
-from opendata_b3._internal.utils.retry import RetryPolicy
+from opendata_b3.config import RetryPolicy
 from opendata_b3.search_trading_session import (
     InstrumentsLayoutMetaReader,
     instruments_file as _inst,
@@ -172,7 +171,7 @@ def collect_drift(int_timeout_s: int = 60) -> list[str] | None:
         print("layout asset unavailable — skipping this run (not drift)", file=sys.stderr)
         return None
     return layout_drift(
-        INSTRUMENTS_FILE.str_name,
+        _inst.InstrumentsFileReader.cls_contract.str_name,
         frozenset_mapped=mapped_columns(),
         frozenset_layout=frozenset_layout,
     )

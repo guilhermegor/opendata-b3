@@ -1,5 +1,6 @@
 """Integration tests for ``bin/check_specs_structure.sh``, run as a subprocess."""
 
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -26,6 +27,8 @@ def path_feature(tmp_path: Path) -> Path:
     (path_feature / "design.md").write_bytes(b"# One thing\n")
     (path_feature / "tasks.md").write_bytes(
         b"- [ ] a\n-  [~] feat/b\n1.\t[x] c\n- [Design](design.md)\n- [Plan][plan]\n"
+        b"- ~~~md\n  - [?] fenced in an item\n  ~~~\n- ```x``` inline\n"
+        b"    - [ ] nested\n\ntext\n\n    - [?] indented code\n\n-     - [?] code in an item\n"
     )
     (path_feature / "pr.md").write_bytes(b"body\n")
     (path_feature / "pr-1-ready.md").write_bytes(b"body\n")
@@ -55,7 +58,7 @@ def _check(*tuple_args: str) -> subprocess.CompletedProcess:
 
 
 def test_a_valid_tree_passes(path_feature: Path) -> None:
-    """Task markers may follow several spaces or a tab, and a list of links has none."""
+    """Spacing after the list marker varies; links and code blocks hold no task marker."""
     cls_run = _check("--root", str(path_feature.parents[2]))
 
     assert (cls_run.returncode, "layout is valid" in cls_run.stdout) == (0, True)
@@ -68,6 +71,15 @@ def test_a_word_that_starts_with_pr_is_no_pr_body(path_feature: Path) -> None:
     assert _check("--root", str(path_feature.parents[2])).returncode == 0
 
 
+def test_the_status_lines_use_the_shared_helper(path_feature: Path) -> None:
+    """``bin/`` prints its status through ``print_status`` of ``lib/common.sh``."""
+    (path_feature / "pr_draft.md").write_bytes(b"body\n")
+    cls_run = _check("--root", str(path_feature.parents[2]))
+
+    int_the_finding_and_the_total = 2
+    assert cls_run.stdout.count("[\u2717]") == int_the_finding_and_the_total
+
+
 @pytest.mark.parametrize("str_name", ["pr.old.md", "pr_draft.md", "pr-1.md", "PR.md"])
 def test_a_malformed_pr_body_name_is_refused(path_feature: Path, *, str_name: str) -> None:
     """Only ``pr.md`` and ``pr-<N>-<slug>.md`` name a PR body."""
@@ -78,13 +90,43 @@ def test_a_malformed_pr_body_name_is_refused(path_feature: Path, *, str_name: st
     assert (cls_run.returncode, f"{str_name} is not pr.md or" in cls_run.stdout) == (1, True)
 
 
-@pytest.mark.parametrize("str_task", ["- [?] a", "-  [?] a", "-\t[?] a", "-  [~] agent-7"])
+@pytest.mark.parametrize(
+    "str_task",
+    [
+        "- [?] a",
+        "-  [?] a",
+        "-\t[?] a",
+        "-  [~] agent-7",
+        "- a\n    - [?] nested",
+        "- a\n    - b\n\n        - [?] nested twice",
+        "- ~~~\n  code\n  ~~~\n- [?] after a fence",
+    ],
+)
 def test_an_invalid_task_marker_is_refused(path_feature: Path, *, str_task: str) -> None:
     """More space after the list marker does not hide a bad marker."""
     (path_feature / "tasks.md").write_bytes(f"{str_task}\n".encode())
     cls_run = _check("--root", str(path_feature.parents[2]))
 
     assert (cls_run.returncode, "markers are [ ]" in cls_run.stdout) == (1, True)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no newline in a file name")
+@pytest.mark.parametrize(
+    "str_path",
+    [
+        "features/one-thing\nBad_Name/plan.md",
+        "features/one-thing/pr.old\npr.md",
+        "backlog/one-thing_20261227_010000.md\nwrong.md",
+        "backlog/one-thing_20261227_010000.md\n",
+    ],
+)
+def test_a_name_with_a_newline_is_refused(path_feature: Path, *, str_path: str) -> None:
+    """One valid line does not make the whole name valid."""
+    path_file = path_feature.parents[1] / str_path
+    path_file.parent.mkdir(exist_ok=True)
+    path_file.write_bytes(b"x\n")
+
+    assert _check("--root", str(path_feature.parents[2])).returncode == 1
 
 
 @pytest.mark.parametrize("str_name", ["features", "backlog", "_lessons"])

@@ -476,7 +476,7 @@ def test_corporate_ca_bundle_is_a_union_not_a_replacement(tmp_path: Path) -> Non
 def test_bundle_construction_refuses_when_only_the_corporate_ca_is_available(
     tmp_path: Path,
 ) -> None:
-    """With no certifi and no host bundle, writing the file would narrow the trust store.
+    """With no certifi, host bundle or system roots, the file would narrow the trust store.
 
     A union of exactly one source is a replacement wearing the word "union" — the same defect
     this function exists to remove, reached from the other direction. It must fail loudly so
@@ -491,11 +491,12 @@ def test_bundle_construction_refuses_when_only_the_corporate_ca_is_available(
     dict_env = {k: v for k, v in os.environ.items() if k not in _CA_ENV_VARS}
     path_sitecustomize = tmp_path / "sitecustomize.py"
     path_sitecustomize.write_text(
-        "import sys\n"
+        "import ssl, sys\n"
         "from importlib.abc import MetaPathFinder\n"
+        "ssl.SSLContext.load_default_certs = lambda *args, **kwargs: None\n"
         "class _Block(MetaPathFinder):\n"
         "    def find_spec(self, fullname, path=None, target=None):\n"
-        "        if fullname in ('certifi', 'pip._vendor.certifi'):\n"
+        "        if fullname == 'certifi':\n"
         "            raise ModuleNotFoundError(fullname)\n"
         "        return None\n"
         "sys.meta_path.insert(0, _Block())\n",

@@ -242,7 +242,7 @@ def pr_trigger_unfiltered(dict_on: object) -> bool:
     return "pull_request" in dict_on and event_unfiltered(dict_on["pull_request"])
 
 
-def branches_cover_base(branches: object) -> bool:
+def branches_cover_base(obj_branches: object) -> bool:
     """Whether a `branches:` value always matches a PR into the base (literal, no negation).
 
     Anything but a string or a list of strings, or any `!` entry, stays conditional (the safe
@@ -250,7 +250,7 @@ def branches_cover_base(branches: object) -> bool:
 
     Parameters
     ----------
-    branches : object
+    obj_branches : object
         The event's ``branches:`` value, of any YAML type.
 
     Returns
@@ -258,7 +258,7 @@ def branches_cover_base(branches: object) -> bool:
     bool
         ``True`` only for a string or list naming the base branch with no ``!`` entry.
     """
-    list_branches = [branches] if isinstance(branches, str) else branches
+    list_branches = [obj_branches] if isinstance(obj_branches, str) else obj_branches
     if not isinstance(list_branches, list) or not all(
         isinstance(str_branch, str) for str_branch in list_branches
     ):
@@ -294,12 +294,12 @@ def event_unfiltered(dict_event: dict | None) -> bool:
     return set(list_types) >= PR_TYPES
 
 
-def matrix_text(value: object) -> str:
+def matrix_text(obj_value: object) -> str:
     """Render a matrix value as GitHub renders it (booleans lowercase).
 
     Parameters
     ----------
-    value : object
+    obj_value : object
         One matrix value as YAML loaded it.
 
     Returns
@@ -307,7 +307,7 @@ def matrix_text(value: object) -> str:
     str
         The text GitHub puts in the check name.
     """
-    return str(value).lower() if isinstance(value, bool) else str(value)
+    return str(obj_value).lower() if isinstance(obj_value, bool) else str(obj_value)
 
 
 def expand_name(str_name: str, *, dict_job: dict) -> list:
@@ -359,7 +359,30 @@ def expand_name(str_name: str, *, dict_job: dict) -> list:
     return list_names
 
 
-def job_runs(dict_job_map: dict, *, str_id: str, dict_context: dict) -> bool | None:
+def job_states(dict_job_map: dict, *, dict_context: dict) -> dict:
+    """Return, for each job of a workflow, whether it runs in one event.
+
+    Parameters
+    ----------
+    dict_job_map : dict
+        The workflow's ``jobs:`` mapping.
+    dict_context : dict
+        Context field to its value.
+
+    Returns
+    -------
+    dict
+        Job id to the result of ``job_runs``.
+    """
+    dict_states = {}
+    for str_id in dict_job_map:
+        job_runs(dict_job_map, str_id=str_id, dict_context=dict_context, dict_states=dict_states)
+    return dict_states
+
+
+def job_runs(
+    dict_job_map: dict, *, str_id: str, dict_context: dict, dict_states: dict
+) -> bool | None:
     """Return whether a job runs in one event, on a run where nothing fails or is cancelled.
 
     As on GitHub, a job whose needed jobs were skipped is skipped too, unless its ``if:`` calls
@@ -373,6 +396,8 @@ def job_runs(dict_job_map: dict, *, str_id: str, dict_context: dict) -> bool | N
         The job.
     dict_context : dict
         Context field to its value.
+    dict_states : dict
+        Results already known for this workflow and event; this one is added to it.
 
     Returns
     -------
@@ -381,21 +406,26 @@ def job_runs(dict_job_map: dict, *, str_id: str, dict_context: dict) -> bool | N
     """
     if str_id not in dict_job_map:
         return False
+    if str_id in dict_states:
+        return dict_states[str_id]
+    dict_states[str_id] = None
     dict_job = dict_job_map[str_id]
     list_needs = dict_job.get("needs") or []
     list_needs = [list_needs] if isinstance(list_needs, str) else list_needs
     bool_needs = all_of(
         [
-            job_runs(dict_job_map, str_id=str_need, dict_context=dict_context)
+            job_runs(
+                dict_job_map, str_id=str_need, dict_context=dict_context, dict_states=dict_states
+            )
             for str_need in list_needs
         ]
     )
     bool_if = eval_job_if(
         dict_job.get("if"), dict_context=dict_context | {"success()": bool_needs}
     )
-    if RE_STATUS_CALL.search(str(dict_job.get("if"))):
-        return bool_if
-    return all_of([bool_needs, bool_if])
+    bool_own_status = RE_STATUS_CALL.search(str(dict_job.get("if"))) is not None
+    dict_states[str_id] = bool_if if bool_own_status else all_of([bool_needs, bool_if])
+    return dict_states[str_id]
 
 
 def load_workflow(path_file: pathlib.Path) -> dict:
@@ -437,8 +467,8 @@ def job_names(dict_job_map: dict, *, str_id: str) -> list:
     dict_job = dict_job_map[str_id]
     if "uses" in dict_job:
         raise UnsupportedError(
-            f"reusable-workflow job '{str_id}' is unsupported; "
-            "add its emitted check names to the policy file by hand"
+            f"the check names of reusable-workflow job '{str_id}' cannot be told here; "
+            "require a check that a job of this repository's PR workflows emits instead"
         )
     return expand_name(str(dict_job.get("name", str_id)), dict_job=dict_job)
 
@@ -466,10 +496,8 @@ def pr_jobs(path_dir: pathlib.Path) -> tuple:
             continue
         dict_job_map = dict_wf.get("jobs") or {}
         bool_every_pr = pr_trigger_unfiltered(dict_on)
-        for str_id in dict_job_map:
-            bool_always = bool_every_pr and (
-                job_runs(dict_job_map, str_id=str_id, dict_context=dict_context) is True
-            )
+        for str_id, bool_runs in job_states(dict_job_map, dict_context=dict_context).items():
+            bool_always = bool_every_pr and bool_runs is True
             try:
                 list_names = job_names(dict_job_map, str_id=str_id)
             except UnsupportedError as cls_exc:
@@ -500,12 +528,13 @@ def posts_check_run(path_file: pathlib.Path, *, str_name: str) -> bool:
     if not set_events & {"pull_request", "pull_request_target", "workflow_run"}:
         return False
     return any(
-        job_posts(obj_job, str_name=str_name) for obj_job in (dict_wf.get("jobs") or {}).values()
+        job_posts(obj_job, str_name=str_name, dict_context={})
+        for obj_job in (dict_wf.get("jobs") or {}).values()
     )
 
 
-def job_posts(obj_job: object, *, str_name: str) -> bool:
-    """Return True when a step of the job posts check-run `str_name`.
+def job_posts(obj_job: object, *, str_name: str, dict_context: dict) -> bool:
+    """Return True when a step that may run in one event posts check-run `str_name`.
 
     Parameters
     ----------
@@ -513,17 +542,21 @@ def job_posts(obj_job: object, *, str_name: str) -> bool:
         One job, as YAML loaded it.
     str_name : str
         The check-run name looked for.
+    dict_context : dict
+        Context field to its value.
 
     Returns
     -------
     bool
         ``False`` also for a job without steps.
     """
+    dict_step_context = dict_context | {"success()": True}
     list_steps = obj_job.get("steps") or [] if isinstance(obj_job, dict) else []
     return any(
         step_posts_check_run(obj_step, str_name=str_name)
         for obj_step in list_steps
         if isinstance(obj_step, dict)
+        and eval_job_if(obj_step.get("if"), dict_context=dict_step_context) is not False
     )
 
 
@@ -934,13 +967,11 @@ def posts_on_new_pr(dict_wf: dict, *, str_name: str, dict_events_by_name: dict) 
         ``True`` when a job that such an event can reach posts it.
     """
     dict_job_map = dict_wf.get("jobs") or {}
-    list_posting = [
-        str_id for str_id, obj_job in dict_job_map.items() if job_posts(obj_job, str_name=str_name)
-    ]
     return any(
-        job_runs(dict_job_map, str_id=str_id, dict_context=dict_context) is not False
+        bool_runs is not False
+        and job_posts(dict_job_map[str_id], str_name=str_name, dict_context=dict_context)
         for dict_context in new_pr_contexts(dict_wf, dict_events_by_name=dict_events_by_name)
-        for str_id in list_posting
+        for str_id, bool_runs in job_states(dict_job_map, dict_context=dict_context).items()
     )
 
 

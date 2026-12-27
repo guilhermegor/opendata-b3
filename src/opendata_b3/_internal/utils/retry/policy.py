@@ -58,13 +58,33 @@ class RetryPolicy(metaclass=TypeChecker):
             ``"exponential"``, ``"linear"``, ``"constant"``, or a wait is negative or
             non-finite.
         """
+        self._validate_attempts()
+        self._validate_strategy()
+        self._validate_waits()
+
+    def _validate_attempts(self) -> None:
+        """Refuse a policy that would never call the operation.
+
+        Raises
+        ------
+        ValueError
+            If ``int_max_attempts`` is below 1.
+        """
         if self.int_max_attempts < 1:
             raise ValueError("int_max_attempts must be >= 1")
+
+    def _validate_strategy(self) -> None:
+        """Refuse an unknown backoff strategy.
+
+        Raises
+        ------
+        ValueError
+            If ``str_strategy`` is not a known one.
+        """
         if self.str_strategy not in _STRATEGIES:
             raise ValueError(
                 f"str_strategy must be one of {sorted(_STRATEGIES)}, got {self.str_strategy!r}"
             )
-        self._validate_waits()
 
     def _validate_waits(self) -> None:
         """Reject wait values ``time.sleep`` cannot accept.

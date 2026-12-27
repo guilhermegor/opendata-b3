@@ -55,7 +55,7 @@ def test_url_targets_the_endpoint_page() -> None:
 
 
 def test_url_uses_the_pregao_download_base() -> None:
-    """The URL names ``TS`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
+    """The URL is built on ``PREGAO_DOWNLOAD_BASE``."""
     str_url = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).build_url()
     assert module.PREGAO_DOWNLOAD_BASE in str_url
 
@@ -69,7 +69,7 @@ def test_read_returns_every_line() -> None:
 
 @pytest.mark.usefixtures("_patch_download")
 def test_read_keeps_the_sign_and_scale_of_the_rate() -> None:
-    """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
+    """``TAXA_TEORICA`` keeps sign and seven decimals."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
     assert df_out["TAXA_TEORICA"].tolist() == [
         Decimal("0.0716000"),
@@ -80,42 +80,42 @@ def test_read_keeps_the_sign_and_scale_of_the_rate() -> None:
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_keeps_the_data_de_geracao_do_arquivo_value_of_row_0() -> None:
-    """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
+def test_read_parses_the_file_generation_date() -> None:
+    """The file generation date parses to a ``date``."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 4)
 
 
 @pytest.mark.usefixtures("_patch_download")
 def test_read_keeps_an_accented_description() -> None:
-    """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
+    """The description keeps its accented letters."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
     assert df_out["DESCRICAO_DA_TAXA"].tolist()[2] == "IPCA SINTÉTICO"
 
 
 @pytest.mark.usefixtures("_patch_download")
 def test_read_keeps_leading_zeros_in_the_vertex_code() -> None:
-    """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
+    """The vertex code keeps its zero padding."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
     assert df_out["CODIGO_DO_VERTICE"].tolist()[1] == "00001"
 
 
 @pytest.mark.usefixtures("_patch_download")
 def test_read_returns_the_calendar_days() -> None:
-    """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
+    """The calendar-day counts are read in order."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
     assert df_out["NUMERO_DE_DIAS_CORRIDOS_DA_TAXA_DE_JURO"].tolist() == [87, 3, 3, 12309]
 
 
 @pytest.mark.usefixtures("_patch_download")
 def test_read_returns_the_banking_days() -> None:
-    """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
+    """The banking-day counts are read in order."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
     assert df_out["NUMERO_DE_SAQUES_DA_TAXA_DE_JURO"].tolist() == [57, 1, 1, 8440]
 
 
 @pytest.mark.usefixtures("_patch_download")
 def test_read_leaves_no_leading_column_missing() -> None:
-    """Rates are signed Decimals with 7 places; codes keep padding; the date is a date."""
+    """The leading layout columns have no missing value."""
     df_out = DerivativesMarketSwapMarketRatesReader(date(2026, 12, 4)).read()
     assert not df_out[list(df_out.columns[:12])].isna().any().any()

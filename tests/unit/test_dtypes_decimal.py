@@ -15,8 +15,10 @@ import pytest
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 
 
-def test_read_keeps_the_vlm_value_of_row_0() -> None:
-    """A numeric string is converted without passing through a binary float.
+def test_a_numeric_string_converts_without_passing_through_a_float() -> None:
+    """The parsed value equals the source digits.
+
+    A numeric string is converted without passing through a binary float.
 
     ``float("1984223115.42")`` is ``1984223115.4200000762939453125``; the assertion below is
     exact equality precisely because that near-miss is the whole failure mode.
@@ -26,19 +28,17 @@ def test_read_keeps_the_vlm_value_of_row_0() -> None:
     assert df_out["VLM"].iloc[0] == Decimal("1984223115.42")
 
 
-def test_read_keeps_the_vlm_value_of_row_1() -> None:
-    """A numeric string is converted without passing through a binary float.
-
-    ``float("1984223115.42")`` is ``1984223115.4200000762939453125``; the assertion below is
-    exact equality precisely because that near-miss is the whole failure mode.
-    """
+def test_a_cents_string_converts_exactly() -> None:
+    """``"0.01"`` becomes ``Decimal("0.01")``."""
     df_in = pd.DataFrame({"VLM": ["1984223115.42", "0.01"]})
     df_out = apply_dtypes(df_in, list_decimal_cols=["VLM"])
     assert df_out["VLM"].iloc[1] == Decimal("0.01")
 
 
-def test_read_keeps_the_price_text_of_row_0() -> None:
-    """Trailing zeros survive: the source's own scale is the scale, unrounded and unpadded.
+def test_a_two_decimal_price_keeps_its_scale() -> None:
+    """``"1.50"`` still prints two decimals.
+
+    Trailing zeros survive: the source's own scale is the scale, unrounded and unpadded.
 
     No precision is *decided* at ingestion. ``1.50`` stays two-decimal and ``1.5000`` stays
     four, because how many decimals a value carries is information the source published —
@@ -49,32 +49,24 @@ def test_read_keeps_the_price_text_of_row_0() -> None:
     assert str(df_out["PRICE"].iloc[0]) == "1.50"
 
 
-def test_read_keeps_the_price_text_of_row_1() -> None:
-    """Trailing zeros survive: the source's own scale is the scale, unrounded and unpadded.
-
-    No precision is *decided* at ingestion. ``1.50`` stays two-decimal and ``1.5000`` stays
-    four, because how many decimals a value carries is information the source published —
-    quantising it here would discard evidence a warehouse may need.
-    """
+def test_a_four_decimal_price_keeps_its_scale() -> None:
+    """``"1.5000"`` still prints four decimals."""
     df_in = pd.DataFrame({"PRICE": ["1.50", "1.5000", "2"]})
     df_out = apply_dtypes(df_in, list_decimal_cols=["PRICE"])
     assert str(df_out["PRICE"].iloc[1]) == "1.5000"
 
 
-def test_read_keeps_the_price_text_of_row_2() -> None:
-    """Trailing zeros survive: the source's own scale is the scale, unrounded and unpadded.
-
-    No precision is *decided* at ingestion. ``1.50`` stays two-decimal and ``1.5000`` stays
-    four, because how many decimals a value carries is information the source published —
-    quantising it here would discard evidence a warehouse may need.
-    """
+def test_an_integer_price_gains_no_decimals() -> None:
+    """``"2"`` still prints without decimals."""
     df_in = pd.DataFrame({"PRICE": ["1.50", "1.5000", "2"]})
     df_out = apply_dtypes(df_in, list_decimal_cols=["PRICE"])
     assert str(df_out["PRICE"].iloc[2]) == "2"
 
 
 def test_decimals_sum_exactly() -> None:
-    """Aggregating stays exact — this is what the warehouse does to these columns.
+    """``0.10 + 0.20 + 0.30`` as Decimals is exactly ``0.60``.
+
+    Aggregating stays exact — this is what the warehouse does to these columns.
 
     Summed as floats, ``0.01`` five hundred thousand times drifts off ``5000.00``; the errors
     are individually invisible and collectively a reconciliation failure.
@@ -85,11 +77,7 @@ def test_decimals_sum_exactly() -> None:
 
 
 def test_binary_floats_do_not_sum_exactly() -> None:
-    """Aggregating stays exact — this is what the warehouse does to these columns.
-
-    Summed as floats, ``0.01`` five hundred thousand times drifts off ``5000.00``; the errors
-    are individually invisible and collectively a reconciliation failure.
-    """
+    """``0.1 + 0.2 + 0.3`` as floats is not ``0.6``, the failure avoided."""
     assert 0.10 + 0.20 + 0.30 != 0.60
 
 

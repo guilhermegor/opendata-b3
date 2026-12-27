@@ -60,7 +60,7 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's OptionsPurshase table for the requested session."""
+    """The URL contains ``/2026-12-09/2026-12-09/``."""
     str_url = BdiDerivativesCallsMostTradedReader(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
 
@@ -76,7 +76,7 @@ def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
-    """Five rows, five distinct tickers — the echoed pages are never requested."""
+    """No row is read twice."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
@@ -87,12 +87,12 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries the five source columns, the sixth unnamed value dropped."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
-def test_read_keeps_the_due_date_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries the five source columns, the sixth unnamed value dropped."""
+def test_read_parses_the_due_date(df_out: pd.DataFrame) -> None:
+    """``DUE_DATE`` parses from the ISO timestamp."""
     assert df_out["DUE_DATE"].iloc[0] == date(2027, 6, 18)
 
 
@@ -109,13 +109,13 @@ def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
 
 
 def test_exercise_price_is_exact(df_out: pd.DataFrame) -> None:
-    """Strike, volume and share equal the source's printed digits — no binary-float noise."""
+    """``EXER_PRIC`` equals the source's printed digits."""
     sr_first = df_out.iloc[0]
     assert sr_first["EXER_PRIC"] == Decimal("16.58")
 
 
 def test_traded_volume_is_exact(df_out: pd.DataFrame) -> None:
-    """Strike, volume and share equal the source's printed digits — no binary-float noise."""
+    """The traded volume equals the source's printed digits."""
     sr_first = df_out.iloc[0]
     assert sr_first["VLM_TRADED_DAY"] == Decimal("15032.5")
 
@@ -127,7 +127,7 @@ def test_share_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
 
 
 def test_read_returns_part_as_decimals(df_out: pd.DataFrame) -> None:
-    """Strike, volume and share equal the source's printed digits — no binary-float noise."""
+    """``PART`` holds only ``Decimal`` values."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PART"])
 
 
@@ -137,14 +137,14 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section exports this reader class."""
     assert (
         daily_bulletin.BdiDerivativesCallsMostTradedReader is BdiDerivativesCallsMostTradedReader
     )
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiDerivativesCallsMostTradedReader" in daily_bulletin.__all__
 
 
@@ -154,8 +154,8 @@ def test_reader_is_not_exported_from_the_root() -> None:
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_keeps_the_exer_pric_text_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+def test_strike_keeps_its_trailing_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``64.50`` prints as ``64.50``."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
@@ -165,8 +165,8 @@ def test_read_keeps_the_exer_pric_text_of_row_0(monkeypatch: pytest.MonkeyPatch)
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_keeps_the_vlm_traded_day_text_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+def test_traded_volume_keeps_its_trailing_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``1.10`` prints as ``1.10``."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
@@ -176,7 +176,7 @@ def test_read_keeps_the_vlm_traded_day_text_of_row_0(monkeypatch: pytest.MonkeyP
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_keeps_the_part_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_share_keeps_18_significant_digits(monkeypatch: pytest.MonkeyPatch) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",

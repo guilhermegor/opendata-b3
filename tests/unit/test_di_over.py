@@ -72,17 +72,17 @@ def test_url_targets_the_endpoint_page() -> None:
 
 
 def test_reader_is_declared_single_page() -> None:
-    """One row per session: a single, unsorted page, so the URL has no ``?sort=``."""
+    """The reader class declares a single page."""
     assert BdiDiOverReader.int_max_pages == 1
 
 
 def test_reader_is_declared_unsorted() -> None:
-    """One row per session: a single, unsorted page, so the URL has no ``?sort=``."""
+    """The reader class declares no sort order."""
     assert BdiDiOverReader.str_sort is None
 
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
-    """The six source columns arrive typed as declared, in the source order."""
+    """The read yields 4 row(s)."""
     assert len(df_out) == 4
 
 
@@ -91,19 +91,19 @@ def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> 
     assert list(df_out.columns[:6]) == list(BDI_DI_OVER.tuple_required)
 
 
-def test_read_keeps_the_rpt_dt_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The six source columns arrive typed as declared, in the source order."""
+def test_read_parses_the_report_date(df_out: pd.DataFrame) -> None:
+    """The report date parses to the session date."""
     assert df_out["RPT_DT"].iloc[0] == date(2026, 12, 4)
 
 
 def test_read_types_nmbr_ops_as_int64(df_out: pd.DataFrame) -> None:
-    """The six source columns arrive typed as declared, in the source order."""
+    """``NMBR_OPS`` is typed ``Int64``."""
     assert str(df_out["NMBR_OPS"].dtype) == "Int64"
 
 
 @pytest.mark.parametrize("str_col", ["AVERAGE", "DAILY_FACTOR", "SELIC_RATE"])
 def test_read_returns_decimal_columns_as_decimals(df_out: pd.DataFrame, *, str_col: str) -> None:
-    """The six source columns arrive typed as declared, in the source order."""
+    """The declared decimal column holds only Decimals."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col]), str_col
 
 
@@ -113,32 +113,34 @@ def test_count_is_not_published_as_a_ticker(df_out: pd.DataFrame) -> None:
 
 
 def test_read_returns_the_operation_counts(df_out: pd.DataFrame) -> None:
-    """The API's ``TckrSymb`` holds the number of operations and is renamed ``NMBR_OPS``."""
+    """``NMBR_OPS`` holds the served operation counts."""
     assert df_out["NMBR_OPS"].tolist() == [4, 9, 0, 2]
 
 
-def test_read_keeps_the_daily_factor_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """Decimals equal the source text, whole numbers and cents included."""
+def test_read_keeps_the_daily_factor_exact(df_out: pd.DataFrame) -> None:
+    """``DAILY_FACTOR`` equals the source digits."""
     assert df_out["DAILY_FACTOR"].iloc[0] == Decimal("1.00050788")
 
 
-def test_read_keeps_the_financial_volume_value_of_row_1(df_out: pd.DataFrame) -> None:
+def test_read_keeps_a_volume_with_cents_exact(df_out: pd.DataFrame) -> None:
     """Decimals equal the source text, whole numbers and cents included."""
     assert df_out["FINANCIAL_VOLUME"].iloc[1] == Decimal("3545440.05")
 
 
-def test_read_keeps_the_financial_volume_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """Decimals equal the source text, whole numbers and cents included."""
+def test_read_keeps_a_whole_volume_exact(df_out: pd.DataFrame) -> None:
+    """The whole volume reads as the exact ``Decimal``."""
     assert df_out["FINANCIAL_VOLUME"].iloc[0] == Decimal("2997574")
 
 
-def test_read_keeps_the_daily_factor_value_of_row_2(df_out: pd.DataFrame) -> None:
-    """Decimals equal the source text, whole numbers and cents included."""
+def test_read_keeps_a_zero_daily_factor(df_out: pd.DataFrame) -> None:
+    """A zero ``DAILY_FACTOR`` stays zero, not missing."""
     assert df_out["DAILY_FACTOR"].iloc[2] == Decimal("0")
 
 
 def test_a_null_volume_is_missing(df_out: pd.DataFrame) -> None:
-    """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
+    """The 2025-12-08 row has a missing ``FINANCIAL_VOLUME``.
+
+    B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
 
     The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
     """
@@ -147,54 +149,36 @@ def test_a_null_volume_is_missing(df_out: pd.DataFrame) -> None:
 
 
 def test_a_null_volume_row_keeps_its_operation_count(df_out: pd.DataFrame) -> None:
-    """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
-
-    The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
-    """
+    """The row with no volume still carries ``NMBR_OPS``."""
     ser_row = df_out[df_out["RPT_DT"] == date(2025, 12, 8)].iloc[0]
     assert ser_row["NMBR_OPS"] == 2
 
 
 def test_a_null_volume_row_keeps_its_average(df_out: pd.DataFrame) -> None:
-    """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
-
-    The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
-    """
+    """The row with no volume still carries ``AVERAGE``."""
     ser_row = df_out[df_out["RPT_DT"] == date(2025, 12, 8)].iloc[0]
     assert ser_row["AVERAGE"] == Decimal("14.9")
 
 
 def test_a_null_volume_row_keeps_its_daily_factor(df_out: pd.DataFrame) -> None:
-    """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
-
-    The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
-    """
+    """The row with no volume still carries ``DAILY_FACTOR``."""
     ser_row = df_out[df_out["RPT_DT"] == date(2025, 12, 8)].iloc[0]
     assert ser_row["DAILY_FACTOR"] == Decimal("1.00055131")
 
 
 def test_a_null_volume_row_keeps_its_selic_rate(df_out: pd.DataFrame) -> None:
-    """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
-
-    The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
-    """
+    """The row with no volume still carries ``SELIC_RATE``."""
     ser_row = df_out[df_out["RPT_DT"] == date(2025, 12, 8)].iloc[0]
     assert ser_row["SELIC_RATE"] == Decimal("14.9")
 
 
 def test_the_other_volumes_are_present(df_out: pd.DataFrame) -> None:
-    """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
-
-    The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
-    """
+    """The other three rows have a volume."""
     assert df_out["FINANCIAL_VOLUME"].notna().sum() == 3
 
 
 def test_the_present_volumes_are_decimals(df_out: pd.DataFrame) -> None:
-    """B3's null volume (2025-12-08..11) stays missing; the other columns keep their values.
-
-    The glossary says a missing value shows as "-"; the live source sends JSON ``null``.
-    """
+    """Every present volume is a ``Decimal``."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["FINANCIAL_VOLUME"].dropna())
 
 
@@ -220,14 +204,14 @@ def test_a_session_without_data_has_no_rows(monkeypatch: pytest.MonkeyPatch) -> 
 def test_a_session_without_data_keeps_the_contract_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A holiday or weekend returns no rows, and the read still honours the contract."""
+    """The empty frame still has the contract's columns."""
     _install_download(monkeypatch, list_rows=[])
     df_out = BdiDiOverReader(date(2026, 11, 20)).read()
     assert list(df_out.columns[:6]) == list(BDI_DI_OVER.tuple_required)
 
 
 def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
-    """Provenance carries this dataset's key and the page URL."""
+    """Rows carry this dataset's source key."""
     assert (df_out["source_key"] == "bdi_di_over").all()
 
 
@@ -237,12 +221,12 @@ def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiDiOverReader is BdiDiOverReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiDiOverReader" in daily_bulletin.__all__
 
 

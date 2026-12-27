@@ -51,52 +51,52 @@ def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
 
 
 def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """The contract's columns lead the frame, in order."""
     assert list(df_out.columns[:11]) == list(DEBENTURES_CHARACTERISTICS.tuple_required)
 
 
 def test_read_stamps_the_update_time(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """The frame has an ``updated_at`` column."""
     assert "updated_at" in df_out.columns
 
 
 def test_read_keeps_the_issue_volume_exact(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """The issue volume reads as an exact ``Decimal``."""
     assert df_out.loc["ENEY12", "VOLUME_EMISSAO"] == Decimal("255000000.00")
 
 
 def test_read_parses_the_issue_date(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """The issue date parses to a ``date``."""
     assert df_out.loc["ENEY12", "DATA_DE_EMISSAO"] == datetime.date(2026, 10, 15)
 
 
 def test_read_keeps_a_year_9999_maturity(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """A maturity in year 9999 survives as a date."""
     assert df_out.loc["TCTB12", "DATA_DE_VENCIMENTO"] == datetime.date(9999, 1, 1)
 
 
 def test_read_keeps_the_leading_zeros_of_the_issue_number(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """Issue number ``0002`` keeps its zeros."""
     assert df_out.loc["TCTB12", "N_DA_EMISSAO"] == "0002"
 
 
 def test_read_keeps_an_accented_series(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """The series ``ÚNICA`` keeps its accent."""
     assert df_out.loc["ENEY12", "N_DA_SERIE"] == "ÚNICA"
 
 
 def test_read_keeps_the_remuneration_text_as_sent(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """The remuneration text keeps its leading space."""
     assert df_out.loc["EN2W22", "REMUNERACAO"] == " 100% DI +6,50%"
 
 
 def test_read_keeps_one_missing_isin(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """Exactly one row has no ISIN."""
     assert df_out["ISIN"].isna().sum() == 1
 
 
 def test_read_keeps_one_missing_trustee(df_out: pd.DataFrame) -> None:
-    """``read`` decodes the base64 body and types money, dates and text."""
+    """Exactly one row has no fiduciary agent."""
     assert df_out["AGENTE_FIDUCIARIO"].isna().sum() == 1
 
 

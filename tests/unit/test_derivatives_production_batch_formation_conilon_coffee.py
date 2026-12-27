@@ -79,7 +79,7 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's CNLDistrionCoffeLocation table for the requested session."""
+    """The URL contains ``/2026-12-09/2026-12-09/``."""
     str_url = _READER(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
 
@@ -90,7 +90,7 @@ def test_pagination_is_declared_on_the_reader() -> None:
 
 
 def test_reader_is_declared_single_page() -> None:
-    """Page 2 is empty, so the pagination is declared, not inherited."""
+    """The reader class declares a single page."""
     assert _READER.int_max_pages == 1
 
 
@@ -100,7 +100,7 @@ def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
-    """Two rows, two distinct locations — only page 1 is requested."""
+    """No row is read twice."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
@@ -113,22 +113,22 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries the eight source columns, the ninth unnamed value dropped."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
 def test_read_keeps_the_location_name(df_out: pd.DataFrame) -> None:
-    """The frame carries the eight source columns, the ninth unnamed value dropped."""
+    """The first location name starts as served."""
     assert df_out["TCKR_SYMB"].iloc[0].startswith("ES - LINHARES")
 
 
 def test_read_types_base_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the eight source columns, the ninth unnamed value dropped."""
+    """``BASE`` is typed ``Int64``."""
     assert str(df_out["BASE"].dtype) == "Int64"
 
 
-def test_read_keeps_the_des_agio_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries the eight source columns, the ninth unnamed value dropped."""
+def test_read_keeps_the_first_location_discount_count(df_out: pd.DataFrame) -> None:
+    """``DES_AGIO`` of the first location is 20."""
     assert df_out["DES_AGIO"].iloc[0] == 20
 
 
@@ -138,12 +138,12 @@ def test_read_keeps_the_batch_quant_column(df_out: pd.DataFrame) -> None:
 
 
 def test_read_types_batch_quant_as_int64(df_out: pd.DataFrame) -> None:
-    """The source column is null on every row; it stays, typed, rather than being dropped."""
+    """``BATCH_QUANT`` is typed ``Int64``."""
     assert str(df_out["BATCH_QUANT"].dtype) == "Int64"
 
 
 def test_read_leaves_batch_quant_all_null(df_out: pd.DataFrame) -> None:
-    """The source column is null on every row; it stays, typed, rather than being dropped."""
+    """``BATCH_QUANT`` is null on every row."""
     assert df_out["BATCH_QUANT"].isna().all()
 
 
@@ -159,18 +159,18 @@ def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     assert set_source_cols == set_declared
 
 
-def test_read_keeps_the_perce_value_of_row_0(df_out: pd.DataFrame) -> None:
+def test_read_keeps_the_first_location_share_exact(df_out: pd.DataFrame) -> None:
     """The share equals the source's printed digits — never re-rounded."""
     assert df_out["PERCE"].iloc[0] == Decimal("100")
 
 
-def test_read_keeps_the_perce_value_of_row_1(df_out: pd.DataFrame) -> None:
-    """The share equals the source's printed digits — never re-rounded."""
+def test_read_keeps_the_second_location_share_exact(df_out: pd.DataFrame) -> None:
+    """``PERCE`` of the second location equals its digits."""
     assert df_out["PERCE"].iloc[1] == Decimal("50.5")
 
 
 def test_read_returns_perce_as_decimals(df_out: pd.DataFrame) -> None:
-    """The share equals the source's printed digits — never re-rounded."""
+    """``PERCE`` holds only ``Decimal`` values."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PERCE"])
 
 
@@ -182,7 +182,7 @@ def test_share_keeps_its_value(serve: Callable) -> None:
 
 
 def test_share_keeps_its_trailing_zero(serve: Callable) -> None:
-    """``7.10`` keeps its exponent: a float round-trip would collapse it to ``7.1``."""
+    """The share keeps exponent -2."""
     serve(_TRAILING_ZERO_ROWS)
     cls_share = _READER(_DATE).read()["PERCE"].iloc[0]
     assert cls_share.as_tuple().exponent == -2
@@ -196,12 +196,12 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiDerivativesProductionBatchFormationConilonCoffeeReader is _READER
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiDerivativesProductionBatchFormationConilonCoffeeReader" in daily_bulletin.__all__
 
 

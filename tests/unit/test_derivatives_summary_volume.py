@@ -59,7 +59,7 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's DailyAverageDerivatives2 table for the requested session."""
+    """The URL contains ``/2026-12-10/2026-12-10/``."""
     str_url = BdiDerivativesSummaryVolumeReader(_DATE).build_url(1)
     assert "/2026-12-10/2026-12-10/" in str_url
 
@@ -75,12 +75,12 @@ def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
-    """Four rows, four distinct COL_ORDER values and period labels."""
+    """No row is read twice."""
     assert not df_out.duplicated(["COL_ORDER"]).any()
 
 
 def test_read_keeps_the_source_row_order(df_out: pd.DataFrame) -> None:
-    """Four rows, four distinct COL_ORDER values and period labels."""
+    """The period labels come out in the served order."""
     assert list(df_out["TCKR_SYMB"]) == ["Dia", "Mês", "Mês anterior", "Ano anterior"]
 
 
@@ -91,12 +91,12 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries the four source columns, the fifth unnamed value dropped."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
 def test_read_types_col_order_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the four source columns, the fifth unnamed value dropped."""
+    """``COL_ORDER`` is typed ``Int64``."""
     assert str(df_out["COL_ORDER"].dtype) == "Int64"
 
 
@@ -112,18 +112,18 @@ def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     assert set_source_cols == set_declared
 
 
-def test_read_keeps_the_total_no_minis_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """Totals equal the source's printed digits as Decimal, averages included."""
+def test_read_keeps_the_day_total_without_minis_exact(df_out: pd.DataFrame) -> None:
+    """The day's total without minis is exact."""
     assert df_out["TOTAL_NO_MINIS"].iloc[0] == Decimal("43027928")
 
 
-def test_read_keeps_the_total_with_minis_value_of_row_2(df_out: pd.DataFrame) -> None:
-    """Totals equal the source's printed digits as Decimal, averages included."""
+def test_read_keeps_the_previous_month_average_exact(df_out: pd.DataFrame) -> None:
+    """The previous month's average keeps all its digits."""
     assert df_out["TOTAL_WITH_MINIS"].iloc[2] == Decimal("58798245.368421055")
 
 
-def test_read_keeps_the_total_no_minis_value_of_row_3(df_out: pd.DataFrame) -> None:
-    """Totals equal the source's printed digits as Decimal, averages included."""
+def test_read_keeps_the_previous_year_average_exact(df_out: pd.DataFrame) -> None:
+    """The previous year's average keeps all its digits."""
     assert df_out["TOTAL_NO_MINIS"].iloc[3] == Decimal("31961295.785714287")
 
 
@@ -138,12 +138,12 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiDerivativesSummaryVolumeReader is BdiDerivativesSummaryVolumeReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiDerivativesSummaryVolumeReader" in daily_bulletin.__all__
 
 
@@ -154,7 +154,7 @@ def test_reader_is_not_exported_from_the_root() -> None:
 
 @pytest.mark.usefixtures("_patch_download")
 def test_source_text_keeps_a_trailing_zero(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    """``10.50`` prints as ``10.50``."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["Dia",10.50,0.123456789012345678,1,null]]',
@@ -165,7 +165,7 @@ def test_source_text_keeps_a_trailing_zero(monkeypatch: pytest.MonkeyPatch) -> N
 
 @pytest.mark.usefixtures("_patch_download")
 def test_source_text_keeps_the_trailing_zero_exponent(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    """``10.50`` keeps exponent -2."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["Dia",10.50,0.123456789012345678,1,null]]',

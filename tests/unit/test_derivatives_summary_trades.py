@@ -73,7 +73,7 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's DerivativesOperation2 table for the requested session."""
+    """The URL contains ``/2026-12-10/2026-12-10/``."""
     str_url = BdiDerivativesSummaryTradesReader(_DATE).build_url(1)
     assert "/2026-12-10/2026-12-10/" in str_url
 
@@ -89,7 +89,7 @@ def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
-    """Four rows, four distinct ORDER_COL values; the ticker is empty on totals."""
+    """No row is read twice."""
     assert not df_out.duplicated(["ORDER_COL"]).any()
 
 
@@ -100,17 +100,17 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries the ten source columns, the eleventh unnamed value dropped."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
 def test_read_types_order_col_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the ten source columns, the eleventh unnamed value dropped."""
+    """``ORDER_COL`` is typed ``Int64``."""
     assert str(df_out["ORDER_COL"].dtype) == "Int64"
 
 
 def test_read_types_nmbr_trades_day_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the ten source columns, the eleventh unnamed value dropped."""
+    """``NMBR_TRADES_DAY`` is typed ``Int64``."""
     assert str(df_out["NMBR_TRADES_DAY"].dtype) == "Int64"
 
 
@@ -126,13 +126,13 @@ def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     assert set_source_cols == set_declared
 
 
-def test_read_keeps_the_total_vlm_rs_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """Total volumes equal the source's printed digits as Decimal."""
+def test_read_keeps_the_first_total_in_reais_exact(df_out: pd.DataFrame) -> None:
+    """The first ``TOTAL_VLM_RS`` is exact."""
     assert df_out["TOTAL_VLM_RS"].iloc[0] == Decimal("645629554")
 
 
-def test_read_keeps_the_total_vlm_us_value_of_row_3(df_out: pd.DataFrame) -> None:
-    """Total volumes equal the source's printed digits as Decimal."""
+def test_read_keeps_the_last_total_in_dollars_exact(df_out: pd.DataFrame) -> None:
+    """The last ``TOTAL_VLM_US`` is exact."""
     assert df_out["TOTAL_VLM_US"].iloc[3] == Decimal("1160339819116")
 
 
@@ -147,12 +147,12 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiDerivativesSummaryTradesReader is BdiDerivativesSummaryTradesReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiDerivativesSummaryTradesReader" in daily_bulletin.__all__
 
 
@@ -162,8 +162,8 @@ def test_reader_is_not_exported_from_the_root() -> None:
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_keeps_the_total_vlm_rs_text_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+def test_total_in_reais_keeps_its_trailing_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``TOTAL_VLM_RS`` of ``10.50`` prints as ``10.50``."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["X","C","M","D","T",1,2,10.50,0.123456789012345678,1,null]]',
@@ -173,8 +173,8 @@ def test_read_keeps_the_total_vlm_rs_text_of_row_0(monkeypatch: pytest.MonkeyPat
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_keeps_the_total_vlm_rs_exponent_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+def test_total_in_reais_keeps_two_decimal_places(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``TOTAL_VLM_RS`` keeps exponent -2."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["X","C","M","D","T",1,2,10.50,0.123456789012345678,1,null]]',
@@ -184,7 +184,7 @@ def test_read_keeps_the_total_vlm_rs_exponent_of_row_0(monkeypatch: pytest.Monke
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_keeps_the_total_vlm_us_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_total_in_dollars_keeps_18_significant_digits(monkeypatch: pytest.MonkeyPatch) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",

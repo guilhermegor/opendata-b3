@@ -9,9 +9,11 @@ from __future__ import annotations
 import base64
 from datetime import date
 from decimal import Decimal
+from functools import partial
 import json
 from pathlib import Path
 
+from _downloads import serve_downloads
 import pytest
 
 from opendata_b3.market_data import (
@@ -44,38 +46,57 @@ def _row(int_idx: int) -> dict[str, object]:
     }
 
 
+def _answer_page(
+    str_url: str, *, int_total: int, int_declared: int, list_requested: list[int]
+) -> bytes:
+    """Answer one page of 120 rows and note which page was asked for.
+
+    Parameters
+    ----------
+    str_url : str
+        Requested URL, whose last segment is the base64 request.
+    int_total : int
+        Rows that exist.
+    int_declared : int
+        Total the payload declares.
+    list_requested : list of int
+        Receives the page number.
+
+    Returns
+    -------
+    bytes
+        The JSON document.
+    """
+    int_page = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))["pageNumber"]
+    list_requested.append(int_page)
+    list_all = [_row(idx) for idx in range(int_total)]
+    dict_page = {
+        "pageNumber": int_page,
+        "pageSize": 120,
+        "totalRecords": int_declared,
+        "totalPages": -(-int_total // 120),
+    }
+    dict_body = {
+        "page": dict_page,
+        "header": _HEADER,
+        "results": list_all[(int_page - 1) * 120 : int_page * 120],
+    }
+    return json.dumps(dict_body).encode("utf-8")
+
+
 def _install(
     monkeypatch: pytest.MonkeyPatch, *, int_total: int, int_declared: int | None = None
 ) -> list[int]:
     """Serve ``int_total`` rows in pages of 120; return the list of requested pages."""
     list_requested: list[int] = []
-    int_declared = int_total if int_declared is None else int_declared
-
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        dict_req = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))
-        int_page = dict_req["pageNumber"]
-        list_requested.append(int_page)
-        int_pages = -(-int_total // 120)
-        list_all = [_row(idx) for idx in range(int_total)]
-        path_dest.write_text(
-            json.dumps(
-                {
-                    "page": {
-                        "pageNumber": int_page,
-                        "pageSize": 120,
-                        "totalRecords": int_declared,
-                        "totalPages": int_pages,
-                    },
-                    "header": _HEADER,
-                    "results": list_all[(int_page - 1) * 120 : int_page * 120],
-                }
-            ),
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve_downloads(
+        monkeypatch,
+        fn_answer=partial(
+            _answer_page,
+            int_total=int_total,
+            int_declared=int_total if int_declared is None else int_declared,
+            list_requested=list_requested,
+        ),
     )
     return list_requested
 
@@ -232,8 +253,8 @@ def test_raw_pages_of_two_indexes_are_kept_apart(
 ) -> None:
     """IBOV and IBRA in one directory keep their own pages."""
     _install(monkeypatch, int_total=3)
-    for cls_reader in (IbovTheoreticalPortfolioReader, IbraTheoreticalPortfolioReader):
-        cls_reader(path_raw=tmp_path).read()
+    IbovTheoreticalPortfolioReader(path_raw=tmp_path).read()
+    IbraTheoreticalPortfolioReader(path_raw=tmp_path).read()
 
     assert sorted(path.name for path in tmp_path.iterdir()) == [
         "theoretical_portfolio_ibov_page_0001.json",

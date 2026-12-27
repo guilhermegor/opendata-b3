@@ -12,7 +12,7 @@ from decimal import Decimal
 import io
 import zipfile
 
-from _downloads import serve_downloads
+from _downloads import serve_downloads, zip_bytes
 import pandas as pd
 import pytest
 
@@ -249,15 +249,8 @@ def _serve_members(monkeypatch: pytest.MonkeyPatch, *, dict_members: dict[str, s
     dict_members : dict[str, str]
         Member name to text content.
     """
-    buf_inner = io.BytesIO()
-    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
-        for str_name, str_text in dict_members.items():
-            zip_inner.writestr(str_name, str_text)
-    buf_outer = io.BytesIO()
-    with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
-        zip_outer.writestr("SecurityList261207.zip", buf_inner.getvalue())
-
-    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
+    bytes_outer = zip_bytes({"SecurityList261207.zip": zip_bytes(dict_members)})
+    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_outer)
 
 
 def test_contract_equals_the_verbatim_real_header() -> None:

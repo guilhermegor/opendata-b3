@@ -74,40 +74,87 @@ def test_cv_build_url_uses_two_digit_year_date() -> None:
     )
 
 
-def test_ct_read_types_rates_and_amounts_as_exact_decimals(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Rates keep 4 places, the scenario code and amounts 2; dates and count are typed."""
+@pytest.fixture
+def df_ct(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Read the CT file: rates keep 4 places, the scenario code and amounts 2.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
     _serve(monkeypatch, str_name="CT261207", list_lines=_CT_LINES)
+    return FxMarketTradedRatesReader(date(2026, 12, 7)).read()
 
-    df_out = FxMarketTradedRatesReader(date(2026, 12, 7)).read()
 
-    assert len(df_out) == 3
-    assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist() == ["CCO10022"] * 3
-    assert df_out["TAXA_PRATICADA_MAXIMA"].iloc[0] == Decimal("5.7059")
-    assert df_out["TAXA_PRATICADA_MINIMA"].iloc[0] == Decimal("5.6837")
-    assert df_out["TAXA_PRATICADA_MEDIA"].iloc[0] == Decimal("5.7011")
-    assert df_out["TAXA_DE_ABERTURA"].iloc[0] == Decimal("5.6893")
-    assert df_out["CODIGO_DO_CENARIO"].iloc[0] == Decimal("12.00")
-    assert df_out["NUMERO_DE_OPERACOES_CONTRATADAS"].tolist() == [8, 28, 73]
-    assert df_out["VALOR_DAS_OPERACOES_CONTRATADAS_EM_US"].iloc[0] == Decimal("63911136.83")
-    assert df_out["VALOR_DAS_OPERACOES_CONTRATADAS_EM_R"].iloc[0] == Decimal("364361290.43")
-    assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 7)
-    assert df_out["DATA_DE_LIQUIDACAO_DAS_OPERACOES_CONTRATADAS"].tolist() == [
-        date(2026, 12, 7),
-        date(2026, 12, 8),
-        date(2026, 12, 9),
-    ]
-    assert not df_out["TAXA_PRATICADA_MAXIMA"].isna().any()
-    # Decimal equality ignores the exponent, so pin the scales explicitly.
-    for str_col, int_exp in {
-        "TAXA_PRATICADA_MAXIMA": -4,
-        "TAXA_DE_ABERTURA": -4,
-        "CODIGO_DO_CENARIO": -2,
-        "VALOR_DAS_OPERACOES_CONTRATADAS_EM_US": -2,
-        "VALOR_DAS_OPERACOES_CONTRATADAS_EM_R": -2,
-    }.items():
-        assert df_out[str_col].iloc[0].as_tuple().exponent == int_exp
+def test_ct_read_keeps_every_row(df_ct: pd.DataFrame) -> None:
+    """The three records are read."""
+    assert len(df_ct) == 3
+
+
+@pytest.mark.parametrize(
+    ("str_col", "list_expected"),
+    [
+        ("IDENTIFICACAO_DA_TRANSACAO", ["CCO10022"] * 3),
+        ("NUMERO_DE_OPERACOES_CONTRATADAS", [8, 28, 73]),
+        (
+            "DATA_DE_LIQUIDACAO_DAS_OPERACOES_CONTRATADAS",
+            [date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 9)],
+        ),
+    ],
+)
+def test_ct_read_types_whole_columns(
+    df_ct: pd.DataFrame, *, str_col: str, list_expected: list
+) -> None:
+    """Codes, counts and settlement dates are typed."""
+    assert df_ct[str_col].tolist() == list_expected
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("TAXA_PRATICADA_MAXIMA", Decimal("5.7059")),
+        ("TAXA_PRATICADA_MINIMA", Decimal("5.6837")),
+        ("TAXA_PRATICADA_MEDIA", Decimal("5.7011")),
+        ("TAXA_DE_ABERTURA", Decimal("5.6893")),
+        ("CODIGO_DO_CENARIO", Decimal("12.00")),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_US", Decimal("63911136.83")),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_R", Decimal("364361290.43")),
+        ("DATA_DE_GERACAO_DO_ARQUIVO", date(2026, 12, 7)),
+    ],
+)
+def test_ct_read_types_the_first_row(
+    df_ct: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Rates, amounts and the generation date of the first record are exact."""
+    assert df_ct[str_col].iloc[0] == expected
+
+
+def test_ct_read_has_no_missing_maximum_rate(df_ct: pd.DataFrame) -> None:
+    """Every record has a maximum rate."""
+    assert not df_ct["TAXA_PRATICADA_MAXIMA"].isna().any()
+
+
+@pytest.mark.parametrize(
+    ("str_col", "int_exp"),
+    [
+        ("TAXA_PRATICADA_MAXIMA", -4),
+        ("TAXA_DE_ABERTURA", -4),
+        ("CODIGO_DO_CENARIO", -2),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_US", -2),
+        ("VALOR_DAS_OPERACOES_CONTRATADAS_EM_R", -2),
+    ],
+)
+def test_ct_read_keeps_the_source_scale(
+    df_ct: pd.DataFrame, *, str_col: str, int_exp: int
+) -> None:
+    """Decimal equality ignores the exponent, so the scales are pinned explicitly."""
+    assert df_ct[str_col].iloc[0].as_tuple().exponent == int_exp
 
 
 @pytest.fixture

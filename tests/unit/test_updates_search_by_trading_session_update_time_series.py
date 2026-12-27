@@ -9,8 +9,8 @@ from __future__ import annotations
 import datetime
 import hashlib
 import logging
-from pathlib import Path
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
@@ -206,22 +206,49 @@ def test_bad_stamp_raises() -> None:
         )
 
 
-def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
+_PAGE = _table("G", list_rows=[_ROW_A]) + _table("H", list_rows=[_ROW_B])
+
+
+@pytest.fixture
+def df_stamped(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Read a two-table page.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
+    serve_downloads(monkeypatch, fn_answer=lambda _url: _PAGE.encode("utf-8"))
+    return Reader().read()
+
+
+def test_read_keeps_the_rows_of_both_tables(df_stamped: pd.DataFrame) -> None:
+    """One row per table."""
+    assert len(df_stamped) == 2
+
+
+def test_read_stamps_the_url(df_stamped: pd.DataFrame) -> None:
+    """Provenance carries the page URL."""
+    assert (df_stamped["url"] == SEARCH_BY_TRADING_SESSION_URL).all()
+
+
+def test_read_stamps_the_content_hash(df_stamped: pd.DataFrame) -> None:
+    """Provenance carries the hash of the page."""
+    str_hash = hashlib.sha256(_PAGE.encode()).hexdigest()
+
+    assert (df_stamped["content_hash"] == str_hash).all()
+
+
+def test_read_stamps_provenance(df_stamped: pd.DataFrame) -> None:
     """``read`` downloads the page and appends the provenance columns."""
+    assert {"ARQUIVOS_CLEARING_B3", "ATUALIZACAO", "updated_at"} <= set(df_stamped.columns)
 
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        path_dest.write_text(
-            _table("G", list_rows=[_ROW_A]) + _table("H", list_rows=[_ROW_B]), encoding="utf-8"
-        )
-        return path_dest
 
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
-    df_out = Reader().read()
-    assert len(df_out) == 2
-    str_page = _table("G", list_rows=[_ROW_A]) + _table("H", list_rows=[_ROW_B])
-    assert (df_out["url"] == SEARCH_BY_TRADING_SESSION_URL).all()
-    assert (df_out["content_hash"] == hashlib.sha256(str_page.encode()).hexdigest()).all()
-    assert {"ARQUIVOS_CLEARING_B3", "ATUALIZACAO", "updated_at"} <= set(df_out.columns)
-    assert df_out["updated_at"].notna().all()
+def test_read_stamps_every_row_with_the_time(df_stamped: pd.DataFrame) -> None:
+    """No row lacks the collection time."""
+    assert df_stamped["updated_at"].notna().all()

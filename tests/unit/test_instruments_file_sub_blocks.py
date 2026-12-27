@@ -415,111 +415,286 @@ def test_currency_attribute_columns_accompany_their_amount_with_ppsn_ccy_2(
     assert cls_r.dict_dtypes["PPSN_CCY"] == "str"
 
 
-def test_consolidated_reader_keeps_its_drift_gated_layout() -> None:
-    """The consolidated reader stays pinned to B3's published 52-column UP2DATA layout.
+@pytest.fixture
+def cls_consolidated() -> InstrumentsFileReader:
+    """Build the consolidated reader.
 
-    It takes none of the base's common-block columns: the contract-drift oracle compares this
-    reader's mapped set against B3's declared layout, so an extra column would read as drift.
-
-    The pin is on the **layout-comparable** set, not on the raw column count. Columns derived from
-    an XML *attribute* (``EXRC_PRIC_CCY`` ← ``ExrcPric/@Ccy``) are read by the reader but excluded
-    from the comparison, because a flat field layout can never declare an attribute (#147) — so the
-    frame legitimately carries more columns than the layout has fields.
+    Returns
+    -------
+    InstrumentsFileReader
+        The reader.
     """
-    cls_r = InstrumentsFileReader(_DATE_REF)
+    return InstrumentsFileReader(_DATE_REF)
 
-    assert cls_r.str_sub_block is None
-    assert cls_r.dict_common_paths == {}
-    # 52 layout fields, however each one is resolved — two of them are self-joins.
-    set_attr_derived = {
+
+@pytest.fixture
+def set_attr_derived(cls_consolidated: InstrumentsFileReader) -> set:
+    """Collect the columns read from an XML attribute.
+
+    Parameters
+    ----------
+    cls_consolidated : InstrumentsFileReader
+        The reader.
+
+    Returns
+    -------
+    set
+        Column names.
+    """
+    return {
         str_col
-        for str_col, tuple_paths in cls_r.dict_paths.items()
+        for str_col, tuple_paths in cls_consolidated.dict_paths.items()
         if any("/@" in str_path for str_path in tuple_paths)
     }
-    assert len(cls_r.dict_paths) + len(cls_r.dict_joins) - len(set_attr_derived) == 52
-    assert set_attr_derived, "the currency companions are gone — #147 regressed"
-    assert cls_r.cls_contract is INSTRUMENTS_FILE
-    assert "INSTRM_DESC" not in cls_r.dict_paths
 
 
-def test_consolidated_reader_resolves_both_strategy_legs_distinctly() -> None:
+def test_consolidated_reader_reads_the_whole_record(
+    cls_consolidated: InstrumentsFileReader,
+) -> None:
+    """It reads no sub-block."""
+    assert cls_consolidated.str_sub_block is None
+
+
+def test_consolidated_reader_takes_no_common_block_columns(
+    cls_consolidated: InstrumentsFileReader,
+) -> None:
+    """It takes none of the base's common-block columns: an extra column would read as drift."""
+    assert cls_consolidated.dict_common_paths == {}
+
+
+def test_consolidated_reader_keeps_its_drift_gated_layout(
+    cls_consolidated: InstrumentsFileReader, *, set_attr_derived: set
+) -> None:
+    """The consolidated reader stays pinned to B3's published 52-column UP2DATA layout.
+
+    The contract-drift oracle compares this reader's mapped set against B3's declared layout.
+    The pin is on the **layout-comparable** set, not on the raw column count. Columns derived from
+    an XML *attribute* (``EXRC_PRIC_CCY`` from ``ExrcPric/@Ccy``) are read by the reader but
+    excluded from the comparison, because a flat field layout can never declare an attribute
+    (#147), so the frame legitimately carries more columns than the layout has fields. Two of the
+    52 are self-joins.
+    """
+    int_resolved = len(cls_consolidated.dict_paths) + len(cls_consolidated.dict_joins)
+
+    assert int_resolved - len(set_attr_derived) == 52
+
+
+def test_consolidated_reader_has_currency_companions(set_attr_derived: set) -> None:
+    """The attribute-derived columns exist."""
+    assert set_attr_derived, "the currency companions are gone: #147 regressed"
+
+
+def test_consolidated_reader_uses_its_contract(cls_consolidated: InstrumentsFileReader) -> None:
+    """It validates against its own contract."""
+    assert cls_consolidated.cls_contract is INSTRUMENTS_FILE
+
+
+def test_consolidated_reader_has_no_instrument_description(
+    cls_consolidated: InstrumentsFileReader,
+) -> None:
+    """``INSTRM_DESC`` is not part of the layout."""
+    assert "INSTRM_DESC" not in cls_consolidated.dict_paths
+
+
+@pytest.fixture
+def tuple_leg_paths(cls_consolidated: InstrumentsFileReader) -> tuple:
+    """Take the single side-code path of each strategy leg.
+
+    Parameters
+    ----------
+    cls_consolidated : InstrumentsFileReader
+        The reader.
+
+    Returns
+    -------
+    tuple
+        Path of leg 1, path of leg 2.
+    """
+    return (
+        _only_path(cls_consolidated, str_col="SD_TP_CD1"),
+        _only_path(cls_consolidated, str_col="SD_TP_CD2"),
+    )
+
+
+def test_consolidated_reader_resolves_both_strategy_legs_distinctly(
+    tuple_leg_paths: tuple,
+) -> None:
     """The two strategy legs must resolve independently, each to its own leg.
 
     Regression for the released bug (#149): both legs shared one path, which never resolved at all
-    (``SdTpCd`` is a *sibling* of ``LegId``, not a child) — so all four leg columns were null on
+    (``SdTpCd`` is a *sibling* of ``LegId``, not a child), so all four leg columns were null on
     100% of strategy records. Even corrected, a shared path would have duplicated leg 1.
     """
-    cls_r = InstrumentsFileReader(_DATE_REF)
+    str_leg1, str_leg2 = tuple_leg_paths
 
-    (str_leg1,) = cls_r.dict_paths["SD_TP_CD1"]
-    (str_leg2,) = cls_r.dict_paths["SD_TP_CD2"]
-    assert str_leg1 != str_leg2, "both legs share a path — leg 2 would duplicate leg 1"
-    assert "StrtgyLegList[1]" in str_leg1
-    assert "StrtgyLegList[2]" in str_leg2
-    # LegId is a sibling of the value, never its parent — the shape that caused the null columns.
-    assert "LegId/" not in str_leg1
-
-    str_fk1, str_pk, str_value = cls_r.dict_joins["UNDRLYG_TCKR_SYMB1"]
-    str_fk2, _, _ = cls_r.dict_joins["UNDRLYG_TCKR_SYMB2"]
-    assert str_fk1 != str_fk2
-    # The join brings back a ticker, not the opaque id the leg actually references.
-    assert str_value.endswith("TckrSymb")
-    assert str_pk == "FinInstrmId/OthrId/Id"
+    assert str_leg1 != str_leg2, "both legs share a path: leg 2 would duplicate leg 1"
 
 
-def test_per_type_strategy_reader_publishes_both_legs_independently() -> None:
-    """``StrtgyInf`` legs repeat, so each leg gets its own columns — leg 2 must not be dropped.
+@pytest.mark.parametrize(("int_leg", "str_segment"), [(0, "[1]"), (1, "[2]")])
+def test_consolidated_strategy_leg_is_indexed(
+    tuple_leg_paths: tuple, *, int_leg: int, str_segment: str
+) -> None:
+    """Each leg reads its own list position."""
+    assert f"StrtgyLegList{str_segment}" in tuple_leg_paths[int_leg]
+
+
+def test_consolidated_strategy_side_is_not_under_the_leg_id(tuple_leg_paths: tuple) -> None:
+    """``LegId`` is a sibling of the value, never its parent: that shape caused null columns."""
+    assert "LegId/" not in tuple_leg_paths[0]
+
+
+def test_consolidated_strategy_legs_join_on_different_ids(
+    cls_consolidated: InstrumentsFileReader,
+) -> None:
+    """Each leg resolves its own underlying id."""
+    str_fk1 = cls_consolidated.dict_joins["UNDRLYG_TCKR_SYMB1"][0]
+
+    assert str_fk1 != cls_consolidated.dict_joins["UNDRLYG_TCKR_SYMB2"][0]
+
+
+def test_consolidated_strategy_join_returns_a_ticker(
+    cls_consolidated: InstrumentsFileReader,
+) -> None:
+    """The join brings back a ticker, not the opaque id the leg actually references."""
+    assert cls_consolidated.dict_joins["UNDRLYG_TCKR_SYMB1"][2].endswith("TckrSymb")
+
+
+def test_consolidated_strategy_join_matches_on_the_instrument_id(
+    cls_consolidated: InstrumentsFileReader,
+) -> None:
+    """The join key is the record's instrument id."""
+    assert cls_consolidated.dict_joins["UNDRLYG_TCKR_SYMB1"][1] == "FinInstrmId/OthrId/Id"
+
+
+@pytest.fixture
+def cls_strategy() -> InstrumentsFileStrtgyReader:
+    """Build the per-type strategy reader.
 
     ``StrtgyLegList`` is ``[1..*]``: in the reconciled session 1,012 of 1,065 strategy records
     carry two legs and 53 carry one. A single un-indexed path would silently keep leg 1 and drop
-    leg 2 — the sibling of the #149 defect, where the leg columns were null on every row because
+    leg 2, the sibling of the #149 defect, where the leg columns were null on every row because
     ``SdTpCd`` was mapped as a *child* of ``LegId`` rather than its sibling.
+
+    Returns
+    -------
+    InstrumentsFileStrtgyReader
+        The reader.
     """
-    cls_r = InstrumentsFileStrtgyReader(_DATE_REF)
-    dict_own = cls_r.dict_own_paths
+    return InstrumentsFileStrtgyReader(_DATE_REF)
 
-    for str_field in ("LEG_ID", "SD_TP_CD", "UNDRLYG_INSTRM_ID"):
-        str_leg1, str_leg2 = dict_own[f"{str_field}1"], dict_own[f"{str_field}2"]
-        assert str_leg1 != str_leg2, f"{str_field}: legs share a path — leg 2 duplicates leg 1"
-        assert str_leg1.startswith("StrtgyLegList[1]/")
-        assert str_leg2.startswith("StrtgyLegList[2]/")
 
-    # LegId is a sibling of the values, never their parent — the shape that caused #149.
-    assert "LegId/" not in dict_own["SD_TP_CD1"]
+_LEG_FIELDS = ["LEG_ID", "SD_TP_CD", "UNDRLYG_INSTRM_ID"]
 
-    # Each leg publishes the raw id AND that id resolved to a ticker, matching the consolidated
-    # reader column-for-column so the two readers cannot disagree about the same leg.
-    str_fk1, str_pk, str_value = cls_r.dict_joins["UNDRLYG_TCKR_SYMB1"]
-    str_fk2, _, _ = cls_r.dict_joins["UNDRLYG_TCKR_SYMB2"]
-    assert str_fk1 != str_fk2
-    assert str_value.endswith("TckrSymb")
-    assert str_pk == "FinInstrmId/OthrId/Id"
-    # The join reaches outside this sub-block by design, so its paths are record-relative.
+
+@pytest.mark.parametrize("str_field", _LEG_FIELDS)
+def test_per_type_strategy_reader_publishes_both_legs_independently(
+    cls_strategy: InstrumentsFileStrtgyReader, *, str_field: str
+) -> None:
+    """``StrtgyInf`` legs repeat, so each leg gets its own columns: leg 2 must not be dropped."""
+    dict_own = cls_strategy.dict_own_paths
+
+    assert dict_own[f"{str_field}1"] != dict_own[f"{str_field}2"], (
+        f"{str_field}: legs share a path, leg 2 duplicates leg 1"
+    )
+
+
+@pytest.mark.parametrize("str_field", _LEG_FIELDS)
+@pytest.mark.parametrize("int_leg", [1, 2])
+def test_per_type_strategy_leg_reads_its_list_position(
+    cls_strategy: InstrumentsFileStrtgyReader, *, str_field: str, int_leg: int
+) -> None:
+    """Leg N reads position N of the list."""
+    str_path = cls_strategy.dict_own_paths[f"{str_field}{int_leg}"]
+
+    assert str_path.startswith(f"StrtgyLegList[{int_leg}]/")
+
+
+def test_per_type_strategy_side_is_not_under_the_leg_id(
+    cls_strategy: InstrumentsFileStrtgyReader,
+) -> None:
+    """``LegId`` is a sibling of the values, never their parent: that shape caused #149."""
+    assert "LegId/" not in cls_strategy.dict_own_paths["SD_TP_CD1"]
+
+
+def test_per_type_strategy_legs_join_on_different_ids(
+    cls_strategy: InstrumentsFileStrtgyReader,
+) -> None:
+    """Each leg publishes the raw id and that id resolved to a ticker, as the consolidated does."""
+    str_fk1 = cls_strategy.dict_joins["UNDRLYG_TCKR_SYMB1"][0]
+
+    assert str_fk1 != cls_strategy.dict_joins["UNDRLYG_TCKR_SYMB2"][0]
+
+
+def test_per_type_strategy_join_returns_a_ticker(
+    cls_strategy: InstrumentsFileStrtgyReader,
+) -> None:
+    """The join brings back a ticker."""
+    assert cls_strategy.dict_joins["UNDRLYG_TCKR_SYMB1"][2].endswith("TckrSymb")
+
+
+def test_per_type_strategy_join_matches_on_the_instrument_id(
+    cls_strategy: InstrumentsFileStrtgyReader,
+) -> None:
+    """The join key is the record's instrument id."""
+    assert cls_strategy.dict_joins["UNDRLYG_TCKR_SYMB1"][1] == "FinInstrmId/OthrId/Id"
+
+
+def test_per_type_strategy_join_path_is_record_relative(
+    cls_strategy: InstrumentsFileStrtgyReader,
+) -> None:
+    """The join reaches outside this sub-block by design."""
+    str_fk1 = cls_strategy.dict_joins["UNDRLYG_TCKR_SYMB1"][0]
+
     assert str_fk1.startswith("InstrmInf/StrtgyInf/StrtgyLegList[1]/")
-    # Only leg 1 is guaranteed, since a one-legged strategy is valid; requiring leg 2 would reject
-    # the 53 records that legitimately have a single leg.
-    assert "SD_TP_CD1" in cls_r.cls_contract.tuple_required
-    assert "SD_TP_CD2" not in cls_r.cls_contract.tuple_required
 
 
-def test_currency_companions_accompany_every_amount_in_the_new_bond_readers() -> None:
-    """Each ISO-20022 amount carries its ``Ccy`` attribute — the unit is never dropped.
+def test_per_type_strategy_requires_leg_one(cls_strategy: InstrumentsFileStrtgyReader) -> None:
+    """Only leg 1 is guaranteed, since a one-legged strategy is valid."""
+    assert "SD_TP_CD1" in cls_strategy.cls_contract.tuple_required
+
+
+def test_per_type_strategy_does_not_require_leg_two(
+    cls_strategy: InstrumentsFileStrtgyReader,
+) -> None:
+    """Requiring leg 2 would reject the 53 records that legitimately have a single leg."""
+    assert "SD_TP_CD2" not in cls_strategy.cls_contract.tuple_required
+
+
+_BOND_READERS = [InstrumentsFileNtlBdReader, InstrumentsFileIntlBdReader]
+
+
+@pytest.mark.parametrize("cls_reader", _BOND_READERS)
+def test_currency_companions_accompany_every_amount_in_the_new_bond_readers(
+    cls_reader: type[_BaseInstrumentsFileReader],
+) -> None:
+    """Each ISO-20022 amount carries its ``Ccy`` attribute: the unit is never dropped.
 
     B3 puts the currency in an attribute of the amount element, so a text-only read would say
     ``27.35`` with no way back to ``BRL``. Regression guard for the gap that #147 still tracks on
     the consolidated reader.
     """
-    cls_ntl = InstrumentsFileNtlBdReader(_DATE_REF)
-    cls_intl = InstrumentsFileIntlBdReader(_DATE_REF)
+    cls_r = cls_reader(_DATE_REF)
 
-    for cls_r in (cls_ntl, cls_intl):
-        for str_col in cls_r.list_decimal_cols:
-            assert cls_r.dict_own_paths[f"{str_col}_CCY"].endswith("/@Ccy")
-            assert cls_r.dict_dtypes[f"{str_col}_CCY"] == "str"
+    assert all(
+        cls_r.dict_own_paths[f"{str_col}_CCY"].endswith("/@Ccy")
+        for str_col in cls_r.list_decimal_cols
+    )
 
-    # The bond's own denomination and the issue price's unit are different fields, not duplicates.
-    assert cls_intl.dict_own_paths["CCY"] == "Ccy"
-    assert cls_intl.dict_own_paths["ISSE_PRIC_CCY"] == "IssePric/@Ccy"
+
+@pytest.mark.parametrize("cls_reader", _BOND_READERS)
+def test_currency_companions_are_text(cls_reader: type[_BaseInstrumentsFileReader]) -> None:
+    """Each currency companion is typed as text."""
+    cls_r = cls_reader(_DATE_REF)
+
+    assert all(cls_r.dict_dtypes[f"{str_col}_CCY"] == "str" for str_col in cls_r.list_decimal_cols)
+
+
+@pytest.mark.parametrize(
+    ("str_col", "str_path"), [("CCY", "Ccy"), ("ISSE_PRIC_CCY", "IssePric/@Ccy")]
+)
+def test_international_bond_keeps_both_currency_fields(str_col: str, *, str_path: str) -> None:
+    """The bond's denomination and the issue price's unit are different fields, not duplicates."""
+    assert InstrumentsFileIntlBdReader(_DATE_REF).dict_own_paths[str_col] == str_path
 
 
 def test_base_rejects_a_reader_missing_a_required_attribute() -> None:

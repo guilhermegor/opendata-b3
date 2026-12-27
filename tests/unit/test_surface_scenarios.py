@@ -314,11 +314,7 @@ def df_out_list_factors_fp_failure_keeps_name(
     pd.DataFrame
         df_out, as arranged.
     """
-
-    def boom(self: object) -> dict[int, str]:
-        raise cls_err
-
-    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
+    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", raising(cls_err))
     return SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
 
 
@@ -455,25 +451,89 @@ def test_fp_names_join_the_columns_the_fp_reader_publishes(
     assert SurfaceScenariosReader(date(2026, 12, 7))._fp_names() == {1422: "VLRAPT4"}
 
 
-def test_iter_scenarios_stamps_every_chunk_with_url_member_and_time(ranges: list[str]) -> None:
-    """Every streamed chunk carries url, member and collection time, and no content hash."""
+@pytest.fixture
+def list_frames(ranges: list[str]) -> list:
+    """Stream two factors in chunks of three rows.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Requested ranges.
+
+    Returns
+    -------
+    list
+        The chunks.
+    """
     reader = SurfaceScenariosReader(date(2026, 12, 7))
-    list_frames = list(reader.iter_scenarios([10, 20], rows_per_chunk=3))
+    return list(reader.iter_scenarios([10, 20], rows_per_chunk=3))
+
+
+@pytest.fixture
+def df_all(list_frames: list) -> pd.DataFrame:
+    """Stack the chunks.
+
+    Parameters
+    ----------
+    list_frames : list
+        The chunks.
+
+    Returns
+    -------
+    pd.DataFrame
+        All rows.
+    """
+    return pd.concat(list_frames, ignore_index=True)
+
+
+def test_iter_scenarios_yields_six_chunks(list_frames: list) -> None:
+    """Two factors of eight rows each yield six chunks."""
     assert len(list_frames) == 6
-    df_all = pd.concat(list_frames, ignore_index=True)
-    assert set(df_all["url"]) == {reader.build_url()}
+
+
+def test_iter_scenarios_stamps_every_chunk_with_the_url(df_all: pd.DataFrame) -> None:
+    """Every streamed chunk carries the url."""
+    assert set(df_all["url"]) == {SurfaceScenariosReader(date(2026, 12, 7)).build_url()}
+
+
+def test_iter_scenarios_stamps_every_chunk_with_its_member(df_all: pd.DataFrame) -> None:
+    """Every streamed chunk names its member."""
     assert set(df_all["member"]) == {
         "SCENARIO_SURFACE_P0000_FPR_10.txt",
         "SCENARIO_SURFACE_P0000_FPR_20.txt",
     }
-    assert (
-        df_all["member"].str.extract(r"_FPR_(\d+)")[0].astype(int) == df_all["ID_DO_FPR"]
-    ).all()
+
+
+def test_iter_scenarios_member_matches_the_factor(df_all: pd.DataFrame) -> None:
+    """The member of a row is the file of its factor."""
+    series_fpr = df_all["member"].str.extract(r"_FPR_(\d+)")[0].astype(int)
+
+    assert (series_fpr == df_all["ID_DO_FPR"]).all()
+
+
+def test_iter_scenarios_has_no_content_hash(df_all: pd.DataFrame) -> None:
+    """A streamed chunk has no content hash."""
     assert df_all["content_hash"].isna().all()
+
+
+def test_iter_scenarios_collection_time_has_a_zone(df_all: pd.DataFrame) -> None:
+    """The collection time is zone-aware."""
     assert df_all["updated_at"].dt.tz is not None
-    assert len(set(df_all["updated_at"])) == 1
-    assert len(set(df_all["ingestion_run_id"])) == 1
+
+
+@pytest.mark.parametrize("str_col", ["updated_at", "ingestion_run_id"])
+def test_iter_scenarios_chunks_share_the_run(df_all: pd.DataFrame, *, str_col: str) -> None:
+    """All chunks of one run share time and run id."""
+    assert len(set(df_all[str_col])) == 1
+
+
+def test_iter_scenarios_stamps_the_provenance_columns(df_all: pd.DataFrame) -> None:
+    """Source key and package version are stamped."""
     assert {"source_key", "package_version"} <= set(df_all.columns)
+
+
+def test_iter_scenarios_keeps_the_contract_columns(df_all: pd.DataFrame) -> None:
+    """The source columns come first, in contract order."""
     assert list(df_all.columns[:11]) == list(mod.SURFACE_SCENARIOS.tuple_required)
 
 

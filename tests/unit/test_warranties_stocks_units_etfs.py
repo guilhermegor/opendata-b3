@@ -6,9 +6,11 @@ Every row, sheet name and file name is copied from the ZIP downloaded on 2026-12
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
+import io
 from pathlib import Path
-import zipfile
 
+from _downloads import run_all, serve_downloads, zip_bytes
 import openpyxl
 import pandas as pd
 import pytest
@@ -39,6 +41,41 @@ _SHEETS = {
 }
 
 
+def _add_sheet(tuple_sheet: tuple[str, list[list[object]]], *, cls_wb: openpyxl.Workbook) -> None:
+    """Add one sheet of limits to the workbook.
+
+    Parameters
+    ----------
+    tuple_sheet : tuple of (str, list of list of object)
+        Sheet name and data rows.
+    cls_wb : openpyxl.Workbook
+        Workbook receiving it.
+    """
+    cls_ws = cls_wb.create_sheet(tuple_sheet[0])
+    run_all(map(cls_ws.append, [["Código", "ISIN", "Limite (quantidade)"], *tuple_sheet[1]]))
+
+
+def _limits_book(dict_sheets: dict[str, list[list[object]]]) -> bytes:
+    """Build one workbook of limits.
+
+    Parameters
+    ----------
+    dict_sheets : dict of str to list of list of object
+        Sheet name to data rows.
+
+    Returns
+    -------
+    bytes
+        The XLSX file.
+    """
+    cls_wb = openpyxl.Workbook()
+    cls_wb.remove(cls_wb.active)
+    run_all(map(partial(_add_sheet, cls_wb=cls_wb), dict_sheets.items()))
+    cls_buffer = io.BytesIO()
+    cls_wb.save(cls_buffer)
+    return cls_buffer.getvalue()
+
+
 def _serve(
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -47,29 +84,16 @@ def _serve(
     tuple_other: tuple[str, ...] = (),
 ) -> None:
     str_link = '<a href="../x/l{}.zip">Faça o download da planilha de limites do mês atual</a>'
-
-    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        if not str_url.endswith(".zip"):
-            str_page = "".join(str_link.format(idx) for idx in range(int_links))
-            path_dest.write_text(str_page, encoding="utf-8")
-            return path_dest
-        with zipfile.ZipFile(path_dest, "w") as cls_zip:
-            for str_other in tuple_other:
-                cls_zip.writestr(str_other, b"")
-            for str_name, dict_sheets in dict_books.items():
-                cls_wb = openpyxl.Workbook()
-                cls_wb.remove(cls_wb.active)
-                for str_sheet, list_rows in dict_sheets.items():
-                    cls_ws = cls_wb.create_sheet(str_sheet)
-                    cls_ws.append(["Código", "ISIN", "Limite (quantidade)"])
-                    for list_row in list_rows:
-                        cls_ws.append(list_row)
-                path_book = path_dest.parent / "book.xlsx"
-                cls_wb.save(path_book)
-                cls_zip.write(path_book, str_name)
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    bytes_page = "".join(str_link.format(idx) for idx in range(int_links)).encode("utf-8")
+    dict_members = {
+        **dict.fromkeys(tuple_other, b""),
+        **{str_name: _limits_book(dict_sheets) for str_name, dict_sheets in dict_books.items()},
+    }
+    bytes_zip = zip_bytes(dict_members)
+    serve_downloads(
+        monkeypatch,
+        fn_answer=lambda str_url: bytes_zip if str_url.endswith(".zip") else bytes_page,
+    )
 
 
 def _read(

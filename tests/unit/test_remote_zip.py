@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+import contextlib
 import dataclasses
+from functools import partial
 from http.client import IncompleteRead
 import io
 import re
 from urllib import error
 import zipfile
 
+from _downloads import answer_range, raising
 import pytest
 
 from opendata_b3._internal.utils import remote_zip
@@ -31,22 +34,12 @@ def _archive() -> bytes:
 @pytest.fixture
 def server(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Serve the archive by byte range; returns the list of Range headers requested."""
-    bytes_zip = _archive()
     list_ranges: list[str] = []
-
-    def fake(
-        str_url: str, *, str_range: str, int_timeout_s: int
-    ) -> tuple[int, dict[str, str], bytes]:
-        list_ranges.append(str_range)
-        n = len(bytes_zip)
-        m = re.fullmatch(r"bytes=(-?)(\d+)(?:-(\d+))?", str_range)
-        if m.group(1):
-            start, end = max(n - int(m.group(2)), 0), n - 1
-        else:
-            start, end = int(m.group(2)), min(int(m.group(3)), n - 1)
-        return 206, {"content-range": f"bytes {start}-{end}/{n}"}, bytes_zip[start : end + 1]
-
-    monkeypatch.setattr(remote_zip, "_get_range", fake)
+    monkeypatch.setattr(
+        remote_zip,
+        "_get_range",
+        partial(answer_range, bytes_zip=_archive(), list_ranges=list_ranges),
+    )
     return list_ranges
 
 
@@ -126,13 +119,37 @@ def test_iter_member_roundtrips_a_member_counting_server(server: list[str]) -> N
     assert len(server) > 2  # several blocks, each its own range request
 
 
-def test_iter_member_early_stop_makes_no_further_request(server: list[str]) -> None:
-    """Iter member early stop makes no further request."""
+@pytest.fixture
+def gen_big_member(server: list[str]) -> Iterator[bytes]:
+    """Open a stream over the big member, forgetting the requests made to list it.
+
+    Parameters
+    ----------
+    server : list[str]
+        Requested ranges.
+
+    Returns
+    -------
+    Iterator[bytes]
+        The member's chunks.
+    """
     cls_big = list_members("https://example.com/x.zip")[1]
     server.clear()
-    gen = iter_member("https://example.com/x.zip", cls_member=cls_big, int_first_block=512)
-    assert next(gen).startswith(b"line 0;0\n")
-    gen.close()
+    return iter_member("https://example.com/x.zip", cls_member=cls_big, int_first_block=512)
+
+
+def test_iter_member_yields_the_first_line_first(gen_big_member: Iterator[bytes]) -> None:
+    """The stream starts at the start of the member."""
+    assert next(gen_big_member).startswith(b"line 0;0\n")
+
+
+def test_iter_member_early_stop_makes_no_further_request(
+    server: list[str], *, gen_big_member: Iterator[bytes]
+) -> None:
+    """A consumer that stops after one chunk cost one request."""
+    next(gen_big_member)
+    gen_big_member.close()
+
     assert len(server) == 1
 
 
@@ -145,30 +162,87 @@ def test_iter_member_small_member_header_split_across_blocks(server: list[str]) 
     )
 
 
+class _Resp:
+    """Stand-in for the opener's response."""
+
+    headers: dict[str, str] = {}
+
+    def __init__(self, int_status: int) -> None:
+        """Answer with ``int_status``.
+
+        Parameters
+        ----------
+        int_status : int
+            HTTP status.
+        """
+        self.status = int_status
+
+    def __enter__(self) -> _Resp:
+        """Enter the response context.
+
+        Returns
+        -------
+        _Resp
+            Itself.
+        """
+        return self
+
+    def __exit__(self, *a: object) -> None:
+        """Leave the response context.
+
+        Parameters
+        ----------
+        *a : object
+            Exception details, ignored.
+        """
+
+    @staticmethod
+    def read() -> bytes:
+        """Read an empty body.
+
+        Returns
+        -------
+        bytes
+            Nothing.
+        """
+        return b""
+
+
 def test_get_range_refuses_a_server_that_ignores_range(monkeypatch: pytest.MonkeyPatch) -> None:
     """Get range refuses a server that ignores range."""
-
-    class _Resp:
-        status = 200
-        headers: dict[str, str] = {}
-
-        def __enter__(self) -> _Resp:
-            return self
-
-        def __exit__(self, *a: object) -> None:
-            return None
-
     monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
-    monkeypatch.setattr(remote_zip._OPENER, "open", lambda *a, **k: _Resp())
+    monkeypatch.setattr(remote_zip._OPENER, "open", lambda *a, **k: _Resp(200))
+
     with pytest.raises(RemoteZipError):
         remote_zip._get_range("https://example.com/x.zip", str_range="bytes=0-9", int_timeout_s=5)
 
 
+def _record_agent(cls_request: object, *, list_seen: list[str], **_kwargs: object) -> _Resp:
+    """Keep the request's user agent and answer 206.
+
+    Parameters
+    ----------
+    cls_request : object
+        Request the seam built.
+    list_seen : list of str
+        Receives the user agent.
+    **_kwargs : object
+        Timeout of the real opener.
+
+    Returns
+    -------
+    _Resp
+        A partial-content answer.
+    """
+    list_seen.append(cls_request.get_header("User-agent"))
+    return _Resp(206)
+
+
 @pytest.fixture
 def list_seen_get_range_sends_a_package_user(monkeypatch: pytest.MonkeyPatch) -> list:
-    """Arrange the case below.
+    """Arrange this case: get range identifies the package, never urllib's default.
 
-    Get range identifies the package, never urllib's default (the host answers it 403).
+    The host answers urllib's default user agent with 403.
 
     Parameters
     ----------
@@ -181,27 +255,8 @@ def list_seen_get_range_sends_a_package_user(monkeypatch: pytest.MonkeyPatch) ->
         list_seen, as arranged.
     """
     list_seen: list[str] = []
-
-    class _Resp:
-        status = 206
-        headers: dict[str, str] = {}
-
-        def __enter__(self) -> _Resp:
-            return self
-
-        def __exit__(self, *a: object) -> None:
-            return None
-
-        @staticmethod
-        def read() -> bytes:
-            return b""
-
-    def fake_open(cls_request: object, **_k: object) -> _Resp:
-        list_seen.append(cls_request.get_header("User-agent"))
-        return _Resp()
-
     monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
-    monkeypatch.setattr(remote_zip._OPENER, "open", fake_open)
+    monkeypatch.setattr(remote_zip._OPENER, "open", partial(_record_agent, list_seen=list_seen))
     remote_zip._get_range("https://example.com/x.zip", str_range="bytes=0-9", int_timeout_s=5)
     return list_seen
 
@@ -228,28 +283,72 @@ _URL = "https://example.com/x.zip"
 _NO_WAIT = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0)
 
 
+def _clip_answer(
+    str_url: str, *, fn_real: Callable[..., tuple], str_range: str, int_timeout_s: int
+) -> tuple[int, dict, bytes]:
+    """Answer only the first 300 bytes of the range asked.
+
+    Parameters
+    ----------
+    str_url : str
+        Requested URL.
+    fn_real : Callable[..., tuple]
+        The complete answer.
+    str_range : str
+        Requested range.
+    int_timeout_s : int
+        Timeout.
+
+    Returns
+    -------
+    tuple of (int, dict, bytes)
+        The clipped answer with a matching ``content-range``.
+    """
+    int_status, dict_headers, bytes_body = fn_real(
+        str_url, str_range=str_range, int_timeout_s=int_timeout_s
+    )
+    first, _, size = re.fullmatch(
+        r"bytes (\d+)-(\d+)/(\d+)", dict_headers["content-range"]
+    ).groups()
+    bytes_body = bytes_body[:300]
+    dict_headers = {"content-range": f"bytes {first}-{int(first) + len(bytes_body) - 1}/{size}"}
+    return int_status, dict_headers, bytes_body
+
+
 def test_iter_member_continues_after_a_server_answers_less_than_asked(
     server: list[str], *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A 206 shorter than the range asked (legal) must not leave a gap in the stream."""
     cls_big = list_members(_URL)[1]
-    fn_real = remote_zip._get_range
+    monkeypatch.setattr(
+        remote_zip, "_get_range", partial(_clip_answer, fn_real=remote_zip._get_range)
+    )
 
-    def clipped(str_url: str, *, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
-        int_status, dict_headers, bytes_body = fn_real(
-            str_url, str_range=str_range, int_timeout_s=int_timeout_s
-        )
-        first, last, size = re.fullmatch(
-            r"bytes (\d+)-(\d+)/(\d+)", dict_headers["content-range"]
-        ).groups()
-        bytes_body = bytes_body[:300]
-        dict_headers = {
-            "content-range": f"bytes {first}-{int(first) + len(bytes_body) - 1}/{size}"
-        }
-        return int_status, dict_headers, bytes_body
-
-    monkeypatch.setattr(remote_zip, "_get_range", clipped)
     assert b"".join(iter_member(_URL, cls_member=cls_big, int_first_block=512)) == BIG
+
+
+def _answer_short_once(
+    _str_url: str, *, list_calls: list[int], **_kwargs: object
+) -> tuple[int, dict, bytes]:
+    """Cut the body of the first answer short.
+
+    Parameters
+    ----------
+    _str_url : str
+        Requested URL.
+    list_calls : list of int
+        Receives one item per request.
+    **_kwargs : object
+        Range and timeout.
+
+    Returns
+    -------
+    tuple of (int, dict, bytes)
+        The answer.
+    """
+    list_calls.append(1)
+    int_cut = 4 if len(list_calls) == 1 else 10
+    return 206, {"content-range": "bytes 0-9/100"}, b"0123456789"[:int_cut]
 
 
 @pytest.fixture
@@ -267,17 +366,9 @@ def arranged_short_body_is_retried_then_succeeds(monkeypatch: pytest.MonkeyPatch
         list_calls, bytes_body, as arranged.
     """
     list_calls: list[int] = []
-
-    def flaky(str_url: str, *, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
-        list_calls.append(1)
-        bytes_body = b"0123456789"
-        return (
-            206,
-            {"content-range": "bytes 0-9/100"},
-            bytes_body[: 4 if len(list_calls) == 1 else 10],
-        )
-
-    monkeypatch.setattr(remote_zip, "_get_range", flaky)
+    monkeypatch.setattr(
+        remote_zip, "_get_range", partial(_answer_short_once, list_calls=list_calls)
+    )
     _, bytes_body = remote_zip._fetch(_URL, str_range="bytes=0-9", cls_retry_policy=_NO_WAIT)
     return list_calls, bytes_body
 
@@ -382,23 +473,23 @@ def _http_error(int_code: int) -> error.HTTPError:
     return cls_err
 
 
+@pytest.mark.parametrize("cls_fault", [IncompleteRead(b"x"), _http_error(429)])
 def test_get_range_maps_cut_connection_and_throttling_to_retryable(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, *, cls_fault: Exception
 ) -> None:
-    """IncompleteRead and HTTP 429 are retryable OSError; 404 is not."""
+    """IncompleteRead and HTTP 429 are retryable OSError."""
     monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
+    monkeypatch.setattr(remote_zip._OPENER, "open", raising(cls_fault))
 
-    def opener(exc: Exception) -> Callable[..., None]:
-        def _open(*a: object, **k: object) -> None:
-            raise exc
+    with pytest.raises(OSError, match=r"range request broke off|HTTP 429"):
+        remote_zip._get_range(_URL, str_range="bytes=0-9", int_timeout_s=5)
 
-        return _open
 
-    for exc in (IncompleteRead(b"x"), _http_error(429)):
-        monkeypatch.setattr(remote_zip._OPENER, "open", opener(exc))
-        with pytest.raises(OSError, match=r"range request broke off|HTTP 429"):
-            remote_zip._get_range(_URL, str_range="bytes=0-9", int_timeout_s=5)
-    monkeypatch.setattr(remote_zip._OPENER, "open", opener(_http_error(404)))
+def test_get_range_does_not_retry_a_missing_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A 404 is not retryable."""
+    monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
+    monkeypatch.setattr(remote_zip._OPENER, "open", raising(_http_error(404)))
+
     with pytest.raises(RemoteZipError):
         remote_zip._get_range(_URL, str_range="bytes=0-9", int_timeout_s=5)
 
@@ -419,38 +510,85 @@ def _zip64_archive(monkeypatch: pytest.MonkeyPatch) -> bytes:
     return buf.getvalue()
 
 
-def test_zip64_archive_lists_and_streams(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A ZIP64 archive (ZIP64 extras and end record) is listed and a member streams intact."""
+@pytest.fixture
+def bytes_zip64(monkeypatch: pytest.MonkeyPatch) -> bytes:
+    """Serve a ZIP64 archive by byte range.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to write the archive and to replace the range seam.
+
+    Returns
+    -------
+    bytes
+        The archive.
+    """
     bytes_zip = _zip64_archive(monkeypatch)
-    assert b"PK\x06\x06" in bytes_zip  # ZIP64 end of central directory record
-
-    def fake(str_url: str, *, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
-        n = len(bytes_zip)
-        m = re.fullmatch(r"bytes=(-?)(\d+)(?:-(\d+))?", str_range)
-        if m.group(1):
-            start, end = max(n - int(m.group(2)), 0), n - 1
-        else:
-            start, end = int(m.group(2)), min(int(m.group(3)), n - 1)
-        return 206, {"content-range": f"bytes {start}-{end}/{n}"}, bytes_zip[start : end + 1]
-
-    monkeypatch.setattr(remote_zip, "_get_range", fake)
-    list_found = list_members(_URL)
-    assert [m.str_name for m in list_found] == ["a.txt", "big.txt"]
-    assert list_found[1].int_uncompressed_size == len(BIG)
-    assert b"".join(iter_member(_URL, cls_member=list_found[1], int_first_block=512)) == BIG
-    assert b"".join(iter_member(_URL, cls_member=list_found[0], int_first_block=512)) == b"alpha\n"
+    monkeypatch.setattr(
+        remote_zip, "_get_range", partial(answer_range, bytes_zip=bytes_zip, list_ranges=[])
+    )
+    return bytes_zip
 
 
-def test_get_range_closes_the_http_error_it_wraps(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A refused range request leaves no response open."""
+def test_zip64_archive_has_the_zip64_end_record(bytes_zip64: bytes) -> None:
+    """The fixture really is ZIP64: it has a ZIP64 end of central directory record."""
+    assert b"PK\x06\x06" in bytes_zip64
+
+
+@pytest.mark.usefixtures("bytes_zip64")
+def test_zip64_archive_lists_its_members() -> None:
+    """A ZIP64 archive is listed."""
+    assert [m.str_name for m in list_members(_URL)] == ["a.txt", "big.txt"]
+
+
+@pytest.mark.usefixtures("bytes_zip64")
+def test_zip64_archive_reports_the_member_size() -> None:
+    """The ZIP64 extra field gives the size."""
+    assert list_members(_URL)[1].int_uncompressed_size == len(BIG)
+
+
+@pytest.mark.usefixtures("bytes_zip64")
+@pytest.mark.parametrize(("int_member", "bytes_expected"), [(1, BIG), (0, b"alpha\n")])
+def test_zip64_archive_lists_and_streams(int_member: int, *, bytes_expected: bytes) -> None:
+    """A member streams intact."""
+    cls_member = list_members(_URL)[int_member]
+
+    assert (
+        b"".join(iter_member(_URL, cls_member=cls_member, int_first_block=512)) == bytes_expected
+    )
+
+
+@pytest.fixture
+def cls_refused_range(monkeypatch: pytest.MonkeyPatch) -> error.HTTPError:
+    """Make the opener refuse with an HTTP 404 that holds an open body.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the opener.
+
+    Returns
+    -------
+    error.HTTPError
+        The error the opener raises.
+    """
     cls_error = error.HTTPError(_URL, 404, "x", {}, io.BytesIO(b""))  # type: ignore[arg-type]
-
-    def _open(*args: object, **kwargs: object) -> None:
-        raise cls_error
-
     monkeypatch.setattr(remote_zip, "_assert_public_host", lambda _u: None)
-    monkeypatch.setattr(remote_zip._OPENER, "open", _open)
+    monkeypatch.setattr(remote_zip._OPENER, "open", raising(cls_error))
+    return cls_error
+
+
+@pytest.mark.usefixtures("cls_refused_range")
+def test_get_range_refuses_a_refused_request() -> None:
+    """A refused range request raises."""
     with pytest.raises(RemoteZipError):
         remote_zip._get_range(_URL, str_range="bytes=0-1", int_timeout_s=5)
 
-    assert cls_error.fp.closed
+
+def test_get_range_closes_the_http_error_it_wraps(cls_refused_range: error.HTTPError) -> None:
+    """A refused range request leaves no response open."""
+    with contextlib.suppress(RemoteZipError):
+        remote_zip._get_range(_URL, str_range="bytes=0-1", int_timeout_s=5)
+
+    assert cls_refused_range.fp.closed

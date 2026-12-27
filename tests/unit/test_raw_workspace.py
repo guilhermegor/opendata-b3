@@ -14,6 +14,12 @@ import pytest
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 
 
+def test_default_workspace_exists_inside_the_block() -> None:
+    """With no path, the workspace is a real directory while the block runs."""
+    with raw_workspace() as path_dir:
+        assert path_dir.is_dir()
+
+
 def test_default_workspace_is_removed_on_exit() -> None:
     """With no path, the workspace is temporary and gone once the block exits.
 
@@ -21,11 +27,9 @@ def test_default_workspace_is_removed_on_exit() -> None:
     any long-running consumer, and the leak is invisible until it isn't.
     """
     with raw_workspace() as path_dir:
-        assert path_dir.is_dir()
         (path_dir / "artifact.csv").write_bytes(b"a;b\n1;2\n")
-        path_seen = path_dir
 
-    assert not path_seen.exists()
+    assert not path_dir.exists()
 
 
 @pytest.fixture
@@ -73,8 +77,19 @@ def test_given_path_keeps_the_artifact_after_checking_path_bronze_in250102_zip_r
     assert (path_bronze / "IN250102.zip").read_bytes() == b"PK\x03\x04stub"
 
 
-def test_given_path_is_created_with_parents(tmp_path: Path) -> None:
-    """A deep bronze-layer path is created wholesale — the caller pre-creates nothing.
+def test_given_path_does_not_exist_beforehand(tmp_path: Path) -> None:
+    """The deep path starts absent, so its creation is the workspace's work.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        pytest-provided temporary directory.
+    """
+    assert not (tmp_path / "a" / "b" / "c").exists()
+
+
+def test_given_path_is_the_workspace(tmp_path: Path) -> None:
+    """The given path is what the block receives.
 
     Parameters
     ----------
@@ -82,10 +97,20 @@ def test_given_path_is_created_with_parents(tmp_path: Path) -> None:
         pytest-provided temporary directory.
     """
     path_deep = tmp_path / "a" / "b" / "c"
-    assert not path_deep.exists()
 
     with raw_workspace(path_deep) as path_dir:
         assert path_dir == path_deep
+
+
+def test_given_path_is_created_with_parents(tmp_path: Path) -> None:
+    """A deep bronze-layer path is created wholesale: the caller pre-creates nothing.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        pytest-provided temporary directory.
+    """
+    with raw_workspace(tmp_path / "a" / "b" / "c") as path_dir:
         assert path_dir.is_dir()
 
 

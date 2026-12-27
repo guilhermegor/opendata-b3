@@ -12,8 +12,8 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+from _downloads import page_number, raw_table_body, recording, serve_downloads
 import pandas as pd
 import pytest
 
@@ -303,27 +303,15 @@ def _install_download(
         The URLs requested, in order, filled as the reader runs.
     """
     list_urls: list[str] = []
-    str_columns = json.dumps([{"name": str_name} for str_name in list_columns or _COLUMNS])
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        list_urls.append(str_url)
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        str_values = dict_pages.get(int_page, "[]")
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {str_values}}}}}', encoding="utf-8"
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    list_header = list_columns or _COLUMNS
+    serve_downloads(
+        monkeypatch,
+        fn_answer=recording(
+            list_urls,
+            fn_answer=lambda str_url: raw_table_body(
+                list_header, str_rows=dict_pages.get(page_number(str_url), "[]")
+            ),
+        ),
     )
     return list_urls
 

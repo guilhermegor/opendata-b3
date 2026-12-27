@@ -58,8 +58,7 @@ def package(tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch) -> Path:
     (path_pkg / "first.py").write_text("class FirstReader:\n    pass\n", encoding="utf-8")
     monkeypatch.syspath_prepend(str(tmp_path))
     yield path_pkg
-    for str_name in [n for n in sys.modules if n.startswith("sample_section")]:
-        del sys.modules[str_name]
+    run_all(map(sys.modules.pop, [n for n in sys.modules if n.startswith("sample_section")]))
 
 
 def _exports(path_pkg: Path) -> list[str]:

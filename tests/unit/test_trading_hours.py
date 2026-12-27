@@ -8,6 +8,7 @@ here are the page's pt-BR labels in UPPER_SNAKE.
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 import re
 import unicodedata
@@ -181,18 +182,49 @@ def test_read_returns_the_declared_columns_and_every_row_with_the_url(
     assert {"url", "updated_at"} <= set(df_out.columns)
 
 
-def test_stocks_keeps_the_after_market_windows(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The three After-Market windows are columns, with their times."""
-    df_out = _read(monkeypatch, cls_reader=TradingHoursStocksReader, str_fixture="stocks.html")
+@pytest.fixture
+def df_stocks_hours(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Read the stocks trading hours page.
 
-    df_spot = df_out.iloc[0]
-    assert df_spot["NEGOCIACAO_INICIO"] == "10:00"
-    assert df_spot["CALL_DE_FECHAMENTO_FIM"] == "18:00"
-    assert df_spot["AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_INICIO"] == "18:25"
-    assert df_spot["AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_FIM"] == "18:45"
-    assert df_spot["INFERIDO_NOTAS_DE_RODAPE"] is pd.NA
-    df_options = df_out[df_out["MERCADO"] == "Mercado de opções"].iloc[0]
-    assert df_options["INFERIDO_NOTAS_DE_RODAPE"] == "MERCADO:2"
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
+    return _read(monkeypatch, cls_reader=TradingHoursStocksReader, str_fixture="stocks.html")
+
+
+@pytest.mark.parametrize(
+    ("str_col", "str_time"),
+    [
+        ("NEGOCIACAO_INICIO", "10:00"),
+        ("CALL_DE_FECHAMENTO_FIM", "18:00"),
+        ("AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_INICIO", "18:25"),
+        ("AFTER_MARKET_CANCELAMENTO_DE_OFERTAS_FIM", "18:45"),
+    ],
+)
+def test_stocks_keeps_the_after_market_windows(
+    df_stocks_hours: pd.DataFrame, *, str_col: str, str_time: str
+) -> None:
+    """The three After-Market windows are columns, with their times."""
+    assert df_stocks_hours.iloc[0][str_col] == str_time
+
+
+def test_stocks_first_row_has_no_footnote(df_stocks_hours: pd.DataFrame) -> None:
+    """A row without a footnote stays ``NA``."""
+    assert df_stocks_hours.iloc[0]["INFERIDO_NOTAS_DE_RODAPE"] is pd.NA
+
+
+def test_stocks_options_row_names_its_footnote(df_stocks_hours: pd.DataFrame) -> None:
+    """The options market row names its footnote."""
+    df_options = df_stocks_hours[df_stocks_hours["MERCADO"] == "Mercado de opções"]
+
+    assert df_options.iloc[0]["INFERIDO_NOTAS_DE_RODAPE"] == "MERCADO:2"
 
 
 @pytest.fixture
@@ -256,47 +288,49 @@ def test_dashes_become_na_and_footnote_markers_leave_with_inferido_notas_de_roda
     )
 
 
+_INDEX_HOURS_READERS = [TradingHoursPmiFutureReader, TradingHoursStockIndexFuturesReader]
+_HOURS_FIXTURES = {
+    TradingHoursExchangeRateFuturesReader: "foreign-exchange-and-dollar-spot.html",
+    TradingHoursPmiFutureReader: "indices.html",
+    TradingHoursStockIndexFuturesReader: "indices.html",
+}
+
+
+@pytest.mark.parametrize("cls_reader", list(_HOURS_FIXTURES))
 @pytest.mark.parametrize(
-    "cls_reader",
+    "str_col",
     [
-        TradingHoursExchangeRateFuturesReader,
-        TradingHoursPmiFutureReader,
-        TradingHoursStockIndexFuturesReader,
-    ],
-)
-def test_derivatives_keep_extended_and_after_hours(
-    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type
-) -> None:
-    """The extended-hours (T+0) and after-hours (T+1) pairs the old reader dropped exist."""
-    str_fixture = {
-        TradingHoursExchangeRateFuturesReader: "foreign-exchange-and-dollar-spot.html",
-        TradingHoursPmiFutureReader: "indices.html",
-        TradingHoursStockIndexFuturesReader: "indices.html",
-    }[cls_reader]
-
-    df_out = _read(monkeypatch, cls_reader=cls_reader, str_fixture=str_fixture)
-
-    for str_col in (
         "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO",
         "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_FIM",
         "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO",
         "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_FIM",
-    ):
-        assert str_col in df_out.columns
-    # The foreign-exchange page prints a dash in every one of these cells today; the columns must
-    # still exist, and the two index tables do have times in them.
-    if cls_reader is not TradingHoursExchangeRateFuturesReader:
-        assert (
-            df_out[
-                [
-                    "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO",
-                    "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO",
-                ]
-            ]
-            .notna()
-            .any()
-            .any()
-        )
+    ],
+)
+def test_derivatives_keep_extended_and_after_hours(
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, str_col: str
+) -> None:
+    """The extended-hours (T+0) and after-hours (T+1) pairs the old reader dropped exist.
+
+    The foreign-exchange page prints a dash in every one of these cells today; the columns must
+    still exist.
+    """
+    df_out = _read(monkeypatch, cls_reader=cls_reader, str_fixture=_HOURS_FIXTURES[cls_reader])
+
+    assert str_col in df_out.columns
+
+
+@pytest.mark.parametrize("cls_reader", _INDEX_HOURS_READERS)
+def test_index_derivatives_have_extended_times(
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type
+) -> None:
+    """The two index tables do have times in those cells."""
+    df_out = _read(monkeypatch, cls_reader=cls_reader, str_fixture=_HOURS_FIXTURES[cls_reader])
+    list_cols = [
+        "NEGOCIACAO_ESTENDIDA_PREGAO_D_0_INICIO",
+        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO",
+    ]
+
+    assert df_out[list_cols].notna().any().any()
 
 
 @pytest.fixture
@@ -461,13 +495,17 @@ def test_column_names_are_the_pages_own_labels(
     cls_reader: type, *, str_fixture: str, int_rows: int
 ) -> None:
     """Every name is the UPPER_SNAKE of its pt-BR header path; a repeated path takes ``_2``."""
-    dict_seen: dict[str, int] = {}
-    for str_name, str_path in cls_reader.list_columns:
-        str_expected = _upper_snake(str_path) if str_path is not None else "MERCADO"
-        dict_seen[str_expected] = dict_seen.get(str_expected, 0) + 1
-        if dict_seen[str_expected] > 1:
-            str_expected = f"{str_expected}_{dict_seen[str_expected]}"
-        assert str_name == str_expected
+    list_bases = [
+        _upper_snake(str_path) if str_path is not None else "MERCADO"
+        for _, str_path in cls_reader.list_columns
+    ]
+    list_seen = [list_bases[: i + 1].count(str_base) for i, str_base in enumerate(list_bases)]
+    list_expected = [
+        str_base if int_seen == 1 else f"{str_base}_{int_seen}"
+        for str_base, int_seen in zip(list_bases, list_seen, strict=True)
+    ]
+
+    assert [str_name for str_name, _ in cls_reader.list_columns] == list_expected
 
 
 def test_a_double_dash_cell_is_not_applicable(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -482,13 +520,28 @@ def test_a_double_dash_cell_is_not_applicable(monkeypatch: pytest.MonkeyPatch) -
     assert df_di1["CANCELAMENTO_DE_OFERTAS_INICIO_2"] is pd.NA
 
 
+def _read_raw(tuple_case: tuple, *, monkeypatch: pytest.MonkeyPatch, path_raw: Path) -> None:
+    """Read one table, keeping its page in ``path_raw``.
+
+    Parameters
+    ----------
+    tuple_case : tuple
+        Reader, fixture file and row count.
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+    path_raw : Path
+        Directory for the raw page.
+    """
+    cls_reader, str_fixture, _ = tuple_case
+    _serve(monkeypatch, str_html=(_FIXTURES / str_fixture).read_text(encoding="utf-8"))
+    cls_reader(path_raw=path_raw).read()
+
+
 def test_raw_pages_of_two_tables_are_kept_apart(
     monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """Two trading-hours tables in one directory keep their own page."""
-    for cls_reader, str_fixture, _ in _CASES[:2]:
-        _serve(monkeypatch, str_html=(_FIXTURES / str_fixture).read_text(encoding="utf-8"))
-        cls_reader(path_raw=tmp_path).read()
+    list(map(partial(_read_raw, monkeypatch=monkeypatch, path_raw=tmp_path), _CASES[:2]))
 
     assert sorted(path.name for path in tmp_path.iterdir()) == sorted(
         f"{cls_reader.str_source_key}_page.html" for cls_reader, _, _ in _CASES[:2]

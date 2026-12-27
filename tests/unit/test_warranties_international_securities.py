@@ -7,9 +7,10 @@ Every row is copied from the sheet ``Títulos Internacionais`` of the file downl
 from __future__ import annotations
 
 from datetime import date, datetime
+import io
 from pathlib import Path
-import zipfile
 
+from _downloads import run_all, serve_downloads, zip_bytes
 import openpyxl
 import pandas as pd
 import pytest
@@ -44,6 +45,29 @@ _ROWS = [
 ]  # fmt: skip
 
 
+def _international_book(rows: list[list[object]]) -> bytes:
+    """Build the workbook of international securities.
+
+    Parameters
+    ----------
+    rows : list of list of object
+        Data rows.
+
+    Returns
+    -------
+    bytes
+        The XLSX file.
+    """
+    cls_wb = openpyxl.Workbook()
+    cls_ws = cls_wb.active
+    cls_ws.title = "Títulos Internacionais"
+    run_all(map(cls_ws.append, [_HEADER, *rows]))
+    cls_wb.create_sheet("Títulos Públicos Federais").append(["ID"])
+    cls_buffer = io.BytesIO()
+    cls_wb.save(cls_buffer)
+    return cls_buffer.getvalue()
+
+
 def _serve(
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -52,26 +76,13 @@ def _serve(
     tuple_other: tuple[str, ...] = (),
 ) -> None:
     str_link = '<a href="../x/t.zip">Títulos Nacionais e Títulos soberanos Internacionais</a>'
-
-    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        if not str_url.endswith(".zip"):
-            path_dest.write_text(str_link if str_page is None else str_page, encoding="utf-8")
-            return path_dest
-        cls_wb = openpyxl.Workbook()
-        cls_ws = cls_wb.active
-        cls_ws.title = "Títulos Internacionais"
-        for list_row in [_HEADER, *rows]:
-            cls_ws.append(list_row)
-        cls_wb.create_sheet("Títulos Públicos Federais").append(["ID"])
-        path_book = path_dest.parent / "book.xlsx"
-        cls_wb.save(path_book)
-        with zipfile.ZipFile(path_dest, "w") as cls_zip:
-            cls_zip.write(path_book, "book.xlsx")
-            for str_other in tuple_other:
-                cls_zip.writestr(str_other, b"")
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    bytes_page = (str_link if str_page is None else str_page).encode("utf-8")
+    dict_members = {"book.xlsx": _international_book(rows), **dict.fromkeys(tuple_other, b"")}
+    bytes_zip = zip_bytes(dict_members)
+    serve_downloads(
+        monkeypatch,
+        fn_answer=lambda str_url: bytes_zip if str_url.endswith(".zip") else bytes_page,
+    )
 
 
 def _read(monkeypatch: pytest.MonkeyPatch, *, rows: list[list[object]] = _ROWS) -> pd.DataFrame:

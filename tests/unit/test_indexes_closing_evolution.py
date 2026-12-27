@@ -527,6 +527,22 @@ def test_an_index_without_exactly_the_three_leaves_fails(
         BdiIndexesDayBehaviorReader(_DATE).read()
 
 
+def _without_rows(dict_index: dict) -> dict:
+    """Return ``dict_index`` with every leaf table emptied.
+
+    Parameters
+    ----------
+    dict_index : dict
+        One index node of the payload.
+
+    Returns
+    -------
+    dict
+        The emptied node.
+    """
+    return {**dict_index, "children": [{**d, "values": []} for d in dict_index["children"]]}
+
+
 @pytest.fixture
 def df_out_a_session_without_data_is_an(
     monkeypatch: pytest.MonkeyPatch, *, cls_reader: type
@@ -548,9 +564,7 @@ def df_out_a_session_without_data_is_an(
         df_out, as arranged.
     """
     dict_table = copy.deepcopy(_TABLE)
-    for dict_index in dict_table["children"]:
-        for dict_leaf in dict_index["children"]:
-            dict_leaf["values"] = []
+    dict_table["children"] = list(map(_without_rows, dict_table["children"]))
     _serve(monkeypatch, dict_table=dict_table)
     return cls_reader(_DATE).read()
 

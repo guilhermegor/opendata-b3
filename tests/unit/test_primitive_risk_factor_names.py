@@ -17,35 +17,93 @@ from opendata_b3.search_trading_session._primitive_risk_factor_names import (
 from opendata_b3.search_trading_session.primitive_risk_factors import PrimitiveRiskFactorsReader
 
 
-def test_name_factors_maps_documented_families_and_leaves_the_rest_unnamed() -> None:
-    """Each e-mail family resolves; tickers, ``VL`` volatilities and ``CFXX`` stay ``<NA>``."""
-    ser = pd.Series(
-        ["PRE", "CIPCA", "CUPOM", "DESAGIOLFT", "GLD", "CFC", "CFB", "FWD_USD", "SB_X",
-         "Y_GOV_US", "FCYABC", "PETR4", "VLPETR4", "CIPCA_DAP", "CFXX"],
-        index=list(range(100, 115)),
-    )  # fmt: skip
-    ser_before = ser.copy()
-    df_out = name_factors(ser)
+_FACTORS = [
+    "PRE",
+    "CIPCA",
+    "CUPOM",
+    "DESAGIOLFT",
+    "GLD",
+    "CFC",
+    "CFB",
+    "FWD_USD",
+    "SB_X",
+    "Y_GOV_US",
+    "FCYABC",
+    "PETR4",
+    "VLPETR4",
+    "CIPCA_DAP",
+    "CFXX",
+]
 
-    assert ser.equals(ser_before)
-    assert df_out.index.tolist() == ser.index.tolist()
-    ser_descr = df_out["INFERIDO_FPR_DESCR"]
-    assert ser_descr[100] == "Taxa Pre"
-    assert ser_descr[101] == "Cupom IPCA"
-    assert ser_descr[102] == "Cupom cambial"
-    assert ser_descr[103] == "Choque curva LFT"
-    assert ser_descr[104] == "Ouro"
-    assert ser_descr[107] == "Curva Forward de moeda estrangeira"
-    assert ser_descr[109] == "Curva de juros internacional"
-    assert ser_descr[105] == ser_descr[106] == "Curva de commodities"
-    assert ser_descr[110] == "Convenience yield usada em futuros"
-    assert ser_descr[108] == "Choque de debentures"
+
+@pytest.fixture
+def ser_factors() -> pd.Series:
+    """Build one mnemonic per e-mail family and some without one.
+
+    Returns
+    -------
+    pd.Series
+        Mnemonics, indexed from 100.
+    """
+    return pd.Series(_FACTORS, index=list(range(100, 115)))
+
+
+def test_name_factors_does_not_change_its_input(ser_factors: pd.Series) -> None:
+    """The input series is untouched."""
+    ser_before = ser_factors.copy()
+    name_factors(ser_factors)
+
+    assert ser_factors.equals(ser_before)
+
+
+def test_name_factors_keeps_the_index(ser_factors: pd.Series) -> None:
+    """The answer is aligned on the input."""
+    assert name_factors(ser_factors).index.tolist() == ser_factors.index.tolist()
+
+
+@pytest.mark.parametrize(
+    ("int_label", "str_descr"),
+    [
+        (100, "Taxa Pre"),
+        (101, "Cupom IPCA"),
+        (102, "Cupom cambial"),
+        (103, "Choque curva LFT"),
+        (104, "Ouro"),
+        (107, "Curva Forward de moeda estrangeira"),
+        (109, "Curva de juros internacional"),
+        (105, "Curva de commodities"),
+        (106, "Curva de commodities"),
+        (110, "Convenience yield usada em futuros"),
+        (108, "Choque de debentures"),
+    ],
+)
+def test_name_factors_maps_documented_families(
+    ser_factors: pd.Series, *, int_label: int, str_descr: str
+) -> None:
+    """Each e-mail family resolves."""
+    assert name_factors(ser_factors)["INFERIDO_FPR_DESCR"][int_label] == str_descr
+
+
+def test_name_factors_leaves_the_rest_unnamed(ser_factors: pd.Series) -> None:
+    """Tickers, ``VL`` volatilities and ``CFXX`` stay ``<NA>``."""
+    ser_descr = name_factors(ser_factors)["INFERIDO_FPR_DESCR"]
+
     assert ser_descr[[111, 112, 113, 114]].isna().all()
-    assert set(df_out["INFERIDO_FPR_DESCR_FONTE"].dropna()) == {
-        STR_SOURCE_EMAIL,
-        STR_SOURCE_EMAIL_READING,
-    }
-    assert df_out["INFERIDO_FPR_DESCR_FONTE"].isna().tolist() == ser_descr.isna().tolist()
+
+
+def test_name_factors_states_both_sources(ser_factors: pd.Series) -> None:
+    """A name comes from the e-mail or from a reading of it."""
+    ser_source = name_factors(ser_factors)["INFERIDO_FPR_DESCR_FONTE"].dropna()
+
+    assert set(ser_source) == {STR_SOURCE_EMAIL, STR_SOURCE_EMAIL_READING}
+
+
+def test_name_factors_states_a_source_only_for_a_name(ser_factors: pd.Series) -> None:
+    """Source and name are null together."""
+    df_out = name_factors(ser_factors)
+    list_source_null = df_out["INFERIDO_FPR_DESCR_FONTE"].isna().tolist()
+
+    assert list_source_null == df_out["INFERIDO_FPR_DESCR"].isna().tolist()
 
 
 @pytest.fixture

@@ -23,11 +23,8 @@ def _write_csv(path: Path) -> Path:
 
 def _write_xlsx(path: Path) -> Path:
     cls_book = openpyxl.Workbook()
-    cls_sheet = cls_book.active
-    cls_sheet.append(["CODE", "NAME"])
-    for int_row, str_text in enumerate(_TEXT):
-        cls_sheet.append([str(int_row), str_text])
-    cls_sheet.append(["99", None])
+    list_rows = [[str(int_row), str_text] for int_row, str_text in enumerate(_TEXT)]
+    list(map(cls_book.active.append, [["CODE", "NAME"], *list_rows, ["99", None]]))
     cls_book.save(path)
     return path
 

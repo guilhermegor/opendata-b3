@@ -10,9 +10,10 @@ cells.
 from __future__ import annotations
 
 import datetime
+import io
 from pathlib import Path
-import zipfile
 
+from _downloads import recording, run_all, serve_downloads, zip_bytes
 import openpyxl
 import pandas as pd
 import pytest
@@ -70,15 +71,27 @@ def _page(
     )
 
 
-def _workbook(path_xlsx: Path, *, str_sheet: str = "Títulos Públicos Federais") -> None:
+def _workbook_bytes(*, str_sheet: str = "Títulos Públicos Federais") -> bytes:
+    """Build the sovereign bonds workbook.
+
+    Parameters
+    ----------
+    str_sheet : str
+        Name of the data sheet.
+
+    Returns
+    -------
+    bytes
+        The XLSX file.
+    """
     cls_wb = openpyxl.Workbook()
     cls_ws = cls_wb.active
     cls_ws.title = str_sheet
-    cls_ws.append(_HEADER)
-    for list_row in _ROWS:
-        cls_ws.append(list_row)
+    run_all(map(cls_ws.append, [_HEADER, *_ROWS]))
     cls_wb.create_sheet("Títulos Internacionais").append(["Identificador do Instrumento"])
-    cls_wb.save(path_xlsx)
+    cls_buffer = io.BytesIO()
+    cls_wb.save(cls_buffer)
+    return cls_buffer.getvalue()
 
 
 def _fake_downloads(
@@ -88,20 +101,17 @@ def _fake_downloads(
     n_xlsx: int = 1,
 ) -> list[str]:
     list_urls: list[str] = []
-
-    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        list_urls.append(str_url)
-        if str_url == WARRANTIES_PAGE_URL:
-            path_dest.write_text(_page(), encoding="utf-8")
-            return path_dest
-        path_book = path_dest.parent / "book.xlsx"
-        _workbook(path_book, str_sheet=str_sheet)
-        with zipfile.ZipFile(path_dest, "w") as cls_zip:
-            for idx in range(n_xlsx):
-                cls_zip.write(path_book, f"book{idx}.xlsx")
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    bytes_book = _workbook_bytes(str_sheet=str_sheet)
+    bytes_zip = zip_bytes({f"book{idx}.xlsx": bytes_book for idx in range(n_xlsx)})
+    serve_downloads(
+        monkeypatch,
+        fn_answer=recording(
+            list_urls,
+            fn_answer=lambda str_url: (
+                _page().encode("utf-8") if str_url == WARRANTIES_PAGE_URL else bytes_zip
+            ),
+        ),
+    )
     return list_urls
 
 

@@ -114,14 +114,25 @@ def test_trade_date_is_per_record_with_trad_dt_tckr_symb(df_out: pd.DataFrame) -
     assert (df_out[df_out["TCKR_SYMB"] != "BGIF27"]["TRAD_DT"] == _SESSION).all()
 
 
-def test_amounts_and_quantities_are_exact_decimals(df_out: pd.DataFrame) -> None:
-    """Prices, volumes and quantities are ``Decimal`` and keep the digits the file sent."""
-    for str_col in PriceReportReader.list_decimal_cols:
-        assert all(isinstance(val, Decimal) for val in df_out[str_col].dropna()), str_col
-    row_jpy = _row(df_out, str_ticker="JAPZ26")
-    assert row_jpy["ADJSTD_VAL_CTRCT"] == Decimal("-90.731642736")
-    assert row_jpy["ADJSTD_QT"] == Decimal("160209.365")
-    assert _row(df_out, str_ticker="FLRYA166")["INTL_FIN_VOL"] == Decimal("892.45")
+@pytest.mark.parametrize("str_col", PriceReportReader.list_decimal_cols)
+def test_amounts_and_quantities_are_exact_decimals(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Prices, volumes and quantities are ``Decimal``."""
+    assert all(isinstance(val, Decimal) for val in df_out[str_col].dropna())
+
+
+@pytest.mark.parametrize(
+    ("str_ticker", "str_col", "str_value"),
+    [
+        ("JAPZ26", "ADJSTD_VAL_CTRCT", "-90.731642736"),
+        ("JAPZ26", "ADJSTD_QT", "160209.365"),
+        ("FLRYA166", "INTL_FIN_VOL", "892.45"),
+    ],
+)
+def test_amounts_keep_the_digits_the_file_sent(
+    df_out: pd.DataFrame, *, str_ticker: str, str_col: str, str_value: str
+) -> None:
+    """The digits the file sent survive."""
+    assert _row(df_out, str_ticker=str_ticker)[str_col] == Decimal(str_value)
 
 
 @pytest.fixture
@@ -161,19 +172,56 @@ def test_negative_prices_are_kept_as_sent_with_min_trad_lmt(
     assert row_neg["MIN_TRAD_LMT"] == Decimal("-4.115")
 
 
-def test_each_amount_carries_its_currency_as_a_code(df_out: pd.DataFrame) -> None:
-    """``<COL>_CCY`` is the attribute, not the element text, and is null with its amount."""
-    list_ccy = [str_col for str_col in df_out.columns if str_col.endswith("_CCY")]
+@pytest.fixture
+def list_ccy(df_out: pd.DataFrame) -> list:
+    """List the currency columns.
+
+    Parameters
+    ----------
+    df_out : pd.DataFrame
+        The frame.
+
+    Returns
+    -------
+    list
+        Column names ending in ``_CCY``.
+    """
+    return [str_col for str_col in df_out.columns if str_col.endswith("_CCY")]
+
+
+def test_there_is_a_currency_column_per_amount(list_ccy: list) -> None:
+    """The frame has 22 currency columns."""
     assert len(list_ccy) == 22
-    for str_col in list_ccy:
-        series_amount = df_out[str_col.removesuffix("_CCY")]
-        series_code = df_out[str_col]
-        assert series_code.isna().equals(series_amount.isna()), str_col
-        assert series_code.dropna().str.fullmatch(r"[A-Z]{3}").all(), str_col
-    assert _row(df_out, str_ticker="JAPZ26")["LAST_PRIC_CCY"] == "JPY"
-    assert _row(df_out, str_ticker="ICFZ26")["LAST_PRIC_CCY"] == "USD"
-    assert _row(df_out, str_ticker="FLRYA166")["NTL_FIN_VOL_CCY"] == "BRL"
-    assert _row(df_out, str_ticker="FLRYA166")["INTL_FIN_VOL_CCY"] == "USD"
+
+
+def test_each_currency_is_null_with_its_amount(df_out: pd.DataFrame, *, list_ccy: list) -> None:
+    """``<COL>_CCY`` is null with its amount."""
+    df_amounts = df_out[[str_col.removesuffix("_CCY") for str_col in list_ccy]]
+
+    assert (df_out[list_ccy].isna().to_numpy() == df_amounts.isna().to_numpy()).all()
+
+
+def test_each_currency_is_a_code(df_out: pd.DataFrame, *, list_ccy: list) -> None:
+    """``<COL>_CCY`` is the attribute, not the element text."""
+    series_codes = pd.Series(df_out[list_ccy].to_numpy().ravel()).dropna()
+
+    assert series_codes.str.fullmatch(r"[A-Z]{3}").all()
+
+
+@pytest.mark.parametrize(
+    ("str_ticker", "str_col", "str_code"),
+    [
+        ("JAPZ26", "LAST_PRIC_CCY", "JPY"),
+        ("ICFZ26", "LAST_PRIC_CCY", "USD"),
+        ("FLRYA166", "NTL_FIN_VOL_CCY", "BRL"),
+        ("FLRYA166", "INTL_FIN_VOL_CCY", "USD"),
+    ],
+)
+def test_the_currency_of_a_record(
+    df_out: pd.DataFrame, *, str_ticker: str, str_col: str, str_code: str
+) -> None:
+    """Each record names the currency it was sent in."""
+    assert _row(df_out, str_ticker=str_ticker)[str_col] == str_code
 
 
 @pytest.fixture
@@ -230,22 +278,35 @@ def test_a_term_instrument_is_one_row_per_days_to_settlement_with_mkt_data_strm_
     assert (df_term["MKT_DATA_STRM_ID"] == "T").all()
 
 
+def test_fields_a_record_omits_keep_the_one_it_sends(df_out: pd.DataFrame) -> None:
+    """The open-interest record keeps its open interest."""
+    assert _row(df_out, str_ticker="DIRRM115")["OPN_INTRST"] == Decimal("179400")
+
+
 def test_fields_a_record_omits_stay_null(df_out: pd.DataFrame) -> None:
     """Optional (``[0..1]``) fields missing from a record are null on its row only."""
-    row_oi = _row(df_out, str_ticker="DIRRM115")
-    assert row_oi["OPN_INTRST"] == Decimal("179400")
-    assert (
-        row_oi.drop(["TRAD_DT", "TCKR_SYMB", "OTHR_ID", "OTHR_ID_TP", "MKT_IDR_CD"])
-        .filter(regex="^(?!OPN_INTRST$)[A-Z_]+$")
-        .isna()
-        .all()
+    series_row = _row(df_out, str_ticker="DIRRM115").drop(
+        ["TRAD_DT", "TCKR_SYMB", "OTHR_ID", "OTHR_ID_TP", "MKT_IDR_CD"]
     )
 
-    row_rate = _row(df_out, str_ticker="OC1F31")
-    assert row_rate["ADJSTD_QT_TAX"] == Decimal("14.157")
-    assert row_rate["PRVS_ADJSTD_QT_STIN"] == "U"
-    assert pd.isna(row_rate["MKT_DATA_STRM_ID"])
-    assert pd.isna(row_rate["LAST_PRIC"])
+    assert series_row.filter(regex="^(?!OPN_INTRST$)[A-Z_]+$").isna().all()
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("ADJSTD_QT_TAX", Decimal("14.157")), ("PRVS_ADJSTD_QT_STIN", "U")],
+)
+def test_the_rate_record_keeps_its_fields(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """The rate record keeps what it sends."""
+    assert _row(df_out, str_ticker="OC1F31")[str_col] == expected
+
+
+@pytest.mark.parametrize("str_col", ["MKT_DATA_STRM_ID", "LAST_PRIC"])
+def test_the_rate_record_has_nulls_where_it_omits(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """The rate record omits these."""
+    assert pd.isna(_row(df_out, str_ticker="OC1F31")[str_col])
 
 
 @pytest.fixture

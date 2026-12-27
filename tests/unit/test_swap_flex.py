@@ -142,15 +142,37 @@ def test_read_returns_every_column_declared_with_the_source_key(
     assert (df_out["source_key"] == "bdi_swap_flex").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_both_swap_names_are_published_as_served() -> None:
-    """``DI1 x PRE`` and ``DI1 x IAP`` stay text; the maturity is a date."""
-    df_out = BdiSwapFlexReader(_DATE).read()
+@pytest.fixture
+def df_swaps(_patch_download: None) -> pd.DataFrame:
+    """Read the excerpt.
 
-    assert set(df_out["TCKR_SYMB"]) == {"DI1 x PRE", "DI1 x IAP"}
-    df_iap = df_out[df_out["TCKR_SYMB"] == "DI1 x IAP"]
-    assert df_iap["DUE_DATE"].tolist() == [date(2035, 5, 15)]
-    assert df_iap["AVRG_DAILY_RATE"].tolist() == [Decimal("7.1")]
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
+    return BdiSwapFlexReader(_DATE).read()
+
+
+def test_both_swap_names_are_published_as_served(df_swaps: pd.DataFrame) -> None:
+    """``DI1 x PRE`` and ``DI1 x IAP`` stay text."""
+    assert set(df_swaps["TCKR_SYMB"]) == {"DI1 x PRE", "DI1 x IAP"}
+
+
+@pytest.mark.parametrize(
+    ("str_col", "list_expected"),
+    [("DUE_DATE", [date(2035, 5, 15)]), ("AVRG_DAILY_RATE", [Decimal("7.1")])],
+)
+def test_the_iap_swap_is_typed(
+    df_swaps: pd.DataFrame, *, str_col: str, list_expected: list
+) -> None:
+    """The maturity is a date and the rate exact."""
+    assert df_swaps[df_swaps["TCKR_SYMB"] == "DI1 x IAP"][str_col].tolist() == list_expected
 
 
 @pytest.fixture

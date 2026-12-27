@@ -52,9 +52,6 @@ exclude = [
     # is intrinsic metaprogramming — fully excluded, like src/chassis (mypy excludes it too).
     "src/*/_internal/utils/typing",
 
-    # check tooling, copied from the template
-    "bin",
-
     # other
     ".pants.d",
     ".pyenv",
@@ -69,6 +66,7 @@ docstring-code-format = false
 docstring-code-line-length = 79  # original python standard - readability in terminal (help)
 
 [lint]
+preview = true
 select = [
     "UP",  # pyupgrade - flags the use of deprecated Python features
     "E",   # pycodestyle - checks for PEP 8 compliance
@@ -88,8 +86,13 @@ select = [
     "A",   # flake8-builtins - no shadowing of builtins
     "BLE", # flake8-blind-except - no bare `except Exception`
     "N",   # pep8-naming
+    "PL",  # pylint
+    "PT",  # flake8-pytest-style
+    "PLR1702",
 ]
 ignore = [
+    "PLC1901",
+    "S404",
     # E701 (multiple statements on one line) is deliberately NOT ignored. It is
     # tempting to add it here to allow `if cond: break`, but that would be dead
     # config: `ruff format` (Black semantics, not configurable) expands a compound
@@ -124,6 +127,10 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 "utils.tabular_reader.FileContract".msg = "Construct contracts only in config/contracts/; import the instance."
 "config.contracts.FileContract".msg = "Construct contracts only in config/contracts/; import the instance."
 
+[lint.pylint]
+max-args = 8
+max-positional-args = 1
+
 [lint.isort]
 force-single-line = false
 combine-as-imports = true
@@ -141,7 +148,10 @@ ignore-fully-untyped = false  # flag functions that are completely untyped
 allow-star-arg-any = false  # do not allow `*args` and `**kwargs` to be untyped
 
 [lint.per-file-ignores]
+"bin/**/*.py" = ["PLC2701"]
 "tests/**/*.py" = [
+    "PLC2701",
+    "PLR2004",
     "S101",  # use of assert
     "TID251",  # tests legitimately read back outputs with pd.read_* to assert on them
 ]

@@ -103,45 +103,33 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return InstrumentsLayoutMetaReader().read()
 
 
-def test_read_parses_layout_rows_with_canonical_names_and_provenance_with_campo(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("CAMPO", ["ReportDate", "TickerSymbol", "CFICode"]),
+        ("CANONICAL_COLUMN", ["RPT_DT", "TCKR_SYMB", "CFICD"]),
+        ("COLUNA", [1, 2, 16]),
+        ("CAMPO_NO_BVBG_028", ["<RptParams>", "<EqtyInf>", "<EqtyInf>"]),
+    ],
+)
+def test_read_fills_each_layout_column_in_row_order(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Each layout column is filled in row order, with its canonical name."""
+    assert list(df_out[str_col]) == expected
+
+
+def test_read_parses_layout_rows_every_source_key_is_instruments_layout_meta(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read parses layout rows with canonical names and provenance with campo."""
-    assert list(df_out["CAMPO"]) == ["ReportDate", "TickerSymbol", "CFICode"]
-
-
-def test_read_parses_layout_rows_with_canonical_names_and_with_canonical_column(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read parses layout rows with canonical names and with canonical column."""
-    assert list(df_out["CANONICAL_COLUMN"]) == ["RPT_DT", "TCKR_SYMB", "CFICD"]
-
-
-def test_read_parses_layout_rows_with_canonical_names_and_provenance_with_coluna(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read parses layout rows with canonical names and provenance with coluna."""
-    assert list(df_out["COLUNA"]) == [1, 2, 16]
-
-
-def test_read_parses_layout_rows_with_canonical_names_and_with_campo_no_bvbg_028(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read parses layout rows with canonical names and with campo no bvbg 028."""
-    assert list(df_out["CAMPO_NO_BVBG_028"]) == ["<RptParams>", "<EqtyInf>", "<EqtyInf>"]
-
-
-def test_read_parses_layout_rows_with_canonical_names_and_stamps_the_source_key(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read parses layout rows with canonical names and stamps the source key."""
+    """Read parses layout rows every source key is instruments layout meta."""
     assert (df_out["source_key"] == "instruments_layout_meta").all()
 
 
-def test_read_parses_layout_rows_with_canonical_names_and_with_content_hash(
+def test_read_parses_layout_rows_with_canonical_names_and_columns_includes_content_hash(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read parses layout rows with canonical names and with content hash."""
+    """Read parses layout rows with canonical names and columns includes content hash."""
     assert "content_hash" in df_out.columns
 
 

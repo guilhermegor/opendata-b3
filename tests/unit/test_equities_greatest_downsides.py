@@ -97,8 +97,8 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiEquitiesGreatestDownsidesReader(_DATE).read()
 
 
-def test_read_returns_each_row_once_keyed_by_ticker_with_4_rows(df_out: pd.DataFrame) -> None:
-    """Read returns each row once keyed by ticker with 4 rows."""
+def test_read_returns_each_row_once_keyed_by_ticker_returns_4_rows(df_out: pd.DataFrame) -> None:
+    """Read returns each row once keyed by ticker returns 4 rows."""
     assert len(df_out) == 4
 
 
@@ -140,32 +140,23 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-def test_price_and_oscillation_are_exact_decimals_with_price_of_the_second_row(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [("PRICE", 1, Decimal("0.05")), ("OSCILLATION_DESC", 0, Decimal("-29.17"))],
+)
+def test_price_and_oscillation_are_exact_decimals_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, int_row: int, expected: object
 ) -> None:
-    """Price and oscillation are exact decimals with price of the second row."""
-    assert df_out["PRICE"].iloc[1] == Decimal("0.05")
+    """Price and oscillation are exact decimals reads each expected value."""
+    assert df_out[str_col].iloc[int_row] == expected
 
 
-def test_price_and_oscillation_are_exact_with_oscillation_desc_of_the_first_row(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize("str_col", ["PRICE", "OSCILLATION_DESC"])
+def test_price_and_oscillation_are_exact_decimals_holds_only_the_declared_type(
+    df_out: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Price and oscillation are exact with oscillation desc of the first row."""
-    assert df_out["OSCILLATION_DESC"].iloc[0] == Decimal("-29.17")
-
-
-def test_price_and_oscillation_are_exact_decimals_with_decimal_values_in_price(
-    df_out: pd.DataFrame,
-) -> None:
-    """Price and oscillation are exact decimals with decimal values in price."""
-    assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PRICE"])
-
-
-def test_price_and_oscillation_are_exact_with_decimal_values_in_oscillation_desc(
-    df_out: pd.DataFrame,
-) -> None:
-    """Price and oscillation are exact with decimal values in oscillation desc."""
-    assert all(isinstance(cls_v, Decimal) for cls_v in df_out["OSCILLATION_DESC"])
+    """Price and oscillation are exact decimals holds only the declared type."""
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])
 
 
 @pytest.mark.usefixtures("_patch_download")
@@ -218,12 +209,11 @@ def df_out_decimals_come_from_source_text_not(
     return BdiEquitiesGreatestDownsidesReader(_DATE).read()
 
 
-def test_decimals_come_from_source_text_not_a_float_with_price_of_the_first_row(
+def test_decimals_come_from_source_text_not_a_float_price_of_the_first_row_is_10_50(
     df_out_decimals_come_from_source_text_not: pd.DataFrame,
 ) -> None:
-    """Decimals come from source text not a float with price of the first row."""
+    """Decimals come from source text not a float price of the first row is 10 50."""
     df_out = df_out_decimals_come_from_source_text_not
-
     assert str(df_out["PRICE"].iloc[0]) == "10.50"
 
 
@@ -236,10 +226,9 @@ def test_a_price_keeps_two_decimal_places(
     assert df_out["PRICE"].iloc[0].as_tuple().exponent == -2
 
 
-def test_decimals_come_from_source_text_not_a_with_oscillation_desc_of_the_first_row(
+def test_read_oscillation_desc_of_the_first_row_is_minus_0_123456789012345678(
     df_out_decimals_come_from_source_text_not: pd.DataFrame,
 ) -> None:
-    """Decimals come from source text not a with oscillation desc of the first row."""
+    """Read oscillation desc of the first row is minus 0 123456789012345678."""
     df_out = df_out_decimals_come_from_source_text_not
-
     assert df_out["OSCILLATION_DESC"].iloc[0] == Decimal("-0.123456789012345678")

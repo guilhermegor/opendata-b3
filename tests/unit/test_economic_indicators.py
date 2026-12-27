@@ -150,32 +150,20 @@ def test_asset_code_is_not_published_as_a_ticker_without_tckr_symb(df_out: pd.Da
     assert "TCKR_SYMB" not in df_out.columns
 
 
-def test_asset_code_is_not_published_as_a_ticker_with_the_asst_values(
-    df_out: pd.DataFrame,
-) -> None:
-    """Asset code is not published as a ticker with the asst values."""
+def test_the_asset_column_holds_the_asset_codes(df_out: pd.DataFrame) -> None:
+    """The asset column holds the asset codes."""
     assert df_out["ASST"].tolist()[:2] == ["ARB", "ARB"]
 
 
-def test_values_are_exact_not_approximate_with_index_value_of_the_first_row(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("int_row", "expected"),
+    [(0, Decimal("0.0035105")), (1, Decimal("1621")), (2, Decimal("1619.0835"))],
+)
+def test_values_are_exact_not_approximate_reads_each_expected_value(
+    df_out: pd.DataFrame, *, int_row: int, expected: object
 ) -> None:
-    """Values are exact not approximate with index value of the first row."""
-    assert df_out["INDX_VAL"].iloc[0] == Decimal("0.0035105")
-
-
-def test_values_are_exact_not_approximate_with_index_value_of_the_second_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with index value of the second row."""
-    assert df_out["INDX_VAL"].iloc[1] == Decimal("1621")
-
-
-def test_values_are_exact_not_approximate_with_index_value_of_the_third_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with index value of the third row."""
-    assert df_out["INDX_VAL"].iloc[2] == Decimal("1619.0835")
+    """Values are exact not approximate reads each expected value."""
+    assert df_out["INDX_VAL"].iloc[int_row] == expected
 
 
 @pytest.fixture
@@ -199,48 +187,43 @@ def arranged_source_irregularities_are_kept_as_sent(_patch_download: None) -> tu
     return df_out, df_bgi
 
 
-def test_source_irregularities_are_kept_as_sent_with_2_rows(
+def test_source_irregularities_are_kept_as_sent_bgi_has_2_rows(
     arranged_source_irregularities_are_kept_as_sent: tuple,
 ) -> None:
-    """Source irregularities are kept as sent with 2 rows."""
+    """Source irregularities are kept as sent bgi has 2 rows."""
     _, df_bgi = arranged_source_irregularities_are_kept_as_sent
-
     assert len(df_bgi) == 2
 
 
-def test_source_irregularities_are_kept_as_sent_with_index_value(
+def test_one_indicator_under_two_descriptions_keeps_one_value(
     arranged_source_irregularities_are_kept_as_sent: tuple,
 ) -> None:
-    """Source irregularities are kept as sent with index value."""
+    """One indicator under two descriptions keeps one value."""
     _, df_bgi = arranged_source_irregularities_are_kept_as_sent
-
     assert len(set(df_bgi["INDX_VAL"])) == 1
 
 
-def test_source_irregularities_are_kept_as_sent_with_indc_desc(
+def test_one_indicator_keeps_both_descriptions(
     arranged_source_irregularities_are_kept_as_sent: tuple,
 ) -> None:
-    """Source irregularities are kept as sent with indc desc."""
+    """One indicator keeps both descriptions."""
     _, df_bgi = arranged_source_irregularities_are_kept_as_sent
-
     assert df_bgi["INDC_DESC"].nunique() == 2
 
 
-def test_source_irregularities_are_kept_as_sent_with_sgmt_asst(
+def test_both_spellings_of_the_di1_segment_are_kept(
     arranged_source_irregularities_are_kept_as_sent: tuple,
 ) -> None:
-    """Source irregularities are kept as sent with sgmt asst."""
+    """Both spellings of the di1 segment are kept."""
     df_out, _ = arranged_source_irregularities_are_kept_as_sent
-
     assert set(df_out[df_out["ASST"] == "DI1"]["SGMT"]) == {"Taxa de Juros", "Taxas de Juros"}
 
 
-def test_source_irregularities_are_kept_as_sent_with_the_indc_desc_values(
+def test_a_trailing_space_in_a_description_is_kept(
     arranged_source_irregularities_are_kept_as_sent: tuple,
 ) -> None:
-    """Source irregularities are kept as sent with the indc desc values."""
+    """A trailing space in a description is kept."""
     df_out, _ = arranged_source_irregularities_are_kept_as_sent
-
     assert "Cotação Ptax 800 de venda " in df_out["INDC_DESC"].tolist()
 
 

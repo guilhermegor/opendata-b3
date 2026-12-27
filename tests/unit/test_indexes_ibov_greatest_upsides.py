@@ -93,49 +93,41 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiIndexesIbovGreatestUpsidesReader(_DATE).read()
 
 
-def test_read_returns_every_row_with_the_contract_columns_with_10_rows(
+def test_read_returns_every_row_with_the_contract_columns_returns_10_rows(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read returns every row with the contract columns with 10 rows."""
+    """Read returns every row with the contract columns returns 10 rows."""
     assert len(df_out) == 10
 
 
-def test_read_returns_every_row_with_the_contract_columns_keeps_the_column_order(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read returns every row with the contract columns keeps the column order."""
+def test_read_returns_every_row_columns_are_the_contract_in_order(df_out: pd.DataFrame) -> None:
+    """Read returns every row columns are the contract in order."""
     assert list(df_out.columns[:4]) == list(BDI_INDEXES_IBOV_GREATEST_UPSIDES.tuple_required)
 
 
-def test_read_returns_every_row_with_the_contract_columns_typing_tckr_symb(
+@pytest.mark.parametrize("str_col", ["TCKR_SYMB", "COD"])
+def test_read_returns_every_row_types_each_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns every row types each column."""
+    assert str(df_out[str_col].dtype) == "string"
+
+
+def test_read_returns_every_row_every_source_key_is_bdi_indexes_ibov_greatest_upsides(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read returns every row with the contract columns typing tckr symb."""
-    assert str(df_out["TCKR_SYMB"].dtype) == "string"
-
-
-def test_read_returns_every_row_with_the_contract_columns_typing_cod(df_out: pd.DataFrame) -> None:
-    """Read returns every row with the contract columns typing cod."""
-    assert str(df_out["COD"].dtype) == "string"
-
-
-def test_read_returns_every_row_with_the_contract_columns_stamps_the_source_key(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read returns every row with the contract columns stamps the source key."""
+    """Read returns every row every source key is bdi indexes ibov greatest upsides."""
     assert (df_out["source_key"] == "bdi_indexes_ibov_greatest_upsides").all()
 
 
-def test_numbers_are_exact_decimals_from_the_with_oscillation_of_the_first_row(
+def test_numbers_are_exact_decimals_from_the_oscillation_of_the_first_row_is_minus_0_63(
     df_out: pd.DataFrame,
 ) -> None:
-    """Numbers are exact decimals from the with oscillation of the first row."""
+    """Numbers are exact decimals from the oscillation of the first row is minus 0 63."""
     assert df_out["OSCILLATION"].iloc[0] == Decimal("-0.63")
 
 
 @pytest.mark.parametrize("str_col", ["PRICE", "OSCILLATION"])
-def test_numbers_are_exact_decimals_from_the_source_with_decimal_values_for_each_col(
+def test_numbers_are_exact_decimals_from_the_source_each_col_holds_only_decimals(
     df_out: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Numbers are exact decimals from the source with decimal values for each col."""
+    """Numbers are exact decimals from the source each col holds only decimals."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])

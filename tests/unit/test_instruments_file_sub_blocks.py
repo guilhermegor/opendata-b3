@@ -389,12 +389,11 @@ def cls_r_currency_attribute_columns_accompany_their_amount() -> object:
     return InstrumentsFileAdrReader(_DATE_REF)
 
 
-def test_currency_attribute_columns_accompany_their_amount_with_ppsn_ccy(
+def test_the_ppsn_currency_is_read_from_its_attribute(
     cls_r_currency_attribute_columns_accompany_their_amount: object,
 ) -> None:
-    """Currency attribute columns accompany their amount with ppsn ccy."""
+    """The ppsn currency is read from its attribute."""
     cls_r = cls_r_currency_attribute_columns_accompany_their_amount
-
     assert cls_r.dict_own_paths["PPSN_CCY"] == "Ppsn/@Ccy"
 
 

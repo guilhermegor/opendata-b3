@@ -82,18 +82,14 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiHistoricalExchangeReader(_DATE).read()
 
 
-def test_read_publishes_the_glossary_semantics_not_the_api_with_the_asst_values(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("ASST", ["DOL", "DOL"]), ("TCKR_SYMB", ["RTDOLD2", "RTDOLD1"])]
+)
+def test_read_publishes_the_glossary_semantics_not_the_api_reads_each_column_as_sent(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Read publishes the glossary semantics not the api with the asst values."""
-    assert df_out["ASST"].tolist() == ["DOL", "DOL"]
-
-
-def test_read_publishes_the_glossary_semantics_not_the_api_with_the_tckr_symb_values(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read publishes the glossary semantics not the api with the tckr symb values."""
-    assert df_out["TCKR_SYMB"].tolist() == ["RTDOLD2", "RTDOLD1"]
+    """Read publishes the glossary semantics not the api reads each column as sent."""
+    assert df_out[str_col].tolist() == expected
 
 
 def test_read_strips_the_padding_from_every_column_name(
@@ -103,31 +99,31 @@ def test_read_strips_the_padding_from_every_column_name(
     assert [str_col for str_col in df_out.columns if str_col != str_col.strip()] == []
 
 
-def test_read_strips_the_padding_the_source_puts_on_field_names_with_pric_val(
+def test_read_strips_the_padding_the_source_puts_on_field_names_columns_includes_pric_val(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read strips the padding the source puts on field names with pric val."""
+    """Read strips the padding the source puts on field names columns includes pric val."""
     assert "PRIC_VAL" in df_out.columns
 
 
-def test_rates_keep_their_exact_source_scale_with_decimal_values_in_pric_val(
+def test_rates_keep_their_exact_source_scale_pric_val_holds_only_decimals(
     df_out: pd.DataFrame,
 ) -> None:
-    """Rates keep their exact source scale with decimal values in pric val."""
+    """Rates keep their exact source scale pric val holds only decimals."""
     assert all(isinstance(obj_val, Decimal) for obj_val in df_out["PRIC_VAL"])
 
 
-def test_rates_keep_their_exact_source_scale_with_pric_val_of_the_first_row(
+def test_rates_keep_their_exact_source_scale_pric_val_of_the_first_row_is_5_0819(
     df_out: pd.DataFrame,
 ) -> None:
-    """Rates keep their exact source scale with pric val of the first row."""
+    """Rates keep their exact source scale pric val of the first row is 5 0819."""
     assert str(df_out["PRIC_VAL"].iloc[0]) == "5.0819"
 
 
-def test_read_types_the_session_date_and_stamps_provenance_with_the_rpt_dt_values(
+def test_read_types_the_session_date_and_stamps_provenance_rpt_dt_is_date_date(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read types the session date and stamps provenance with the rpt dt values."""
+    """Read types the session date and stamps provenance rpt dt is date date."""
     assert df_out["RPT_DT"].tolist() == [_DATE, _DATE]
 
 
@@ -145,8 +141,8 @@ def test_read_types_the_session_date_and_stamps_provenance_stamps_the_url(
     assert df_out["url"].str.contains("HistoricalExchange").all()
 
 
-def test_reader_declares_the_resolution_120_endpoint_with_endpoint() -> None:
-    """Reader declares the resolution 120 endpoint with endpoint."""
+def test_read_bdihistoricalexchangereader_str_endpoint_is_historicalexchange() -> None:
+    """Read bdihistoricalexchangereader str endpoint is historicalexchange."""
     assert BdiHistoricalExchangeReader.str_endpoint == "HistoricalExchange"
 
 

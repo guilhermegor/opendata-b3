@@ -69,32 +69,30 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return InstrumentsFileReader(_SESSION).read()
 
 
-def test_read_flattens_real_records_types_and_stamps_provenance_with_50_rows(
+def test_read_flattens_real_records_types_and_stamps_provenance_returns_50_rows(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read flattens real records types and stamps provenance with 50 rows."""
+    """Read flattens real records types and stamps provenance returns 50 rows."""
     assert len(df_out) == 50
 
 
-def test_read_flattens_real_records_types_and_stamps_provenance_with_rpt_dt(
+def test_read_flattens_real_records_types_and_stamps_provenance_every_rpt_dt_is_session(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read flattens real records types and stamps provenance with rpt dt."""
+    """Read flattens real records types and stamps provenance every rpt dt is session."""
     assert (df_out["RPT_DT"] == _SESSION).all()
 
 
 @pytest.mark.parametrize("str_col", ["ASST", "ASST_DESC", "SGMT_NM", "MKT_NM"])
-def test_read_flattens_real_records_types_and_stamps_with_df_out_notna_for_each_col(
+def test_read_flattens_real_records_types_and_stamps_each_col_has_a_value(
     df_out: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Read flattens real records types and stamps with df out notna for each col."""
+    """Read flattens real records types and stamps each col has a value."""
     assert df_out[str_col].notna().all(), str_col
 
 
-def test_read_flattens_real_records_types_and_stamps_provenance_with_tckr_symb(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read flattens real records types and stamps provenance with tckr symb."""
+def test_a_known_ticker_resolves_through_the_wildcard(df_out: pd.DataFrame) -> None:
+    """A known ticker resolves through the wildcard."""
     assert "AZPL15L" in set(df_out["TCKR_SYMB"])
 
 
@@ -113,18 +111,12 @@ def test_read_flattens_real_records_types_and_stamps_provenance_stamps_the_sourc
     assert (df_out["source_key"] == "instruments_file").all()
 
 
-def test_wildcard_resolves_ticker_isin_for_every_type_that_carries_with_tckr_symb(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(("str_col", "expected"), [("TCKR_SYMB", 36), ("ISIN", 39)])
+def test_wildcard_resolves_ticker_isin_for_every_type_that_carries_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Wildcard resolves ticker isin for every type that carries with tckr symb."""
-    assert int(df_out["TCKR_SYMB"].notna().sum()) == 36
-
-
-def test_wildcard_resolves_ticker_isin_for_every_type_that_carries_with_isin(
-    df_out: pd.DataFrame,
-) -> None:
-    """Wildcard resolves ticker isin for every type that carries with isin."""
-    assert int(df_out["ISIN"].notna().sum()) == 39
+    """Wildcard resolves ticker isin for every type that carries reads each expected value."""
+    assert int(df_out[str_col].notna().sum()) == expected
 
 
 @pytest.mark.usefixtures("_patch_download")
@@ -222,15 +214,15 @@ def test_read_raises_when_archive_holds_no_xml(monkeypatch: pytest.MonkeyPatch) 
         InstrumentsFileReader(date(2025, 1, 2)).read()
 
 
-def test_read_takes_the_latest_snapshot_of_the_session_with_50_rows(df_out: pd.DataFrame) -> None:
-    """Read takes the latest snapshot of the session with 50 rows."""
+def test_read_takes_the_latest_snapshot_of_the_session_returns_50_rows(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read takes the latest snapshot of the session returns 50 rows."""
     assert len(df_out) == 50
 
 
-def test_read_takes_the_latest_snapshot_of_the_session_with_tckr_symb(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read takes the latest snapshot of the session with tckr symb."""
+def test_the_later_snapshot_tickers_are_read(df_out: pd.DataFrame) -> None:
+    """The later snapshot tickers are read."""
     assert {"CMIG3 BZ", "GFSA3 BZ", "OTCGOVSPEC"} <= set(df_out["TCKR_SYMB"])
 
 

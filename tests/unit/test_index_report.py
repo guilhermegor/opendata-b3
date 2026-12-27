@@ -60,17 +60,15 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return IndexReportReader(_SESSION).read()
 
 
-def test_read_stacks_the_three_blocks_and_stamps_provenance_with_blk_nm(
-    df_out: pd.DataFrame,
-) -> None:
-    """Read stacks the three blocks and stamps provenance with blk nm."""
+def test_read_blk_nm_is_indxinf_3_iopvinf_2_bdrinf(df_out: pd.DataFrame) -> None:
+    """Read blk nm is indxinf 3 iopvinf 2 bdrinf."""
     assert df_out["BLK_NM"].value_counts().to_dict() == {"IndxInf": 3, "IOPVInf": 2, "BDRInf": 2}
 
 
-def test_read_stacks_the_three_blocks_and_stamps_provenance_with_trad_dt(
+def test_read_stacks_the_three_blocks_and_stamps_provenance_every_trad_dt_is_session(
     df_out: pd.DataFrame,
 ) -> None:
-    """Read stacks the three blocks and stamps provenance with trad dt."""
+    """Read stacks the three blocks and stamps provenance every trad dt is session."""
     assert (df_out["TRAD_DT"] == _SESSION).all()
 
 
@@ -88,10 +86,10 @@ def test_the_stacked_frame_has_each_contract_column(df_out: pd.DataFrame, *, str
 
 
 @pytest.mark.parametrize("str_col", INDEX_REPORT.tuple_required)
-def test_read_stacks_the_three_blocks_and_stamps_with_df_out_notna_for_each_col(
+def test_read_stacks_the_three_blocks_and_stamps_each_col_has_a_value(
     df_out: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Read stacks the three blocks and stamps with df out notna for each col."""
+    """Read stacks the three blocks and stamps each col has a value."""
     assert df_out[str_col].notna().all(), str_col
 
 
@@ -116,22 +114,13 @@ def arranged_each_block_fills_only_the_columns(_patch_download: None) -> tuple:
     return df_idx, df_iopv, df_bdr
 
 
-def test_each_block_fills_only_the_columns_it_declares_with_asst_desc(
-    arranged_each_block_fills_only_the_columns: tuple,
+@pytest.mark.parametrize("str_col", ["ASST_DESC", "OSCN_VAL"])
+def test_each_block_fills_only_the_columns_it_declares_holds_in_every_row(
+    arranged_each_block_fills_only_the_columns: tuple, *, str_col: str
 ) -> None:
-    """Each block fills only the columns it declares with asst desc."""
+    """Each block fills only the columns it declares holds in every row."""
     df_idx, _, _ = arranged_each_block_fills_only_the_columns
-
-    assert df_idx["ASST_DESC"].notna().all()
-
-
-def test_each_block_fills_only_the_columns_it_declares_with_oscn_val(
-    arranged_each_block_fills_only_the_columns: tuple,
-) -> None:
-    """Each block fills only the columns it declares with oscn val."""
-    df_idx, _, _ = arranged_each_block_fills_only_the_columns
-
-    assert df_idx["OSCN_VAL"].notna().all()
+    assert df_idx[str_col].notna().all()
 
 
 def test_the_iopv_block_leaves_the_asset_description_null(
@@ -143,21 +132,19 @@ def test_the_iopv_block_leaves_the_asset_description_null(
     assert df_iopv["ASST_DESC"].isna().all()
 
 
-def test_each_block_fills_only_the_columns_it_declares_with_clsg_pric(
+def test_each_block_fills_only_the_columns_it_declares_clsg_pric_has_a_value(
     arranged_each_block_fills_only_the_columns: tuple,
 ) -> None:
-    """Each block fills only the columns it declares with clsg pric."""
+    """Each block fills only the columns it declares clsg pric has a value."""
     _, df_iopv, _ = arranged_each_block_fills_only_the_columns
-
     assert df_iopv["CLSG_PRIC"].notna().all()
 
 
-def test_each_block_fills_only_the_columns_it_declares_with_ref_pric(
+def test_each_block_fills_only_the_columns_it_declares_ref_pric_has_a_value(
     arranged_each_block_fills_only_the_columns: tuple,
 ) -> None:
-    """Each block fills only the columns it declares with ref pric."""
+    """Each block fills only the columns it declares ref pric has a value."""
     _, _, df_bdr = arranged_each_block_fills_only_the_columns
-
     assert df_bdr["REF_PRIC"].notna().all()
 
 
@@ -202,10 +189,9 @@ def test_amounts_are_exact_decimals(df_amounts: pd.DataFrame, *, str_col: str) -
     assert all(isinstance(v, Decimal) for v in df_amounts[str_col].dropna())
 
 
-def test_the_sample_has_amounts_with_a_currency(df_amounts: pd.DataFrame) -> None:
+def test_the_sample_has_amounts_each_list_values_has_a_value(df_amounts: pd.DataFrame) -> None:
     """Every currency column has a sample value beside it (guards against fixture drift)."""
     list_values = [c.removesuffix("_CCY") for c in df_amounts.columns if c.endswith("_CCY")]
-
     assert df_amounts[list_values].notna().any().all()
 
 
@@ -246,22 +232,13 @@ def df_idx_optional_amounts_missing_in_the_file(_patch_download: None) -> pd.Dat
     return IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
 
 
-def test_optional_amounts_missing_in_the_file_read_as_null_with_sttlm_val(
-    df_idx_optional_amounts_missing_in_the_file: pd.DataFrame,
+@pytest.mark.parametrize("str_col", ["STTLM_VAL", "TRAD_AVRG_PRIC"])
+def test_optional_amounts_missing_in_the_file_read_as_null_leaves_the_values_missing(
+    df_idx_optional_amounts_missing_in_the_file: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Optional amounts missing in the file read as null with sttlm val."""
+    """Optional amounts missing in the file read as null leaves the values missing."""
     df_idx = df_idx_optional_amounts_missing_in_the_file
-
-    assert df_idx["STTLM_VAL"].isna().sum() == 1
-
-
-def test_optional_amounts_missing_in_the_file_read_as_null_with_trad_avrg_pric(
-    df_idx_optional_amounts_missing_in_the_file: pd.DataFrame,
-) -> None:
-    """Optional amounts missing in the file read as null with trad avrg pric."""
-    df_idx = df_idx_optional_amounts_missing_in_the_file
-
-    assert df_idx["TRAD_AVRG_PRIC"].isna().sum() == 1
+    assert df_idx[str_col].isna().sum() == 1
 
 
 @pytest.mark.usefixtures("_patch_download")

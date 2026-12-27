@@ -103,12 +103,11 @@ def arranged_read_returns_every_column_declared_and(_patch_download: None) -> tu
     return df_out, set_source, set_declared
 
 
-def test_read_returns_every_column_declared_and_keyed_with_4_rows(
+def test_read_returns_every_column_declared_and_keyed_returns_4_rows(
     arranged_read_returns_every_column_declared_and: tuple,
 ) -> None:
-    """Read returns every column declared and keyed with 4 rows."""
+    """Read returns every column declared and keyed returns 4 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
-
     assert len(df_out) == 4
 
 
@@ -156,15 +155,13 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiIndexesOchlReader(_DATE).read()
 
 
-def test_oscillation_stays_the_source_text_with_the_oscillation_values(
-    df_out: pd.DataFrame,
-) -> None:
-    """Oscillation stays the source text with the oscillation values."""
+def test_oscillation_keeps_the_signs_and_placeholders_as_text(df_out: pd.DataFrame) -> None:
+    """Oscillation keeps the signs and placeholders as text."""
     assert df_out["OSCILLATION"].tolist() == ["-1.78", "-2.87", "=", "-"]
 
 
-def test_oscillation_stays_the_source_text_with_closing_of_the_first_row(
+def test_oscillation_stays_the_source_text_closing_of_the_first_row_is_38_6(
     df_out: pd.DataFrame,
 ) -> None:
-    """Oscillation stays the source text with closing of the first row."""
+    """Oscillation stays the source text closing of the first row is 38 6."""
     assert df_out["CLOSING"].iloc[0] == Decimal("38.6")

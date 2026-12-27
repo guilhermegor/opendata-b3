@@ -132,84 +132,61 @@ def arranged_read_gives_one_typed_frame_with(_patch_download: None) -> tuple:
     return df_out, tuple_cols
 
 
-def test_read_gives_one_typed_frame_with_the_index_of_each_keeps_the_column_order(
+def test_read_gives_one_typed_frame_columns_are_in_the_expected_order(
     arranged_read_gives_one_typed_frame_with: tuple,
 ) -> None:
-    """Read gives one typed frame with the index of each keeps the column order."""
+    """Read gives one typed frame columns are in the expected order."""
     df_out, tuple_cols = arranged_read_gives_one_typed_frame_with
-
     assert list(df_out.columns[:6]) == list(tuple_cols)
 
 
-def test_read_gives_one_typed_frame_with_the_index_of_with_the_index_code_values(
+def test_read_index_code_is_ibovespa_ibovespa_ibxx_ibxx(
     arranged_read_gives_one_typed_frame_with: tuple,
 ) -> None:
-    """Read gives one typed frame with the index of with the index code values."""
+    """Read index code is ibovespa ibovespa ibxx ibxx."""
     df_out, _ = arranged_read_gives_one_typed_frame_with
-
     assert df_out["INDEX_CODE"].tolist() == ["IBOVESPA", "IBOVESPA", "IBXX", "IBXX"]
 
 
-def test_read_gives_one_typed_frame_with_the_index_with_tckr_symb_of_the_first_row(
+@pytest.mark.parametrize(("str_col", "expected"), [("TCKR_SYMB", "ABEV3"), ("CODE_TYPE", "ON")])
+def test_read_gives_one_typed_frame_with_the_index_reads_each_expected_value(
+    arranged_read_gives_one_typed_frame_with: tuple, *, str_col: str, expected: object
+) -> None:
+    """Read gives one typed frame with the index reads each expected value."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+    assert df_out[str_col].iloc[0] == expected
+
+
+def test_read_gives_one_typed_frame_qty_theoretical_is_typed_int64(
     arranged_read_gives_one_typed_frame_with: tuple,
 ) -> None:
-    """Read gives one typed frame with the index with tckr symb of the first row."""
+    """Read gives one typed frame qty theoretical is typed int64."""
     df_out, _ = arranged_read_gives_one_typed_frame_with
-
-    assert df_out["TCKR_SYMB"].iloc[0] == "ABEV3"
-
-
-def test_read_gives_one_typed_frame_with_the_index_with_code_type_of_the_first_row(
-    arranged_read_gives_one_typed_frame_with: tuple,
-) -> None:
-    """Read gives one typed frame with the index with code type of the first row."""
-    df_out, _ = arranged_read_gives_one_typed_frame_with
-
-    assert df_out["CODE_TYPE"].iloc[0] == "ON"
-
-
-def test_read_gives_one_typed_frame_with_the_index_of_each_typing_qty_theoretical(
-    arranged_read_gives_one_typed_frame_with: tuple,
-) -> None:
-    """Read gives one typed frame with the index of each typing qty theoretical."""
-    df_out, _ = arranged_read_gives_one_typed_frame_with
-
     assert df_out["QTY_THEORETICAL"].dtype.name == "Int64"
 
 
-def test_read_gives_one_typed_frame_with_the_with_qty_theoretical_of_the_first_row(
+def test_read_gives_one_typed_frame_with_the_qty_theoretical_of_the_first_row_is_4043349180(
     arranged_read_gives_one_typed_frame_with: tuple,
 ) -> None:
-    """Read gives one typed frame with the with qty theoretical of the first row."""
+    """Read gives one typed frame with the qty theoretical of the first row is 4043349180."""
     df_out, _ = arranged_read_gives_one_typed_frame_with
-
     assert df_out["QTY_THEORETICAL"].iloc[0] == 4043349180
 
 
-def test_read_gives_one_typed_frame_with_with_stock_participation_of_the_first_row(
+@pytest.mark.parametrize(("int_row", "expected"), [(0, Decimal("2.4498")), (2, Decimal("2.292"))])
+def test_read_gives_one_typed_frame_with_reads_each_expected_value(
+    arranged_read_gives_one_typed_frame_with: tuple, *, int_row: int, expected: object
+) -> None:
+    """Read gives one typed frame with reads each expected value."""
+    df_out, _ = arranged_read_gives_one_typed_frame_with
+    assert df_out["STOCK_PARTICIPATION"].iloc[int_row] == expected
+
+
+def test_read_every_source_key_is_bdi_indexes_composition_portfolios_preview(
     arranged_read_gives_one_typed_frame_with: tuple,
 ) -> None:
-    """Read gives one typed frame with with stock participation of the first row."""
+    """Read every source key is bdi indexes composition portfolios preview."""
     df_out, _ = arranged_read_gives_one_typed_frame_with
-
-    assert df_out["STOCK_PARTICIPATION"].iloc[0] == Decimal("2.4498")
-
-
-def test_read_gives_one_typed_frame_with_with_stock_participation_of_the_third_row(
-    arranged_read_gives_one_typed_frame_with: tuple,
-) -> None:
-    """Read gives one typed frame with with stock participation of the third row."""
-    df_out, _ = arranged_read_gives_one_typed_frame_with
-
-    assert df_out["STOCK_PARTICIPATION"].iloc[2] == Decimal("2.292")
-
-
-def test_read_gives_one_typed_frame_with_the_index_of_each_row_stamps_the_source_key(
-    arranged_read_gives_one_typed_frame_with: tuple,
-) -> None:
-    """Read gives one typed frame with the index of each row stamps the source key."""
-    df_out, _ = arranged_read_gives_one_typed_frame_with
-
     assert (df_out["source_key"] == "bdi_indexes_composition_portfolios_preview").all()
 
 
@@ -235,21 +212,19 @@ def df_out_a_session_with_every_child_empty(
     return BdiIndexesCompositionPortfoliosPreviewReader(date(2026, 12, 24)).read()
 
 
-def test_a_session_with_every_child_empty_is_an_empty_contract_frame_has_no_rows(
+def test_a_session_with_every_child_empty_has_no_rows(
     df_out_a_session_with_every_child_empty: pd.DataFrame,
 ) -> None:
-    """A session with every child empty is an empty contract frame has no rows."""
+    """A session with every child empty has no rows."""
     df_out = df_out_a_session_with_every_child_empty
-
     assert df_out.empty
 
 
-def test_a_session_with_every_child_empty_is_an_empty_keeps_the_column_order(
+def test_a_session_with_every_child_empty_keeps_the_contract_columns(
     df_out_a_session_with_every_child_empty: pd.DataFrame,
 ) -> None:
-    """A session with every child empty is an empty keeps the column order."""
+    """A session with every child empty keeps the contract columns."""
     df_out = df_out_a_session_with_every_child_empty
-
     assert list(df_out.columns[:6]) == list(
         BDI_INDEXES_COMPOSITION_PORTFOLIOS_PREVIEW.tuple_required
     )

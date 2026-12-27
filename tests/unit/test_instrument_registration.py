@@ -269,12 +269,11 @@ def df_out_read_follows_the_pages_until_the(patch_download: list[str]) -> pd.Dat
     return BdiInstrumentRegistrationReader(_DATE).read()
 
 
-def test_read_follows_the_pages_until_the_first_empty_one_with_6_rows(
+def test_read_follows_the_pages_until_the_first_empty_one_returns_6_rows(
     df_out_read_follows_the_pages_until_the: pd.DataFrame,
 ) -> None:
-    """Read follows the pages until the first empty one with 6 rows."""
+    """Read follows the pages until the first empty one returns 6 rows."""
     df_out = df_out_read_follows_the_pages_until_the
-
     assert len(df_out) == 6
 
 
@@ -373,67 +372,26 @@ def df_out_values_are_exact_not_approximate(patch_download: None) -> pd.DataFram
     return BdiInstrumentRegistrationReader(_DATE).read().set_index("TCKR_SYMB")
 
 
-def test_values_are_exact_not_approximate_with_quantity_issued_in_0230905sal(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [
+        (("0230905SAL", "QUANTITY_ISSUED"), Decimal("15251598.3271")),
+        (("0230905SAL", "UNIT_PRICE"), Decimal("22013280.06")),
+        (("13I0049561", "UNIT_PRICE"), Decimal("1521.777708")),
+        (("13I0049561", "INDEXER_PERCENTAGE"), Decimal("96")),
+        (("24G02736840", "INDEXER_PERCENTAGE"), Decimal("102.5")),
+        (("11E0014083", "ADDITIONAL_FEE"), Decimal("9.8")),
+        (("IT0125IHTHM", "UNIT_PRICE"), Decimal("1")),
+        (("111260901P", "MATURITY"), date(2999, 1, 23)),
+        (("IT0125IHTHM", "MATURITY"), date(2030, 9, 16)),
+    ],
+)
+def test_values_are_exact_not_approximate_reads_each_expected_value(
+    df_out_values_are_exact_not_approximate: pd.DataFrame, *, tuple_cell: tuple, expected: object
 ) -> None:
-    """Values are exact not approximate with quantity issued in 0230905sal."""
+    """Values are exact not approximate reads each expected value."""
     df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["0230905SAL", "QUANTITY_ISSUED"] == Decimal("15251598.3271")
-
-
-def test_values_are_exact_not_approximate_with_unit_price_in_0230905sal(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with unit price in 0230905sal."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["0230905SAL", "UNIT_PRICE"] == Decimal("22013280.06")
-
-
-def test_values_are_exact_not_approximate_with_unit_price_in_13i0049561(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with unit price in 13i0049561."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["13I0049561", "UNIT_PRICE"] == Decimal("1521.777708")
-
-
-def test_values_are_exact_not_approximate_with_indexer_percentage_in_13i0049561(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with indexer percentage in 13i0049561."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["13I0049561", "INDEXER_PERCENTAGE"] == Decimal("96")
-
-
-def test_values_are_exact_not_approximate_with_indexer_percentage_in_24g02736840(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with indexer percentage in 24g02736840."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["24G02736840", "INDEXER_PERCENTAGE"] == Decimal("102.5")
-
-
-def test_values_are_exact_not_approximate_with_additional_fee_in_11e0014083(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with additional fee in 11e0014083."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["11E0014083", "ADDITIONAL_FEE"] == Decimal("9.8")
-
-
-def test_values_are_exact_not_approximate_with_unit_price_in_it0125ihthm(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with unit price in it0125ihthm."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["IT0125IHTHM", "UNIT_PRICE"] == Decimal("1")
+    assert df_out.loc[tuple_cell] == expected
 
 
 @pytest.fixture
@@ -455,125 +413,48 @@ def ser_row_missing_values_stay_missing(patch_download: None) -> object:
     return BdiInstrumentRegistrationReader(_DATE).read().iloc[0]
 
 
-def test_missing_values_stay_missing_with_tckr_symb(
-    ser_row_missing_values_stay_missing: object,
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("TCKR_SYMB", "IT0125IHTHM"), ("INDEXER", "SEM REMUNERACAO")]
+)
+def test_missing_values_stay_missing_reads_each_expected_value(
+    ser_row_missing_values_stay_missing: object, *, str_col: str, expected: object
 ) -> None:
-    """Missing values stay missing with tckr symb."""
+    """Missing values stay missing reads each expected value."""
     ser_row = ser_row_missing_values_stay_missing
-
-    assert ser_row["TCKR_SYMB"] == "IT0125IHTHM"
+    assert ser_row[str_col] == expected
 
 
 @pytest.mark.parametrize(
     "str_col",
     ["ISIN", "ISSUE_NUMBER", "INDEXER_PERCENTAGE", "ADDITIONAL_FEE", "CALCULATION_BASIS"],
 )
-def test_missing_values_stay_missing_with_missing_value_for_each_col(
+def test_missing_values_stay_missing_each_col_is_missing(
     ser_row_missing_values_stay_missing: object, *, str_col: str
 ) -> None:
-    """Missing values stay missing with missing value for each col."""
+    """Missing values stay missing each col is missing."""
     ser_row = ser_row_missing_values_stay_missing
-
     assert pd.isna(ser_row[str_col]), str_col
 
 
-def test_missing_values_stay_missing_with_indexer(
-    ser_row_missing_values_stay_missing: object,
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [
+        (("11E0014083", "SERIAL_NUMBER"), "0160"),
+        (("IT0125IHTHM", "SERIAL_NUMBER"), "0"),
+        (("111260901P", "ENCOURAGED"), "True"),
+        (("IT0125IHTHM", "ENCOURAGED"), "False"),
+        (("11E0014083", "EFFORT"), "True"),
+        (("111260901P", "ISSUE_TYPE"), "PRIVADA"),
+        (("24G02736840", "OFFERT"), "AUTOMATICO"),
+        (("IT0125IHTHM", "OFFERT"), "-"),
+    ],
+)
+def test_the_serial_number_keeps_its_leading_zero_reads_each_expected_value(
+    df_out_values_are_exact_not_approximate: pd.DataFrame, *, tuple_cell: tuple, expected: object
 ) -> None:
-    """Missing values stay missing with indexer."""
-    ser_row = ser_row_missing_values_stay_missing
-
-    assert ser_row["INDEXER"] == "SEM REMUNERACAO"
-
-
-def test_the_serial_number_keeps_its_leading_zero_with_serial_number_in_11e0014083(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """The serial number keeps its leading zero with serial number in 11e0014083."""
+    """The serial number keeps its leading zero reads each expected value."""
     df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["11E0014083", "SERIAL_NUMBER"] == "0160"
-
-
-def test_the_serial_number_keeps_its_leading_zero_with_serial_number_in_it0125ihthm(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """The serial number keeps its leading zero with serial number in it0125ihthm."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["IT0125IHTHM", "SERIAL_NUMBER"] == "0"
-
-
-def test_a_far_future_maturity_is_a_real_date_with_maturity_in_111260901p(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """A far future maturity is a real date with maturity in 111260901p."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["111260901P", "MATURITY"] == date(2999, 1, 23)
-
-
-def test_a_far_future_maturity_is_a_real_date_with_maturity_in_it0125ihthm(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """A far future maturity is a real date with maturity in it0125ihthm."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["IT0125IHTHM", "MATURITY"] == date(2030, 9, 16)
-
-
-def test_flags_and_offer_columns_keep_the_source_text_with_encouraged_in_111260901p(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Flags and offer columns keep the source text with encouraged in 111260901p."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["111260901P", "ENCOURAGED"] == "True"
-
-
-def test_flags_and_offer_columns_keep_the_source_text_with_encouraged_in_it0125ihthm(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Flags and offer columns keep the source text with encouraged in it0125ihthm."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["IT0125IHTHM", "ENCOURAGED"] == "False"
-
-
-def test_flags_and_offer_columns_keep_the_source_text_with_effort_in_11e0014083(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Flags and offer columns keep the source text with effort in 11e0014083."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["11E0014083", "EFFORT"] == "True"
-
-
-def test_flags_and_offer_columns_keep_the_source_text_with_issue_type_in_111260901p(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Flags and offer columns keep the source text with issue type in 111260901p."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["111260901P", "ISSUE_TYPE"] == "PRIVADA"
-
-
-def test_flags_and_offer_columns_keep_the_source_text_with_offert_in_24g02736840(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Flags and offer columns keep the source text with offert in 24g02736840."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["24G02736840", "OFFERT"] == "AUTOMATICO"
-
-
-def test_flags_and_offer_columns_keep_the_source_text_with_offert_in_it0125ihthm(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Flags and offer columns keep the source text with offert in it0125ihthm."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["IT0125IHTHM", "OFFERT"] == "-"
+    assert df_out.loc[tuple_cell] == expected
 
 
 @pytest.mark.usefixtures("patch_download")

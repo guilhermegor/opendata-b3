@@ -175,17 +175,22 @@ def df_out_cv_read_types_net_settled_amounts(monkeypatch: pytest.MonkeyPatch) ->
     return FxMarketNetSettledVolumeReader(date(2026, 12, 7)).read()
 
 
-def test_cv_read_types_net_settled_with_the_valor_liquido_compensado_em_values(
-    df_out_cv_read_types_net_settled_amounts: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        (
+            "VALOR_LIQUIDO_COMPENSADO_EM_US",
+            [Decimal("851457649.87"), Decimal("955559693.36"), Decimal("1753830000.00")],
+        ),
+        ("DATA_DE_LIQUIDACAO", [date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 9)]),
+    ],
+)
+def test_cv_read_types_net_settled_reads_each_column_as_sent(
+    df_out_cv_read_types_net_settled_amounts: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Cv read types net settled with the valor liquido compensado em values."""
+    """Cv read types net settled reads each column as sent."""
     df_out = df_out_cv_read_types_net_settled_amounts
-
-    assert df_out["VALOR_LIQUIDO_COMPENSADO_EM_US"].tolist() == [
-        Decimal("851457649.87"),
-        Decimal("955559693.36"),
-        Decimal("1753830000.00"),
-    ]
+    assert df_out[str_col].tolist() == expected
 
 
 def test_net_settled_amounts_in_reais_are_exact(
@@ -213,25 +218,11 @@ def test_net_settled_amounts_keep_two_decimal_places(
     assert df_out[str_col].iloc[0].as_tuple().exponent == -2
 
 
-def test_cv_read_types_net_settled_amounts_as_with_the_data_de_liquidacao_values(
+def test_read_data_de_geracao_do_arquivo_of_the_first_row_is_2026_12_07(
     df_out_cv_read_types_net_settled_amounts: pd.DataFrame,
 ) -> None:
-    """Cv read types net settled amounts as with the data de liquidacao values."""
+    """Read data de geracao do arquivo of the first row is 2026 12 07."""
     df_out = df_out_cv_read_types_net_settled_amounts
-
-    assert df_out["DATA_DE_LIQUIDACAO"].tolist() == [
-        date(2026, 12, 7),
-        date(2026, 12, 8),
-        date(2026, 12, 9),
-    ]
-
-
-def test_cv_read_types_net_settled_amounts_with_data_de_geracao_do_of_the_first_row(
-    df_out_cv_read_types_net_settled_amounts: pd.DataFrame,
-) -> None:
-    """Cv read types net settled amounts with data de geracao do of the first row."""
-    df_out = df_out_cv_read_types_net_settled_amounts
-
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[0] == date(2026, 12, 7)
 
 

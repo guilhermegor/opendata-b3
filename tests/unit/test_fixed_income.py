@@ -104,76 +104,52 @@ def df_out_read_types_every_column_and_keeps(monkeypatch: pytest.MonkeyPatch) ->
     return FixedIncomeReader(date(2026, 12, 4)).read()
 
 
-def test_read_types_every_column_and_keeps_header_date_with_2_rows(
+def test_read_types_every_column_and_keeps_header_date_returns_2_rows(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps header date with 2 rows."""
+    """Read types every column and keeps header date returns 2 rows."""
     df_out = df_out_read_types_every_column_and_keeps
-
     assert len(df_out) == 2
 
 
-def test_read_types_every_column_and_keeps_with_the_inferido_data_arquivo_values(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("INFERIDO_DATA_ARQUIVO", [date(2026, 12, 4)]),
+        ("INFERIDO_TAXA_INDICATIVA", [Decimal("1.0")]),
+    ],
+)
+def test_read_types_every_column_and_keeps_reads_each_column_as_sent(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Read types every column and keeps reads each column as sent."""
+    df_out = df_out_read_types_every_column_and_keeps
+    assert df_out[str_col].tolist() == expected * 2
+
+
+def test_read_types_every_column_and_inferido_data_vencimento_of_the_first_row_is_2050_08_15(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps with the inferido data arquivo values."""
+    """Read types every column and inferido data vencimento of the first row is 2050 08 15."""
     df_out = df_out_read_types_every_column_and_keeps
-
-    assert df_out["INFERIDO_DATA_ARQUIVO"].tolist() == [date(2026, 12, 4)] * 2
-
-
-def test_read_types_every_column_and_with_inferido_data_vencimento_of_the_first_row(
-    df_out_read_types_every_column_and_keeps: pd.DataFrame,
-) -> None:
-    """Read types every column and with inferido data vencimento of the first row."""
-    df_out = df_out_read_types_every_column_and_keeps
-
     assert df_out["INFERIDO_DATA_VENCIMENTO"].iloc[0] == date(2050, 8, 15)
 
 
-def test_read_types_every_column_and_keeps_with_the_inferido_codigo_ativo_values(
-    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("INFERIDO_CODIGO_ATIVO", ["03BKETF11", "B5MBETF11"]),
+        ("INFERIDO_PRAZO_DIAS_UTEIS", [5934, 5934]),
+        ("INFERIDO_PRAZO_DIAS_CORRIDOS", [8655, 8655]),
+        ("INFERIDO_PRECO_UNITARIO", [Decimal("53.0"), Decimal("138.53")]),
+    ],
+)
+def test_read_types_every_column_and_keeps_reads_each_column_as_sent_by_case(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Read types every column and keeps with the inferido codigo ativo values."""
+    """Read types every column and keeps reads each column as sent by case."""
     df_out = df_out_read_types_every_column_and_keeps
-
-    assert df_out["INFERIDO_CODIGO_ATIVO"].tolist() == ["03BKETF11", "B5MBETF11"]
-
-
-def test_read_types_every_column_and_keeps_with_the_inferido_prazo_dias_uteis_values(
-    df_out_read_types_every_column_and_keeps: pd.DataFrame,
-) -> None:
-    """Read types every column and keeps with the inferido prazo dias uteis values."""
-    df_out = df_out_read_types_every_column_and_keeps
-
-    assert df_out["INFERIDO_PRAZO_DIAS_UTEIS"].tolist() == [5934, 5934]
-
-
-def test_read_types_every_column_and_with_the_inferido_prazo_dias_corridos_values(
-    df_out_read_types_every_column_and_keeps: pd.DataFrame,
-) -> None:
-    """Read types every column and with the inferido prazo dias corridos values."""
-    df_out = df_out_read_types_every_column_and_keeps
-
-    assert df_out["INFERIDO_PRAZO_DIAS_CORRIDOS"].tolist() == [8655, 8655]
-
-
-def test_read_types_every_column_and_keeps_with_the_inferido_preco_unitario_values(
-    df_out_read_types_every_column_and_keeps: pd.DataFrame,
-) -> None:
-    """Read types every column and keeps with the inferido preco unitario values."""
-    df_out = df_out_read_types_every_column_and_keeps
-
-    assert df_out["INFERIDO_PRECO_UNITARIO"].tolist() == [Decimal("53.0"), Decimal("138.53")]
-
-
-def test_read_types_every_column_and_keeps_with_the_inferido_taxa_indicativa_values(
-    df_out_read_types_every_column_and_keeps: pd.DataFrame,
-) -> None:
-    """Read types every column and keeps with the inferido taxa indicativa values."""
-    df_out = df_out_read_types_every_column_and_keeps
-
-    assert df_out["INFERIDO_TAXA_INDICATIVA"].tolist() == [Decimal("1.0")] * 2
+    assert df_out[str_col].tolist() == expected
 
 
 def test_read_rejects_malformed_record(monkeypatch: pytest.MonkeyPatch) -> None:

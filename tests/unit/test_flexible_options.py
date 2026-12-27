@@ -222,12 +222,11 @@ def test_read_requests_pages_until_the_first_empty_one(
     assert [_requested_page(str_url) for str_url in list_urls] == [1, 2, 3]
 
 
-def test_read_paginates_until_the_first_empty_page_with_tckr_symb(
+def test_read_keeps_the_tickers_in_page_order(
     arranged_read_paginates_until_the_first_empty: tuple,
 ) -> None:
-    """Read paginates until the first empty page with tckr symb."""
+    """Read keeps the tickers in page order."""
     _, df_out = arranged_read_paginates_until_the_first_empty
-
     assert list(df_out["TCKR_SYMB"]) == [list_row[0] for list_row in _ROWS]
 
 
@@ -299,25 +298,19 @@ def test_read_returns_decimals_for_each_col(df_out: pd.DataFrame, *, str_col: st
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])
 
 
-def test_fractional_prices_stay_exact_with_avrg_premium_of_the_second_row(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [
+        ("AVRG_PREMIUM", 1, Decimal("9.3")),
+        ("AVRG_PRICE", 5, Decimal("150092.1052632")),
+        ("AVRG_PREMIUM", 5, Decimal("27932.7092")),
+    ],
+)
+def test_fractional_prices_stay_exact_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, int_row: int, expected: object
 ) -> None:
-    """Fractional prices stay exact with avrg premium of the second row."""
-    assert df_out["AVRG_PREMIUM"].iloc[1] == Decimal("9.3")
-
-
-def test_fractional_prices_stay_exact_with_avrg_price_of_the_row_5_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Fractional prices stay exact with avrg price of the row 5 row."""
-    assert df_out["AVRG_PRICE"].iloc[5] == Decimal("150092.1052632")
-
-
-def test_fractional_prices_stay_exact_with_avrg_premium_of_the_row_5_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Fractional prices stay exact with avrg premium of the row 5 row."""
-    assert df_out["AVRG_PREMIUM"].iloc[5] == Decimal("27932.7092")
+    """Fractional prices stay exact reads each expected value."""
+    assert df_out[str_col].iloc[int_row] == expected
 
 
 def test_no_unnamed_column_is_published(

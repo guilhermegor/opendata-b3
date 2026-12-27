@@ -104,96 +104,75 @@ def df_out_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> pd.DataFr
     return EquitiesOptionReferencePremiumsReader(date(2026, 12, 4)).read()
 
 
-def test_read_types_every_column_with_4_rows(df_out_read_types_every_column: pd.DataFrame) -> None:
-    """Read types every column with 4 rows."""
+def test_read_types_every_column_returns_4_rows(
+    df_out_read_types_every_column: pd.DataFrame,
+) -> None:
+    """Read types every column returns 4 rows."""
     df_out = df_out_read_types_every_column
-
     assert len(df_out) == 4
 
 
-def test_read_types_every_column_with_the_data_de_geracao_do_values(
+def test_every_row_carries_the_generation_date(
     df_out_read_types_every_column: pd.DataFrame,
 ) -> None:
-    """Read types every column with the data de geracao do values."""
+    """Every row carries the generation date."""
     df_out = df_out_read_types_every_column
-
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].tolist() == [date(2026, 12, 4)] * 4
 
 
-def test_read_types_every_column_with_the_codigo_da_opcao_values(
+def test_read_types_every_column_codigo_da_opcao_is_a1mda315(
     df_out_read_types_every_column: pd.DataFrame,
 ) -> None:
-    """Read types every column with the codigo da opcao values."""
+    """Read types every column codigo da opcao is a1mda315."""
     df_out = df_out_read_types_every_column
-
     assert df_out["CODIGO_DA_OPCAO"].tolist()[0] == "A1MDA315"
 
 
-def test_read_types_every_column_with_the_tipo_de_opcao_values(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("TIPO_DE_OPCAO", ["C", "C", "V", "V"]),
+        ("MODELO_DE_OPCAO", ["E", "E", "E", "A"]),
+        (
+            "PREMIO_DE_REFERENCIA",
+            [Decimal("28.13"), Decimal("32.74"), Decimal("0.17"), Decimal("0.2")],
+        ),
+    ],
+)
+def test_read_types_every_column_reads_each_column_as_sent(
+    df_out_read_types_every_column: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Read types every column reads each column as sent."""
+    df_out = df_out_read_types_every_column
+    assert df_out[str_col].tolist() == expected
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("DATA_DE_VENCIMENTO", date(2027, 1, 15)),
+        ("VOLATILIDADE_POR_PRECO_DE_EXERCICIO", Decimal("50.93663598411")),
+    ],
+)
+def test_read_types_every_column_reads_each_expected_value(
+    df_out_read_types_every_column: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Read types every column reads each expected value."""
+    df_out = df_out_read_types_every_column
+    assert df_out[str_col].iloc[0] == expected
+
+
+def test_read_types_every_column_preco_de_exercicio_is_9_86(
     df_out_read_types_every_column: pd.DataFrame,
 ) -> None:
-    """Read types every column with the tipo de opcao values."""
+    """Read types every column preco de exercicio is 9 86."""
     df_out = df_out_read_types_every_column
-
-    assert df_out["TIPO_DE_OPCAO"].tolist() == ["C", "C", "V", "V"]
-
-
-def test_read_types_every_column_with_the_modelo_de_opcao_values(
-    df_out_read_types_every_column: pd.DataFrame,
-) -> None:
-    """Read types every column with the modelo de opcao values."""
-    df_out = df_out_read_types_every_column
-
-    assert df_out["MODELO_DE_OPCAO"].tolist() == ["E", "E", "E", "A"]
-
-
-def test_read_types_every_column_with_data_de_vencimento_of_the_first_row(
-    df_out_read_types_every_column: pd.DataFrame,
-) -> None:
-    """Read types every column with data de vencimento of the first row."""
-    df_out = df_out_read_types_every_column
-
-    assert df_out["DATA_DE_VENCIMENTO"].iloc[0] == date(2027, 1, 15)
-
-
-def test_read_types_every_column_with_the_preco_de_exercicio_values(
-    df_out_read_types_every_column: pd.DataFrame,
-) -> None:
-    """Read types every column with the preco de exercicio values."""
-    df_out = df_out_read_types_every_column
-
     assert df_out["PRECO_DE_EXERCICIO"].tolist()[2] == Decimal("9.86")
 
 
-def test_read_types_every_column_with_the_premio_de_referencia_values(
-    df_out_read_types_every_column: pd.DataFrame,
-) -> None:
-    """Read types every column with the premio de referencia values."""
+def test_no_value_is_missing(df_out_read_types_every_column: pd.DataFrame) -> None:
+    """No value is missing."""
     df_out = df_out_read_types_every_column
-
-    assert df_out["PREMIO_DE_REFERENCIA"].tolist() == [
-        Decimal("28.13"),
-        Decimal("32.74"),
-        Decimal("0.17"),
-        Decimal("0.2"),
-    ]
-
-
-def test_read_types_every_column_with_volatilidade_por_preco_de_of_the_first_row(
-    df_out_read_types_every_column: pd.DataFrame,
-) -> None:
-    """Read types every column with volatilidade por preco de of the first row."""
-    df_out = df_out_read_types_every_column
-
-    assert df_out["VOLATILIDADE_POR_PRECO_DE_EXERCICIO"].iloc[0] == Decimal("50.93663598411")
-
-
-def test_read_types_every_column_with_present_value(
-    df_out_read_types_every_column: pd.DataFrame,
-) -> None:
-    """Read types every column with present value."""
-    df_out = df_out_read_types_every_column
-
     assert not df_out.isna().any().any()
 
 

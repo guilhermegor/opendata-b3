@@ -110,10 +110,11 @@ def test_reader_targets_the_endpoint_ending_in_f_sort_bdieletronictermreader_str
     assert str_url.endswith(f"?sort={BdiEletronicTermReader.str_sort}")
 
 
-def test_reader_targets_the_endpoint_sorted_on_every_column_with_sort() -> None:
-    """Reader targets the endpoint sorted on every column with sort."""
-    assert BdiEletronicTermReader.str_sort == (
-        "TckrSymb,DueDate,NmbrBusinesses,NationalVol,InternationalVol"
+def test_the_sort_parameter_lists_the_five_source_fields() -> None:
+    """The sort parameter lists the five source fields."""
+    assert (
+        BdiEletronicTermReader.str_sort
+        == "TckrSymb,DueDate,NmbrBusinesses,NationalVol,InternationalVol"
     )
 
 
@@ -143,12 +144,11 @@ def arranged_read_stops_at_the_first_empty(monkeypatch: pytest.MonkeyPatch) -> t
     return list_urls, df_out
 
 
-def test_read_stops_at_the_first_empty_page_with_3_rows(
+def test_read_stops_at_the_first_empty_page_returns_3_rows(
     arranged_read_stops_at_the_first_empty: tuple,
 ) -> None:
-    """Read stops at the first empty page with 3 rows."""
+    """Read stops at the first empty page returns 3 rows."""
     _, df_out = arranged_read_stops_at_the_first_empty
-
     assert len(df_out) == 3
 
 
@@ -244,22 +244,19 @@ def df_empty(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
     return BdiEletronicTermReader(_DATE).read()
 
 
-def test_fractional_volumes_stay_exact_with_national_vol_of_the_first_row(
-    df_empty: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("NATIONAL_VOL", Decimal("12345678901234567.89")),
+        ("INTERNATIONAL_VOL", Decimal("0.1234567890123456789")),
+    ],
+)
+def test_fractional_volumes_stay_exact_reads_each_expected_value(
+    df_empty: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Fractional volumes stay exact with national vol of the first row."""
+    """Fractional volumes stay exact reads each expected value."""
     df_out = df_empty
-
-    assert df_out["NATIONAL_VOL"].iloc[0] == Decimal("12345678901234567.89")
-
-
-def test_fractional_volumes_stay_exact_with_international_vol_of_the_first_row(
-    df_empty: pd.DataFrame,
-) -> None:
-    """Fractional volumes stay exact with international vol of the first row."""
-    df_out = df_empty
-
-    assert df_out["INTERNATIONAL_VOL"].iloc[0] == Decimal("0.1234567890123456789")
+    assert df_out[str_col].iloc[0] == expected
 
 
 @pytest.mark.usefixtures("_patch_download")

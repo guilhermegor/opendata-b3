@@ -114,12 +114,11 @@ def test_all_four_pages_are_requested_in_order(
     assert list_requested == [1, 2, 3, 4]
 
 
-def test_pages_until_declared_total_with_447_rows(
+def test_pages_until_declared_total_returns_447_rows(
     arranged_pages_until_declared_total: tuple,
 ) -> None:
-    """Pages until declared total with 447 rows."""
+    """Pages until declared total returns 447 rows."""
     _, df_out = arranged_pages_until_declared_total
-
     assert len(df_out) == 447
 
 
@@ -141,30 +140,26 @@ def df_out_values_are_exact_decimals_and_serie(monkeypatch: pytest.MonkeyPatch) 
     return HistoricalSigmaReader().read()
 
 
-def test_values_are_exact_decimals_and_with_standard_deviation1_of_the_first_row(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("STANDARD_DEVIATION1", Decimal("0.0174928556845")),
+        ("ANNUALIZED_VOLATILITY12", Decimal("27.77")),
+    ],
+)
+def test_values_are_exact_decimals_and_reads_each_expected_value(
+    df_out_values_are_exact_decimals_and_serie: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Values are exact decimals and reads each expected value."""
+    df_out = df_out_values_are_exact_decimals_and_serie
+    assert df_out[str_col].iloc[0] == expected
+
+
+def test_values_are_exact_decimals_and_serie_is_trimmed_serie_of_the_first_row_is_on_nm(
     df_out_values_are_exact_decimals_and_serie: pd.DataFrame,
 ) -> None:
-    """Values are exact decimals and with standard deviation1 of the first row."""
+    """Values are exact decimals and serie is trimmed serie of the first row is on nm."""
     df_out = df_out_values_are_exact_decimals_and_serie
-
-    assert df_out["STANDARD_DEVIATION1"].iloc[0] == Decimal("0.0174928556845")
-
-
-def test_values_are_exact_decimals_and_with_annualized_volatility12_of_the_first_row(
-    df_out_values_are_exact_decimals_and_serie: pd.DataFrame,
-) -> None:
-    """Values are exact decimals and with annualized volatility12 of the first row."""
-    df_out = df_out_values_are_exact_decimals_and_serie
-
-    assert df_out["ANNUALIZED_VOLATILITY12"].iloc[0] == Decimal("27.77")
-
-
-def test_values_are_exact_decimals_and_serie_is_trimmed_with_serie_of_the_first_row(
-    df_out_values_are_exact_decimals_and_serie: pd.DataFrame,
-) -> None:
-    """Values are exact decimals and serie is trimmed with serie of the first row."""
-    df_out = df_out_values_are_exact_decimals_and_serie
-
     assert df_out["SERIE"].iloc[0] == "ON NM"
 
 
@@ -196,20 +191,20 @@ def df_out() -> pd.DataFrame:
     return HistoricalSigmaReader._to_frame([_row(0), {**_row(1), "novoCampo": "x"}])
 
 
-def test_added_key_flows_through_as_text_typing_novo_campo(df_out: pd.DataFrame) -> None:
-    """Added key flows through as text typing novo campo."""
+def test_added_key_flows_through_as_text_novo_campo_is_typed_string(df_out: pd.DataFrame) -> None:
+    """Added key flows through as text novo campo is typed string."""
     assert df_out["NOVO_CAMPO"].dtype == "string"
 
 
-def test_added_key_flows_through_as_text_with_the_novo_campo_values(df_out: pd.DataFrame) -> None:
-    """Added key flows through as text with the novo campo values."""
+def test_added_key_flows_through_as_text_novo_campo_is_true_false(df_out: pd.DataFrame) -> None:
+    """Added key flows through as text novo campo is true false."""
     assert df_out["NOVO_CAMPO"].isna().tolist() == [True, False]
 
 
-def test_added_key_flows_through_as_text_with_novo_campo_of_the_second_row(
+def test_added_key_flows_through_as_text_novo_campo_of_the_second_row_is_x(
     df_out: pd.DataFrame,
 ) -> None:
-    """Added key flows through as text with novo campo of the second row."""
+    """Added key flows through as text novo campo of the second row is x."""
     assert df_out["NOVO_CAMPO"].iloc[1] == "x"
 
 
@@ -254,19 +249,17 @@ def df_out_2() -> pd.DataFrame:
     )
 
 
-def test_thousands_and_blank_with_annualized_volatility1_of_the_first_row(
+def test_thousands_and_blank_annualized_volatility1_of_the_first_row_is_1234_56(
     df_out_2: pd.DataFrame,
 ) -> None:
-    """Thousands and blank with annualized volatility1 of the first row."""
+    """Thousands and blank annualized volatility1 of the first row is 1234 56."""
     df_out = df_out_2
-
     assert df_out["ANNUALIZED_VOLATILITY1"].iloc[0] == Decimal("1234.56")
 
 
-def test_thousands_and_blank_with_annualized_volatility3(df_out_2: pd.DataFrame) -> None:
-    """Thousands and blank with annualized volatility3."""
+def test_thousands_and_blank_annualized_volatility3_is_missing(df_out_2: pd.DataFrame) -> None:
+    """Thousands and blank annualized volatility3 is missing."""
     df_out = df_out_2
-
     assert df_out["ANNUALIZED_VOLATILITY3"].isna().all()
 
 

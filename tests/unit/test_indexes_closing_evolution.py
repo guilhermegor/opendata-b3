@@ -429,12 +429,11 @@ def test_each_reader_picks_its_own_leaf_of_every_index_keeps_the_column_order(
 
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
-def test_each_reader_picks_its_own_leaf_of_every_index_with_the_index_code_values(
+def test_each_reader_picks_its_own_leaf_of_every_index_index_code_is_codes(
     df_out_each_reader_picks_its_own_leaf: pd.DataFrame, *, cls_reader: type, cls_contract: object
 ) -> None:
-    """Each reader picks its own leaf of every index with the index code values."""
+    """Each reader picks its own leaf of every index index code is codes."""
     df_out = df_out_each_reader_picks_its_own_leaf
-
     assert df_out["INDEX_CODE"].tolist() == _CODES
 
 
@@ -479,12 +478,11 @@ def df_out_the_leaf_is_chosen_by_label(
 
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
-def test_the_leaf_is_chosen_by_label_not_by_position_with_the_index_code_values(
+def test_the_leaf_is_chosen_by_label_not_by_position_index_code_is_codes(
     df_out_the_leaf_is_chosen_by_label: pd.DataFrame, *, cls_reader: type, cls_contract: object
 ) -> None:
-    """The leaf is chosen by label not by position with the index code values."""
+    """The leaf is chosen by label not by position index code is codes."""
     df_out = df_out_the_leaf_is_chosen_by_label
-
     assert df_out["INDEX_CODE"].tolist() == _CODES
 
 
@@ -609,39 +607,34 @@ def df_out_day_behavior_points_are_decimal_and(monkeypatch: pytest.MonkeyPatch) 
     return BdiIndexesDayBehaviorReader(_DATE).read().set_index("INDEX_CODE")
 
 
-def test_day_behavior_points_are_decimal_and_bdrx_has_no_with_last_pric_in_ibovespa(
+def test_day_behavior_points_are_decimal_and_bdrx_has_no_last_pric_for_ibovespa_is_165944(
     df_out_day_behavior_points_are_decimal_and: pd.DataFrame,
 ) -> None:
-    """Day behavior points are decimal and bdrx has no with last pric in ibovespa."""
+    """Day behavior points are decimal and bdrx has no last pric for ibovespa is 165944."""
     df_out = df_out_day_behavior_points_are_decimal_and
-
     assert df_out.loc["IBOVESPA", "LAST_PRIC"] == Decimal("165944")
 
 
-def test_day_behavior_points_are_decimal_and_bdrx_has_no_with_tckr_symb_in_ibrx100(
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [(("IBRX100", "TCKR_SYMB"), "IBrX100"), (("AGFS", "TCKR_SYMB"), "IAGRO FFS B3")],
+)
+def test_day_behavior_points_are_decimal_and_bdrx_has_no_reads_each_expected_value(
+    df_out_day_behavior_points_are_decimal_and: pd.DataFrame,
+    *,
+    tuple_cell: tuple,
+    expected: object,
+) -> None:
+    """Day behavior points are decimal and bdrx has no reads each expected value."""
+    df_out = df_out_day_behavior_points_are_decimal_and
+    assert df_out.loc[tuple_cell] == expected
+
+
+def test_day_behavior_points_are_decimal_trad_avrg_pric_pond_for_bdrx_is_missing(
     df_out_day_behavior_points_are_decimal_and: pd.DataFrame,
 ) -> None:
-    """Day behavior points are decimal and bdrx has no with tckr symb in ibrx100."""
+    """Day behavior points are decimal trad avrg pric pond for bdrx is missing."""
     df_out = df_out_day_behavior_points_are_decimal_and
-
-    assert df_out.loc["IBRX100", "TCKR_SYMB"] == "IBrX100"
-
-
-def test_day_behavior_points_are_decimal_and_bdrx_has_no_with_tckr_symb_in_agfs(
-    df_out_day_behavior_points_are_decimal_and: pd.DataFrame,
-) -> None:
-    """Day behavior points are decimal and bdrx has no with tckr symb in agfs."""
-    df_out = df_out_day_behavior_points_are_decimal_and
-
-    assert df_out.loc["AGFS", "TCKR_SYMB"] == "IAGRO FFS B3"
-
-
-def test_day_behavior_points_are_decimal_with_missing_trad_avrg_pric_pond_in_bdrx(
-    df_out_day_behavior_points_are_decimal_and: pd.DataFrame,
-) -> None:
-    """Day behavior points are decimal with missing trad avrg pric pond in bdrx."""
-    df_out = df_out_day_behavior_points_are_decimal_and
-
     assert pd.isna(df_out.loc["BDRX", "TRAD_AVRG_PRIC_POND"])
 
 
@@ -667,48 +660,43 @@ def arranged_share_counts_may_be_null_and(monkeypatch: pytest.MonkeyPatch) -> tu
     return df_out, list_counts
 
 
-def test_share_counts_may_be_null_and_the_year_extremes_with_list_counts_in_bdrx(
+def test_share_counts_may_be_null_and_the_year_extremes_list_counts_for_bdrx_is_missing(
     arranged_share_counts_may_be_null_and: tuple,
 ) -> None:
-    """Share counts may be null and the year extremes with list counts in bdrx."""
+    """Share counts may be null and the year extremes list counts for bdrx is missing."""
     df_out, list_counts = arranged_share_counts_may_be_null_and
-
     assert df_out.loc["BDRX", list_counts].isna().all()
 
 
-def test_share_counts_may_be_null_and_the_year_extremes_stay_text_with_total_in_bdrx(
+def test_share_counts_may_be_null_and_the_year_extremes_stay_text_total_for_bdrx_is_134(
     arranged_share_counts_may_be_null_and: tuple,
 ) -> None:
-    """Share counts may be null and the year extremes stay text with total in bdrx."""
+    """Share counts may be null and the year extremes stay text total for bdrx is 134."""
     df_out, _ = arranged_share_counts_may_be_null_and
-
     assert df_out.loc["BDRX", "TOTAL"] == 134
 
 
-def test_share_counts_may_be_null_and_the_year_extremes_with_the_list_counts_values(
+def test_read_leaves_the_last_two_share_counts_missing(
     arranged_share_counts_may_be_null_and: tuple,
 ) -> None:
-    """Share counts may be null and the year extremes with the list counts values."""
+    """Read leaves the last two share counts missing."""
     df_out, list_counts = arranged_share_counts_may_be_null_and
-
     assert df_out.loc["IBOVESPA", list_counts].isna().tolist() == [False, False, True, True]
 
 
-def test_share_counts_may_be_null_and_with_total_list_counts_in_ibovespa_ibovespa(
+def test_the_share_counts_add_up_to_the_total(
     arranged_share_counts_may_be_null_and: tuple,
 ) -> None:
-    """Share counts may be null and with total list counts in ibovespa ibovespa."""
+    """The share counts add up to the total."""
     df_out, list_counts = arranged_share_counts_may_be_null_and
-
     assert df_out.loc["IBOVESPA", list_counts].sum() == df_out.loc["IBOVESPA", "TOTAL"]
 
 
-def test_share_counts_may_be_null_and_the_year_with_mnm_value_year_in_ibovespa(
+def test_share_counts_may_be_null_and_the_year_mnm_value_year_for_ibovespa_is_160538_02_jan(
     arranged_share_counts_may_be_null_and: tuple,
 ) -> None:
-    """Share counts may be null and the year with mnm value year in ibovespa."""
+    """Share counts may be null and the year mnm value year for ibovespa is 160538 02 jan."""
     df_out, _ = arranged_share_counts_may_be_null_and
-
     assert df_out.loc["IBOVESPA", "MNM_VALUE_YEAR"] == "160538 - 02 JAN"
 
 
@@ -734,12 +722,11 @@ def arranged_closing_evolution_is_a_fraction_with(monkeypatch: pytest.MonkeyPatc
     return df_out, decimal_change
 
 
-def test_closing_evolution_is_a_fraction_with_the_source_with_in_day_in_ibovespa(
+def test_closing_evolution_is_a_fraction_with_the_source_in_day_for_ibovespa_is_minus_0_0086(
     arranged_closing_evolution_is_a_fraction_with: tuple,
 ) -> None:
-    """Closing evolution is a fraction with the source with in day in ibovespa."""
+    """Closing evolution is a fraction with the source in day for ibovespa is minus 0 0086."""
     df_out, _ = arranged_closing_evolution_is_a_fraction_with
-
     assert df_out.loc["IBOVESPA", "IN_DAY"] == Decimal("-0.0086")
 
 
@@ -752,10 +739,9 @@ def test_the_ibovespa_day_change_matches_its_prices(
     assert abs(decimal_change - df_out.loc["IBOVESPA", "IN_DAY"]) < Decimal("0.0001")
 
 
-def test_closing_evolution_is_a_fraction_with_the_source_with_in_week_in_ibovespa(
+def test_read_in_week_for_ibovespa_is_0_021400000000000002(
     arranged_closing_evolution_is_a_fraction_with: tuple,
 ) -> None:
-    """Closing evolution is a fraction with the source with in week in ibovespa."""
+    """Read in week for ibovespa is 0 021400000000000002."""
     df_out, _ = arranged_closing_evolution_is_a_fraction_with
-
     assert str(df_out.loc["IBOVESPA", "IN_WEEK"]) == "0.021400000000000002"

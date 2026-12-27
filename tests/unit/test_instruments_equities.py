@@ -342,8 +342,8 @@ def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return _install_download(monkeypatch, dict_pages={1: _PAGE_ONE_JSON, 2: _PAGE_TWO_JSON})
 
 
-def test_fixture_rows_are_as_wide_as_the_header_with_31_rows() -> None:
-    """Fixture rows are as wide as the header with 31 rows."""
+def test_fixture_rows_are_as_wide_as_the_header_has_31_columns() -> None:
+    """Fixture rows are as wide as the header has 31 columns."""
     assert len(_COLUMNS) == 31
 
 
@@ -395,12 +395,11 @@ def df_out_read_follows_the_pages_until_the(patch_download: list[str]) -> pd.Dat
     return BdiInstrumentsEquitiesReader(_DATE).read()
 
 
-def test_read_follows_the_pages_until_the_first_empty_one_with_10_rows(
+def test_read_follows_the_pages_until_the_first_empty_one_returns_10_rows(
     df_out_read_follows_the_pages_until_the: pd.DataFrame,
 ) -> None:
-    """Read follows the pages until the first empty one with 10 rows."""
+    """Read follows the pages until the first empty one returns 10 rows."""
     df_out = df_out_read_follows_the_pages_until_the
-
     assert len(df_out) == 10
 
 
@@ -471,85 +470,33 @@ def df_out_values_are_exact_not_approximate(patch_download: None) -> pd.DataFram
     return BdiInstrumentsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
 
 
-def test_values_are_exact_not_approximate_with_exrc_pric_in_golda232(
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [
+        (("GOLDA232", "EXRC_PRIC"), Decimal("23.25")),
+        (("IBBRL150", "EXRC_PRIC"), Decimal("1500")),
+        (("PETR4", "MKT_CPTLSTN"), Decimal("5446501379")),
+        (("PETR4", "PRIC_FCTR"), Decimal("1")),
+        (("A1MDA315", "XPRTN_DT"), date(2027, 1, 15)),
+        (("A1MDA315", "TRADG_END_DT"), date(2027, 1, 15)),
+        (("PETR4", "TRADG_END_DT"), date(9999, 12, 31)),
+        (("003H11", "CORP_ACTN_START_DT"), date(9999, 12, 31)),
+    ],
+)
+def test_values_are_exact_not_approximate_reads_each_expected_value(
+    df_out_values_are_exact_not_approximate: pd.DataFrame, *, tuple_cell: tuple, expected: object
+) -> None:
+    """Values are exact not approximate reads each expected value."""
+    df_out = df_out_values_are_exact_not_approximate
+    assert df_out.loc[tuple_cell] == expected
+
+
+def test_values_are_exact_not_approximate_allcn_rnd_lot_for_a1mda315_is_10(
     df_out_values_are_exact_not_approximate: pd.DataFrame,
 ) -> None:
-    """Values are exact not approximate with exrc pric in golda232."""
+    """Values are exact not approximate allcn rnd lot for a1mda315 is 10."""
     df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["GOLDA232", "EXRC_PRIC"] == Decimal("23.25")
-
-
-def test_values_are_exact_not_approximate_with_exrc_pric_in_ibbrl150(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with exrc pric in ibbrl150."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["IBBRL150", "EXRC_PRIC"] == Decimal("1500")
-
-
-def test_values_are_exact_not_approximate_with_mkt_cptlstn_in_petr4(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with mkt cptlstn in petr4."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["PETR4", "MKT_CPTLSTN"] == Decimal("5446501379")
-
-
-def test_values_are_exact_not_approximate_with_pric_fctr_in_petr4(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with pric fctr in petr4."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["PETR4", "PRIC_FCTR"] == Decimal("1")
-
-
-def test_values_are_exact_not_approximate_with_allcn_rnd_lot_in_a1mda315(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with allcn rnd lot in a1mda315."""
-    df_out = df_out_values_are_exact_not_approximate
-
     assert df_out.loc["A1MDA315", "ALLCN_RND_LOT"] == 10
-
-
-def test_dates_drop_the_time_and_keep_the_no_end_sentinel_with_xprtn_dt_in_a1mda315(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Dates drop the time and keep the no end sentinel with xprtn dt in a1mda315."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["A1MDA315", "XPRTN_DT"] == date(2027, 1, 15)
-
-
-def test_dates_drop_the_time_and_keep_the_no_end_with_tradg_end_dt_in_a1mda315(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Dates drop the time and keep the no end with tradg end dt in a1mda315."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["A1MDA315", "TRADG_END_DT"] == date(2027, 1, 15)
-
-
-def test_dates_drop_the_time_and_keep_the_no_end_sentinel_with_tradg_end_dt_in_petr4(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Dates drop the time and keep the no end sentinel with tradg end dt in petr4."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["PETR4", "TRADG_END_DT"] == date(9999, 12, 31)
-
-
-def test_dates_drop_the_time_and_keep_the_no_end_with_corp_actn_start_dt_in_003h11(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Dates drop the time and keep the no end with corp actn start dt in 003h11."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["003H11", "CORP_ACTN_START_DT"] == date(9999, 12, 31)
 
 
 @pytest.mark.usefixtures("patch_download")
@@ -563,58 +510,23 @@ def test_missing_values_stay_missing(str_col: str) -> None:
     assert pd.isna(ser_row[str_col])
 
 
-def test_text_is_kept_as_sent_with_asst_desc_in_petr4(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [
+        (("PETR4", "ASST_DESC"), "PETROBRAS   PN  ED  N2"),
+        (("AALR12", "CRPN_NM"), "ALLIANÇA SAÚDE E PARTICIPAÇÕES S.A."),
+        (("A1MDA315", "PRM_UPFRNT_IND"), "true"),
+        (("GOLDA232", "PRTCN_FLG"), "false"),
+        (("IBBRL150", "SRS_TP_NM"), "OPCOES EM PONTOS DE INDICES"),
+        (("AALR12", "CORP_GOVN_LVL_NM"), "NOVO MERCADO"),
+    ],
+)
+def test_text_is_kept_as_sent_reads_each_expected_value(
+    df_out_values_are_exact_not_approximate: pd.DataFrame, *, tuple_cell: tuple, expected: object
 ) -> None:
-    """Text is kept as sent with asst desc in petr4."""
+    """Text is kept as sent reads each expected value."""
     df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["PETR4", "ASST_DESC"] == "PETROBRAS   PN  ED  N2"
-
-
-def test_text_is_kept_as_sent_with_crpn_nm_in_aalr12(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Text is kept as sent with crpn nm in aalr12."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["AALR12", "CRPN_NM"] == "ALLIANÇA SAÚDE E PARTICIPAÇÕES S.A."
-
-
-def test_text_is_kept_as_sent_with_prm_upfrnt_ind_in_a1mda315(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Text is kept as sent with prm upfrnt ind in a1mda315."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["A1MDA315", "PRM_UPFRNT_IND"] == "true"
-
-
-def test_text_is_kept_as_sent_with_prtcn_flg_in_golda232(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Text is kept as sent with prtcn flg in golda232."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["GOLDA232", "PRTCN_FLG"] == "false"
-
-
-def test_text_is_kept_as_sent_with_srs_tp_nm_in_ibbrl150(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Text is kept as sent with srs tp nm in ibbrl150."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["IBBRL150", "SRS_TP_NM"] == "OPCOES EM PONTOS DE INDICES"
-
-
-def test_text_is_kept_as_sent_with_corp_govn_lvl_nm_in_aalr12(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Text is kept as sent with corp govn lvl nm in aalr12."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["AALR12", "CORP_GOVN_LVL_NM"] == "NOVO MERCADO"
+    assert df_out.loc[tuple_cell] == expected
 
 
 @pytest.fixture
@@ -636,30 +548,27 @@ def ser_row_a_row_with_only_leading_fields(patch_download: None) -> object:
     return BdiInstrumentsEquitiesReader(_DATE).read().set_index("TCKR_SYMB").loc["IBOVX169W2E"]
 
 
-def test_a_row_with_only_leading_fields_keeps_them_with_isin(
+def test_a_row_with_only_leading_fields_keeps_them_isin_is_bribov9x1hr1(
     ser_row_a_row_with_only_leading_fields: object,
 ) -> None:
-    """A row with only leading fields keeps them with isin."""
+    """A row with only leading fields keeps them isin is bribov9x1hr1."""
     ser_row = ser_row_a_row_with_only_leading_fields
-
     assert ser_row["ISIN"] == "BRIBOV9X1HR1"
 
 
-def test_a_row_with_only_leading_fields_keeps_them_with_days_to_sttlm(
+def test_a_row_with_only_leading_fields_keeps_them_days_to_sttlm_is_0(
     ser_row_a_row_with_only_leading_fields: object,
 ) -> None:
-    """A row with only leading fields keeps them with days to sttlm."""
+    """A row with only leading fields keeps them days to sttlm is 0."""
     ser_row = ser_row_a_row_with_only_leading_fields
-
     assert ser_row["DAYS_TO_STTLM"] == 0
 
 
-def test_a_row_with_only_leading_fields_keeps_them_with_missing_tradg_ccy(
+def test_a_row_with_only_leading_fields_keeps_them_tradg_ccy_is_missing(
     ser_row_a_row_with_only_leading_fields: object,
 ) -> None:
-    """A row with only leading fields keeps them with missing tradg ccy."""
+    """A row with only leading fields keeps them tradg ccy is missing."""
     ser_row = ser_row_a_row_with_only_leading_fields
-
     assert pd.isna(ser_row["TRADG_CCY"])
 
 

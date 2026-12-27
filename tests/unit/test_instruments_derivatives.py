@@ -323,8 +323,8 @@ def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return _install_download(monkeypatch, dict_pages={1: _PAGE_ONE_JSON, 2: _PAGE_TWO_JSON})
 
 
-def test_fixture_rows_are_as_wide_as_the_header_with_39_rows() -> None:
-    """Fixture rows are as wide as the header with 39 rows."""
+def test_fixture_rows_are_as_wide_as_the_header_has_39_columns() -> None:
+    """Fixture rows are as wide as the header has 39 columns."""
     assert len(_COLUMNS) == 39
 
 
@@ -378,12 +378,11 @@ def df_out_read_follows_the_pages_until_the(patch_download: list[str]) -> pd.Dat
     return BdiInstrumentsDerivativesReader(_DATE).read()
 
 
-def test_read_follows_the_pages_until_the_first_empty_one_with_8_rows(
+def test_read_follows_the_pages_until_the_first_empty_one_returns_8_rows(
     df_out_read_follows_the_pages_until_the: pd.DataFrame,
 ) -> None:
-    """Read follows the pages until the first empty one with 8 rows."""
+    """Read follows the pages until the first empty one returns 8 rows."""
     df_out = df_out_read_follows_the_pages_until_the
-
     assert len(df_out) == 8
 
 
@@ -468,49 +467,34 @@ def df_out_values_are_exact_not_approximate(patch_download: None) -> pd.DataFram
     return BdiInstrumentsDerivativesReader(_DATE).read().set_index("TCKR_SYMB")
 
 
-def test_values_are_exact_not_approximate_with_ctrct_mltplr_in_dapf27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [
+        (("DAPF27", "CTRCT_MLTPLR"), Decimal("0.00025")),
+        (("BDO0009Z26C054000", "EXRC_PRIC"), Decimal("5.4")),
+        (("BGIF27C033000", "EXRC_PRIC"), Decimal("330")),
+        (("DAPF27", "MTRTY_DT_TRGT_PT"), Decimal("100000")),
+        (("BDO0009Z26C054000", "OPNG_POS_LMT_DT"), date(2026, 12, 8)),
+        (("CNLF27", "DLVRY_NTCE_START_DT"), date(2027, 1, 5)),
+    ],
+)
+def test_values_are_exact_not_approximate_reads_each_expected_value(
+    df_out_values_are_exact_not_approximate: pd.DataFrame, *, tuple_cell: tuple, expected: object
 ) -> None:
-    """Values are exact not approximate with ctrct mltplr in dapf27."""
+    """Values are exact not approximate reads each expected value."""
     df_out = df_out_values_are_exact_not_approximate
+    assert df_out.loc[tuple_cell] == expected
 
-    assert df_out.loc["DAPF27", "CTRCT_MLTPLR"] == Decimal("0.00025")
 
-
-def test_values_are_exact_not_approximate_with_exrc_pric_in_bdo0009z26c054000(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"), [(("DAPF27", "BASE_CD"), 252), (("FRP0", "OPNG_FUTR_POS_DAY"), 0)]
+)
+def test_exact_values_are_read_for_each_ticker(
+    df_out_values_are_exact_not_approximate: pd.DataFrame, *, tuple_cell: tuple, expected: object
 ) -> None:
-    """Values are exact not approximate with exrc pric in bdo0009z26c054000."""
+    """The base code and opening position of each ticker are exact."""
     df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["BDO0009Z26C054000", "EXRC_PRIC"] == Decimal("5.4")
-
-
-def test_values_are_exact_not_approximate_with_exrc_pric_in_bgif27c033000(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with exrc pric in bgif27c033000."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["BGIF27C033000", "EXRC_PRIC"] == Decimal("330")
-
-
-def test_values_are_exact_not_approximate_with_mtrty_dt_trgt_pt_in_dapf27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with mtrty dt trgt pt in dapf27."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["DAPF27", "MTRTY_DT_TRGT_PT"] == Decimal("100000")
-
-
-def test_values_are_exact_not_approximate_with_base_cd_in_dapf27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with base cd in dapf27."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["DAPF27", "BASE_CD"] == 252
+    assert df_out.loc[tuple_cell] == expected
 
 
 @pytest.fixture
@@ -530,124 +514,44 @@ def ser_row_missing_values_stay_missing(patch_download: None) -> object:
     return BdiInstrumentsDerivativesReader(_DATE).read().iloc[0]
 
 
-def test_missing_values_stay_missing_with_tckr_symb(
+def test_missing_values_stay_missing_tckr_symb_is_abevof27(
     ser_row_missing_values_stay_missing: object,
 ) -> None:
-    """Missing values stay missing with tckr symb."""
+    """Missing values stay missing tckr symb is abevof27."""
     ser_row = ser_row_missing_values_stay_missing
-
     assert ser_row["TCKR_SYMB"] == "ABEVOF27"
 
 
 @pytest.mark.parametrize(
     "str_col", ["OPTN_TP", "EXRC_PRIC", "OPTN_STYLE", "OPNG_POS_LMT_DT", "BASE_CD"]
 )
-def test_missing_values_stay_missing_with_missing_value_for_each_col(
+def test_missing_values_stay_missing_each_col_is_missing(
     ser_row_missing_values_stay_missing: object, *, str_col: str
 ) -> None:
-    """Missing values stay missing with missing value for each col."""
+    """Missing values stay missing each col is missing."""
     ser_row = ser_row_missing_values_stay_missing
-
     assert pd.isna(ser_row[str_col]), str_col
 
 
-def test_option_terms_and_flag_spelling_are_with_prm_upfrnt_ind_in_bgif27c033000(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [
+        (("BGIF27C033000", "PRM_UPFRNT_IND"), "True"),
+        (("BDO0009Z26C054000", "PRM_UPFRNT_IND"), "true"),
+        (("DAPF27", "REQRD_CONVS_IND"), "true"),
+        (("BGIF27C033000", "OPTN_STYLE"), "AMER"),
+        (("AF1Z26F27", "SD_TP_CD1"), "BUYI"),
+        (("AF1Z26F27", "UNDRLYG_TCKR_SYMB2"), "AFSZ26"),
+        (("DITF27", "SCTY_CTGY_NM"), "61"),
+        (("CNLF27", "DLVRY_TP_NM"), "Physical Delivery"),
+    ],
+)
+def test_option_terms_and_flag_spelling_are_reads_each_expected_value(
+    df_out_values_are_exact_not_approximate: pd.DataFrame, *, tuple_cell: tuple, expected: object
 ) -> None:
-    """Option terms and flag spelling are with prm upfrnt ind in bgif27c033000."""
+    """Option terms and flag spelling are reads each expected value."""
     df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["BGIF27C033000", "PRM_UPFRNT_IND"] == "True"
-
-
-def test_option_terms_and_flag_spelling_are_with_prm_upfrnt_ind_in_bdo0009z26c054000(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Option terms and flag spelling are with prm upfrnt ind in bdo0009z26c054000."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["BDO0009Z26C054000", "PRM_UPFRNT_IND"] == "true"
-
-
-def test_option_terms_and_flag_spelling_are_kept_as_with_reqrd_convs_ind_in_dapf27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Option terms and flag spelling are kept as with reqrd convs ind in dapf27."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["DAPF27", "REQRD_CONVS_IND"] == "true"
-
-
-def test_option_terms_and_flag_spelling_are_kept_as_with_optn_style_in_bgif27c033000(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Option terms and flag spelling are kept as with optn style in bgif27c033000."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["BGIF27C033000", "OPTN_STYLE"] == "AMER"
-
-
-def test_option_terms_and_flag_spelling_with_opng_pos_lmt_dt_in_bdo0009z26c054000(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Option terms and flag spelling with opng pos lmt dt in bdo0009z26c054000."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["BDO0009Z26C054000", "OPNG_POS_LMT_DT"] == date(2026, 12, 8)
-
-
-def test_a_strategy_keeps_both_legs_and_a_numeric_with_sd_tp_cd1_in_af1z26f27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """A strategy keeps both legs and a numeric with sd tp cd1 in af1z26f27."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["AF1Z26F27", "SD_TP_CD1"] == "BUYI"
-
-
-def test_a_strategy_keeps_both_legs_and_a_with_undrlyg_tckr_symb2_in_af1z26f27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """A strategy keeps both legs and a with undrlyg tckr symb2 in af1z26f27."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["AF1Z26F27", "UNDRLYG_TCKR_SYMB2"] == "AFSZ26"
-
-
-def test_a_strategy_keeps_both_legs_and_a_numeric_with_opng_futr_pos_day_in_frp0(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """A strategy keeps both legs and a numeric with opng futr pos day in frp0."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["FRP0", "OPNG_FUTR_POS_DAY"] == 0
-
-
-def test_a_strategy_keeps_both_legs_and_a_numeric_with_scty_ctgy_nm_in_ditf27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """A strategy keeps both legs and a numeric with scty ctgy nm in ditf27."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["DITF27", "SCTY_CTGY_NM"] == "61"
-
-
-def test_delivery_notice_window_is_read_as_dates_with_dlvry_ntce_start_dt_in_cnlf27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Delivery notice window is read as dates with dlvry ntce start dt in cnlf27."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["CNLF27", "DLVRY_NTCE_START_DT"] == date(2027, 1, 5)
-
-
-def test_delivery_notice_window_is_read_as_dates_with_dlvry_tp_nm_in_cnlf27(
-    df_out_values_are_exact_not_approximate: pd.DataFrame,
-) -> None:
-    """Delivery notice window is read as dates with dlvry tp nm in cnlf27."""
-    df_out = df_out_values_are_exact_not_approximate
-
-    assert df_out.loc["CNLF27", "DLVRY_TP_NM"] == "Physical Delivery"
+    assert df_out.loc[tuple_cell] == expected
 
 
 @pytest.mark.usefixtures("patch_download")
@@ -688,17 +592,16 @@ def df_out_an_added_source_column_flows_through(monkeypatch: pytest.MonkeyPatch)
     return BdiInstrumentsDerivativesReader(_DATE).read()
 
 
-def test_an_added_source_column_flows_through_without_raising_with_new_field(
+def test_an_added_source_column_flows_through_without_raising_columns_includes_new_field(
     df_out_an_added_source_column_flows_through: pd.DataFrame,
 ) -> None:
-    """An added source column flows through without raising with new field."""
+    """An added source column flows through without raising columns includes new field."""
     df_out = df_out_an_added_source_column_flows_through
-
     assert "NEW_FIELD" in df_out.columns
 
 
-def test_an_added_source_column_flows_with_bdi_instruments_derivatives_bool_full() -> None:
-    """An added source column flows with bdi instruments derivatives bool full."""
+def test_an_added_source_column_flows_full_column_is_true() -> None:
+    """An added source column flows full column is true."""
     assert BDI_INSTRUMENTS_DERIVATIVES.bool_full_column
 
 

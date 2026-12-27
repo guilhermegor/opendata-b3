@@ -57,8 +57,8 @@ _FAMILY = tuple(
 )
 
 
-def test_discovery_matches_declared_surface_with_family() -> None:
-    """Discovery matches declared surface with family."""
+def test_the_discovered_family_is_not_empty() -> None:
+    """The discovered family is not empty."""
     assert _FAMILY, "the family must not be empty"
 
 

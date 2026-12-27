@@ -192,7 +192,8 @@ def test_source_irregularities_are_kept_as_sent_bgi_has_2_rows(
 ) -> None:
     """Source irregularities are kept as sent bgi has 2 rows."""
     _, df_bgi = arranged_source_irregularities_are_kept_as_sent
-    assert len(df_bgi) == 2
+    int_bgi_rows_in_the_served_page = 2
+    assert len(df_bgi) == int_bgi_rows_in_the_served_page
 
 
 def test_one_indicator_under_two_descriptions_keeps_one_value(
@@ -208,7 +209,8 @@ def test_one_indicator_keeps_both_descriptions(
 ) -> None:
     """One indicator keeps both descriptions."""
     _, df_bgi = arranged_source_irregularities_are_kept_as_sent
-    assert df_bgi["INDC_DESC"].nunique() == 2
+    int_distinct_bgi_descriptions_in_input = 2
+    assert df_bgi["INDC_DESC"].nunique() == int_distinct_bgi_descriptions_in_input
 
 
 def test_both_spellings_of_the_di1_segment_are_kept(

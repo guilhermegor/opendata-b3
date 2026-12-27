@@ -107,13 +107,13 @@ def test_reader_is_declared_single_page() -> None:
 def test_regular_contract_pins_22_columns() -> None:
     """The regular contract requires 22 columns."""
     tuple_regular = BDI_CONSOLIDATED_TRADES_DERIVATIVES.tuple_required
-    assert len(tuple_regular) == 22
+    assert len(tuple_regular) == len(_COLS)
 
 
 def test_after_hours_contract_pins_19_columns() -> None:
     """The after-hours contract requires 19 columns."""
     tuple_after = BDI_CONSOLIDATED_TRADES_DERIVATIVES_AFTER.tuple_required
-    assert len(tuple_after) == 19
+    assert len(tuple_after) == len(_COLS_AFTER)
 
 
 def test_after_hours_contract_lacks_only_the_adjustment_columns() -> None:
@@ -127,7 +127,7 @@ def test_after_hours_contract_lacks_only_the_adjustment_columns() -> None:
 def test_read_regular_returns_every_fixture_row() -> None:
     """The read yields 2 row(s)."""
     df_out = BdiConsolidatedTradesDerivativesReader(_DATE).read()
-    assert len(df_out) == 2
+    assert len(df_out) == len(_ROWS)
 
 
 @pytest.mark.usefixtures("_patch_download")
@@ -187,7 +187,7 @@ def test_read_keeps_the_market() -> None:
 def test_read_after_hours_returns_every_fixture_row() -> None:
     """The after-hours read yields both fixture rows."""
     df_out = BdiConsolidatedTradesDerivativesAfterReader(_DATE).read()
-    assert len(df_out) == 2
+    assert len(df_out) == len(_ROWS_AFTER)
 
 
 @pytest.mark.usefixtures("_patch_download")

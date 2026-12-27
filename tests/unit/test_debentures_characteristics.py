@@ -28,6 +28,9 @@ _FIXTURES = Path(__file__).parents[1] / "fixtures" / "debentures_characteristics
 _CSV = (_FIXTURES / "Debentures.csv").read_bytes()
 
 
+_INT_DATA_ROWS_OF_THE_FIXTURE_EXPORT = 6
+
+
 def _body(bytes_csv: bytes) -> bytes:
     return base64.b64encode(bytes_csv)
 
@@ -47,7 +50,7 @@ def df_out(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """``read`` decodes the base64 body and types money, dates and text."""
-    assert len(df_out) == 6
+    assert len(df_out) == _INT_DATA_ROWS_OF_THE_FIXTURE_EXPORT
 
 
 def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> None:
@@ -113,7 +116,7 @@ def test_rows_closed_by_a_separator_are_accepted() -> None:
     """The issue's sample ends every line in ``;``; the live rows do not. Both read."""
     bytes_csv = _CSV.rstrip(b"\r\n").replace(b"\r\n", b";\r\n").replace(b";;\r\n", b";\r\n", 1)
     df_out = DebenturesCharacteristicsReader._to_frame(_body(bytes_csv + b";\r\n\r\n"))
-    assert len(df_out) == 6
+    assert len(df_out) == _INT_DATA_ROWS_OF_THE_FIXTURE_EXPORT
 
 
 def test_added_column_flows_through_as_text() -> None:

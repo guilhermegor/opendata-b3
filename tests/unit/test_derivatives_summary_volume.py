@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -71,7 +72,7 @@ def test_reader_is_declared_single_page() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Four rows, four distinct COL_ORDER values and period labels."""
-    assert len(df_out) == 4
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
@@ -171,7 +172,11 @@ def test_source_text_keeps_the_trailing_zero_exponent(monkeypatch: pytest.Monkey
         '[["Dia",10.50,0.123456789012345678,1,null]]',
     )
     df_out = BdiDerivativesSummaryVolumeReader(_DATE).read()
-    assert df_out["TOTAL_WITH_MINIS"].iloc[0].as_tuple().exponent == -2
+    int_exponent_of_two_decimal_places = -2
+    assert (
+        df_out["TOTAL_WITH_MINIS"].iloc[0].as_tuple().exponent
+        == int_exponent_of_two_decimal_places
+    )
 
 
 @pytest.mark.usefixtures("_patch_download")

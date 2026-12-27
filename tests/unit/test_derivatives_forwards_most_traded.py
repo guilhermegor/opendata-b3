@@ -97,7 +97,7 @@ def test_reader_is_declared_single_page() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Five rows, five distinct tickers — the echoed pages are never requested."""
-    assert len(df_out) == 5
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
@@ -128,12 +128,14 @@ def test_read_types_trad_qty_as_int64(df_out: pd.DataFrame) -> None:
 
 def test_read_keeps_the_term_in_days(df_out: pd.DataFrame) -> None:
     """``TERM`` of the first row is 47."""
-    assert df_out["TERM"].iloc[0] == 47
+    int_first_row_term_in_days_in_input = 47
+    assert df_out["TERM"].iloc[0] == int_first_row_term_in_days_in_input
 
 
 def test_read_keeps_the_last_row_traded_quantity(df_out: pd.DataFrame) -> None:
     """``TRAD_QTY`` of the last row is read as sent."""
-    assert df_out["TRAD_QTY"].iloc[4] == 3077000
+    int_last_row_traded_quantity_in_input = 3077000
+    assert df_out["TRAD_QTY"].iloc[4] == int_last_row_traded_quantity_in_input
 
 
 def test_read_keeps_the_padding_of_the_ticker(df_out: pd.DataFrame) -> None:
@@ -313,7 +315,8 @@ def test_the_warning_names_the_repeated_asset(
 def test_one_asset_in_two_maturities_keeps_both_rows(monkeypatch: pytest.MonkeyPatch) -> None:
     """Different terms are different trades."""
     df_out, list_warnings = _read_logging(monkeypatch, str_rows=_TWO_MATURITIES)
-    assert len(df_out) == 2
+    int_maturities_of_the_same_asset = 2
+    assert len(df_out) == int_maturities_of_the_same_asset
 
 
 @pytest.mark.usefixtures("_patch_download")

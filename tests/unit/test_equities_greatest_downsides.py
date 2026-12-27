@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -99,7 +100,7 @@ def df_out(_patch_download: None) -> pd.DataFrame:
 
 def test_read_returns_each_row_once_keyed_by_ticker_returns_4_rows(df_out: pd.DataFrame) -> None:
     """Read returns each row once keyed by ticker returns 4 rows."""
-    assert len(df_out) == 4
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_no_ticker_appears_twice(
@@ -223,7 +224,8 @@ def test_a_price_keeps_two_decimal_places(
     """A price keeps two decimal places."""
     df_out = df_out_decimals_come_from_source_text_not
 
-    assert df_out["PRICE"].iloc[0].as_tuple().exponent == -2
+    int_exponent_of_two_decimal_places = -2
+    assert df_out["PRICE"].iloc[0].as_tuple().exponent == int_exponent_of_two_decimal_places
 
 
 def test_read_oscillation_desc_of_the_first_row_is_minus_0_123456789012345678(

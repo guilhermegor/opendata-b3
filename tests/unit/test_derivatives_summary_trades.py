@@ -9,6 +9,7 @@ eleventh value with no column, and subtotal rows have empty ticker, derivative a
 from __future__ import annotations
 
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -85,7 +86,7 @@ def test_reader_is_declared_single_page() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Four rows, four distinct ORDER_COL values; the ticker is empty on totals."""
-    assert len(df_out) == 4
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
@@ -180,7 +181,8 @@ def test_total_in_reais_keeps_two_decimal_places(monkeypatch: pytest.MonkeyPatch
         '[["X","C","M","D","T",1,2,10.50,0.123456789012345678,1,null]]',
     )
     df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
-    assert df_out["TOTAL_VLM_RS"].iloc[0].as_tuple().exponent == -2
+    int_exponent_of_two_decimal_places = -2
+    assert df_out["TOTAL_VLM_RS"].iloc[0].as_tuple().exponent == int_exponent_of_two_decimal_places
 
 
 @pytest.mark.usefixtures("_patch_download")

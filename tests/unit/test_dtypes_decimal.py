@@ -78,7 +78,8 @@ def test_decimals_sum_exactly() -> None:
 
 def test_binary_floats_do_not_sum_exactly() -> None:
     """``0.1 + 0.2 + 0.3`` as floats is not ``0.6``, the failure avoided."""
-    assert 0.10 + 0.20 + 0.30 != 0.60
+    float_exact_decimal_total = 0.60
+    assert float_exact_decimal_total != 0.10 + 0.20 + 0.30
 
 
 def test_an_already_decimal_value_passes_through() -> None:

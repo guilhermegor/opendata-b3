@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -30,6 +31,9 @@ _RAW_ROWS = (
     '["BOVVX180W2","2026-12-11T20:59:59",180,36560,3.207300946710684,null],'
     '["IBOVO178","2027-03-17T20:59:59",178000,33479.7,2.937075314704313,null]]'
 )
+
+
+_INT_EXPONENT_OF_TWO_DECIMAL_PLACES = -2
 
 
 @pytest.fixture
@@ -72,7 +76,7 @@ def test_reader_is_declared_single_page() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Five rows, five distinct tickers — the echoed pages are never requested."""
-    assert len(df_out) == 5
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
@@ -175,7 +179,7 @@ def test_strike_keeps_two_decimal_places(monkeypatch: pytest.MonkeyPatch) -> Non
         '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
     )
     df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
-    assert df_out["EXER_PRIC"].iloc[0].as_tuple().exponent == -2
+    assert df_out["EXER_PRIC"].iloc[0].as_tuple().exponent == _INT_EXPONENT_OF_TWO_DECIMAL_PLACES
 
 
 @pytest.mark.usefixtures("_patch_download")
@@ -186,7 +190,9 @@ def test_traded_volume_keeps_two_decimal_places(monkeypatch: pytest.MonkeyPatch)
         '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
     )
     df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
-    assert df_out["VLM_TRADED_DAY"].iloc[0].as_tuple().exponent == -2
+    assert (
+        df_out["VLM_TRADED_DAY"].iloc[0].as_tuple().exponent == _INT_EXPONENT_OF_TWO_DECIMAL_PLACES
+    )
 
 
 @pytest.mark.usefixtures("_patch_download")

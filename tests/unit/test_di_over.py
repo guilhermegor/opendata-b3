@@ -83,7 +83,7 @@ def test_reader_is_declared_unsorted() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """The read yields 4 row(s)."""
-    assert len(df_out) == 4
+    assert len(df_out) == len(_ROWS)
 
 
 def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> None:
@@ -151,7 +151,8 @@ def test_a_null_volume_is_missing(df_out: pd.DataFrame) -> None:
 def test_a_null_volume_row_keeps_its_operation_count(df_out: pd.DataFrame) -> None:
     """The row with no volume still carries ``NMBR_OPS``."""
     ser_row = df_out[df_out["RPT_DT"] == date(2025, 12, 8)].iloc[0]
-    assert ser_row["NMBR_OPS"] == 2
+    int_operations_of_the_row_without_volume = 2
+    assert ser_row["NMBR_OPS"] == int_operations_of_the_row_without_volume
 
 
 def test_a_null_volume_row_keeps_its_average(df_out: pd.DataFrame) -> None:
@@ -174,7 +175,8 @@ def test_a_null_volume_row_keeps_its_selic_rate(df_out: pd.DataFrame) -> None:
 
 def test_the_other_volumes_are_present(df_out: pd.DataFrame) -> None:
     """The other three rows have a volume."""
-    assert df_out["FINANCIAL_VOLUME"].notna().sum() == 3
+    int_rows_with_a_volume = 3
+    assert df_out["FINANCIAL_VOLUME"].notna().sum() == int_rows_with_a_volume
 
 
 def test_the_present_volumes_are_decimals(df_out: pd.DataFrame) -> None:

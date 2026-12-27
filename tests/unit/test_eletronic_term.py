@@ -149,7 +149,7 @@ def test_read_stops_at_the_first_empty_page_returns_3_rows(
 ) -> None:
     """Read stops at the first empty page returns 3 rows."""
     _, df_out = arranged_read_stops_at_the_first_empty
-    assert len(df_out) == 3
+    assert len(df_out) == len(_ROWS)
 
 
 def test_read_requests_page_one_then_the_empty_page_two(

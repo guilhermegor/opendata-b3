@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -50,6 +51,9 @@ _RAW_ROWS = (
     '["Z26","Z26  - V\\u00E9rtice 4.0",0,3,5,0,8,1.49,4,null],'
     '["Z26","Z26  - V\\u00E9rtice 4.5",0,0,3,0,3,0.56,4.5,null]]'
 )
+
+
+_INT_EXPONENT_OF_TWO_DECIMAL_PLACES = -2
 
 
 def _install_download(monkeypatch: pytest.MonkeyPatch, *, str_raw_rows: str) -> list[str]:
@@ -108,7 +112,7 @@ def test_read_returns_every_fixture_row(monkeypatch: pytest.MonkeyPatch) -> None
     """The read yields 6 row(s)."""
     _install_download(monkeypatch, str_raw_rows=_RAW_ROWS)
     df_out = Reader(_DATE).read()
-    assert len(df_out) == 6
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_read_requests_two_pages_then_stops(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -146,12 +150,14 @@ def test_read_types_the_lot_counts_as_int64(df_out: pd.DataFrame) -> None:
 
 def test_read_keeps_the_base_lot_count(df_out: pd.DataFrame) -> None:
     """``BASE`` of the first row is 165."""
-    assert df_out["BASE"].iloc[0] == 165
+    int_first_row_base_lots_in_input = 165
+    assert df_out["BASE"].iloc[0] == int_first_row_base_lots_in_input
 
 
 def test_read_keeps_the_total_lot_count(df_out: pd.DataFrame) -> None:
     """``TOTAL`` of the first row is 516."""
-    assert df_out["TOTAL"].iloc[0] == 516
+    int_first_row_total_lots_in_input = 516
+    assert df_out["TOTAL"].iloc[0] == int_first_row_total_lots_in_input
 
 
 def test_total_is_the_sum_of_the_lot_categories(df_out: pd.DataFrame) -> None:
@@ -190,7 +196,7 @@ def test_percentage_keeps_two_decimal_places(monkeypatch: pytest.MonkeyPatch) ->
         monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
     )
     df_out = Reader(_DATE).read()
-    assert df_out["PERCE"].iloc[0].as_tuple().exponent == -2
+    assert df_out["PERCE"].iloc[0].as_tuple().exponent == _INT_EXPONENT_OF_TWO_DECIMAL_PLACES
 
 
 def test_discount_percentage_keeps_two_decimal_places(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -199,7 +205,9 @@ def test_discount_percentage_keeps_two_decimal_places(monkeypatch: pytest.Monkey
         monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
     )
     df_out = Reader(_DATE).read()
-    assert df_out["PERCE_DESAGIO"].iloc[0].as_tuple().exponent == -2
+    assert (
+        df_out["PERCE_DESAGIO"].iloc[0].as_tuple().exponent == _INT_EXPONENT_OF_TWO_DECIMAL_PLACES
+    )
 
 
 def test_the_unnamed_null_tail_is_not_published(df_out: pd.DataFrame) -> None:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -72,7 +73,7 @@ def test_reader_is_declared_single_page() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Five rows, five distinct tickers — the echoed pages are never requested."""
-    assert len(df_out) == 5
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:

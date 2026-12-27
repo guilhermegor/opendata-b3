@@ -65,7 +65,7 @@ def test_read_returns_every_fixture_row(monkeypatch: pytest.MonkeyPatch) -> None
     """Prices use each record's own decimal places, as exact Decimals; dates are dates."""
     _serve(monkeypatch, list_lines=_LINES)
     df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
-    assert len(df_out) == 3
+    assert len(df_out) == len(_LINES)
 
 
 def test_read_returns_the_commodity_codes(monkeypatch: pytest.MonkeyPatch) -> None:

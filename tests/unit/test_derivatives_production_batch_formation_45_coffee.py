@@ -16,6 +16,7 @@ from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 import functools
+import json
 
 import pandas as pd
 import pytest
@@ -97,7 +98,7 @@ def test_reader_is_declared_single_page() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Two rows, two distinct locations — the echoed pages are never requested."""
-    assert len(df_out) == 2
+    assert len(df_out) == len(json.loads(_LIVE_ROWS))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
@@ -130,7 +131,8 @@ def test_read_types_base_as_int64(df_out: pd.DataFrame) -> None:
 
 def test_read_keeps_the_franca_discount_count(df_out: pd.DataFrame) -> None:
     """``DES_AGIO`` of the Franca row is 75."""
-    assert df_out["DES_AGIO"].iloc[1] == 75
+    int_franca_discount_count_in_input = 75
+    assert df_out["DES_AGIO"].iloc[1] == int_franca_discount_count_in_input
 
 
 def test_read_keeps_the_batch_quant_column(df_out: pd.DataFrame) -> None:
@@ -184,7 +186,8 @@ def test_share_keeps_its_trailing_zero(serve: Callable) -> None:
     """The share keeps exponent -2."""
     serve(_TRAILING_ZERO_ROWS)
     cls_share = _READER(_DATE).read()["PERCE"].iloc[0]
-    assert cls_share.as_tuple().exponent == -2
+    int_exponent_of_two_decimal_places = -2
+    assert cls_share.as_tuple().exponent == int_exponent_of_two_decimal_places
 
 
 def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:

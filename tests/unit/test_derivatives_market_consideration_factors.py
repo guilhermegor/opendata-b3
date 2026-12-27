@@ -58,7 +58,7 @@ def test_read_returns_every_fixture_row(monkeypatch: pytest.MonkeyPatch) -> None
     """The read yields 4 row(s)."""
     _serve(monkeypatch, list_lines=_LINES)
     df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
-    assert len(df_out) == 4
+    assert len(df_out) == len(_LINES)
 
 
 def test_read_keeps_the_signed_weights_to_seven_places(monkeypatch: pytest.MonkeyPatch) -> None:

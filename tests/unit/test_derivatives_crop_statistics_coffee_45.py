@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -68,7 +69,7 @@ def test_reader_is_declared_single_page() -> None:
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Two rows, two distinct crops — the echoed pages are never requested."""
-    assert len(df_out) == 2
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
@@ -94,12 +95,14 @@ def test_read_types_tota_as_int64(df_out: pd.DataFrame) -> None:
 
 def test_read_keeps_the_first_crop_total(df_out: pd.DataFrame) -> None:
     """``TOTA`` of the first crop is read as sent."""
-    assert df_out["TOTA"].iloc[0] == 931
+    int_total_of_the_first_crop_in_input = 931
+    assert df_out["TOTA"].iloc[0] == int_total_of_the_first_crop_in_input
 
 
 def test_read_keeps_the_second_crop_discount_count(df_out: pd.DataFrame) -> None:
     """``DES_AGIO`` of the second crop is read as sent."""
-    assert df_out["DES_AGIO"].iloc[1] == 278
+    int_discount_count_of_the_second_crop_in_input = 278
+    assert df_out["DES_AGIO"].iloc[1] == int_discount_count_of_the_second_crop_in_input
 
 
 def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:

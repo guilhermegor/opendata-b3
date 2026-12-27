@@ -62,12 +62,17 @@ _OPTION_ONLY_COLUMNS = ["TIER_INITL_VAL", "TIER_FNL_VAL", "TIER_FNL_VAL_CCY", "C
 
 def test_current_message_has_every_row(df_current: pd.DataFrame) -> None:
     """The message yields 47 rows."""
-    assert len(df_current) == 47
+    int_priced_combinations_in_the_current_fixture = 47
+    assert len(df_current) == int_priced_combinations_in_the_current_fixture
 
 
 def test_current_message_has_thirty_option_rows(df_current: pd.DataFrame) -> None:
     """Thirty rows are equity options."""
-    assert int((df_current["FEE_GRP_MKT"] == "2").sum()) == 30
+    int_equity_option_rows_in_the_current_fixture = 30
+    assert (
+        int((df_current["FEE_GRP_MKT"] == "2").sum())
+        == int_equity_option_rows_in_the_current_fixture
+    )
 
 
 @pytest.mark.parametrize("str_col", _OPTION_ONLY_COLUMNS)
@@ -148,7 +153,8 @@ def test_previous_message_has_one_row_per_category_and_no_returns_80_rows(
 ) -> None:
     """Previous message has one row per category and no returns 80 rows."""
     df_out, _ = arranged_previous_message_has_one_row_per
-    assert len(df_out) == 80
+    int_category_rows_in_the_previous_fixture = 80
+    assert len(df_out) == int_category_rows_in_the_previous_fixture
 
 
 def test_previous_message_has_one_row_per_category_and_no_clnt_ctgy_is_1_2(

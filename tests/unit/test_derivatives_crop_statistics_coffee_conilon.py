@@ -111,12 +111,14 @@ def test_read_types_tota_as_int64(df_out: pd.DataFrame) -> None:
 
 def test_read_keeps_the_crop_total(df_out: pd.DataFrame) -> None:
     """``TOTA`` of the crop row is read as sent."""
-    assert df_out["TOTA"].iloc[0] == 20
+    int_total_of_the_crop_row_in_input = 20
+    assert df_out["TOTA"].iloc[0] == int_total_of_the_crop_row_in_input
 
 
 def test_read_keeps_the_discount_count(df_out: pd.DataFrame) -> None:
     """``DES_AGIO`` of the row is read as sent."""
-    assert df_out["DES_AGIO"].iloc[0] == 20
+    int_discount_count_of_the_crop_row_in_input = 20
+    assert df_out["DES_AGIO"].iloc[0] == int_discount_count_of_the_crop_row_in_input
 
 
 def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
@@ -154,7 +156,8 @@ def test_share_keeps_its_trailing_zero(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch(monkeypatch, str_rows=_TRAILING_ZERO_ROWS)
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
     cls_share = df_out["PERCE"].iloc[0]
-    assert cls_share.as_tuple().exponent == -2
+    int_exponent_of_two_decimal_places = -2
+    assert cls_share.as_tuple().exponent == int_exponent_of_two_decimal_places
 
 
 def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:

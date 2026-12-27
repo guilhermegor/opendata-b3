@@ -15,7 +15,8 @@ Cada _reader_ é importado da sua macro-seção, e só dela:
 from opendata_b3.daily_bulletin import BdiBtbLendingOpenPositionsReader
 ```
 
-A raiz `opendata_b3` exporta apenas `__version__`.
+A raiz `opendata_b3` exporta apenas `__version__`. Os tipos dos parâmetros de configuração dos
+_readers_ (`cls_retry_policy` e `cls_logger`) vêm de [`opendata_b3.config`](config.md).
 
 ## Adicionando novos módulos
 

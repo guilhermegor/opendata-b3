@@ -147,7 +147,6 @@ ignore-fully-untyped = false  # flag functions that are completely untyped
 allow-star-arg-any = false  # do not allow `*args` and `**kwargs` to be untyped
 
 [lint.per-file-ignores]
-"bin/**/*.py" = ["PLC2701"]
 "tests/**/*.py" = [
     "PLC2701",
     "PLR2004",

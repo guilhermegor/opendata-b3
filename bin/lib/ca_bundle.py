@@ -23,6 +23,7 @@ from __future__ import annotations
 import os
 import pathlib
 import re
+import ssl
 import sys
 
 
@@ -61,19 +62,34 @@ def collect_sources(str_corporate: str, *, path_out: pathlib.Path) -> list:
     try:
         import certifi  # noqa: PLC0415 -- optional dependency, imported lazily
     except ModuleNotFoundError:
-        # pip's own copy: behind the proxy, certifi cannot be installed before the CA is wired.
-        try:
-            from pip._vendor import certifi  # noqa: PLC0415
-        except ModuleNotFoundError:
-            print("certifi not importable — union built without it", file=sys.stderr)
-            return list_sources
+        print("certifi not importable — union built without it", file=sys.stderr)
+        return list_sources
     list_sources.append(certifi.where())
 
     return list_sources
 
 
+def read_system_roots() -> str:
+    """Return the root certificates that this Python trusts by default, as PEM text.
+
+    They stand in for ``certifi``, which cannot be installed behind the proxy before the
+    corporate CA is wired.
+
+    Returns
+    -------
+    str
+        The certificates; empty when the system has none.
+    """
+    return "".join(
+        map(
+            ssl.DER_cert_to_PEM_cert,
+            ssl.create_default_context().get_ca_certs(binary_form=True),
+        )
+    )
+
+
 def dedupe_certificates(list_sources: list) -> tuple:
-    """Read every source and return its unique certificates.
+    """Read every source, and the system's roots, and return the unique certificates.
 
     Parameters
     ----------
@@ -92,11 +108,13 @@ def dedupe_certificates(list_sources: list) -> tuple:
     set_bodies: set[str] = set()
     int_non_corporate = 0
 
-    for int_index, str_source in enumerate(list_sources):
-        path_source = pathlib.Path(str_source)
-        if not path_source.is_file():
-            continue
-        str_text = path_source.read_text(encoding="utf-8", errors="replace")
+    list_texts = [
+        pathlib.Path(str_source).read_text(encoding="utf-8", errors="replace")
+        if pathlib.Path(str_source).is_file()
+        else ""
+        for str_source in list_sources
+    ]
+    for int_index, str_text in enumerate([*list_texts, read_system_roots()]):
         for str_block in RE_PEM_BLOCK.findall(str_text):
             if int_index > 0:
                 int_non_corporate += 1

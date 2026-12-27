@@ -53,6 +53,24 @@ importado **de lá, e só de lá**. A raiz do pacote não exporta _readers_.
     O mesmo vale para um _logger_ injetado: ele é chamado como
     `log_message(mensagem, str_level=nivel)`.
 
+## Tentativas de download e log
+
+Todo _reader_ aceita `cls_logger`, e parte deles aceita `cls_retry_policy` (a assinatura diz quais).
+Os tipos dos dois vêm de [`opendata_b3.config`](api/config.md):
+
+```python
+import logging
+
+from opendata_b3.config import LogEmitter, RetryPolicy
+from opendata_b3.search_trading_session import PriceReportReader
+
+df = PriceReportReader(
+    date(2026, 12, 4),
+    cls_retry_policy=RetryPolicy(int_max_attempts=5, float_max_wait_s=30.0),
+    cls_logger=LogEmitter(logging.getLogger("meu_app")),
+).read()
+```
+
 ## Mantendo o artefato bruto (camada bronze)
 
 Passe `path_raw` para reter cada página bruta da fonte para a camada bronze de um _datalake_ — uma

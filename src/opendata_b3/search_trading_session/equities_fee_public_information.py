@@ -19,12 +19,11 @@ from collections.abc import Mapping
 from pathlib import Path
 from xml.etree.ElementTree import Element, ElementTree, SubElement  # noqa: S405 - build only
 
-from defusedxml.ElementTree import parse
-
 from opendata_b3._internal.config.contracts.search_trading_session.equities_fee_public_information import (  # noqa: E501
     EQUITIES_FEE_PUBLIC_INFORMATION,
 )
 from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.xml_reader import parse_xml
 from opendata_b3.search_trading_session._base_fee_file_reader import _BaseFeeFileReader
 
 
@@ -205,7 +204,7 @@ def _flatten(path_xml: Path, *, path_flat: Path) -> None:
         Where to write the flattened XML.
     """
     cls_rows = Element("Rows")
-    for cls_doc in parse(str(path_xml)).iter():
+    for cls_doc in parse_xml(path_xml).iter():
         if _local_name(cls_doc) not in {"EqtsFeeInf", "EqtsFeePblcInf"}:
             continue
         str_msg = cls_doc.tag.partition("}")[0].removeprefix("{urn:").removesuffix(".xsd")

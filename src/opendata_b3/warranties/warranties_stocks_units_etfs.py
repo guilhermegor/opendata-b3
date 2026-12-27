@@ -35,7 +35,6 @@ from datetime import date
 from pathlib import Path
 import re
 
-from openpyxl import load_workbook
 import pandas as pd
 
 from opendata_b3._internal.config.contracts.warranties.warranties_stocks_units_etfs import (
@@ -48,7 +47,11 @@ from opendata_b3._internal.utils.provenance import (
     stamp_provenance,
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
-from opendata_b3._internal.utils.tabular_reader import ContractError, read_table
+from opendata_b3._internal.utils.tabular_reader import (
+    ContractError,
+    list_workbook_sheets,
+    read_table,
+)
 from opendata_b3._internal.utils.text import normalize_text
 from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3._internal.utils.zip_extractor import list_member_names
@@ -173,9 +176,7 @@ def read_workbook(path_xlsx: Path, *, dt_month: date) -> pd.DataFrame:
     ContractError
         If a sheet is missing or unknown, or violates the contract.
     """
-    cls_book = load_workbook(path_xlsx, read_only=True)
-    set_sheets = set(cls_book.sheetnames)
-    cls_book.close()
+    set_sheets = set(list_workbook_sheets(path_xlsx))
     # An unknown sheet would be a class of asset silently left out, so it fails too.
     if set_sheets != set(_SHEETS):
         raise ContractError(

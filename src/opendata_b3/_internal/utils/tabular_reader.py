@@ -363,6 +363,24 @@ def find_contract_problems(df_input: pd.DataFrame, *, cls_contract: FileContract
 
 
 @type_checker
+def list_workbook_sheets(path_file: Path) -> list[str]:
+    """Return every sheet name of an ``.xlsx`` workbook, chart sheets included.
+
+    Parameters
+    ----------
+    path_file : pathlib.Path
+        The workbook.
+
+    Returns
+    -------
+    list of str
+        The names, in workbook order.
+    """
+    with pd.ExcelFile(path_file, engine="openpyxl") as cls_excel:
+        return list(cls_excel.book.sheetnames)
+
+
+@type_checker
 def resolve_sheet_name(path_file: Path, *, tuple_known_names: tuple[str, ...]) -> str:
     """Resolve which worksheet to read from a workbook whose sheet name varies by source.
 

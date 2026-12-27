@@ -176,13 +176,13 @@ def _require_same_total(dict_payload: _Payload, *, int_page: int, int_total_reco
 
 @type_checker
 def _require_page_rows(
-    list_rows: list[dict[str, object]], *, int_page: int, int_total_pages: int
+    list_rows: object, *, int_page: int, int_total_pages: int
 ) -> None:
     """Refuse an empty page.
 
     Parameters
     ----------
-    list_rows : list of dict
+    list_rows : object
         The page's rows.
     int_page : int
         Its number.

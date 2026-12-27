@@ -337,13 +337,13 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         return json.loads(path_page.read_text(encoding="utf-8"))
 
     def _require_page_rows(
-        self, list_rows: list[dict[str, object]], *, int_page: int, int_total_pages: int
+        self, list_rows: object, *, int_page: int, int_total_pages: int
     ) -> None:
         """Refuse an empty page.
 
         Parameters
         ----------
-        list_rows : list of dict
+        list_rows : object
             The page's rows.
         int_page : int
             Its number.

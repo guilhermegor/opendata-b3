@@ -39,34 +39,120 @@ PR_EVENTS = ("pull_request", "pull_request_target")
 FILTERS = ("branches", "branches-ignore", "paths", "paths-ignore")
 BASE_BRANCH = "main"
 CHECK_RUN_CONTEXTS = ("Review threads answered",)
-RE_EVENT_CLAUSE = re.compile(r"^github\.event_name\s*(==|!=)\s*'([a-z_]+)'$")
+RE_TOKEN = re.compile(r"'[^']*'|\|\||&&|[()]")
+RE_COMPARISON = re.compile(r"^(github\.[a-z_.]+)\s*(==|!=)\s*'([^']*)'$")
+RE_STARTS_WITH = re.compile(r"^startsWith\(\s*(github\.[a-z_.]+)\s*,\s*'([^']*)'\s*\)$")
 
 
-def event_clause_true(str_clause: str) -> bool:
-    """Whether a bare `github.event_name ==/!= 'x'` clause holds for a pull_request event.
+def split_top(str_expr: str, *, str_op: str) -> list:
+    """Split an expression on an operator, outside quotes and parentheses.
 
     Parameters
     ----------
-    str_clause : str
-        One ``||`` alternative of a job ``if:``.
+    str_expr : str
+        A GitHub Actions expression.
+    str_op : str
+        ``||`` or ``&&``.
 
     Returns
     -------
-    bool
-        ``False`` also for any clause that is not an ``event_name`` comparison.
+    list
+        The operands; the whole expression when the operator is absent.
     """
-    match = RE_EVENT_CLAUSE.match(str_clause.strip())
-    if not match:
-        return False
-    return (match.group(2) == "pull_request") == (match.group(1) == "==")
+    list_parts, int_depth, int_start = [], 0, 0
+    for match in RE_TOKEN.finditer(str_expr):
+        str_piece = match.group()
+        int_depth += (str_piece == "(") - (str_piece == ")")
+        if str_piece == str_op and int_depth == 0:
+            list_parts.append(str_expr[int_start : match.start()])
+            int_start = match.end()
+    return [*list_parts, str_expr[int_start:]]
 
 
-def if_always_true(str_if: object) -> bool:
-    """Return whether a job `if:` holds on a pull_request (a true `||` alternative).
+def eval_atom(str_atom: str, *, dict_context: dict) -> bool | None:
+    """Return the value of a literal or of one comparison on a known context field.
 
     Parameters
     ----------
-    str_if : object
+    str_atom : str
+        An expression without ``||``, ``&&``, ``!`` or outer parentheses.
+    dict_context : dict
+        Context field to its value, e.g. ``github.event_name``.
+
+    Returns
+    -------
+    bool or None
+        ``None`` when the value cannot be known from the workflow files.
+    """
+    if str_atom.lower() in {"true", "false"}:
+        return str_atom.lower() == "true"
+    if match := RE_COMPARISON.match(str_atom):
+        str_value = dict_context.get(match.group(1))
+        return None if str_value is None else (str_value == match.group(3)) == (match[2] == "==")
+    if match := RE_STARTS_WITH.match(str_atom):
+        str_value = dict_context.get(match.group(1))
+        return None if str_value is None else str_value.startswith(match.group(2))
+    return None
+
+
+def eval_if(str_expr: str, *, dict_context: dict) -> bool | None:
+    """Return the value of a job `if:` expression in one triggering event.
+
+    Parameters
+    ----------
+    str_expr : str
+        The expression, without ``${{ }}``.
+    dict_context : dict
+        Context field to its value.
+
+    Returns
+    -------
+    bool or None
+        ``None`` when it depends on something the workflow files do not say.
+    """
+    str_expr = str_expr.strip()
+    for str_op, bool_settles in (("||", True), ("&&", False)):
+        list_parts = split_top(str_expr, str_op=str_op)
+        if len(list_parts) > 1:
+            set_values = {eval_if(s, dict_context=dict_context) for s in list_parts}
+            if bool_settles in set_values:
+                return bool_settles
+            return None if None in set_values else not bool_settles
+    if str_expr.startswith("!"):
+        value = eval_if(str_expr[1:], dict_context=dict_context)
+        return None if value is None else not value
+    if str_expr.startswith("(") and str_expr.endswith(")"):
+        return eval_if(str_expr[1:-1], dict_context=dict_context)
+    return eval_atom(str_expr, dict_context=dict_context)
+
+
+def eval_job_if(obj_if: object, *, dict_context: dict) -> bool | None:
+    """Return the value of a job's `if:` as YAML loaded it; a job without one always runs.
+
+    Parameters
+    ----------
+    obj_if : object
+        The job's ``if:`` value, ``None`` when it has none.
+    dict_context : dict
+        Context field to its value.
+
+    Returns
+    -------
+    bool or None
+        ``None`` when it cannot be known from the workflow files.
+    """
+    if obj_if is None:
+        return True
+    str_expr = re.sub(r"^\$\{\{\s*(.*?)\s*\}\}$", r"\1", str(obj_if).strip(), flags=re.S)
+    return eval_if(str_expr, dict_context=dict_context)
+
+
+def if_always_true(obj_if: object) -> bool:
+    """Return whether a job `if:` is certain to hold on a pull_request event.
+
+    Parameters
+    ----------
+    obj_if : object
         The job's ``if:`` value, ``None`` when it has none.
 
     Returns
@@ -74,10 +160,7 @@ def if_always_true(str_if: object) -> bool:
     bool
         ``True`` when the job is certain to run on a pull request.
     """
-    if str_if is None:
-        return True
-    str_expr = re.sub(r"^\$\{\{\s*(.*?)\s*\}\}$", r"\1", str(str_if).strip(), flags=re.S)
-    return any(event_clause_true(c) for c in str_expr.split("||"))
+    return eval_job_if(obj_if, dict_context={"github.event_name": "pull_request"}) is True
 
 
 class UnsupportedError(Exception):
@@ -104,6 +187,26 @@ def pr_event_keys(dict_on: object) -> list:
     if not isinstance(dict_on, dict):
         return []
     return [k for k in PR_EVENTS if k in dict_on]
+
+
+def event_configs(obj_on: object) -> dict:
+    """Return a workflow's `on:` as a mapping of event name to configuration.
+
+    Parameters
+    ----------
+    obj_on : object
+        A workflow's ``on:`` value: a string, a list or a mapping.
+
+    Returns
+    -------
+    dict
+        Event name to its configuration (``None`` for a bare event), empty for any other shape.
+    """
+    if isinstance(obj_on, str):
+        return {obj_on: None}
+    if isinstance(obj_on, list):
+        return dict.fromkeys(obj_on)
+    return obj_on if isinstance(obj_on, dict) else {}
 
 
 def pr_trigger_unfiltered(dict_on: object) -> bool:
@@ -371,11 +474,27 @@ def posts_check_run(path_file: pathlib.Path, *, str_name: str) -> bool:
     set_events = trigger_events(dict_wf.get("on", dict_wf.get(True)))
     if not set_events & {"pull_request", "pull_request_target", "workflow_run"}:
         return False
+    return any(job_posts(d, str_name=str_name) for d in (dict_wf.get("jobs") or {}).values())
+
+
+def job_posts(obj_job: object, *, str_name: str) -> bool:
+    """Return True when a step of the job posts check-run `str_name`.
+
+    Parameters
+    ----------
+    obj_job : object
+        One job, as YAML loaded it.
+    str_name : str
+        The check-run name looked for.
+
+    Returns
+    -------
+    bool
+        ``False`` also for a job without steps.
+    """
+    list_steps = obj_job.get("steps") or [] if isinstance(obj_job, dict) else []
     return any(
-        step_posts_check_run(dict_step, str_name=str_name)
-        for dict_job in (dict_wf.get("jobs") or {}).values()
-        for dict_step in (dict_job.get("steps") or [] if isinstance(dict_job, dict) else [])
-        if isinstance(dict_step, dict)
+        step_posts_check_run(d, str_name=str_name) for d in list_steps if isinstance(d, dict)
     )
 
 
@@ -718,8 +837,101 @@ def read_or_skip(args: argparse.Namespace) -> tuple:
         return None, None, 0
 
 
+def new_pr_events(dict_wf: dict) -> list:
+    """Return the events by which every new or updated PR starts this workflow.
+
+    Parameters
+    ----------
+    dict_wf : dict
+        The parsed workflow.
+
+    Returns
+    -------
+    list
+        ``pull_request`` and ``pull_request_target``, each only when nothing filters it.
+    """
+    dict_on = event_configs(dict_wf.get("on", dict_wf.get(True)))
+    return [k for k in PR_EVENTS if k in dict_on and event_unfiltered(dict_on[k])]
+
+
+def new_pr_contexts(dict_wf: dict, *, dict_events_by_name: dict) -> list:
+    """Return the event contexts in which a new or updated PR reaches this workflow.
+
+    Parameters
+    ----------
+    dict_wf : dict
+        The parsed workflow.
+    dict_events_by_name : dict
+        Workflow name to its ``new_pr_events``, for the ``workflow_run`` relays.
+
+    Returns
+    -------
+    list
+        One mapping of context field to value per way in, directly or through a relay.
+    """
+    dict_relay = event_configs(dict_wf.get("on", dict_wf.get(True))).get("workflow_run") or {}
+    list_sources = dict_relay.get("workflows") or []
+    list_sources = [list_sources] if isinstance(list_sources, str) else list_sources
+    return [{"github.event_name": s} for s in new_pr_events(dict_wf)] + [
+        {"github.event_name": "workflow_run", "github.event.workflow_run.event": str_event}
+        for str_source in list_sources
+        for str_event in dict_events_by_name.get(str_source, [])
+    ]
+
+
+def job_reachable(dict_job_map: dict, *, str_id: str, dict_context: dict) -> bool:
+    """Return whether a job, and every job it needs, may run in one event.
+
+    Parameters
+    ----------
+    dict_job_map : dict
+        The workflow's ``jobs:`` mapping.
+    str_id : str
+        The job.
+    dict_context : dict
+        Context field to its value.
+
+    Returns
+    -------
+    bool
+        ``False`` only when an ``if:`` is known to be false; an unknown one counts as reachable.
+    """
+    dict_job = dict_job_map.get(str_id) or {}
+    list_needs = dict_job.get("needs") or []
+    list_needs = [list_needs] if isinstance(list_needs, str) else list_needs
+    return eval_job_if(dict_job.get("if"), dict_context=dict_context) is not False and all(
+        job_reachable(dict_job_map, str_id=s, dict_context=dict_context) for s in list_needs
+    )
+
+
+def posts_on_new_pr(dict_wf: dict, *, str_name: str, dict_events_by_name: dict) -> bool:
+    """Return whether a new or updated PR makes this workflow post check-run `str_name`.
+
+    Parameters
+    ----------
+    dict_wf : dict
+        The parsed workflow.
+    str_name : str
+        The check-run name looked for.
+    dict_events_by_name : dict
+        Workflow name to its ``new_pr_events``.
+
+    Returns
+    -------
+    bool
+        ``True`` when a job that such an event can reach posts it.
+    """
+    dict_job_map = dict_wf.get("jobs") or {}
+    list_posting = [s for s, d in dict_job_map.items() if job_posts(d, str_name=str_name)]
+    return any(
+        job_reachable(dict_job_map, str_id=str_id, dict_context=dict_context)
+        for dict_context in new_pr_contexts(dict_wf, dict_events_by_name=dict_events_by_name)
+        for str_id in list_posting
+    )
+
+
 def check_run_producers(set_req: set, *, path_workflows: pathlib.Path) -> list:
-    """Fail each required check-run context that no workflow posts (it would block forever).
+    """Fail each required check-run context that a new PR would wait for forever.
 
     Parameters
     ----------
@@ -731,13 +943,22 @@ def check_run_producers(set_req: set, *, path_workflows: pathlib.Path) -> list:
     Returns
     -------
     list
-        One message per required check-run that no workflow posts.
+        One message per required check-run that no workflow posts for every new PR.
     """
-    list_files = [*path_workflows.glob("*.yml"), *path_workflows.glob("*.yaml")]
+    dict_workflows = {p.name: load_workflow(p) for p in sorted(path_workflows.glob("*.y*ml"))}
+    dict_events_by_name = {
+        dict_wf.get("name", str_file): new_pr_events(dict_wf)
+        for str_file, dict_wf in dict_workflows.items()
+    }
     return [
-        f"required check-run '{n}' is posted by no workflow in {path_workflows}"
+        f"required check-run '{n}' is posted by no workflow in {path_workflows} that every new "
+        "PR reaches"
         for n in CHECK_RUN_CONTEXTS
-        if n in set_req and not any(posts_check_run(f, str_name=n) for f in list_files)
+        if n in set_req
+        and not any(
+            posts_on_new_pr(d, str_name=n, dict_events_by_name=dict_events_by_name)
+            for d in dict_workflows.values()
+        )
     ]
 
 
@@ -772,6 +993,7 @@ def check_required_list(args: argparse.Namespace) -> int:
     for str_msg in list_err:
         print(f"::error::{str_msg}", file=sys.stderr)
     print(f"findings={len(list_err)}")
+    print(f"Compared {args.required_list} with the workflow files; the live ruleset was not read.")
     return 1 if list_err else 0
 
 

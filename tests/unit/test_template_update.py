@@ -1271,3 +1271,90 @@ def test_removed_files_follow_the_real_package(
     )
 
     assert dict_removed == {"src/mypkg/old.py": []}
+
+
+def _fail_discovery(_path_project: Path) -> str:
+    """Return the skip message of a template checkout that cannot list its copies.
+
+    Parameters
+    ----------
+    _path_project : pathlib.Path
+        The project root, unused.
+
+    Returns
+    -------
+    str
+        The message.
+    """
+    return "SKIPPED: no copies"
+
+
+def _advance_stamp(path_project: Path) -> None:
+    """Stamp a commit that the checkout does not know, as another update would.
+
+    Parameters
+    ----------
+    path_project : pathlib.Path
+        The project root.
+    """
+    path_stamp = path_project / drift._PROVENANCE_FILENAME
+    str_stamp = path_stamp.read_text(encoding="utf-8")
+    path_stamp.write_text(
+        str_stamp.replace(drift.read_commit(path_project), "f" * 40), encoding="utf-8"
+    )
+
+
+@pytest.fixture(params=[_fail_discovery, _advance_stamp], ids=["discovery-fails", "stamp-moves"])
+def base_lost_before_the_lock(
+    remapped_project: tuple[Path, Path],
+    *,
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[Path, Path]:
+    """Lose the merge base between an apply's first check and its lock.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, pathlib.Path)
+            The project root and the checkout root.
+    """
+    path_project, path_bx = remapped_project
+    fn_managed_sources = drift.managed_sources
+    fn_attempts_file = updater._attempts_file
+
+    def _lose_then_locate(path_root: Path, *, str_branch: str) -> Path:
+        str_skip = request.param(path_root)
+        monkeypatch.setattr(updater, "_attempts_file", fn_attempts_file)
+        monkeypatch.setattr(
+            drift,
+            "managed_sources",
+            lambda *tuple_args, **dict_kwargs: (
+                ("", {}, str_skip) if str_skip else fn_managed_sources(*tuple_args, **dict_kwargs)
+            ),
+        )
+        return fn_attempts_file(path_root, str_branch=str_branch)
+
+    monkeypatch.setattr(updater, "_attempts_file", _lose_then_locate)
+    return path_project, path_bx
+
+
+def test_an_apply_whose_base_is_lost_before_the_lock_writes_nothing(
+    base_lost_before_the_lock: tuple[Path, Path],
+) -> None:
+    """The template edit that the new package needs is still pending afterwards."""
+    path_project, path_bx = base_lost_before_the_lock
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "src/two/mod.py").read_text(encoding="utf-8") == "mine\n"
+
+
+def test_an_apply_whose_base_is_lost_before_the_lock_keeps_the_stamp(
+    base_lost_before_the_lock: tuple[Path, Path],
+) -> None:
+    """An update that did not run is not recorded as done."""
+    path_project, path_bx = base_lost_before_the_lock
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) != updater._head(path_bx, bool_short=False)

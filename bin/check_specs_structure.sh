@@ -50,6 +50,7 @@ check_tasks_markers() {
         match($0, /^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\[[^]]*\]/) {
             mark = substr($0, RSTART, RLENGTH); sub(/^[^[]*\[/, "", mark); sub(/\]$/, "", mark)
             rest = substr($0, RLENGTH + 1)
+            if (rest ~ /^[(\[]/) next
             if (mark != " " && mark != "~" && mark != "x") print NR ": " $0
             else if (mark == "~" && rest !~ /^[[:space:]]+[a-z]+\/[^[:space:]]+/) print NR ": " $0
         }

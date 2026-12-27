@@ -18,7 +18,6 @@ from collections.abc import Callable, Iterable, MutableMapping
 import importlib
 import pkgutil
 from types import ModuleType
-from typing import Any
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
 from opendata_b3._internal.utils.typing import type_checker
@@ -77,7 +76,7 @@ def is_contract_constant(str_name: str, obj_value: object, mod_source: ModuleTyp
 def discover_exports(
     str_package: str,
     iter_path: Iterable[str],
-    dict_namespace: MutableMapping[str, Any],
+    dict_namespace: MutableMapping[str, object],
     fn_is_export: Callable[[str, object, ModuleType], bool] = is_reader_class,
 ) -> list[str]:
     """Import every public module of a package and export what ``fn_is_export`` accepts.
@@ -117,7 +116,7 @@ def discover_exports(
 def reexport_subpackages(
     str_package: str,
     iter_path: Iterable[str],
-    dict_namespace: MutableMapping[str, Any],
+    dict_namespace: MutableMapping[str, object],
 ) -> list[str]:
     """Re-export, upward, everything each public subpackage lists in its own ``__all__``.
 

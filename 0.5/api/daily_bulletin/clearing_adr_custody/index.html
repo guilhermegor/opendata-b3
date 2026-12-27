@@ -5185,9 +5185,10 @@
 empresa e espécie de ação, com a quantidade de ações custodiada.</p>
 <p>O endpoint devolve o pregão inteiro em <strong>uma página</strong> (64 linhas em 09/12/2026, 65 em
 04/12/2026). <code>TCKR_SYMB</code> e <code>TYPE</code> identificam uma linha.</p>
-<p>A B3 <strong>não publica glossário</strong> para esta tabela: o layout foi <strong>inferido do <em>payload</em> ao vivo</strong>.
-É um <strong>contrato de coluna completa</strong> (<code>bool_full_column=True</code>): uma coluna acrescentada ou
-removida pela B3 vira <code>ContractError</code>.</p>
+<p>A B3 <strong>não publica glossário</strong> para esta tabela: o layout foi <strong>inferido do <em>payload</em> ao vivo</strong>. É
+um <strong>contrato de coluna completa</strong> (<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira
+<code>ContractError</code> na leitura; uma coluna <strong>acrescentada</strong> pela B3 não gera erro e chega ao
+<code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o valor como a fonte enviou, sem tipo declarado.</p>
 <table>
 <thead>
 <tr>

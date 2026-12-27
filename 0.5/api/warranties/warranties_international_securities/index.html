@@ -5161,8 +5161,9 @@ com <code>ContractError</code>. Uma coluna nova aparece como texto, com o rótul
 <li><code>CUSIP</code> e <code>ISIN</code> são texto e mantêm os zeros à esquerda.</li>
 </ul>
 <p>A lista é o retrato <strong>do momento</strong>: não há data de referência, <code>date_ref</code> nem histórico.</p>
-<p>Para guardar a página e o ZIP brutos (camada <em>bronze</em>), passe <code>path_raw</code>, com um diretório
-por coleta e por <em>reader</em>: os nomes se repetem e uma nova leitura substitui os arquivos.</p>
+<p>Para guardar a página e o ZIP brutos (camada <em>bronze</em>), passe <code>path_raw</code>. Os nomes começam com
+<code>warranties_international_securities_</code> e uma nova leitura substitui os arquivos: use um diretório
+por coleta, porque a B3 não publica os retratos anteriores.</p>
 <h2 id="colunas">Colunas<a class="headerlink" href="#colunas" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

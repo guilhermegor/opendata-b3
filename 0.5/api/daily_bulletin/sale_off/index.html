@@ -5185,9 +5185,11 @@ pregão, valida o <strong>contrato</strong> de colunas, aplica os <strong>tipos 
 <p>Uma página basta: a tabela tem de 44 a 50 linhas por pregão (701 linhas nos 16 pregões de
 16/11 a 07/12/2026). Um feriado ou fim de semana devolve um <code>DataFrame</code> vazio, com as colunas do
 contrato.</p>
-<p>É um <strong>contrato de coluna completa</strong> (<code>bool_full_column=True</code>): uma coluna ausente ou
-acrescentada pela B3 vira <code>ContractError</code>. O layout é o glossário oficial <em>Liquidação (Balcão)</em>
-(20/08/2025), conferido contra respostas <strong>ao vivo</strong> de 07/12/2026.</p>
+<p>É um <strong>contrato de coluna completa</strong> (<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira
+<code>ContractError</code> na leitura; uma coluna <strong>acrescentada</strong> pela B3 não gera erro e chega ao
+<code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o valor como a fonte enviou, sem tipo declarado. O
+layout é o glossário oficial <em>Liquidação (Balcão)</em> (20/08/2025), conferido contra respostas <strong>ao
+vivo</strong> de 07/12/2026.</p>
 <table>
 <thead>
 <tr>

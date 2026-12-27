@@ -5210,7 +5210,9 @@ participantes doador e tomador.</p>
 04/12/2026, 23 386 linhas) e o <em>reader</em> lê até a primeira página vazia. Pede a ordem <code>TradeNumber</code>
 (<code>?sort=</code>), única por linha, para que a fronteira entre páginas não repita nem perca linhas.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 15 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>), então uma coluna ausente ou acrescentada pela B3 vira <code>ContractError</code>.</p>
+(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
+<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
+valor como a fonte enviou, sem tipo declarado.</p>
 <p><strong>Layout inferido do payload ao vivo</strong> (pregão de 04/12/2026): a B3 não publica glossário para
 esta tabela. Os nomes são os campos da própria API, em <code>UPPER_SNAKE_CASE</code>.</p>
 <table>

@@ -5214,7 +5214,9 @@ tabela. O <strong>layout foi inferido do payload ao vivo</strong> (pregão de 09
 são os da própria API e os significados são os rótulos (<code>friendlyNamePt</code>) que a B3 envia no
 cabeçalho da resposta.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 15 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>), então uma coluna ausente ou acrescentada pela B3 vira <code>ContractError</code>.</p>
+(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
+<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
+valor como a fonte enviou, sem tipo declarado.</p>
 <table>
 <thead>
 <tr>

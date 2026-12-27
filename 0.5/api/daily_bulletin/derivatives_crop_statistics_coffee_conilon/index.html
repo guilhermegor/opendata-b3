@@ -5186,11 +5186,13 @@ de colunas, aplica os <strong>tipos declarados</strong> — nunca a inferência 
 <p>A tabela é minúscula (uma safra em 09/12/2026) e cabe em <strong>uma página</strong>; a página 2 vem vazia.
 O <em>reader</em> declara <code>int_max_pages = 1</code> explicitamente.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 8 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>), então uma coluna ausente ou acrescentada pela B3 vira <code>ContractError</code>.
-A B3 não publica glossário para esta tabela: o <strong>layout foi inferido do <em>payload</em> ao vivo</strong>
-(09/12/2026). Os rótulos do <em>payload</em> (<code>friendlyNamePt</code>) estão deslocados em relação aos nomes
-dos campos; as colunas seguem os nomes dos campos, como a fonte os envia. Cada linha traz ainda um
-nono valor sem coluna, sempre nulo, que o <em>reader</em> descarta.</p>
+(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
+<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
+valor como a fonte enviou, sem tipo declarado. A B3 não publica glossário para esta tabela: o
+<strong>layout foi inferido do <em>payload</em> ao vivo</strong> (09/12/2026). Os rótulos do <em>payload</em>
+(<code>friendlyNamePt</code>) estão deslocados em relação aos nomes dos campos; as colunas seguem os nomes dos
+campos, como a fonte os envia. Cada linha traz ainda um nono valor sem coluna, sempre nulo, que o
+<em>reader</em> descarta.</p>
 <table>
 <thead>
 <tr>

@@ -5189,9 +5189,11 @@ declarados</strong> — nunca a inferência do pandas — e devolve um <code>Dat
 03/12/2026 e para 04/12/2026, nenhuma para um feriado (20/11/2026) ou um fim de semana. Um pregão
 sem dados devolve um <code>DataFrame</code> vazio, com as colunas do contrato.</p>
 <p>É um <strong>contrato de coluna completa</strong>: as 6 colunas da fonte são fixadas em ordem
-(<code>bool_full_column=True</code>), então uma coluna <strong>ausente</strong> ou <strong>acrescentada</strong> pela B3 vira
-<code>ContractError</code>. O layout é o glossário oficial <em>Taxas DI Over</em> (versão de 15/12/2025), conferido
-contra uma resposta <strong>ao vivo</strong>: os dois trazem as mesmas seis colunas, na mesma ordem.</p>
+(<code>bool_full_column=True</code>): uma coluna <strong>ausente</strong> vira <code>ContractError</code> na leitura; uma coluna
+<strong>acrescentada</strong> pela B3 não gera erro e chega ao <code>DataFrame</code>, com o nome em <code>UPPER_SNAKE_CASE</code> e o
+valor como a fonte enviou, sem tipo declarado. O layout é o glossário oficial <em>Taxas DI Over</em>
+(versão de 15/12/2025), conferido contra uma resposta <strong>ao vivo</strong>: os dois trazem as mesmas seis
+colunas, na mesma ordem.</p>
 <table>
 <thead>
 <tr>

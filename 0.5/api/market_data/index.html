@@ -3863,6 +3863,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#artefato-bruto-path_raw" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Artefato bruto — path_raw
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5117,6 +5128,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#artefato-bruto-path_raw" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Artefato bruto — path_raw
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5175,6 +5197,39 @@ paginam: começam na página 1 (a página 0 repete a 1), terminam em <code>total
 <code>ValueError</code> se a B3 recusar o <code>pageSize</code>. A classificação setorial é uma única chamada, sem
 paginação. O idioma é fixo em <code>pt-br</code> e a verificação TLS fica ligada. O cadastro da CVM
 (<code>cad_cia_aberta</code>) vive no <code>opendata-cvm</code>: una por <code>CODE_CVM</code> ↔ <code>CD_CVM</code>.</p>
+<h2 id="artefato-bruto-path_raw">Artefato bruto — <code>path_raw</code><a class="headerlink" href="#artefato-bruto-path_raw" title="Permanent link">&para;</a></h2>
+<p>Estes <em>readers</em> não têm data. Os nomes dos arquivos:</p>
+<table>
+<thead>
+<tr>
+<th><em>Reader</em></th>
+<th>Nome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Carteiras teóricas</td>
+<td><code>&lt;source_key&gt;_page_0001.json</code></td>
+</tr>
+<tr>
+<td>Empresas listadas</td>
+<td><code>b3_listed_companies_page_0001.json</code></td>
+</tr>
+<tr>
+<td>Proventos em dinheiro</td>
+<td><code>b3_listed_cash_dividends_&lt;nome de pregão&gt;_page_0001.json</code></td>
+</tr>
+<tr>
+<td>Classificação setorial</td>
+<td><code>industry_classification.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>No nome de pregão, espaço, barra e outros caracteres especiais são codificados: <code>KLABIN S/A</code> vira
+<code>KLABIN%20S%2FA</code>.</p>
+<p><em>Readers</em> e empresas diferentes podem usar o mesmo diretório. Uma nova leitura substitui os
+arquivos de mesmo nome: para guardar o histórico, use um diretório por coleta. Se ela tiver menos
+páginas, as páginas antigas que sobram ficam no diretório.</p>
 
 
 

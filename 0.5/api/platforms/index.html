@@ -5201,8 +5201,10 @@ tabela</strong>, com uma linha por mercado ou contrato.</p>
   página (vem dos marcadores de rodapé), por isso o prefixo <code>INFERIDO_</code>.</li>
 <li><strong>Sem data de referência.</strong> As páginas não imprimem data; <code>updated_at</code> (proveniência) é o
   momento da coleta.</li>
-<li><strong>Leitura.</strong> <code>Reader().read()</code> não recebe data. <code>path_raw</code> guarda a página HTML bruta
-  (camada <em>bronze</em>).</li>
+<li><strong>Leitura.</strong> <code>Reader().read()</code> não recebe data.</li>
+<li><strong>Artefato bruto.</strong> <code>path_raw</code> guarda a página HTML bruta (camada <em>bronze</em>) como
+  <code>&lt;source_key&gt;_page.html</code>. <em>Readers</em> diferentes podem usar o mesmo diretório. Uma nova leitura do
+  mesmo <em>reader</em> substitui o arquivo: para guardar o histórico, use um diretório por coleta.</li>
 </ul>
 <p>Duas leituras da mesma página baixam a página duas vezes: cada <em>reader</em> é independente.</p>
 

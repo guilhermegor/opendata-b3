@@ -4298,6 +4298,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#artefato-bruto-path_raw" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Artefato bruto — path_raw
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5095,6 +5106,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#artefato-bruto-path_raw" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Artefato bruto — path_raw
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5144,6 +5166,17 @@ os <em>readers</em> desta seção não recebem <code>date_ref</code> e não há 
 <li><strong><a href="warranties_stocks_units_etfs/">Limites de ações, units e ETFs</a></strong> —
   <code>WarrantiesStocksUnitsEtfsReader</code>: mês atual e anterior, com o mês no nome do arquivo.</li>
 </ul>
+<hr />
+<h2 id="artefato-bruto-path_raw">Artefato bruto — <code>path_raw</code><a class="headerlink" href="#artefato-bruto-path_raw" title="Permanent link">&para;</a></h2>
+<p>Cada <em>reader</em> grava, com o seu <code>source_key</code> no início do nome:</p>
+<ul>
+<li><code>&lt;source_key&gt;_page.html</code>, a página;</li>
+<li><code>&lt;source_key&gt;_&lt;nome da B3&gt;.zip</code>, o ZIP;</li>
+<li><code>&lt;source_key&gt;_workbook/</code>, a pasta com as planilhas extraídas.</li>
+</ul>
+<p><em>Readers</em> diferentes podem usar o mesmo diretório. Uma nova leitura do mesmo <em>reader</em> substitui os
+arquivos de mesmo nome. A B3 não publica os retratos anteriores: para guardar o histórico, use um
+diretório por coleta. Planilhas antigas com outro nome ficam na pasta, mas não são lidas.</p>
 
 
 

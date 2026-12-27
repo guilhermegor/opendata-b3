@@ -5265,6 +5265,32 @@ quebra de contrato fica, assim, reproduzível contra os bytes exatos:</p>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">date</span><span class="p">(</span><span class="mi">2025</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">path_raw</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s2">&quot;/data/bronze/b3&quot;</span><span class="p">)</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
 </span></code></pre></div>
+<p>O nome do arquivo diz a tabela (<code>source_key</code>) e, quando o <em>reader</em> tem data, o pregão:</p>
+<table>
+<thead>
+<tr>
+<th><em>Reader</em></th>
+<th>Nome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Com data</td>
+<td><code>&lt;source_key&gt;_&lt;AAAA-MM-DD&gt;_page_0001.json</code></td>
+</tr>
+<tr>
+<td>Sem data</td>
+<td><code>&lt;source_key&gt;_page_0001.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Tabelas diferentes e pregões diferentes podem ficar no mesmo diretório. Uma nova leitura da mesma
+tabela e do mesmo pregão substitui o arquivo. Um <em>reader</em> sem data substitui o próprio arquivo a
+cada leitura: para guardar o histórico, use um diretório por coleta. Arquivos antigos com outro
+nome, como uma página a mais, ficam no diretório.</p>
+<p>Alguns arquivos têm outro nome. O detalhe está na página de cada seção.</p>
+<p>Na <em>Pesquisa por pregão</em> (<code>search_trading_session</code>), o nome é <code>download_</code> seguido do nome do
+arquivo na B3, que traz o código e a data: <code>download_IN261223.zip</code>.</p>
 <h2 id="o-que-todo-reader-garante">O que todo <em>reader</em> garante<a class="headerlink" href="#o-que-todo-reader-garante" title="Permanent link">&para;</a></h2>
 <ul>
 <li>As colunas são as da própria fonte, em <em>UPPER_SNAKE_CASE</em> e <strong>tipadas explicitamente</strong> — nunca a

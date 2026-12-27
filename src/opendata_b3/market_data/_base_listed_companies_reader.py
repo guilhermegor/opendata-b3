@@ -19,11 +19,14 @@ TLS verification stays on (the downloader's default).
 from __future__ import annotations
 
 import base64
-from collections.abc import Callable
+from collections.abc import Callable, Set as AbstractSet
 from contextlib import AbstractContextManager
 from datetime import datetime
+from functools import partial
+import itertools
 import json
 from pathlib import Path
+from typing import TypedDict
 
 import pandas as pd
 
@@ -66,6 +69,20 @@ def br_date_text(value: object) -> str | None:
     if value is None or str(value).strip() in {"", _NO_DATE_SENTINEL}:
         return None
     return datetime.strptime(str(value).strip(), "%d/%m/%Y").date().isoformat()
+
+
+class _PageBlock(TypedDict):
+    """The ``page`` block of one answer."""
+
+    totalPages: int
+    totalRecords: int | None
+
+
+class _Payload(TypedDict):
+    """The parts of one answer this reader uses."""
+
+    page: _PageBlock
+    results: list[dict[str, object]]
 
 
 class _BaseListedCompaniesReader(IngestionReader):
@@ -176,45 +193,151 @@ class _BaseListedCompaniesReader(IngestionReader):
         """
         list_rows: list[dict[str, object]] = []
         list_pages: list[Path] = []
-        int_total_pages = 1
-        int_total_records = 0
-        str_first_url = ""
-        int_page = 1  # never 0: page 0 only echoes page 1.
-        while int_page <= int_total_pages:
-            str_url = self.build_url(
-                {"pageNumber": int_page, "pageSize": self.int_page_size, **dict_extra}
+        fn_fetch = partial(
+            self._fetch_page,
+            fn_download=fn_download,
+            path_dir=path_dir,
+            dict_extra=dict_extra,
+            str_tag=str_tag,
+            list_pages=list_pages,
+        )
+        str_first_url, dict_first = fn_fetch(1)
+        int_total_pages, int_total_records = self._read_totals(dict_first["page"])
+        iter_payloads = itertools.chain(
+            [dict_first], (fn_fetch(n)[1] for n in range(2, int_total_pages + 1))
+        )
+        for int_page, dict_payload in enumerate(iter_payloads, start=1):
+            self._require_page_rows(
+                dict_payload,
+                int_page=int_page,
+                int_total_pages=int_total_pages,
+                int_total_records=int_total_records,
             )
-            str_first_url = str_first_url or str_url
-            path_page = fn_download(
-                str_url, path_dest=path_dir / f"{str_tag}_page_{int_page:04d}.json"
-            )
-            list_pages.append(path_page)
-            dict_payload = json.loads(path_page.read_text(encoding="utf-8"))
-            dict_page = dict_payload["page"]
-            if int_page == 1:
-                if dict_page["totalRecords"] is None:
-                    raise ValueError(
-                        f"{self.str_source_key}: the source refused pageSize="
-                        f"{self.int_page_size} (empty results, null totalRecords)"
-                    )
-                int_total_pages = int(dict_page["totalPages"])
-                int_total_records = int(dict_page["totalRecords"])
-            if int_total_records and not dict_payload["results"]:
-                raise ValueError(
-                    f"{self.str_source_key}: page {int_page} of {int_total_pages} is empty"
-                )
             list_rows.extend(dict_payload["results"])
             self._cls_logger.log_message(
                 f"{self.str_source_key} {str_tag}: page {int_page}/{int_total_pages} fetched",
                 str_level="info",
             )
-            int_page += 1
-        if len(list_rows) != int_total_records:
+        self._require_total(len(list_rows), int_total_records=int_total_records)
+        return list_rows, list_pages, str_first_url
+
+    def _fetch_page(
+        self,
+        int_page: int,
+        *,
+        fn_download: DownloadFn,
+        path_dir: Path,
+        dict_extra: dict[str, object],
+        str_tag: str,
+        list_pages: list[Path],
+    ) -> tuple[str, _Payload]:
+        """Download and parse one page. Pages count from 1: page 0 only echoes page 1.
+
+        Parameters
+        ----------
+        int_page : int
+            The page number.
+        fn_download : DownloadFn
+            The download function.
+        path_dir : pathlib.Path
+            Where the page is written.
+        dict_extra : dict of {str: object}
+            Extra query values.
+        str_tag : str
+            Prefix of the file name.
+        list_pages : list of pathlib.Path
+            Collects the written file.
+
+        Returns
+        -------
+        tuple of (str, dict)
+            The URL asked for and the parsed payload.
+        """
+        str_url = self.build_url(
+            {"pageNumber": int_page, "pageSize": self.int_page_size, **dict_extra}
+        )
+        path_page = fn_download(
+            str_url, path_dest=path_dir / f"{str_tag}_page_{int_page:04d}.json"
+        )
+        list_pages.append(path_page)
+        return str_url, json.loads(path_page.read_text(encoding="utf-8"))
+
+    def _read_totals(self, dict_page: _PageBlock) -> tuple[int, int]:
+        """Return the page and record totals the first page declares.
+
+        Parameters
+        ----------
+        dict_page : dict
+            The ``page`` block.
+
+        Returns
+        -------
+        tuple of (int, int)
+            Total pages and total records.
+
+        Raises
+        ------
+        ValueError
+            If the source refused the page size.
+        """
+        if dict_page["totalRecords"] is None:
             raise ValueError(
-                f"{self.str_source_key}: read {len(list_rows)} rows but the source declares "
+                f"{self.str_source_key}: the source refused pageSize="
+                f"{self.int_page_size} (empty results, null totalRecords)"
+            )
+        return int(dict_page["totalPages"]), int(dict_page["totalRecords"])
+
+    def _require_page_rows(
+        self,
+        dict_payload: _Payload,
+        *,
+        int_page: int,
+        int_total_pages: int,
+        int_total_records: int,
+    ) -> None:
+        """Refuse an empty page of a result that has records.
+
+        Parameters
+        ----------
+        dict_payload : dict
+            The page.
+        int_page : int
+            Its number.
+        int_total_pages : int
+            Declared pages.
+        int_total_records : int
+            Declared records.
+
+        Raises
+        ------
+        ValueError
+            If the page has no rows although the source declares some.
+        """
+        if int_total_records and not dict_payload["results"]:
+            raise ValueError(
+                f"{self.str_source_key}: page {int_page} of {int_total_pages} is empty"
+            )
+
+    def _require_total(self, int_rows: int, *, int_total_records: int) -> None:
+        """Refuse a read that does not add up to the declared total.
+
+        Parameters
+        ----------
+        int_rows : int
+            Rows read.
+        int_total_records : int
+            Rows the source declares.
+
+        Raises
+        ------
+        ValueError
+            If they differ.
+        """
+        if int_rows != int_total_records:
+            raise ValueError(
+                f"{self.str_source_key}: read {int_rows} rows but the source declares "
                 f"totalRecords={int_total_records}"
             )
-        return list_rows, list_pages, str_first_url
 
     def _check_fields(self, list_rows: list[dict[str, object]]) -> None:
         """Raise when a row's keys differ from :attr:`set_fields`.
@@ -230,16 +353,52 @@ class _BaseListedCompaniesReader(IngestionReader):
             If a row has an unknown key or lacks a known one.
         """
         for dict_row in list_rows:
-            set_missing = self.set_fields - set(dict_row)
-            if set_missing:
-                raise ValueError(
-                    f"{self.str_source_key}: row field(s) {sorted(set_missing)} disappeared"
-                )
-            set_unknown = set(dict_row) - self.set_fields
-            if set_unknown:
-                raise ValueError(
-                    f"{self.str_source_key}: unknown row field(s) {sorted(set_unknown)}"
-                )
+            self._check_row_fields(dict_row)
+
+    def _check_row_fields(self, dict_row: dict[str, object]) -> None:
+        """Refuse a row that lost a field or gained one.
+
+        Parameters
+        ----------
+        dict_row : dict of {str: object}
+            One row.
+        """
+        self._require_no_missing(self.set_fields - set(dict_row))
+        self._require_no_unknown(set(dict_row) - self.set_fields)
+
+    def _require_no_missing(self, set_missing: AbstractSet[str]) -> None:
+        """Refuse a vanished field.
+
+        Parameters
+        ----------
+        set_missing : set of str
+            Declared fields the row lacks.
+
+        Raises
+        ------
+        ValueError
+            If there are any.
+        """
+        if set_missing:
+            raise ValueError(
+                f"{self.str_source_key}: row field(s) {sorted(set_missing)} disappeared"
+            )
+
+    def _require_no_unknown(self, set_unknown: AbstractSet[str]) -> None:
+        """Refuse an undeclared field.
+
+        Parameters
+        ----------
+        set_unknown : set of str
+            Fields of the row that are not declared.
+
+        Raises
+        ------
+        ValueError
+            If there are any.
+        """
+        if set_unknown:
+            raise ValueError(f"{self.str_source_key}: unknown row field(s) {sorted(set_unknown)}")
 
     def _finish(
         self,

@@ -156,6 +156,59 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
 
 
 @type_checker
+def _require_sheets(path_xlsx: Path) -> None:
+    """Refuse a workbook that lacks a sheet or has an unknown one.
+
+    An unknown sheet would be a class of asset silently left out, so it fails too.
+
+    Parameters
+    ----------
+    path_xlsx : pathlib.Path
+        The workbook.
+
+    Raises
+    ------
+    ContractError
+        If the sheet names are not exactly the known ones.
+    """
+    set_sheets = set(list_workbook_sheets(path_xlsx))
+    if set_sheets != set(_SHEETS):
+        raise ContractError(
+            [f"{path_xlsx.name}: expected sheets {list(_SHEETS)}, found {sorted(set_sheets)}"]
+        )
+
+
+@type_checker
+def _read_sheet(path_xlsx: Path, *, str_sheet: str, dt_month: date) -> pd.DataFrame:
+    """Read one sheet and label its rows.
+
+    Parameters
+    ----------
+    path_xlsx : pathlib.Path
+        The workbook.
+    str_sheet : str
+        The sheet.
+    dt_month : datetime.date
+        Reference month.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The rows with ``PLANILHA`` and ``MES_REFERENCIA``.
+    """
+    df_raw = read_table(
+        path_xlsx,
+        str_sheet=str_sheet,
+        dict_dtypes=dict.fromkeys(_SOURCE_COLUMNS, "str"),
+        cls_contract=WARRANTIES_STOCKS_UNITS_ETFS,
+    )
+    df_sheet = normalize_sheet(df_raw)
+    df_sheet["PLANILHA"] = pd.Series(str_sheet, index=df_sheet.index, dtype="string")
+    df_sheet["MES_REFERENCIA"] = dt_month
+    return df_sheet
+
+
+@type_checker
 def read_workbook(path_xlsx: Path, *, dt_month: date) -> pd.DataFrame:
     """Read the three sheets of one month's workbook.
 
@@ -176,25 +229,79 @@ def read_workbook(path_xlsx: Path, *, dt_month: date) -> pd.DataFrame:
     ContractError
         If a sheet is missing or unknown, or violates the contract.
     """
-    set_sheets = set(list_workbook_sheets(path_xlsx))
-    # An unknown sheet would be a class of asset silently left out, so it fails too.
-    if set_sheets != set(_SHEETS):
-        raise ContractError(
-            [f"{path_xlsx.name}: expected sheets {list(_SHEETS)}, found {sorted(set_sheets)}"]
-        )
-    list_frames: list[pd.DataFrame] = []
-    for str_sheet in _SHEETS:
-        df_raw = read_table(
-            path_xlsx,
-            str_sheet=str_sheet,
-            dict_dtypes=dict.fromkeys(_SOURCE_COLUMNS, "str"),
-            cls_contract=WARRANTIES_STOCKS_UNITS_ETFS,
-        )
-        df_sheet = normalize_sheet(df_raw)
-        df_sheet["PLANILHA"] = pd.Series(str_sheet, index=df_sheet.index, dtype="string")
-        df_sheet["MES_REFERENCIA"] = dt_month
-        list_frames.append(df_sheet)
-    return pd.concat(list_frames, ignore_index=True)
+    _require_sheets(path_xlsx)
+    return pd.concat(
+        [_read_sheet(path_xlsx, str_sheet=sheet, dt_month=dt_month) for sheet in _SHEETS],
+        ignore_index=True,
+    )
+
+
+@type_checker
+def _require_only_xlsx(path_zip: Path) -> None:
+    """Refuse a ZIP with a spreadsheet in another format: its month would be left out in silence.
+
+    Parameters
+    ----------
+    path_zip : pathlib.Path
+        The archive.
+
+    Raises
+    ------
+    ContractError
+        Listing them.
+    """
+    list_other = sorted(
+        name
+        for name in list_member_names(path_zip)
+        if Path(name).suffix.lower() in _OTHER_SPREADSHEETS
+    )
+    if list_other:
+        raise ContractError([f"spreadsheets that are not .xlsx in {path_zip.name}: {list_other}"])
+
+
+@type_checker
+def _require_workbooks(list_xlsx: list[Path], *, path_zip: Path) -> None:
+    """Refuse a ZIP without any workbook.
+
+    Parameters
+    ----------
+    list_xlsx : list of pathlib.Path
+        The workbooks found.
+    path_zip : pathlib.Path
+        The archive.
+
+    Raises
+    ------
+    ContractError
+        If there is none.
+    """
+    if not list_xlsx:
+        raise ContractError([f"no .xlsx in {path_zip.name}"])
+
+
+@type_checker
+def _reference_months(list_xlsx: list[Path]) -> list[date]:
+    """Return the month of each workbook, refusing a repeated one.
+
+    Parameters
+    ----------
+    list_xlsx : list of pathlib.Path
+        The workbooks.
+
+    Returns
+    -------
+    list of datetime.date
+        One month per workbook.
+
+    Raises
+    ------
+    ContractError
+        If two workbooks name the same month.
+    """
+    list_months = [parse_reference_month(path.name) for path in list_xlsx]
+    if len(set(list_months)) != len(list_months):
+        raise ContractError([f"a reference month repeats: {[path.name for path in list_xlsx]}"])
+    return list_months
 
 
 class WarrantiesStocksUnitsEtfsReader(BaseWarrantiesReader):
@@ -234,23 +341,9 @@ class WarrantiesStocksUnitsEtfsReader(BaseWarrantiesReader):
                 path_dir=path_dir,
                 str_source_key=WARRANTIES_STOCKS_UNITS_ETFS.str_source_key,
             )
-            # A month in another format would otherwise be left out in silence.
-            list_other = sorted(
-                name
-                for name in list_member_names(path_zip)
-                if Path(name).suffix.lower() in _OTHER_SPREADSHEETS
-            )
-            if list_other:
-                raise ContractError(
-                    [f"spreadsheets that are not .xlsx in {path_zip.name}: {list_other}"]
-                )
-            if not list_xlsx:
-                raise ContractError([f"no .xlsx in {path_zip.name}"])
-            list_months = [parse_reference_month(path.name) for path in list_xlsx]
-            if len(set(list_months)) != len(list_months):
-                raise ContractError(
-                    [f"a reference month repeats: {[path.name for path in list_xlsx]}"]
-                )
+            _require_only_xlsx(path_zip)
+            _require_workbooks(list_xlsx, path_zip=path_zip)
+            list_months = _reference_months(list_xlsx)
             df_typed = pd.concat(
                 [
                     read_workbook(path, dt_month=dt_month)

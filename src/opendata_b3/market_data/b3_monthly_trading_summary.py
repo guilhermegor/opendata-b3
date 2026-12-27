@@ -44,7 +44,11 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
-from opendata_b3._internal.utils.tabular_reader import ContractError, find_contract_problems
+from opendata_b3._internal.utils.tabular_reader import (
+    ContractError,
+    require_contract,
+)
+from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3.market_data._base_theoretical_portfolio_reader import _br_decimal_text
 
 
@@ -75,6 +79,193 @@ _VOLUME_COLS: tuple[str, ...] = ("VOLUME_R", "VOLUME_R_12M")
 _VALUE_COLS: tuple[str, ...] = ("NEGOCIACOES", "VOLUME_R", "NEGOCIACOES_12M", "VOLUME_R_12M")
 _COUNT_TEXT = re.compile(r"\d{1,3}(\.\d{3})*")
 _VOLUME_TEXT = re.compile(r"\d{1,3}(\.\d{3})*(,\d+)?")
+
+
+@type_checker
+def _refusal_message(cls_cause: BaseException | None) -> str | None:
+    """Return the message of B3's refusal redirect, if that is what the download failed on.
+
+    Parameters
+    ----------
+    cls_cause : BaseException or None
+        What the download error was raised from.
+
+    Returns
+    -------
+    str or None
+        The message, or ``None`` for any other failure.
+    """
+    if not isinstance(cls_cause, error.HTTPError):
+        return None
+    str_location = cls_cause.headers.get("location", "")
+    dict_query = parse_qs(urlsplit(str_location).query, encoding="latin-1")
+    return dict_query.get("strMensagemErro", [None])[0]
+
+
+@type_checker
+def _find_table(str_html: str, *, str_title: str) -> list[list[str]]:
+    """Return the rows under the one table row titled ``str_title``.
+
+    Parameters
+    ----------
+    str_html : str
+        The page.
+    str_title : str
+        The section title.
+
+    Returns
+    -------
+    list of list of str
+        The rows after the title.
+
+    Raises
+    ------
+    ContractError
+        If the title does not appear exactly once.
+    """
+    list_tables = [
+        [[cell.str_text for cell in row] for row in table.list_rows]
+        for table in parse_html_tables(str_html)
+    ]
+    list_found = [
+        list_rows[int_idx + 1 :]
+        for list_rows in list_tables
+        for int_idx, row in enumerate(list_rows)
+        if row and row[0] == str_title
+    ]
+    if len(list_found) != 1:
+        raise ContractError([f"expected one table titled {str_title!r}, found {len(list_found)}"])
+    return list_found[0]
+
+
+@type_checker
+def _cut_at_exchange(list_rows: list[list[str]]) -> list[list[str]]:
+    """End the company section where the exchange one starts, in the same outer table.
+
+    Parameters
+    ----------
+    list_rows : list of list of str
+        The rows.
+
+    Returns
+    -------
+    list of list of str
+        The rows before the exchange title.
+    """
+    int_end = next(
+        (int_idx for int_idx, row in enumerate(list_rows) if row[0] == _EXCHANGE_TITLE),
+        len(list_rows),
+    )
+    return list_rows[:int_end]
+
+
+@type_checker
+def _data_rows(list_rows: list[list[str]], *, str_title: str) -> list[list[str]]:
+    """Return the data rows of a section, without its header and percentage rows.
+
+    Parameters
+    ----------
+    list_rows : list of list of str
+        The section.
+    str_title : str
+        Its title.
+
+    Returns
+    -------
+    list of list of str
+        The data rows.
+
+    Raises
+    ------
+    ContractError
+        If there are none.
+    """
+    list_data = [row for row in list_rows[2:] if row[0] not in _PERCENT_ROWS]
+    if not list_data:
+        raise ContractError([f"no rows under {str_title!r}"])
+    return list_data
+
+
+@type_checker
+def _parse_values(df_raw: pd.DataFrame, *, str_col: str) -> None:
+    """Check one value column's spelling and convert it in place.
+
+    Parameters
+    ----------
+    df_raw : pandas.DataFrame
+        The frame.
+    str_col : str
+        The column.
+
+    Raises
+    ------
+    ContractError
+        If a value is not a number.
+    """
+    re_text = _COUNT_TEXT if str_col in _COUNT_COLS else _VOLUME_TEXT
+    list_bad = [text for text in df_raw[str_col] if not re_text.fullmatch(text)]
+    if list_bad:
+        raise ContractError([f"{str_col} is not a number: {list_bad[0]!r}"])
+    df_raw[str_col] = df_raw[str_col].map(_br_decimal_text)
+
+
+@type_checker
+def _check_total_rows(df_company: pd.DataFrame) -> None:
+    """Refuse a company table whose rows do not add up to its total row.
+
+    Parameters
+    ----------
+    df_company : pandas.DataFrame
+        The company section, not empty.
+    """
+    series_is_total = df_company["MERCADO"] == _TOTAL_ROW
+    _require_one_total(int(series_is_total.sum()))
+    for str_col in _VALUE_COLS:
+        _check_column_total(df_company[str_col], series_is_total=series_is_total, str_col=str_col)
+
+
+@type_checker
+def _require_one_total(int_totals: int) -> None:
+    """Refuse a company table without exactly one total row.
+
+    Parameters
+    ----------
+    int_totals : int
+        Number of total rows.
+
+    Raises
+    ------
+    ContractError
+        If it is not one.
+    """
+    if int_totals != 1:
+        raise ContractError([f"company table has no single {_TOTAL_ROW!r} row"])
+
+
+@type_checker
+def _check_column_total(
+    series_column: pd.Series, *, series_is_total: pd.Series, str_col: str
+) -> None:
+    """Refuse a column whose rows do not add up to the total.
+
+    Parameters
+    ----------
+    series_column : pandas.Series
+        The column.
+    series_is_total : pandas.Series
+        Marks the total row.
+    str_col : str
+        The column's name.
+
+    Raises
+    ------
+    ContractError
+        If the sum differs.
+    """
+    series_values = series_column.map(Decimal)
+    decimal_sum = sum(series_values[~series_is_total], Decimal(0))
+    if decimal_sum != series_values[series_is_total].iloc[0]:
+        raise ContractError([f"company rows do not add up to {_TOTAL_ROW} in {str_col}"])
 
 
 class B3MonthlyTradingSummaryReader(IngestionReader):
@@ -215,16 +406,10 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         ValueError
             If the source redirected with a ``strMensagemErro``.
         """
-        cls_cause = cls_err.__cause__
-        if not isinstance(cls_cause, error.HTTPError):
-            return
-        str_location = cls_cause.headers.get("location", "")
-        list_message = parse_qs(urlsplit(str_location).query, encoding="latin-1").get(
-            "strMensagemErro"
-        )
-        if list_message:
+        str_message = _refusal_message(cls_err.__cause__)
+        if str_message is not None:
             raise ValueError(
-                f"B3 refused {self.company_code} {self.reference_month:%m/%Y}: {list_message[0]}"
+                f"B3 refused {self.company_code} {self.reference_month:%m/%Y}: {str_message}"
             ) from cls_err
 
     def _to_frame(self, str_html: str) -> pd.DataFrame:
@@ -265,15 +450,9 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         )
         df_raw["MERCADO"] = df_raw["MERCADO"].replace("", None)
         for str_col in _VALUE_COLS:
-            re_text = _COUNT_TEXT if str_col in _COUNT_COLS else _VOLUME_TEXT
-            list_bad = [text for text in df_raw[str_col] if not re_text.fullmatch(text)]
-            if list_bad:
-                raise ContractError([f"{str_col} is not a number: {list_bad[0]!r}"])
-            df_raw[str_col] = df_raw[str_col].map(_br_decimal_text)
+            _parse_values(df_raw, str_col=str_col)
         self._check_total(df_raw[df_raw["INFERIDO_TABELA"] == _COMPANY_TITLE])
-        list_problems = find_contract_problems(df_raw, cls_contract=B3_MONTHLY_TRADING_SUMMARY)
-        if list_problems:
-            raise ContractError(list_problems)
+        require_contract(df_raw, cls_contract=B3_MONTHLY_TRADING_SUMMARY)
         return apply_dtypes(
             df_raw,
             dict_dtypes={
@@ -310,29 +489,31 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
             If the title is missing or repeated, a header differs (another month included) or
             there is no data row.
         """
-        list_tables = [
-            [[cell.str_text for cell in row] for row in table.list_rows]
-            for table in parse_html_tables(str_html)
-        ]
-        list_found = [
-            list_rows[int_idx + 1 :]
-            for list_rows in list_tables
-            for int_idx, row in enumerate(list_rows)
-            if row and row[0] == str_title
-        ]
-        if len(list_found) != 1:
-            raise ContractError(
-                [f"expected one table titled {str_title!r}, found {len(list_found)}"]
-            )
-        list_rows = list_found[0]
-        # The company section ends where the exchange one starts, in the same outer table.
-        for int_idx, row in enumerate(list_rows):
-            if row[0] == _EXCHANGE_TITLE:
-                list_rows = list_rows[:int_idx]
-                break
+        list_rows = _cut_at_exchange(_find_table(str_html, str_title=str_title))
         if str_title == _COMPANY_TITLE and list_rows and list_rows[0][0] == _NO_TRADE:
             return []
+        self._require_header(list_rows, str_title=str_title, str_label=str_label)
+        return _data_rows(list_rows, str_title=str_title)
 
+    def _require_header(
+        self, list_rows: list[list[str]], *, str_title: str, str_label: str
+    ) -> None:
+        """Refuse a section whose two header rows are not the expected ones.
+
+        Parameters
+        ----------
+        list_rows : list of list of str
+            The section.
+        str_title : str
+            Its title.
+        str_label : str
+            Label of the first column.
+
+        Raises
+        ------
+        ContractError
+            If the header differs.
+        """
         int_first = self.reference_month.year * 12 + self.reference_month.month - 12
         str_month = self._month_label(int_first + 11)
         str_window = f"{self._month_label(int_first)} - {str_month}"
@@ -343,10 +524,6 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         ]
         if list_rows[:2] != list_header:
             raise ContractError([f"{str_title!r} header is {list_rows[:2]}, not {list_header}"])
-        list_data = [row for row in list_rows[2:] if row[0] not in _PERCENT_ROWS]
-        if not list_data:
-            raise ContractError([f"no rows under {str_title!r}"])
-        return list_data
 
     @staticmethod
     def _month_label(int_months: int) -> str:
@@ -381,11 +558,4 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         """
         if df_company.empty:
             return
-        series_is_total = df_company["MERCADO"] == _TOTAL_ROW
-        if series_is_total.sum() != 1:
-            raise ContractError([f"company table has no single {_TOTAL_ROW!r} row"])
-        for str_col in _VALUE_COLS:
-            series_values = df_company[str_col].map(Decimal)
-            decimal_sum = sum(series_values[~series_is_total], Decimal(0))
-            if decimal_sum != series_values[series_is_total].iloc[0]:
-                raise ContractError([f"company rows do not add up to {_TOTAL_ROW} in {str_col}"])
+        _check_total_rows(df_company)

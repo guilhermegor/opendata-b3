@@ -24,14 +24,18 @@ from __future__ import annotations
 
 import base64
 from datetime import datetime
+from functools import partial
+import itertools
 import json
+from operator import methodcaller
 from pathlib import Path
+from typing import TypedDict
 
 import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils import http_downloader
-from opendata_b3._internal.utils.dtypes import apply_dtypes
+from opendata_b3._internal.utils.dtypes import apply_dtypes, convert_columns
 from opendata_b3._internal.utils.provenance import (
     hash_artifacts,
     resolve_package_version,
@@ -40,9 +44,8 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import (
-    ContractError,
     FileContract,
-    find_contract_problems,
+    require_contract,
 )
 from opendata_b3._internal.utils.typing import type_checker
 
@@ -114,6 +117,21 @@ def _br_integer(value: object) -> int | None:
     """
     text = _br_decimal_text(value)
     return None if text is None else int(text)
+
+
+class _PageBlock(TypedDict):
+    """The ``page`` block of one answer."""
+
+    totalPages: int
+    totalRecords: int
+
+
+class _Payload(TypedDict):
+    """The parts of one answer this reader uses."""
+
+    header: dict[str, object]
+    page: _PageBlock
+    results: list[dict[str, object]]
 
 
 class _BaseTheoreticalPortfolioReader(IngestionReader):
@@ -229,54 +247,143 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         """
         fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with raw_workspace(self.path_raw) as path_dir:
-            list_pages: list[Path] = []
-            list_rows: list[dict[str, object]] = []
-            dict_header: dict[str, object] = {}
-            int_total_pages = 1
-            int_total_records = -1
-            str_first_url = self.build_url(1)
-            int_page = 1
-            while int_page <= int_total_pages:
-                str_url = self.build_url(int_page)
-                path_page = fn_download(
-                    str_url, path_dest=path_dir / f"{self.str_source_key}_page_{int_page:04d}.json"
-                )
-                list_pages.append(path_page)
-                dict_payload = json.loads(path_page.read_text(encoding="utf-8"))
-                if int_page == 1:
-                    dict_header = dict_payload["header"]
-                    int_total_pages = int(dict_payload["page"]["totalPages"])
-                    int_total_records = int(dict_payload["page"]["totalRecords"])
-                list_page_rows = dict_payload["results"]
-                if not list_page_rows:
-                    raise ValueError(
-                        f"{self.str_source_key}: page {int_page} of {int_total_pages} is empty"
-                    )
-                list_rows.extend(list_page_rows)
-                self._cls_logger.log_message(
-                    f"{self.str_source_key}: page {int_page}/{int_total_pages} fetched "
-                    f"({len(list_page_rows)} rows)",
-                    str_level="info",
-                )
-                int_page += 1
-            if len(list_rows) != int_total_records:
-                raise ValueError(
-                    f"{self.str_source_key}: read {len(list_rows)} rows but the source declares "
-                    f"totalRecords={int_total_records}"
-                )
+            list_rows, list_pages, dict_header = self._read_all_pages(
+                fn_download, path_dir=path_dir
+            )
             df_typed = self._to_frame(list_rows, dict_header=dict_header)
             return stamp_provenance(
                 df_typed,
-                str_url=str_first_url,
+                str_url=self.build_url(1),
                 cls_contract=self.cls_contract,
                 str_content_hash=hash_artifacts(list_pages),
                 str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
+            )
+
+    def _read_all_pages(
+        self, fn_download: http_downloader.DownloadFn, *, path_dir: Path
+    ) -> tuple[list[dict[str, object]], list[Path], dict[str, object]]:
+        """Download every page the first one declares and check the total.
+
+        Parameters
+        ----------
+        fn_download : DownloadFn
+            The download function.
+        path_dir : pathlib.Path
+            Where pages are written.
+
+        Returns
+        -------
+        tuple
+            Rows, page files and the header block.
+        """
+        list_pages: list[Path] = []
+        list_rows: list[dict[str, object]] = []
+        fn_fetch = partial(
+            self._fetch_page, fn_download=fn_download, path_dir=path_dir, list_pages=list_pages
+        )
+        dict_first = fn_fetch(1)
+        dict_header = dict_first["header"]
+        int_total_pages = int(dict_first["page"]["totalPages"])
+        int_total_records = int(dict_first["page"]["totalRecords"])
+        iter_payloads = itertools.chain([dict_first], map(fn_fetch, range(2, int_total_pages + 1)))
+        for int_page, dict_payload in enumerate(iter_payloads, start=1):
+            list_page_rows = dict_payload["results"]
+            self._require_page_rows(
+                list_page_rows, int_page=int_page, int_total_pages=int_total_pages
+            )
+            list_rows.extend(list_page_rows)
+            self._cls_logger.log_message(
+                f"{self.str_source_key}: page {int_page}/{int_total_pages} fetched "
+                f"({len(list_page_rows)} rows)",
+                str_level="info",
+            )
+        self._require_total(len(list_rows), int_total_records=int_total_records)
+        return list_rows, list_pages, dict_header
+
+    def _fetch_page(
+        self,
+        int_page: int,
+        *,
+        fn_download: http_downloader.DownloadFn,
+        path_dir: Path,
+        list_pages: list[Path],
+    ) -> _Payload:
+        """Download and parse one page.
+
+        Parameters
+        ----------
+        int_page : int
+            The page number.
+        fn_download : DownloadFn
+            The download function.
+        path_dir : pathlib.Path
+            Where the page is written.
+        list_pages : list of pathlib.Path
+            Collects the written file.
+
+        Returns
+        -------
+        dict
+            The parsed payload.
+        """
+        path_page = fn_download(
+            self.build_url(int_page),
+            path_dest=path_dir / f"{self.str_source_key}_page_{int_page:04d}.json",
+        )
+        list_pages.append(path_page)
+        return json.loads(path_page.read_text(encoding="utf-8"))
+
+    def _require_page_rows(
+        self, list_rows: list[dict[str, object]], *, int_page: int, int_total_pages: int
+    ) -> None:
+        """Refuse an empty page.
+
+        Parameters
+        ----------
+        list_rows : list of dict
+            The page's rows.
+        int_page : int
+            Its number.
+        int_total_pages : int
+            Declared pages.
+
+        Raises
+        ------
+        ValueError
+            If it has no rows.
+        """
+        if not list_rows:
+            raise ValueError(
+                f"{self.str_source_key}: page {int_page} of {int_total_pages} is empty"
+            )
+
+    def _require_total(self, int_rows: int, *, int_total_records: int) -> None:
+        """Refuse a read that does not add up to the declared total.
+
+        Parameters
+        ----------
+        int_rows : int
+            Rows read.
+        int_total_records : int
+            Rows the source declares.
+
+        Raises
+        ------
+        ValueError
+            If they differ.
+        """
+        if int_rows != int_total_records:
+            raise ValueError(
+                f"{self.str_source_key}: read {int_rows} rows but the source declares "
+                f"totalRecords={int_total_records}"
             )
 
     def _to_frame(
         self, list_rows: list[dict[str, object]], *, dict_header: dict[str, object]
     ) -> pd.DataFrame:
         """Build the contract-validated, typed frame from the raw rows and header.
+
+        ``TYPE`` arrives padded to a fixed width (``"ON      NM"``), so its spaces are collapsed.
 
         Parameters
         ----------
@@ -298,11 +405,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
             If the frame violates :attr:`cls_contract`.
         """
         for dict_row in list_rows:
-            set_unknown = set(dict_row) - _ROW_FIELDS
-            if set_unknown:
-                raise ValueError(
-                    f"{self.str_source_key}: unknown row field(s) {sorted(set_unknown)}"
-                )
+            self._require_known_fields(dict_row)
         str_date = datetime.strptime(str(dict_header["date"]), "%d/%m/%y").date().isoformat()
         df_raw = pd.DataFrame(
             {
@@ -317,17 +420,34 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
             },
             dtype=object,
         )
-        for col in ("PART", "PART_ACUM"):
-            df_raw[col] = df_raw[col].map(_br_decimal_text)
+        convert_columns(
+            df_raw,
+            list_cols=["PART", "PART_ACUM"],
+            fn_convert=methodcaller("map", _br_decimal_text),
+        )
         df_raw["THEORICAL_QTY"] = df_raw["THEORICAL_QTY"].map(_br_integer)
-        # Shed the source's fixed-width padding ("ON      NM") to single spaces.
         df_raw["TYPE"] = df_raw["TYPE"].map(lambda txt: " ".join(txt.split()) if txt else txt)
-        list_problems = find_contract_problems(df_raw, cls_contract=self.cls_contract)
-        if list_problems:
-            raise ContractError(list_problems)
+        require_contract(df_raw, cls_contract=self.cls_contract)
         return apply_dtypes(
             df_raw,
             dict_dtypes=_DTYPES,
             list_date_cols=["DATE"],
             list_decimal_cols=_DECIMAL_COLS,
         )
+
+    def _require_known_fields(self, dict_row: dict[str, object]) -> None:
+        """Refuse a row with an undeclared field.
+
+        Parameters
+        ----------
+        dict_row : dict of {str: object}
+            One row.
+
+        Raises
+        ------
+        ValueError
+            If it has one.
+        """
+        set_unknown = set(dict_row) - _ROW_FIELDS
+        if set_unknown:
+            raise ValueError(f"{self.str_source_key}: unknown row field(s) {sorted(set_unknown)}")

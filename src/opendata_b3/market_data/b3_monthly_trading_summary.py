@@ -153,7 +153,10 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
         OSError
             If the download fails.
         """
-        from opendata_b3._internal.utils.http_downloader import downloader_for
+        from opendata_b3._internal.utils.http_downloader import (
+            _USER_AGENT,
+            downloader_for,
+        )
 
         str_url = MONTHLY_TRADING_SUMMARY_URL + "?" + self._query()
         str_version = resolve_package_version(_DISTRIBUTION_NAME)
@@ -165,8 +168,7 @@ class B3MonthlyTradingSummaryReader(IngestionReader):
                 downloader_for(self._cls_retry_policy)(
                     str_url,
                     path_page,
-                    # The host answers 403 to urllib's default User-Agent.
-                    str_user_agent=f"{_DISTRIBUTION_NAME}/{str_version}",
+                    str_user_agent=_USER_AGENT,
                 )
             except OSError as cls_err:
                 self._raise_refusal(cls_err)

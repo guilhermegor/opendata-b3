@@ -27,16 +27,16 @@ from urllib import error, request
 import zipfile
 import zlib
 
-from opendata_b3._internal.utils.http_downloader import _OPENER, _assert_public_host
-from opendata_b3._internal.utils.provenance import resolve_package_version
+from opendata_b3._internal.utils.http_downloader import (
+    _OPENER,
+    _USER_AGENT,
+    _assert_public_host,
+)
 from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff
 from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
 _HTTP_PARTIAL: int = 206
-# download.bmfbovespa.com.br answers 403 to urllib's default ``Python-urllib/x.y``; an honest
-# package identification is accepted.
-_USER_AGENT: str = f"opendata-b3/{resolve_package_version('opendata-b3')}"
 _TIMEOUT_S: int = 60
 # Sizes tried, in order, for the tail that holds the central directory.
 _TAIL_SIZES: tuple[int, ...] = (64 << 10, 128 << 10, 1 << 20)

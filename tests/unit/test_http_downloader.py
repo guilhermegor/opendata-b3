@@ -121,6 +121,15 @@ def test_redirect_of_a_real_response_raises_an_http_error() -> None:
         )
 
 
+def test_download_file_sends_no_user_agent_by_default(
+    _capture_request: list[Request], tmp_path: Path
+) -> None:
+    """Other readers send the request they sent before."""
+    http_downloader.download_file("https://example.com/x", tmp_path / "out")
+
+    assert _capture_request[0].get_header("User-agent") is None
+
+
 def test_download_file_writes_the_response_body(
     _capture_request: list[Request], tmp_path: Path
 ) -> None:

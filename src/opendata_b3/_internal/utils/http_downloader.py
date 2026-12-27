@@ -26,6 +26,7 @@ from typing import IO, TYPE_CHECKING
 from urllib import error, request
 from urllib.parse import parse_qs, urlsplit
 
+from opendata_b3._internal.utils.provenance import resolve_package_version
 from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff
 
 
@@ -41,6 +42,9 @@ else:
         from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
+# Some B3 hosts answer 403 to urllib's default ``Python-urllib/x.y``; an honest package
+# identification is accepted.
+_USER_AGENT: str = f"opendata-b3/{resolve_package_version('opendata-b3')}"
 _TIMEOUT_SECONDS: int = 30
 _HTTP_OK_MIN: int = 200
 _HTTP_OK_MAX: int = 299
@@ -173,7 +177,8 @@ def download_file(
         2 s exponential base wait, ``OSError`` only) rather than nesting inside it. ``None``
         (default) keeps the default schedule.
     str_user_agent : str, optional
-        ``User-Agent`` to send, for a host that refuses urllib's default with 403.
+        ``User-Agent`` to send. ``bvmf.bmfbovespa.com.br`` answered 403 to urllib's default
+        (measured 2026-12-26).
 
     Returns
     -------

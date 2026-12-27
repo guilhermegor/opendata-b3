@@ -139,3 +139,26 @@ def test_call_with_backoff_reraises_when_exhausted(list_waits: list[float]) -> N
     with pytest.raises(OSError, match="transient"):
         call_with_backoff(_Flaky(int_failures=9), cls_policy)
     assert list_waits == [0.5]
+
+
+@pytest.mark.parametrize(
+    "dict_kwargs",
+    [
+        {"float_base_wait_s": -1.0},
+        {"float_factor": -2.0},
+        {"float_max_wait_s": -0.5},
+        {"float_base_wait_s": float("inf")},
+        {"float_base_wait_s": float("nan")},
+    ],
+)
+def test_policy_rejects_a_wait_time_sleep_cannot_accept(dict_kwargs: dict) -> None:
+    """A wait that would crash the retry loop is refused at construction instead."""
+    with pytest.raises(ValueError, match="finite and >= 0"):
+        RetryPolicy(**dict_kwargs)
+
+
+def test_zero_wait_retries_without_pausing(list_waits: list[float]) -> None:
+    """Zero is a valid wait, and ``float_max_wait_s=None`` stays uncapped."""
+    cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0, float_max_wait_s=None)
+    assert call_with_backoff(_Flaky(int_failures=1), cls_policy) == "ok"
+    assert list_waits == [0.0]

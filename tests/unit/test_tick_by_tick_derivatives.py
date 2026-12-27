@@ -82,7 +82,8 @@ def test_the_reader_asks_for_the_type_1_file(tuple_read_trades: tuple) -> None:
 
 def test_read_keeps_every_trade(tuple_read_trades: tuple) -> None:
     """No row is removed."""
-    assert len(tuple_read_trades[0]) == 6
+    int_trades_of_the_fixture_file = 6
+    assert len(tuple_read_trades[0]) == int_trades_of_the_fixture_file
 
 
 def test_read_orders_the_contract_columns(tuple_read_trades: tuple) -> None:
@@ -133,7 +134,11 @@ def test_read_types_time_and_both_dates(
 
 def test_read_keeps_missing_participants_null(tuple_read_trades: tuple) -> None:
     """Four trades name no buyer."""
-    assert tuple_read_trades[0]["CODIGO_PARTICIPANTE_COMPRADOR"].isna().sum() == 4
+    int_trades_without_a_named_buyer = 4
+    assert (
+        tuple_read_trades[0]["CODIGO_PARTICIPANTE_COMPRADOR"].isna().sum()
+        == int_trades_without_a_named_buyer
+    )
 
 
 @pytest.fixture

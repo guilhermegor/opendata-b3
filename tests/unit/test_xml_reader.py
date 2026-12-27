@@ -675,4 +675,5 @@ def test_read_xml_verifies_no_count_when_no_path_is_given(tmp_path: Path) -> Non
         cls_contract=FileContract("Test Instruments", "test_instruments", ("TICKER_SYMBOL",), ()),
     )
 
-    assert len(df_out) == 2
+    int_records_in_the_miscounted_xml = 2
+    assert len(df_out) == int_records_in_the_miscounted_xml

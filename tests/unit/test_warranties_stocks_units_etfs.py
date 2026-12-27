@@ -200,7 +200,8 @@ def test_both_months_together_repeat_three_codes(
 ) -> None:
     """Both months together repeat three codes."""
     df_out, _ = arranged_latest_month_filter_counts_each_security
-    assert df_out["CODIGO"].duplicated().sum() == 3
+    int_codes_present_in_both_months = 3
+    assert df_out["CODIGO"].duplicated().sum() == int_codes_present_in_both_months
 
 
 def test_the_latest_month_lists_each_code_once(
@@ -332,7 +333,8 @@ def test_raw_files_carry_the_source_key_names_has_3_items(
 ) -> None:
     """Raw files carry the source key names has 3 items."""
     list_names = list_names_raw_files_carry_the_source_key
-    assert len(list_names) == 3
+    int_page_zip_and_workbook_folder_names = 3
+    assert len(list_names) == int_page_zip_and_workbook_folder_names
 
 
 def test_raw_file_names_start_stamps_the_source_key(

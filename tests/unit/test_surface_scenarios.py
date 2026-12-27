@@ -98,7 +98,8 @@ def test_read_day0_returns_only_first_scenario_day0_as_decimal_returns_2_rows(
 ) -> None:
     """Read day0 returns only first scenario day0 as decimal with 2 rows."""
     df_out = df_out_read_day0_returns_only_first_scenario
-    assert len(df_out) == 2
+    int_rows_of_one_scenario_on_day_zero = 2
+    assert len(df_out) == int_rows_of_one_scenario_on_day_zero
 
 
 def test_read_day0_returns_only_first_scenario_day0_as_dia_do_holding_period_is_0(
@@ -182,7 +183,8 @@ def test_iter_scenarios_yields_all_eight_rows(
     """Iter scenarios streams every row in chunks checking sum len f for f."""
     list_frames = list_frames_iter_scenarios_streams_every_row_in
 
-    assert sum(len(f) for f in list_frames) == 8
+    int_rows_of_one_factor_member = 8
+    assert sum(len(f) for f in list_frames) == int_rows_of_one_factor_member
 
 
 @pytest.fixture
@@ -403,12 +405,17 @@ def dict_fp_download_options(monkeypatch: pytest.MonkeyPatch) -> dict[str, objec
 
 def test_fp_download_uses_300s_timeout(dict_fp_download_options: dict[str, object]) -> None:
     """Fp download uses 300s timeout."""
-    assert dict_fp_download_options["int_timeout_s"] == 300
+    int_timeout_seconds_of_the_fp_download = 300
+    assert dict_fp_download_options["int_timeout_s"] == int_timeout_seconds_of_the_fp_download
 
 
 def test_fp_download_allows_three_attempts(dict_fp_download_options: dict[str, object]) -> None:
     """Fp download allows three attempts."""
-    assert dict_fp_download_options["cls_retry_policy"].int_max_attempts == 3
+    int_attempts_of_the_fp_download = 3
+    assert (
+        dict_fp_download_options["cls_retry_policy"].int_max_attempts
+        == int_attempts_of_the_fp_download
+    )
 
 
 def _write_bytes(_str_url: str, *, path_dest: Path, bytes_body: bytes, **_kwargs: object) -> Path:
@@ -488,7 +495,8 @@ def df_all(list_frames: list) -> pd.DataFrame:
 
 def test_iter_scenarios_yields_six_chunks(list_frames: list) -> None:
     """Two factors of eight rows each yield six chunks."""
-    assert len(list_frames) == 6
+    int_chunks_of_two_members = 6
+    assert len(list_frames) == int_chunks_of_two_members
 
 
 def test_iter_scenarios_stamps_every_chunk_stamps_the_url(df_all: pd.DataFrame) -> None:

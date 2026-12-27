@@ -27,7 +27,8 @@ class _Sample(metaclass=TypeChecker):
 
 def test_engine_imports_after_rewrite() -> None:
     """The rewritten engine imports and runs."""
-    assert _Sample.doubled(5) == 10
+    int_double_of_the_argument = 10
+    assert _Sample.doubled(5) == int_double_of_the_argument
 
 
 def test_engine_enforces_after_rewrite() -> None:
@@ -57,7 +58,8 @@ def _add(a: int, *, b: int) -> int:
 
 def test_decorator_keeps_the_function_working() -> None:
     """The decorator lets a well-typed call through."""
-    assert _add(1, b=2) == 3
+    int_sum_of_both_arguments = 3
+    assert _add(1, b=2) == int_sum_of_both_arguments
 
 
 def test_decorator_rejects_wrong_type() -> None:

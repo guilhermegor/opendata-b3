@@ -147,7 +147,8 @@ def test_read_returns_the_typed_qtde_of_the_first_row(
     """Read returns the typed qtde of the first row."""
     df_out = df_out_read_returns_the_contract_columns_typed
 
-    assert df_out["QTDE"].iloc[0] == 50000
+    int_first_row_quantity_in_input = 50000
+    assert df_out["QTDE"].iloc[0] == int_first_row_quantity_in_input
 
 
 def test_read_returns_the_typed_nneg_of_the_first_row(

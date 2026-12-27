@@ -88,7 +88,8 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_contract_is_the_71_column_header_has_71_columns() -> None:
     """Contract is the 71 column header has 71 columns."""
-    assert len(_COLUMNS) == 71
+    int_columns_of_the_tradable_list_header = 71
+    assert len(_COLUMNS) == int_columns_of_the_tradable_list_header
 
 
 def test_contract_is_the_71_column_header_naming_opt_payout_type() -> None:
@@ -126,7 +127,8 @@ def test_read_types_decimals_dates_and_keeps_all_columns_returns_2_rows(
     df_out: pd.DataFrame,
 ) -> None:
     """Read types decimals dates and keeps all columns returns 2 rows."""
-    assert len(df_out) == 2
+    int_rows_of_the_future_and_the_spot = 2
+    assert len(df_out) == int_rows_of_the_future_and_the_spot
 
 
 def test_read_keeps_every_source_column(
@@ -166,7 +168,8 @@ def test_the_strike_price_keeps_two_decimal_places(
     df_out: pd.DataFrame,
 ) -> None:
     """The strike price keeps two decimal places."""
-    assert df_out["STRIKE_PRICE"].iloc[1].as_tuple().exponent == -2
+    int_exponent_of_two_decimal_places = -2
+    assert df_out["STRIKE_PRICE"].iloc[1].as_tuple().exponent == int_exponent_of_two_decimal_places
 
 
 @pytest.mark.parametrize(
@@ -183,7 +186,8 @@ def test_read_types_decimals_dates_and_keeps_all_max_order_qty_of_the_first_row_
     df_out: pd.DataFrame,
 ) -> None:
     """Read types decimals dates and keeps all max order qty of the first row is 50000."""
-    assert df_out["MAX_ORDER_QTY"].iloc[0] == 50000
+    int_first_row_max_order_quantity_in_input = 50000
+    assert df_out["MAX_ORDER_QTY"].iloc[0] == int_first_row_max_order_quantity_in_input
 
 
 @pytest.mark.parametrize(

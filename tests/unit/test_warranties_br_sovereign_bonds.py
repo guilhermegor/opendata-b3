@@ -230,7 +230,8 @@ def test_normalize_keeps_repeated_entries() -> None:
             },
         )
     )
-    assert len(df_out) == 2
+    int_rows_given_with_a_repeated_id = 2
+    assert len(df_out) == int_rows_given_with_a_repeated_id
 
 
 @pytest.fixture

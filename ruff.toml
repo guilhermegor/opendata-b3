@@ -122,7 +122,6 @@ allow-star-arg-any = false
 "bin/**/*.py" = ["PLC2701"]
 "tests/**/*.py" = [
     "PLC2701",
-    "PLR2004",
     "S101",
     "TID251",
 ]

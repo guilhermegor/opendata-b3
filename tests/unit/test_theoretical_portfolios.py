@@ -134,7 +134,8 @@ def test_ibra_pages_until_declared_total_is_reached_returns_148_rows(
 ) -> None:
     """Ibra pages until declared total is reached returns 148 rows."""
     _, df_out = arranged_ibra_pages_until_declared_total_is
-    assert len(df_out) == 148
+    int_rows_of_every_ibra_page = 148
+    assert len(df_out) == int_rows_of_every_ibra_page
 
 
 def test_every_row_is_stamped_with_the_ibra_index(

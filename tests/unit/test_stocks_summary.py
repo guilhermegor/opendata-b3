@@ -113,7 +113,8 @@ def df_out(_patch_download: None) -> pd.DataFrame:
 
 def test_read_returns_all_2_rows(df_out: pd.DataFrame) -> None:
     """Read returns all 2 rows."""
-    assert len(df_out) == 2
+    int_rows_of_the_served_page = 2
+    assert len(df_out) == int_rows_of_the_served_page
 
 
 @pytest.mark.parametrize("str_col", BDI_STOCKS_SUMMARY.output_columns)
@@ -210,7 +211,8 @@ def test_read_preserves_the_source_values_nmbr_trades_day_is_125430(
 ) -> None:
     """Read preserves the source values nmbr trades day is 125430."""
     dict_petr = dict_petr_read_preserves_the_source_values
-    assert dict_petr["NMBR_TRADES_DAY"] == 125430
+    int_petr4_trades_of_the_day_in_input = 125430
+    assert dict_petr["NMBR_TRADES_DAY"] == int_petr4_trades_of_the_day_in_input
 
 
 def test_read_preserves_the_source_values_vlm_traded_day_is_1984223115_42(

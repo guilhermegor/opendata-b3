@@ -130,7 +130,8 @@ def test_unrelated_table_is_ignored() -> None:
     """A table without the header tail on the page does not disturb the two real ones."""
     str_other = "<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>"
     str_html = str_other + _table("G1", list_rows=[_ROW_A]) + _table("G2", list_rows=[_ROW_B])
-    assert len(Reader._to_frame(str_html)) == 2
+    int_one_row_from_each_real_table = 2
+    assert len(Reader._to_frame(str_html)) == int_one_row_from_each_real_table
 
 
 def test_wider_row_raises() -> None:
@@ -229,7 +230,8 @@ def df_stamped(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
 
 def test_read_keeps_the_rows_of_both_tables(df_stamped: pd.DataFrame) -> None:
     """One row per table."""
-    assert len(df_stamped) == 2
+    int_one_row_from_each_real_table = 2
+    assert len(df_stamped) == int_one_row_from_each_real_table
 
 
 def test_read_stamps_the_url(df_stamped: pd.DataFrame) -> None:

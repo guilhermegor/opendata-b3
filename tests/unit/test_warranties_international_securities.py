@@ -291,7 +291,8 @@ def test_raw_files_carry_the_source_key_names_has_3_items(
 ) -> None:
     """Raw files carry the source key names has 3 items."""
     list_names = list_names_raw_files_carry_the_source_key
-    assert len(list_names) == 3
+    int_page_zip_and_workbook_folder_names = 3
+    assert len(list_names) == int_page_zip_and_workbook_folder_names
 
 
 def test_raw_file_names_start_stamps_the_source_key(

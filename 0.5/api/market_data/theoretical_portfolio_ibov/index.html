@@ -5153,7 +5153,8 @@
 <h2 id="descricao">Descrição<a class="headerlink" href="#descricao" title="Permanent link">&para;</a></h2>
 <p><code>IbovTheoreticalPortfolioReader</code> devolve um <code>DataFrame</code> tipado com <strong>uma linha por ativo</strong> (76 em
 08/12/2026). A B3 não publica glossário para este endpoint: o contrato é o próprio JSON, conferido
-ao vivo em 08/12/2026. Os pesos e o redutor são <code>Decimal</code> exato; quantidades são <code>Int64</code>.</p>
+ao vivo em 08/12/2026, e cada coluna é a chave do JSON em <code>UPPER_SNAKE</code>.
+Os pesos e o redutor são <code>Decimal</code> exato; quantidades são <code>Int64</code>.</p>
 <table>
 <thead>
 <tr>
@@ -5164,27 +5165,27 @@ ao vivo em 08/12/2026. Os pesos e o redutor são <code>Decimal</code> exato; qua
 </thead>
 <tbody>
 <tr>
-<td><code>INFERIDO_DATA</code></td>
+<td><code>DATE</code></td>
 <td><code>date</code></td>
 <td>Data da carteira (<code>header.date</code>, <code>dd/mm/aa</code>).</td>
 </tr>
 <tr>
 <td><code>INFERIDO_INDICE</code></td>
 <td><code>str</code></td>
-<td>Código do índice enviado à B3.</td>
+<td>Código do índice enviado à B3; não vem na resposta.</td>
 </tr>
 <tr>
-<td><code>CODIGO</code></td>
+<td><code>COD</code></td>
 <td><code>str</code></td>
 <td>Código de negociação (<code>cod</code>).</td>
 </tr>
 <tr>
-<td><code>ACAO</code></td>
+<td><code>ASSET</code></td>
 <td><code>str</code></td>
 <td>Nome de pregão (<code>asset</code>).</td>
 </tr>
 <tr>
-<td><code>TIPO</code></td>
+<td><code>TYPE</code></td>
 <td><code>str</code></td>
 <td>Espécie e segmento (<code>type</code>); espaços de largura fixa colapsados.</td>
 </tr>
@@ -5194,29 +5195,29 @@ ao vivo em 08/12/2026. Os pesos e o redutor são <code>Decimal</code> exato; qua
 <td>Participação em %, três casas, como publicada.</td>
 </tr>
 <tr>
-<td><code>INFERIDO_PART_ACUM</code></td>
+<td><code>PART_ACUM</code></td>
 <td><code>Decimal</code></td>
-<td>Participação acumulada; sempre nula hoje.</td>
+<td>Participação acumulada (<code>partAcum</code>); sempre nula hoje.</td>
 </tr>
 <tr>
-<td><code>QTDE_TEORICA</code></td>
+<td><code>THEORICAL_QTY</code></td>
 <td><code>Int64</code></td>
-<td>Quantidade teórica.</td>
+<td>Quantidade teórica (<code>theoricalQty</code>, grafia da B3).</td>
 </tr>
 <tr>
-<td><code>INFERIDO_SEGMENTO</code></td>
+<td><code>SEGMENT</code></td>
 <td><code>str</code></td>
-<td>Segmento; sempre nulo hoje.</td>
+<td>Segmento (<code>segment</code>); sempre nulo hoje.</td>
 </tr>
 <tr>
-<td><code>QUANTIDADE_TEORICA_TOTAL</code></td>
+<td><code>HEADER_THEORICAL_QTY</code></td>
 <td><code>Int64</code></td>
-<td>Quantidade teórica total (<code>header</code>), repetida em cada linha.</td>
+<td>Quantidade teórica total (<code>header.theoricalQty</code>), repetida em cada linha.</td>
 </tr>
 <tr>
-<td><code>REDUTOR</code></td>
+<td><code>REDUCTOR</code></td>
 <td><code>Decimal</code></td>
-<td>Redutor (<code>header</code>), oito casas, repetido em cada linha.</td>
+<td>Redutor (<code>header.reductor</code>), oito casas, repetido em cada linha.</td>
 </tr>
 </tbody>
 </table>
@@ -5227,7 +5228,7 @@ linha faz o <em>reader</em> falhar com <code>ValueError</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">opendata_b3.market_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">IbovTheoreticalPortfolioReader</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">df</span> <span class="o">=</span> <span class="n">IbovTheoreticalPortfolioReader</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;INFERIDO_DATA&quot;</span><span class="p">,</span> <span class="s2">&quot;CODIGO&quot;</span><span class="p">,</span> <span class="s2">&quot;PART&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;DATE&quot;</span><span class="p">,</span> <span class="s2">&quot;COD&quot;</span><span class="p">,</span> <span class="s2">&quot;PART&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
 </span></code></pre></div>
 <p>Para guardar o JSON bruto de cada página (camada <em>bronze</em>):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>

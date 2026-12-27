@@ -199,7 +199,7 @@ class _BaseTradingHoursReader(IngestionReader):
         from opendata_b3._internal.utils.http_downloader import download_file
 
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = download_file(self.str_url, path_dir / "page.html")
+            path_page = download_file(self.str_url, path_dir / f"{self.str_source_key}_page.html")
             str_html = path_page.read_text(encoding="utf-8")
             df_rows = self._frame_from_html(str_html)
             list_problems = find_contract_problems(df_rows, self.cls_contract)

@@ -238,7 +238,9 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
             int_page = 1
             while int_page <= int_total_pages:
                 str_url = self.build_url(int_page)
-                path_page = fn_download(str_url, path_dir / f"page_{int_page}.json")
+                path_page = fn_download(
+                    str_url, path_dir / f"{self.str_source_key}_page_{int_page:04d}.json"
+                )
                 list_pages.append(path_page)
                 dict_payload = json.loads(path_page.read_text(encoding="utf-8"))
                 if int_page == 1:

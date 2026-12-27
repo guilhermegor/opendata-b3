@@ -40,3 +40,21 @@ paginam: começam na página 1 (a página 0 repete a 1), terminam em `totalPages
 `ValueError` se a B3 recusar o `pageSize`. A classificação setorial é uma única chamada, sem
 paginação. O idioma é fixo em `pt-br` e a verificação TLS fica ligada. O cadastro da CVM
 (`cad_cia_aberta`) vive no `opendata-cvm`: una por `CODE_CVM` ↔ `CD_CVM`.
+
+## Artefato bruto — `path_raw`
+
+Estes _readers_ não têm data. Os nomes dos arquivos:
+
+| _Reader_ | Nome |
+|----------|------|
+| Carteiras teóricas | `<source_key>_page_0001.json` |
+| Empresas listadas | `b3_listed_companies_page_0001.json` |
+| Proventos em dinheiro | `b3_listed_cash_dividends_<nome de pregão>_page_0001.json` |
+| Classificação setorial | `industry_classification.json` |
+
+No nome de pregão, espaço, barra e outros caracteres especiais são codificados: `KLABIN S/A` vira
+`KLABIN%20S%2FA`.
+
+_Readers_ e empresas diferentes podem usar o mesmo diretório. Uma nova leitura substitui os
+arquivos de mesmo nome: para guardar o histórico, use um diretório por coleta. Se ela tiver menos
+páginas, as páginas antigas que sobram ficam no diretório.

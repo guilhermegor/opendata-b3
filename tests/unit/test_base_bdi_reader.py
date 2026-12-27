@@ -241,7 +241,7 @@ def test_raw_json_pages_are_kept_when_path_raw_is_set(_patch_pages: None, tmp_pa
     path_bronze = tmp_path / "bronze" / "bdi" / "20250102"
     _SampleBdiReader(_DATE, path_raw=path_bronze).read()
 
-    list_pages = sorted(path_bronze.glob("page_*.json"))
+    list_pages = sorted(path_bronze.glob("*_page_*.json"))
     assert len(list_pages) == 3, "two data pages plus the terminating empty page"
 
     dict_first = json.loads(list_pages[0].read_text(encoding="utf-8"))
@@ -497,13 +497,15 @@ def test_build_url_with_a_sort_appends_it_after_the_page_size() -> None:
 def test_sorted_pages_are_saved_under_distinct_names_without_the_query(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Raw pages are named by page number only: no ``?sort=`` in a file name, no collision."""
+    """Raw page names hold table, session and page, and no ``?sort=``."""
     _patch_sorted_pages(monkeypatch)
 
     _SortedReader(_DATE, path_raw=tmp_path).read()
 
     list_names = sorted(path_file.name for path_file in tmp_path.rglob("*.json"))
-    assert list_names == ["page_0001.json", "page_0002.json", "page_0003.json"]
+    assert list_names == [
+        f"sample_bdi_2025-01-02_page_{int_page:04d}.json" for int_page in (1, 2, 3)
+    ]
 
 
 def _patch_sorted_pages(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -702,3 +704,27 @@ def test_a_full_child_raises_but_a_full_total_does_not(monkeypatch: pytest.Monke
     assert len(_Two(_DATE).read()) == 2
     with pytest.raises(ValueError, match="single page is full"):
         _One(_DATE).read()
+
+
+def test_raw_pages_of_other_tables_and_sessions_are_kept_apart(
+    _patch_pages: None, tmp_path: Path
+) -> None:
+    """One directory holds two tables and two sessions; the same read replaces its own files."""
+
+    class _OtherTableReader(_SampleBdiReader):
+        str_source_key = "other_bdi"
+
+    for cls_reader, date_ref in (
+        (_SampleBdiReader, _DATE),
+        (_SampleBdiReader, _DATE),
+        (_SampleBdiReader, date(2025, 1, 3)),
+        (_OtherTableReader, _DATE),
+    ):
+        cls_reader(date_ref, path_raw=tmp_path).read()
+
+    list_names = sorted(path.name for path in tmp_path.glob("*_page_0001.json"))
+    assert list_names == [
+        "other_bdi_2025-01-02_page_0001.json",
+        "sample_bdi_2025-01-02_page_0001.json",
+        "sample_bdi_2025-01-03_page_0001.json",
+    ]

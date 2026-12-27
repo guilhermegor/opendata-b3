@@ -102,3 +102,31 @@ def test_init_bare_string_and_blank_names_fail_loudly() -> None:
     for bad in ("PETROBRAS", ["  "]):
         with pytest.raises(ValueError, match="trading_names"):
             B3ListedCashDividendsReader(bad)
+
+
+def test_raw_pages_of_two_companies_are_kept_apart(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Two reads of different companies keep both; a name is made safe for a file."""
+    _install(monkeypatch, {"PETROBRAS": 1, "KLABIN S/A": 1})
+    for str_name in ("PETROBRAS", "KLABIN S/A", "PETROBRAS"):
+        B3ListedCashDividendsReader([str_name], path_raw=tmp_path).read()
+
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "b3_listed_cash_dividends_KLABIN%20S%2FA_page_0001.json",
+        "b3_listed_cash_dividends_PETROBRAS_page_0001.json",
+    ]
+
+
+def test_raw_pages_of_a_repeated_name_are_all_kept(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A name listed twice is fetched twice; the second response does not replace the first."""
+    _install(monkeypatch, {"PETROBRAS": 1})
+    df_out = B3ListedCashDividendsReader(["PETROBRAS", "PETROBRAS"], path_raw=tmp_path).read()
+
+    assert len(df_out) == 2
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "b3_listed_cash_dividends_PETROBRAS+1_page_0001.json",
+        "b3_listed_cash_dividends_PETROBRAS_page_0001.json",
+    ]

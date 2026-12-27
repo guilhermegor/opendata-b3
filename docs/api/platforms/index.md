@@ -45,7 +45,9 @@ tabela**, com uma linha por mercado ou contrato.
   página (vem dos marcadores de rodapé), por isso o prefixo `INFERIDO_`.
 - **Sem data de referência.** As páginas não imprimem data; `updated_at` (proveniência) é o
   momento da coleta.
-- **Leitura.** `Reader().read()` não recebe data. `path_raw` guarda a página HTML bruta
-  (camada _bronze_).
+- **Leitura.** `Reader().read()` não recebe data.
+- **Artefato bruto.** `path_raw` guarda a página HTML bruta (camada _bronze_) como
+  `<source_key>_page.html`. _Readers_ diferentes podem usar o mesmo diretório. Uma nova leitura do
+  mesmo _reader_ substitui o arquivo: para guardar o histórico, use um diretório por coleta.
 
 Duas leituras da mesma página baixam a página duas vezes: cada _reader_ é independente.

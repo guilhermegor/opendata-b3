@@ -160,3 +160,13 @@ def test_a_whitespace_only_date_is_missing(monkeypatch: pytest.MonkeyPatch) -> N
     list_row[5] = "   "
 
     assert _read(monkeypatch, [list_row])["DATA_DE_VENCIMENTO"].isna().all()
+
+
+def test_raw_files_carry_the_source_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Page, ZIP and workbook folder are named after the reader."""
+    _serve(monkeypatch, _ROWS)
+    WarrantiesInternationalSecuritiesReader(path_raw=tmp_path).read()
+
+    list_names = [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
+    assert len(list_names) == 3
+    assert all(name.startswith("warranties_international_securities_") for name in list_names)

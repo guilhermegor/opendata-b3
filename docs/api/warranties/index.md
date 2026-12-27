@@ -32,3 +32,17 @@ os _readers_ desta seção não recebem `date_ref` e não há histórico. O `upd
   `WarrantiesInternationalSecuritiesReader`.
 - **[Limites de ações, units e ETFs](warranties_stocks_units_etfs.md)** —
   `WarrantiesStocksUnitsEtfsReader`: mês atual e anterior, com o mês no nome do arquivo.
+
+---
+
+## Artefato bruto — `path_raw`
+
+Cada _reader_ grava, com o seu `source_key` no início do nome:
+
+- `<source_key>_page.html`, a página;
+- `<source_key>_<nome da B3>.zip`, o ZIP;
+- `<source_key>_workbook/`, a pasta com as planilhas extraídas.
+
+_Readers_ diferentes podem usar o mesmo diretório. Uma nova leitura do mesmo _reader_ substitui os
+arquivos de mesmo nome. A B3 não publica os retratos anteriores: para guardar o histórico, use um
+diretório por coleta. Planilhas antigas com outro nome ficam na pasta, mas não são lidas.

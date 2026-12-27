@@ -68,3 +68,20 @@ def test_read_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     df_out = OptionsSettlementCalendarReader().read()
     assert len(df_out) == 1
     assert {"MES", "DIA", "DETALHE", "updated_at"} <= set(df_out.columns)
+
+
+def test_raw_page_carries_the_source_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The kept page does not take the name other HTML readers use."""
+
+    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+        path_dest.write_text(_table([_ROW_IBOV]), encoding="utf-8")
+        return path_dest
+
+    monkeypatch.setattr(
+        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    )
+    OptionsSettlementCalendarReader(path_raw=tmp_path).read()
+
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "options_settlement_calendar_page.html"
+    ]

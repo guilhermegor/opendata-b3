@@ -193,6 +193,11 @@ _bronze_ seja autodescritiva e rastreável.
 - **Um caminho** — o artefato **bruto e intacto** (`.zip`) é gravado ali e **mantido**, _antes_ de
   qualquer _parsing_ — os bytes exatos que uma quebra de contrato produziria ficam reproduzíveis.
 
+O nome é `download_` seguido do nome do arquivo na B3, que traz o código e a data
+(`download_IN261223.zip`, `download_RE261223.ex_`). Arquivos e pregões diferentes podem ficar no
+mesmo diretório. Uma nova leitura do mesmo arquivo e do mesmo pregão o substitui. _Readers_ que
+leem o mesmo arquivo da B3 compartilham o download.
+
 ---
 
 ## Validação por contrato

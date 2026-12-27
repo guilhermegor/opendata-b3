@@ -35,7 +35,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.surface_scena
 )
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
-from opendata_b3._internal.utils.http_downloader import download_file
+from opendata_b3._internal.utils.http_downloader import download_file, url_filename
 from opendata_b3._internal.utils.provenance import resolve_package_version, stamp_provenance
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.remote_zip import RemoteZipMember, iter_member, list_members
@@ -407,7 +407,7 @@ class SurfaceScenariosReader(IngestionReader):
         with raw_workspace(self.path_raw) as path_dir:
             path_zip = download_file(
                 str_url,
-                path_dir / "download",
+                path_dir / url_filename(str_url),
                 int_timeout_s=_FP_TIMEOUT_S,
                 cls_retry_policy=self._cls_retry_policy or _FP_RETRY_POLICY,
             )

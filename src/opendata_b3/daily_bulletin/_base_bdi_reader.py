@@ -536,7 +536,7 @@ class _BaseBdiReader(IngestionReader):
         str_url = self.build_url(int_page)
         path_page = download_file(
             str_url,
-            path_dir / f"page_{int_page:04d}.json",
+            path_dir / f"{self.str_source_key}_{self.date_ref:%Y-%m-%d}_page_{int_page:04d}.json",
             bytes_payload=_REQUEST_PAYLOAD,
             str_content_type=_REQUEST_CONTENT_TYPE,
         )

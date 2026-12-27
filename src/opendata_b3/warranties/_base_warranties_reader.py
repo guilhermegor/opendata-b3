@@ -212,7 +212,11 @@ class BaseWarrantiesReader(IngestionReader):
         self._cls_retry_policy = cls_retry_policy
 
     def _download_workbooks(
-        self, str_page_url: str, fn_find: Callable[[str], str], path_dir: Path
+        self,
+        str_page_url: str,
+        fn_find: Callable[[str], str],
+        path_dir: Path,
+        str_source_key: str,
     ) -> tuple[str, Path, list[Path]]:
         """Fetch the page, follow its ZIP link and extract the workbooks.
 
@@ -224,6 +228,8 @@ class BaseWarrantiesReader(IngestionReader):
             Returns the ZIP URL from the page source.
         path_dir : pathlib.Path
             Workspace directory.
+        str_source_key : str
+            Prefix of every file name: two readers download a ZIP of the same name.
 
         Returns
         -------
@@ -233,12 +239,14 @@ class BaseWarrantiesReader(IngestionReader):
         from opendata_b3._internal.utils.http_downloader import downloader_for, url_filename
 
         fn_download = downloader_for(self._cls_retry_policy)
-        path_page = fn_download(str_page_url, path_dir / "page.html")
+        path_page = fn_download(str_page_url, path_dir / f"{str_source_key}_page.html")
         str_zip_url = fn_find(path_page.read_text(encoding="utf-8"))
-        path_zip = fn_download(str_zip_url, path_dir / url_filename(unquote(str_zip_url)))
+        path_zip = fn_download(
+            str_zip_url, path_dir / f"{str_source_key}_{url_filename(unquote(str_zip_url))}"
+        )
         list_xlsx = sorted(
             path
-            for path in extract_all(path_zip, path_dir / "workbook")
+            for path in extract_all(path_zip, path_dir / f"{str_source_key}_workbook")
             if path.suffix.lower() == ".xlsx"
         )
         return str_zip_url, path_zip, list_xlsx

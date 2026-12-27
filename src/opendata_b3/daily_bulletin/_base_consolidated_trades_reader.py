@@ -307,7 +307,10 @@ class _BaseConsolidatedTradesReader(IngestionReader):
         fn_download = downloader_for(self._cls_retry_policy)
         str_request_url = self.build_request_url()
         with raw_workspace(self.path_raw) as path_dir:
-            path_request = fn_download(str_request_url, path_dir / "request.json")
+            path_request = fn_download(
+                str_request_url,
+                path_dir / f"{self.str_source_key}_{self.date_ref:%Y-%m-%d}_request.json",
+            )
             str_url = self.build_download_url(self.parse_token(path_request))
             path_download = fn_download(
                 str_url, path_dir / f"{self.str_file_name}_{self.date_ref:%Y%m%d}.csv"

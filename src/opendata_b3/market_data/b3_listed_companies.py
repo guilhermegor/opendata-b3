@@ -79,7 +79,7 @@ class B3ListedCompaniesReader(_BaseListedCompaniesReader):
         fn_download = downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
             list_rows, list_pages, str_url = self._read_pages(
-                fn_download, path_dir, {}, "companies"
+                fn_download, path_dir, {}, self.str_source_key
             )
             self._check_fields(list_rows)
             df_raw = pd.DataFrame(

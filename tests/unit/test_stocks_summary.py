@@ -3,6 +3,8 @@
 The lifecycle itself is covered by ``test_base_bdi_reader``; what matters here is that this
 reader **declares** the right things — endpoint, contract, dtypes, pagination mode — and that
 its declarations actually produce a correct frame end to end, offline.
+
+Summing money must stay exact too: it is what the warehouse will do.
 """
 
 from __future__ import annotations

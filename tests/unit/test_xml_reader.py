@@ -17,6 +17,13 @@ instrument one of those legs references by id.
 
 The count document adds the header block a regulatory envelope uses to declare how many records it
 carries; ``{count}`` is substituted so a test can make the declaration lie.
+
+In the two-record document only the future carries the contract multiplier; its string form proves
+the exact scale survived, which a binary float would not. A field reached from the record rather
+than the sub-block shows the row filter did not narrow the row anchor. In the join document leg 1
+points at a record present in the file (the lookup spans every record, including one the row filter
+excluded), and leg 2 points at an instrument absent from it, which stays unresolved, never a stale
+carry-over.
 """
 
 from __future__ import annotations

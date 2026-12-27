@@ -16,6 +16,11 @@ a single XML, a shape B3 never publishes, which is why every reader in the famil
 tests while failing on every real file.
 
 The sample was taken from the 2026-07-29 trading session; every record carries that report date.
+
+The per-record report date resolves for every row and is the session date; the common attribute
+block is present on every instrument type, so those columns never go null; a known real ticker
+resolves through the wildcard; provenance travels with the data. The tickers asserted for the
+latest snapshot are absent from the early one, so they land only when the late one wins.
 """
 
 from __future__ import annotations

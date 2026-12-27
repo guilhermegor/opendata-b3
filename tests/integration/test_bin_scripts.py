@@ -12,6 +12,8 @@ See ``tests/CLAUDE.md`` (Testing shell scripts) for the convention. Two seams ar
 covered: ``bin/poetry_exec.sh`` (the Poetry resolver wrapper every recipe routes
 through) and ``bin/precommit.sh`` (hook install that must skip gracefully off a git
 work tree instead of aborting ``init``).
+
+``resolve_poetry`` is stubbed where needed so no test writes to the user's Poetry config.
 """
 
 from collections.abc import Mapping
@@ -118,88 +120,28 @@ def _print_status(str_status: str) -> subprocess.CompletedProcess:
     )
 
 
-@pytest.fixture
-def cls_result_a_known_status_prints_its_marker() -> object:
-    """Arrange this case: a valid status keeps its coloured marker and stays on stdout.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
-    """
-    return _print_status("warning")
-
-
-def test_a_known_status_prints_its_marker_on_stdout_reporting_probe_message(
-    cls_result_a_known_status_prints_its_marker: object,
-) -> None:
-    """A known status prints its marker on stdout reporting probe message."""
-    cls_result = cls_result_a_known_status_prints_its_marker
+def test_a_known_status_prints_its_marker_on_stdout() -> None:
+    """A valid status keeps its coloured marker and stays on stdout."""
+    cls_result = _print_status("warning")
 
     assert "probe message" in cls_result.stdout
-
-
-def test_a_known_status_prints_its_marker_on_stdout_reporting_(
-    cls_result_a_known_status_prints_its_marker: object,
-) -> None:
-    """A known status prints its marker on stdout reporting ."""
-    cls_result = cls_result_a_known_status_prints_its_marker
-
     assert "[!]" in cls_result.stdout
 
 
-@pytest.fixture
-def arranged_an_unknown_status_is_named_on() -> tuple:
-    """Arrange this case: a typo'd status must be visibly wrong, not silently downgraded.
+def test_an_unknown_status_is_named_on_stderr_not_printed_as_plain_output() -> None:
+    """A typo'd status must be visibly wrong, not silently downgraded.
 
     The fallback branch used to print an UNMARKED ``[ ] message`` on stdout, so a
     misspelled ``warn`` rendered exactly like neutral chatter — 35 such calls existed
     across the scaffolds, every one a warning nobody could pick out of the log. The
     branch now routes to stderr and names the offending status.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_actual, as arranged.
     """
     cls_result = _print_status("warn")
+
     str_actual = cls_result.stdout
-    return cls_result, str_actual
-
-
-def test_an_unknown_status_is_named_on_stderr_not_with_isinstance_str_actual_str(
-    arranged_an_unknown_status_is_named_on: tuple,
-) -> None:
-    """An unknown status is named on stderr not with isinstance str actual str."""
-    _, str_actual = arranged_an_unknown_status_is_named_on
-
     assert isinstance(str_actual, str)
-
-
-def test_an_unknown_status_is_named_on_stderr_not_printed_with_not_str_actual(
-    arranged_an_unknown_status_is_named_on: tuple,
-) -> None:
-    """An unknown status is named on stderr not printed with not str actual."""
-    _, str_actual = arranged_an_unknown_status_is_named_on
-
     assert not str_actual
-
-
-def test_an_unknown_status_is_named_on_stderr_not_checking_unknown_status_warn(
-    arranged_an_unknown_status_is_named_on: tuple,
-) -> None:
-    """An unknown status is named on stderr not checking unknown status warn."""
-    cls_result, _ = arranged_an_unknown_status_is_named_on
-
     assert "unknown status 'warn'" in cls_result.stderr
-
-
-def test_an_unknown_status_is_named_on_stderr_not_printed_reporting_probe_message(
-    arranged_an_unknown_status_is_named_on: tuple,
-) -> None:
-    """An unknown status is named on stderr not printed reporting probe message."""
-    cls_result, _ = arranged_an_unknown_status_is_named_on
-
     assert "probe message" in cls_result.stderr
 
 
@@ -251,58 +193,18 @@ def test_poetry_exec_no_args_exits_with_usage_error() -> None:
     assert not str_actual
 
 
-@pytest.fixture
-def arranged_poetry_exec_version_keeps_stdout_clean() -> tuple:
-    """Arrange the case below.
-
-    ``version -s`` returns only the version on stdout; chatter goes to stderr.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_version, as arranged.
-    """
+def test_poetry_exec_version_keeps_stdout_clean() -> None:
+    """``version -s`` returns only the version on stdout; chatter goes to stderr."""
     cls_result = _run("poetry_exec.sh", "version", "-s")
     _skip_unless(
         cls_result.returncode == 0,
         str_reason="Poetry could not be resolved -- offline/CI integration guard only",
     )
+
     str_version = cls_result.stdout.strip()
-    return cls_result, str_version
-
-
-def test_poetry_exec_version_keeps_stdout_clean_with_str_version(
-    arranged_poetry_exec_version_keeps_stdout_clean: tuple,
-) -> None:
-    """Poetry exec version keeps stdout clean with str version."""
-    _, str_version = arranged_poetry_exec_version_keeps_stdout_clean
-
     assert str_version
-
-
-def test_poetry_exec_version_keeps_stdout_clean_not_naming_n(
-    arranged_poetry_exec_version_keeps_stdout_clean: tuple,
-) -> None:
-    """Poetry exec version keeps stdout clean not naming n."""
-    _, str_version = arranged_poetry_exec_version_keeps_stdout_clean
-
     assert "\n" not in str_version
-
-
-def test_poetry_exec_version_keeps_stdout_clean_not_reporting_detected_os(
-    arranged_poetry_exec_version_keeps_stdout_clean: tuple,
-) -> None:
-    """Poetry exec version keeps stdout clean not reporting detected os."""
-    cls_result, _ = arranged_poetry_exec_version_keeps_stdout_clean
-
     assert "Detected OS" not in cls_result.stdout
-
-
-def test_poetry_exec_version_keeps_stdout_clean_reporting_detected_os(
-    arranged_poetry_exec_version_keeps_stdout_clean: tuple,
-) -> None:
-    """Poetry exec version keeps stdout clean reporting detected os."""
-    cls_result, _ = arranged_poetry_exec_version_keeps_stdout_clean
 
     assert "Detected OS" in cls_result.stderr
 
@@ -323,11 +225,8 @@ def test_precommit_skips_gracefully_off_git_tree(tmp_path: Path) -> None:
     assert "skipping pre-commit hooks" in str_output
 
 
-@pytest.fixture
-def arranged_precommit_registers_safe_directory_for_shared(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    A dubious-ownership work tree self-heals: the script registers a git safe.directory.
+def test_precommit_registers_safe_directory_for_shared_worktree(tmp_path: Path) -> None:
+    """A dubious-ownership work tree self-heals: the script registers a git safe.directory.
 
     Simulates a shared / network checkout owned by another user via
     ``GIT_TEST_ASSUME_DIFFERENT_OWNER=1`` plus a throwaway global git config, then asserts the
@@ -339,16 +238,6 @@ def arranged_precommit_registers_safe_directory_for_shared(tmp_path: Path) -> tu
     ----------
     tmp_path : pathlib.Path
         Pytest throwaway dir; a real git work tree is initialised inside it.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        path_repo, str_output, str_cfg, as arranged.
     """
     _skip_unless(_STR_GIT is not None, str_reason="git not available -- integration guard only")
     path_repo = tmp_path / "repo"
@@ -359,6 +248,7 @@ def arranged_precommit_registers_safe_directory_for_shared(tmp_path: Path) -> tu
     subprocess.run(  # noqa: S603 - fixed argv
         [str(_STR_GIT), "init", "-q", str(path_repo)], check=True
     )
+
     dict_env = {
         "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1",
         "GIT_CONFIG_GLOBAL": str(path_global_cfg),
@@ -370,34 +260,10 @@ def arranged_precommit_registers_safe_directory_for_shared(tmp_path: Path) -> tu
         "dubious ownership" in str_output or path_global_cfg.exists(),
         str_reason="git build does not honour GIT_TEST_ASSUME_DIFFERENT_OWNER -- guard only",
     )
+
     str_cfg = path_global_cfg.read_text(encoding="utf-8") if path_global_cfg.exists() else ""
-    return path_repo, str_output, str_cfg
-
-
-def test_precommit_registers_safe_directory_for_shared_worktree_naming_safe(
-    arranged_precommit_registers_safe_directory_for_shared: tuple,
-) -> None:
-    """Precommit registers safe directory for shared worktree naming safe."""
-    _, _, str_cfg = arranged_precommit_registers_safe_directory_for_shared
-
     assert "safe" in str_cfg
-
-
-def test_precommit_registers_safe_directory_for_shared_with_str_path_repo_in_str(
-    arranged_precommit_registers_safe_directory_for_shared: tuple,
-) -> None:
-    """Precommit registers safe directory for shared with str path repo in str."""
-    path_repo, _, str_cfg = arranged_precommit_registers_safe_directory_for_shared
-
     assert str(path_repo) in str_cfg or "%(prefix)" in str_cfg
-
-
-def test_precommit_registers_safe_directory_for_not_reporting_no_git_repository_here(
-    arranged_precommit_registers_safe_directory_for_shared: tuple,
-) -> None:
-    """Precommit registers safe directory for not reporting no git repository here."""
-    _, str_output, _ = arranged_precommit_registers_safe_directory_for_shared
-
     assert "No git repository here" not in str_output
 
 
@@ -447,77 +313,32 @@ def test_prune_drops_every_db_driver_for_sqlite(tmp_path: Path) -> None:
     assert list_kept == ["beartype>=0.22", "pandas>=2.0"]
 
 
-@pytest.fixture
-def list_drivers_prune_keeps_only_the_configured_backends(
-    tmp_path: Path, *, str_backend: str
-) -> list:
-    """Arrange this case: each backend keeps its own driver and drops the other three.
+@pytest.mark.parametrize(
+    ("str_backend", "str_driver"),
+    [
+        ("postgresql", "psycopg"),
+        ("mysql", "mysql-connector-python"),
+        ("mariadb", "mysql-connector-python"),
+        ("mssql", "pyodbc"),
+        ("oracle", "oracledb"),
+        ("PostgreSQL", "psycopg"),
+        ("ORACLE", "oracledb"),
+    ],
+)
+def test_prune_keeps_only_the_configured_backends_driver(
+    tmp_path: Path, *, str_backend: str, str_driver: str
+) -> None:
+    """Each backend keeps its own driver and drops the other three.
 
     The negative half matters as much as the positive one: pruning that dropped the driver the
     project actually needs would break the install it exists to protect.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-    str_backend : str
-        Input of the arrangement.
-
-    Returns
-    -------
-    list
-        list_drivers, as arranged.
     """
     list_kept = _run_prune(tmp_path, str_backend=str_backend)
     set_known_drivers = {"pyodbc", "oracledb", "psycopg", "mysql-connector-python"}
-    return [line for line in list_kept if line.split(">")[0].split("<")[0] in set_known_drivers]
-
-
-@pytest.mark.parametrize(
-    ("str_backend", "str_driver"),
-    [
-        ("postgresql", "psycopg"),
-        ("mysql", "mysql-connector-python"),
-        ("mariadb", "mysql-connector-python"),
-        ("mssql", "pyodbc"),
-        ("oracle", "oracledb"),
-        ("PostgreSQL", "psycopg"),
-        ("ORACLE", "oracledb"),
-    ],
-)
-def test_prune_keeps_only_the_configured_backends_driver_with_one_row(
-    list_drivers_prune_keeps_only_the_configured_backends: list,
-    *,
-    str_driver: str,
-    str_backend: str,
-) -> None:
-    """Prune keeps only the configured backends driver with one row."""
-    list_drivers = list_drivers_prune_keeps_only_the_configured_backends
-
+    list_drivers = [
+        line for line in list_kept if line.split(">")[0].split("<")[0] in set_known_drivers
+    ]
     assert len(list_drivers) == 1
-
-
-@pytest.mark.parametrize(
-    ("str_backend", "str_driver"),
-    [
-        ("postgresql", "psycopg"),
-        ("mysql", "mysql-connector-python"),
-        ("mariadb", "mysql-connector-python"),
-        ("mssql", "pyodbc"),
-        ("oracle", "oracledb"),
-        ("PostgreSQL", "psycopg"),
-        ("ORACLE", "oracledb"),
-    ],
-)
-def test_prune_keeps_only_the_configured_backends_with_list_drivers_0_startswith_str(
-    list_drivers_prune_keeps_only_the_configured_backends: list,
-    *,
-    str_driver: str,
-    str_backend: str,
-) -> None:
-    """Prune keeps only the configured backends with list drivers 0 startswith str."""
-    list_drivers = list_drivers_prune_keeps_only_the_configured_backends
-
     assert list_drivers[0].startswith(str_driver)
 
 
@@ -534,11 +355,8 @@ _GLYPH_GATES = (
 )
 
 
-@pytest.fixture
-def arranged_gate_reports_a_finding_under_cp1252(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    A gate must survive a cp1252 stdout while PRINTING its non-ASCII status glyph.
+def test_gate_reports_a_finding_under_cp1252_stdout(tmp_path: Path) -> None:
+    """A gate must survive a cp1252 stdout while PRINTING its non-ASCII status glyph.
 
     Windows defaults stdout to cp1252, which cannot encode ``❌``, so the script died with
     UnicodeEncodeError before reporting anything — and because these back an ``always_run``
@@ -548,16 +366,6 @@ def arranged_gate_reports_a_finding_under_cp1252(tmp_path: Path) -> tuple:
     The violation is deliberate: a gate run over clean sources prints no glyph and would pass
     this test with the fix removed. ``PYTHONIOENCODING`` turns an OS-specific defect into an
     ordinary local test.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_run, str_output, as arranged.
     """
     path_src = tmp_path / "src"
     path_src.mkdir()
@@ -574,24 +382,7 @@ def arranged_gate_reports_a_finding_under_cp1252(tmp_path: Path) -> tuple:
         check=False,
     )
     str_output = (cls_run.stdout or "") + (cls_run.stderr or "")
-    return cls_run, str_output
-
-
-def test_gate_reports_a_finding_under_cp1252_stdout_not_reporting_unicodeencodeerror(
-    arranged_gate_reports_a_finding_under_cp1252: tuple,
-) -> None:
-    """Gate reports a finding under cp1252 stdout not reporting unicodeencodeerror."""
-    _, str_output = arranged_gate_reports_a_finding_under_cp1252
-
     assert "UnicodeEncodeError" not in str_output
-
-
-def test_gate_reports_a_finding_under_cp1252_stdout_exit_code(
-    arranged_gate_reports_a_finding_under_cp1252: tuple,
-) -> None:
-    """Gate reports a finding under cp1252 stdout exit code."""
-    cls_run, _ = arranged_gate_reports_a_finding_under_cp1252
-
     assert cls_run.returncode == 1, "the gate must still report the violation, not crash"
 
 
@@ -680,31 +471,21 @@ def test_corporate_ca_bundle_is_a_union_not_a_replacement(tmp_path: Path) -> Non
     assert str_bundle.count("BEGIN CERTIFICATE") > 2
 
 
-@pytest.fixture
-def arranged_bundle_construction_refuses_when_only_the(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    With no certifi and no host bundle, writing the file would narrow the trust store.
+def test_bundle_construction_refuses_when_only_the_corporate_ca_is_available(
+    tmp_path: Path,
+) -> None:
+    """With no certifi and no host bundle, writing the file would narrow the trust store.
 
     A union of exactly one source is a replacement wearing the word "union" — the same defect
     this function exists to remove, reached from the other direction. It must fail loudly so
     the caller leaves TLS settings untouched, rather than write a one-certificate bundle that
     breaks every connection not through the proxy.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        path_bin, cls_run, as arranged.
     """
     path_bin = tmp_path / "bin"
     _materialise_bin_lib(path_bin)
     path_corporate = path_bin / "corporate_ca.pem"
     path_corporate.write_text(_fake_pem("Q09SUE9SQVRFQ0E="), encoding="utf-8")
+
     dict_env = {k: v for k, v in os.environ.items() if k not in _CA_ENV_VARS}
     path_sitecustomize = tmp_path / "sitecustomize.py"
     path_sitecustomize.write_text(
@@ -719,6 +500,7 @@ def arranged_bundle_construction_refuses_when_only_the(tmp_path: Path) -> tuple:
         encoding="utf-8",
     )
     dict_env["PYTHONPATH"] = str(tmp_path)
+
     str_bash = shutil.which("bash") or "bash"
     str_script = (
         f'source "{path_bin}/lib/common.sh"; source "{path_bin}/lib/bootstrap.sh"; '
@@ -734,33 +516,8 @@ def arranged_bundle_construction_refuses_when_only_the(tmp_path: Path) -> tuple:
         errors="replace",
         check=False,
     )
-    return path_bin, cls_run
-
-
-def test_bundle_construction_refuses_when_only_the_corporate_ca_is_exit_code(
-    arranged_bundle_construction_refuses_when_only_the: tuple,
-) -> None:
-    """Bundle construction refuses when only the corporate ca is exit code."""
-    _, cls_run = arranged_bundle_construction_refuses_when_only_the
-
     assert cls_run.returncode != 0, "a corporate-only bundle must not be written"
-
-
-def test_bundle_construction_refuses_when_only_the_with_not_path_bin_ca_bundle(
-    arranged_bundle_construction_refuses_when_only_the: tuple,
-) -> None:
-    """Bundle construction refuses when only the with not path bin ca bundle."""
-    path_bin, _ = arranged_bundle_construction_refuses_when_only_the
-
     assert not (path_bin / "ca_bundle.pem").exists()
-
-
-def test_bundle_construction_refuses_when_only_the_reporting_narrows_the_trust_store(
-    arranged_bundle_construction_refuses_when_only_the: tuple,
-) -> None:
-    """Bundle construction refuses when only the reporting narrows the trust store."""
-    _, cls_run = arranged_bundle_construction_refuses_when_only_the
-
     assert "narrows the trust store" in cls_run.stderr
 
 
@@ -894,11 +651,8 @@ def test_clean_index_guard_is_inert_off_a_git_tree(tmp_path: Path) -> None:
     assert cls_result.returncode == 0
 
 
-@pytest.fixture
-def str_output_poe_exec_resolves_the_print_status(tmp_path: Path) -> str:
-    """Arrange the case below.
-
-    ``poe_exec.sh`` must source the lib defining ``print_status``, which it calls.
+def test_poe_exec_resolves_the_print_status_it_calls(tmp_path: Path) -> None:
+    """``poe_exec.sh`` must source the lib defining ``print_status``, which it calls.
 
     Inherited from the ``tasks.sh`` test this replaces, because the DEFECT outlived the file.
     Measured then: ``./tasks.sh init`` exited **127** at ``enable_repo_rules`` with
@@ -919,16 +673,6 @@ def str_output_poe_exec_resolves_the_print_status(tmp_path: Path) -> str:
     ----------
     tmp_path : pathlib.Path
         Pytest throwaway dir that holds the stub.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    str
-        str_output, as arranged.
     """
     path_stub = _write(tmp_path / "poetry", str_text='#!/bin/bash\n[ "$1" = --version ]\n')
     path_stub.chmod(0o755)
@@ -942,67 +686,21 @@ def str_output_poe_exec_resolves_the_print_status(tmp_path: Path) -> str:
         cwd=str(path_exec.parents[1]),
         env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
     )
-    return cls_result.stdout + cls_result.stderr
-
-
-def test_poe_exec_resolves_the_print_not_reporting_print_status_command_not_found(
-    str_output_poe_exec_resolves_the_print_status: str,
-) -> None:
-    """Poe exec resolves the print not reporting print status command not found."""
-    str_output = str_output_poe_exec_resolves_the_print_status
-
+    str_output = cls_result.stdout + cls_result.stderr
     assert "print_status: command not found" not in str_output
-
-
-def test_poe_exec_resolves_the_print_status_it_not_reporting_print_status_not_found(
-    str_output_poe_exec_resolves_the_print_status: str,
-) -> None:
-    """Poe exec resolves the print status it not reporting print status not found."""
-    str_output = str_output_poe_exec_resolves_the_print_status
-
     assert "print_status: not found" not in str_output
 
 
-@pytest.fixture
-def str_source_get_corporate_ca_never_disables_tls() -> str:
-    """Arrange this case: the script must not reach the network with verification switched off.
+def test_get_corporate_ca_never_disables_tls_verification() -> None:
+    """The script must not reach the network with verification switched off.
 
     Structural, because the behaviour it excludes cannot be observed from a passing run: the
     previous version set ``CERT_NONE`` and ``check_hostname = False`` to capture a proxy's
     substituted certificate. Reading the OS trust store needs neither.
-
-    Returns
-    -------
-    str
-        str_source, as arranged.
     """
-    return _bin_script("get_corporate_ca.sh").read_text(encoding="utf-8")
-
-
-def test_get_corporate_ca_never_disables_tls_verification_not_naming_cert_none(
-    str_source_get_corporate_ca_never_disables_tls: str,
-) -> None:
-    """Get corporate ca never disables tls verification not naming cert none."""
-    str_source = str_source_get_corporate_ca_never_disables_tls
-
+    str_source = _bin_script("get_corporate_ca.sh").read_text(encoding="utf-8")
     assert "CERT_NONE" not in str_source
-
-
-def test_get_corporate_ca_never_disables_tls_verification_not_naming_check_hostname(
-    str_source_get_corporate_ca_never_disables_tls: str,
-) -> None:
-    """Get corporate ca never disables tls verification not naming check hostname."""
-    str_source = str_source_get_corporate_ca_never_disables_tls
-
     assert "check_hostname" not in str_source
-
-
-def test_get_corporate_ca_never_disables_tls_verification_naming_enum_certificates(
-    str_source_get_corporate_ca_never_disables_tls: str,
-) -> None:
-    """Get corporate ca never disables tls verification naming enum certificates."""
-    str_source = str_source_get_corporate_ca_never_disables_tls
-
     assert "enum_certificates" in str_source
 
 
@@ -1038,116 +736,37 @@ def _stub_poetry(path_dir: Path, *, str_export_body: str) -> dict[str, str]:
     return {"PATH": f"{path_dir}{os.pathsep}{os.environ['PATH']}"}
 
 
-@pytest.fixture
-def arranged_export_deps_writes_the_lock_file(tmp_path: Path) -> tuple:
-    """Arrange this case: the happy path forwards ``--output`` and reports the artifact it wrote.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        path_out, cls_result, as arranged.
-    """
+def test_export_deps_writes_the_lock_file(tmp_path: Path) -> None:
+    """The happy path forwards ``--output`` and reports the artifact it wrote."""
     path_out = tmp_path / "requirements-lock.txt"
     dict_env = _stub_poetry(tmp_path, str_export_body='\tprintf "pandas==2.2.0\\n" >"$5"; exit 0')
     dict_env["OUTPUT_FILE"] = str(path_out)
+
     cls_result = _run("export_deps.sh", dict_env=dict_env)
-    return path_out, cls_result
-
-
-def test_export_deps_writes_the_lock_file_exit_code(
-    arranged_export_deps_writes_the_lock_file: tuple,
-) -> None:
-    """Export deps writes the lock file exit code."""
-    _, cls_result = arranged_export_deps_writes_the_lock_file
 
     assert cls_result.returncode == 0
-
-
-def test_export_deps_writes_the_lock_file_checking_path_out_read_text_encoding(
-    arranged_export_deps_writes_the_lock_file: tuple,
-) -> None:
-    """Export deps writes the lock file checking path out read text encoding."""
-    path_out, _ = arranged_export_deps_writes_the_lock_file
-
     assert path_out.read_text(encoding="utf-8") == "pandas==2.2.0\n"
-
-
-def test_export_deps_writes_the_lock_file_checking_requirements_lock_txt(
-    arranged_export_deps_writes_the_lock_file: tuple,
-) -> None:
-    """Export deps writes the lock file checking requirements lock txt."""
-    _, cls_result = arranged_export_deps_writes_the_lock_file
-
     assert "requirements-lock.txt" in cls_result.stdout + cls_result.stderr
 
 
-@pytest.fixture
-def arranged_export_deps_reprints_what_poetry_said(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    A failure must surface Poetry's OWN words, never a guess about discarded output.
+def test_export_deps_reprints_what_poetry_said_on_failure(tmp_path: Path) -> None:
+    """A failure must surface Poetry's OWN words, never a guess about discarded output.
 
     The defect this guards is diagnosing a command whose output you threw away: the original
     handler asserted "the plugin is missing" about text it had sent to /dev/null, and was
     wrong. The message below is the one only Poetry could have produced.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     dict_env = _stub_poetry(
         tmp_path, str_export_body='\techo "The command \\"export\\" does not exist." >&2; exit 1'
     )
     dict_env["OUTPUT_FILE"] = str(tmp_path / "requirements-lock.txt")
+
     cls_result = _run("export_deps.sh", dict_env=dict_env)
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_export_deps_reprints_what_poetry_said_on_failure_exit_code(
-    arranged_export_deps_reprints_what_poetry_said: tuple,
-) -> None:
-    """Export deps reprints what poetry said on failure exit code."""
-    cls_result, _ = arranged_export_deps_reprints_what_poetry_said
 
     assert cls_result.returncode != 0
-
-
-def test_export_deps_reprints_what_poetry_said_on_naming_the_command_export_does_not(
-    arranged_export_deps_reprints_what_poetry_said: tuple,
-) -> None:
-    """Export deps reprints what poetry said on naming the command export does not."""
-    _, str_all = arranged_export_deps_reprints_what_poetry_said
-
     assert 'The command "export" does not exist.' in str_all
-
-
-def test_export_deps_reprints_what_poetry_said_on_failure_naming_resolved_poetry(
-    arranged_export_deps_reprints_what_poetry_said: tuple,
-) -> None:
-    """Export deps reprints what poetry said on failure naming resolved poetry."""
-    _, str_all = arranged_export_deps_reprints_what_poetry_said
-
     assert "Resolved Poetry:" in str_all
-
-
-def test_export_deps_reprints_what_poetry_said_naming_self_add_poetry_plugin_export(
-    arranged_export_deps_reprints_what_poetry_said: tuple,
-) -> None:
-    """Export deps reprints what poetry said naming self add poetry plugin export."""
-    _, str_all = arranged_export_deps_reprints_what_poetry_said
-
     assert "self add poetry-plugin-export" in str_all
 
 
@@ -1230,106 +849,43 @@ def test_check_urls_uses_the_seeded_cache_inside_a_git_work_tree(tmp_path: Path)
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
 
 
-@pytest.fixture
-def arranged_check_urls_fails_on_unreachable_url(tmp_path: Path, *, str_shape: str) -> tuple:
-    """Arrange this case: a 404 must fail the gate whatever docstring shape holds it.
+@pytest.mark.parametrize("str_shape", sorted(DICT_DOCSTRING_SHAPES))
+def test_check_urls_fails_on_unreachable_url_in_every_docstring_shape(
+    tmp_path: Path, *, str_shape: str
+) -> None:
+    """A 404 must fail the gate whatever docstring shape holds it.
 
     ⚠️ Negative control. Before blueprintx#206 the hook `continue`d past every delimiter
     line, so three of these four shapes reported ``All docstring URLs are reachable`` and
     exited 0 — the failure mode this repo writes gates to prevent: a green that asserts a
     check nobody ran.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-    str_shape : str
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     (tmp_path / "module_under_test.py").write_text(
         DICT_DOCSTRING_SHAPES[str_shape], encoding="utf-8"
     )
     _seed_url_cache(tmp_path, str_url=_URL_404, str_status="404")
+
     cls_result = _run_url_hook(tmp_path)
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-@pytest.mark.parametrize("str_shape", sorted(DICT_DOCSTRING_SHAPES))
-def test_check_urls_fails_on_unreachable_url_in_every_docstring_shape_exit_code(
-    arranged_check_urls_fails_on_unreachable_url: tuple, *, str_shape: str
-) -> None:
-    """Check urls fails on unreachable url in every docstring shape exit code."""
-    cls_result, str_all = arranged_check_urls_fails_on_unreachable_url
 
     assert cls_result.returncode != 0, f"{str_shape} reported clean: {str_all}"
-
-
-@pytest.mark.parametrize("str_shape", sorted(DICT_DOCSTRING_SHAPES))
-def test_check_urls_fails_on_unreachable_url_in_every_docstring_checking_url_404(
-    arranged_check_urls_fails_on_unreachable_url: tuple, *, str_shape: str
-) -> None:
-    """Check urls fails on unreachable url in every docstring checking url 404."""
-    _, str_all = arranged_check_urls_fails_on_unreachable_url
-
     assert _URL_404 in str_all
-
-
-@pytest.mark.parametrize("str_shape", sorted(DICT_DOCSTRING_SHAPES))
-def test_check_urls_fails_on_unreachable_not_naming_all_docstring_urls_are_reachable(
-    arranged_check_urls_fails_on_unreachable_url: tuple, *, str_shape: str
-) -> None:
-    """Check urls fails on unreachable not naming all docstring urls are reachable."""
-    _, str_all = arranged_check_urls_fails_on_unreachable_url
-
     assert "All docstring URLs are reachable" not in str_all
 
 
-@pytest.fixture
-def cls_result_check_urls_passes_when_the_same(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    The positive control: the identical fixture passes when the URL answers 200.
+def test_check_urls_passes_when_the_same_url_resolves(tmp_path: Path) -> None:
+    """The positive control: the identical fixture passes when the URL answers 200.
 
     Without this pair, the test above could be satisfied by a hook that fails on everything.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
     (tmp_path / "module_under_test.py").write_text(
         DICT_DOCSTRING_SHAPES["one_line"], encoding="utf-8"
     )
     _seed_url_cache(tmp_path, str_url=_URL_404, str_status="200")
-    return _run_url_hook(tmp_path)
 
-
-def test_check_urls_passes_when_the_same_url_resolves_exit_code(
-    cls_result_check_urls_passes_when_the_same: object,
-) -> None:
-    """Check urls passes when the same url resolves exit code."""
-    cls_result = cls_result_check_urls_passes_when_the_same
+    cls_result = _run_url_hook(tmp_path)
 
     assert cls_result.returncode == 0
-
-
-def test_check_urls_passes_when_the_same_checking_all_docstring_urls_are_reachable(
-    cls_result_check_urls_passes_when_the_same: object,
-) -> None:
-    """Check urls passes when the same checking all docstring urls are reachable."""
-    cls_result = cls_result_check_urls_passes_when_the_same
-
     assert "All docstring URLs are reachable" in cls_result.stdout + cls_result.stderr
 
 
@@ -1381,47 +937,22 @@ def test_check_urls_honors_the_cache_dir_override(tmp_path: Path) -> None:
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
 
 
-@pytest.fixture
-def cls_result_check_urls_warns_and_scans_when(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    An uncreatable cache dir must fall back to a temp dir, warn, and still scan.
+def test_check_urls_warns_and_scans_when_the_cache_dir_is_uncreatable(
+    tmp_path: Path,
+) -> None:
+    """An uncreatable cache dir must fall back to a temp dir, warn, and still scan.
 
     The override sits beneath a regular file, so ``mkdir -p`` fails deterministically
     (even as root).
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
     path_blocker = tmp_path / "blocker"
     path_blocker.write_text("not a directory", encoding="utf-8")
     path_proj = tmp_path / "proj"
     path_proj.mkdir()
-    return _run_url_hook_with_cache_override(path_proj, path_cache=path_blocker / "cache")
 
-
-def test_check_urls_warns_and_scans_when_the_cache_checking_cache_dir_not_writable(
-    cls_result_check_urls_warns_and_scans_when: object,
-) -> None:
-    """Check urls warns and scans when the cache checking cache dir not writable."""
-    cls_result = cls_result_check_urls_warns_and_scans_when
+    cls_result = _run_url_hook_with_cache_override(path_proj, path_cache=path_blocker / "cache")
 
     assert "Cache dir not writable" in cls_result.stdout + cls_result.stderr
-
-
-def test_check_urls_warns_and_scans_when_the_cache_dir_is_uncreatable_exit_code(
-    cls_result_check_urls_warns_and_scans_when: object,
-) -> None:
-    """Check urls warns and scans when the cache dir is uncreatable exit code."""
-    cls_result = cls_result_check_urls_warns_and_scans_when
-
     assert cls_result.returncode == 0
 
 
@@ -1537,94 +1068,30 @@ def _run_complexity(
     )
 
 
-@pytest.fixture
-def arranged_complexity_gate_fails_on_a_function(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    ⚠️ The should-fail control (blueprintx#111): a deliberately complex module must fail.
+def test_complexity_gate_fails_on_a_function_over_the_ceiling(tmp_path: Path) -> None:
+    """⚠️ The should-fail control (blueprintx#111): a deliberately complex module must fail.
 
     Without this, every later assertion is satisfied by a gate that passes everything —
     which is precisely how this gate shipped its first draft green over 79 known violations.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     _complexity_tree(tmp_path)
+
     cls_result = _run_complexity(tmp_path)
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_complexity_gate_fails_on_a_function_over_the_ceiling_exit_code(
-    arranged_complexity_gate_fails_on_a_function: tuple,
-) -> None:
-    """Complexity gate fails on a function over the ceiling exit code."""
-    cls_result, _ = arranged_complexity_gate_fails_on_a_function
 
     assert cls_result.returncode != 0
-
-
-def test_complexity_gate_fails_on_a_function_over_the_ceiling_naming_branchy(
-    arranged_complexity_gate_fails_on_a_function: tuple,
-) -> None:
-    """Complexity gate fails on a function over the ceiling naming branchy."""
-    _, str_all = arranged_complexity_gate_fails_on_a_function
-
     assert "branchy" in str_all
-
-
-def test_complexity_gate_fails_on_a_function_over_the_ceiling_naming_c901(
-    arranged_complexity_gate_fails_on_a_function: tuple,
-) -> None:
-    """Complexity gate fails on a function over the ceiling naming c901."""
-    _, str_all = arranged_complexity_gate_fails_on_a_function
-
     assert "C901" in str_all
 
 
-@pytest.fixture
-def cls_result_complexity_gate_passes_a_clean_tree(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    The positive control, and it prints WHAT it checked — a silent gate reads as absent.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
-    """
+def test_complexity_gate_passes_a_clean_tree(tmp_path: Path) -> None:
+    """The positive control, and it prints WHAT it checked — a silent gate reads as absent."""
     _complexity_tree(tmp_path, str_marker="")
     (tmp_path / "src" / "under_test.py").write_text(_STR_SIMPLE, encoding="utf-8")
-    return _run_complexity(tmp_path)
 
-
-def test_complexity_gate_passes_a_clean_tree_exit_code(
-    cls_result_complexity_gate_passes_a_clean_tree: object,
-) -> None:
-    """Complexity gate passes a clean tree exit code."""
-    cls_result = cls_result_complexity_gate_passes_a_clean_tree
+    cls_result = _run_complexity(tmp_path)
 
     assert cls_result.returncode == 0
-
-
-def test_complexity_gate_passes_a_clean_tree_reporting_python_file_s(
-    cls_result_complexity_gate_passes_a_clean_tree: object,
-) -> None:
-    """Complexity gate passes a clean tree reporting python file s."""
-    cls_result = cls_result_complexity_gate_passes_a_clean_tree
-
     assert "Python file(s)" in cls_result.stdout
 
 
@@ -1637,39 +1104,13 @@ def test_complexity_gate_honours_a_reasoned_escape_hatch(tmp_path: Path) -> None
     assert cls_result.returncode == 0
 
 
-@pytest.fixture
-def cls_result_complexity_gate_rejects_a_hatch_with(tmp_path: Path) -> object:
-    """Arrange this case: a bare marker is not a hatch: the sentence IS the point of the mechanism.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
-    """
+def test_complexity_gate_rejects_a_hatch_with_no_reason(tmp_path: Path) -> None:
+    """A bare marker is not a hatch: the sentence IS the point of the mechanism."""
     _complexity_tree(tmp_path, str_marker="  # complexity-ok:")
-    return _run_complexity(tmp_path)
 
-
-def test_complexity_gate_rejects_a_hatch_with_no_reason_exit_code(
-    cls_result_complexity_gate_rejects_a_hatch_with: object,
-) -> None:
-    """Complexity gate rejects a hatch with no reason exit code."""
-    cls_result = cls_result_complexity_gate_rejects_a_hatch_with
+    cls_result = _run_complexity(tmp_path)
 
     assert cls_result.returncode != 0
-
-
-def test_complexity_gate_rejects_a_hatch_with_no_reason_checking_branchy(
-    cls_result_complexity_gate_rejects_a_hatch_with: object,
-) -> None:
-    """Complexity gate rejects a hatch with no reason checking branchy."""
-    cls_result = cls_result_complexity_gate_rejects_a_hatch_with
-
     assert "branchy" in cls_result.stdout + cls_result.stderr
 
 
@@ -1690,9 +1131,11 @@ def test_complexity_gate_applies_a_different_ceiling_per_tree(tmp_path: Path) ->
     assert _run_complexity(tmp_path).returncode != 0
 
 
-@pytest.fixture
-def arranged_complexity_gate_reaches_a_verdict_under(tmp_path: Path, *, str_var: str) -> tuple:
-    """Arrange this case: ruff's coloured output must never reach the gate's parsing.
+@pytest.mark.parametrize("str_var", ["FORCE_COLOR", "CLICOLOR_FORCE"])
+def test_complexity_gate_reaches_a_verdict_under_forced_colour(
+    tmp_path: Path, *, str_var: str
+) -> None:
+    """Ruff's coloured output must never reach the gate's parsing.
 
     The gate reads ruff's rendered ``path:line:col:`` line and feeds the line number into an
     arithmetic expansion. With colour on, the ANSI escapes travel with the digits and bash
@@ -1703,52 +1146,14 @@ def arranged_complexity_gate_reaches_a_verdict_under(tmp_path: Path, *, str_var:
     ⚠️ Do NOT "fix" a failure here by setting ``NO_COLOR=1`` in the gate. Measured against
     ruff 0.11.13: ``NO_COLOR`` does not win against ``FORCE_COLOR``, so that change would
     leave the defect live and this test green. The forcing variable has to be UNSET.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-    str_var : str
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     _complexity_tree(tmp_path)
+
     cls_result = _run_complexity(tmp_path, dict_extra={str_var: "3"})
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-@pytest.mark.parametrize("str_var", ["FORCE_COLOR", "CLICOLOR_FORCE"])
-def test_complexity_gate_reaches_a_verdict_under_forced_colour_exit_code(
-    arranged_complexity_gate_reaches_a_verdict_under: tuple, *, str_var: str
-) -> None:
-    """Complexity gate reaches a verdict under forced colour exit code."""
-    cls_result, str_all = arranged_complexity_gate_reaches_a_verdict_under
 
     assert cls_result.returncode != 0, f"no verdict under {str_var}: {str_all}"
-
-
-@pytest.mark.parametrize("str_var", ["FORCE_COLOR", "CLICOLOR_FORCE"])
-def test_complexity_gate_reaches_a_verdict_under_forced_colour_naming_c901(
-    arranged_complexity_gate_reaches_a_verdict_under: tuple, *, str_var: str
-) -> None:
-    """Complexity gate reaches a verdict under forced colour naming c901."""
-    _, str_all = arranged_complexity_gate_reaches_a_verdict_under
-
     assert "C901" in str_all
-
-
-@pytest.mark.parametrize("str_var", ["FORCE_COLOR", "CLICOLOR_FORCE"])
-def test_complexity_gate_reaches_a_verdict_under_forced_not_naming_syntax_error(
-    arranged_complexity_gate_reaches_a_verdict_under: tuple, *, str_var: str
-) -> None:
-    """Complexity gate reaches a verdict under forced not naming syntax error."""
-    _, str_all = arranged_complexity_gate_reaches_a_verdict_under
-
     assert "syntax error" not in str_all
 
 
@@ -1780,42 +1185,17 @@ def test_complexity_finding_carries_no_ansi_escapes(tmp_path: Path) -> None:
     assert not _RE_ANSI.search(str_payload), f"escapes leaked into: {cls_match.group()!r}"
 
 
-@pytest.fixture
-def cls_result_complexity_gate_refuses_to_report_success(tmp_path: Path) -> object:
-    """Arrange this case: zero discovered files must FAIL, never read as clean.
+def test_complexity_gate_refuses_to_report_success_on_an_empty_tree(tmp_path: Path) -> None:
+    """Zero discovered files must FAIL, never read as clean.
 
     A broken glob otherwise reports success forever — the same blindness the gate exists to
     catch, wearing the gate's own uniform.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
     shutil.copy(Path(__file__).resolve().parents[2] / "ruff.toml", tmp_path / "ruff.toml")
-    return _run_complexity(tmp_path)
 
-
-def test_complexity_gate_refuses_to_report_success_on_an_empty_tree_exit_code(
-    cls_result_complexity_gate_refuses_to_report_success: object,
-) -> None:
-    """Complexity gate refuses to report success on an empty tree exit code."""
-    cls_result = cls_result_complexity_gate_refuses_to_report_success
+    cls_result = _run_complexity(tmp_path)
 
     assert cls_result.returncode != 0
-
-
-def test_complexity_gate_refuses_to_report_checking_refusing_to_report_success(
-    cls_result_complexity_gate_refuses_to_report_success: object,
-) -> None:
-    """Complexity gate refuses to report checking refusing to report success."""
-    cls_result = cls_result_complexity_gate_refuses_to_report_success
-
     assert "refusing to report success" in cls_result.stdout + cls_result.stderr
 
 
@@ -1843,24 +1223,11 @@ def test_complexity_hatch_survives_a_formatter_wrapped_signature(tmp_path: Path)
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
 
 
-@pytest.fixture
-def cls_result_complexity_hatch_is_not_read_from(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    The scan stops at the end of the signature, so a marker in the body does not excuse.
+def test_complexity_hatch_is_not_read_from_the_function_body(tmp_path: Path) -> None:
+    """The scan stops at the end of the signature, so a marker in the body does not excuse.
 
     Without this bound, widening the search to "the next few lines" would let a comment
     anywhere near the top of a function silence the gate.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
     _complexity_tree(tmp_path)
     (tmp_path / "src" / "under_test.py").write_text(
@@ -1870,24 +1237,10 @@ def cls_result_complexity_hatch_is_not_read_from(tmp_path: Path) -> object:
         "\tif a:\n\t\treturn 1\n\tif b:\n\t\treturn 2\n\treturn 3\n",
         encoding="utf-8",
     )
-    return _run_complexity(tmp_path)
 
-
-def test_complexity_hatch_is_not_read_from_the_function_body_exit_code(
-    cls_result_complexity_hatch_is_not_read_from: object,
-) -> None:
-    """Complexity hatch is not read from the function body exit code."""
-    cls_result = cls_result_complexity_hatch_is_not_read_from
+    cls_result = _run_complexity(tmp_path)
 
     assert cls_result.returncode != 0
-
-
-def test_complexity_hatch_is_not_read_from_the_function_body_checking_branchy(
-    cls_result_complexity_hatch_is_not_read_from: object,
-) -> None:
-    """Complexity hatch is not read from the function body checking branchy."""
-    cls_result = cls_result_complexity_hatch_is_not_read_from
-
     assert "branchy" in cls_result.stdout + cls_result.stderr
 
 
@@ -1968,129 +1321,38 @@ _STR_STAMPED_READ = (
 )
 
 
-@pytest.fixture
-def arranged_provenance_gate_fires_on_a_read(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    The should-fail control: a read with no stamp must be reported, by filename.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
-    """
+def test_provenance_gate_fires_on_a_read_without_a_stamp(tmp_path: Path) -> None:
+    """The should-fail control: a read with no stamp must be reported, by filename."""
     _write(tmp_path / "src" / "loader.py", str_text=_STR_UNSTAMPED_READ)
+
     cls_result = _run_py_gate("check_provenance.py", path_root=tmp_path)
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_provenance_gate_fires_on_a_read_without_a_stamp_exit_code(
-    arranged_provenance_gate_fires_on_a_read: tuple,
-) -> None:
-    """Provenance gate fires on a read without a stamp exit code."""
-    cls_result, _ = arranged_provenance_gate_fires_on_a_read
 
     assert cls_result.returncode == 1
-
-
-def test_provenance_gate_fires_on_a_read_without_a_stamp_naming_loader_py(
-    arranged_provenance_gate_fires_on_a_read: tuple,
-) -> None:
-    """Provenance gate fires on a read without a stamp naming loader py."""
-    _, str_all = arranged_provenance_gate_fires_on_a_read
-
     assert "loader.py" in str_all
-
-
-def test_provenance_gate_fires_on_a_read_without_a_stamp_naming_stamp_provenance(
-    arranged_provenance_gate_fires_on_a_read: tuple,
-) -> None:
-    """Provenance gate fires on a read without a stamp naming stamp provenance."""
-    _, str_all = arranged_provenance_gate_fires_on_a_read
-
     assert "stamp_provenance" in str_all
 
 
-@pytest.fixture
-def cls_result_provenance_gate_passes_a_stamped_read(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    The positive control — and it must say WHAT it checked, not just stay quiet.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
-    """
+def test_provenance_gate_passes_a_stamped_read(tmp_path: Path) -> None:
+    """The positive control — and it must say WHAT it checked, not just stay quiet."""
     _write(tmp_path / "src" / "loader.py", str_text=_STR_STAMPED_READ)
-    return _run_py_gate("check_provenance.py", path_root=tmp_path)
 
-
-def test_provenance_gate_passes_a_stamped_read_exit_code(
-    cls_result_provenance_gate_passes_a_stamped_read: object,
-) -> None:
-    """Provenance gate passes a stamped read exit code."""
-    cls_result = cls_result_provenance_gate_passes_a_stamped_read
+    cls_result = _run_py_gate("check_provenance.py", path_root=tmp_path)
 
     assert cls_result.returncode == 0
-
-
-def test_provenance_gate_passes_a_stamped_read_reporting_file_s_checked(
-    cls_result_provenance_gate_passes_a_stamped_read: object,
-) -> None:
-    """Provenance gate passes a stamped read reporting file s checked."""
-    cls_result = cls_result_provenance_gate_passes_a_stamped_read
-
     assert "file(s) checked" in cls_result.stdout
 
 
-@pytest.fixture
-def cls_result_provenance_gate_refuses_to_report_success(tmp_path: Path) -> object:
-    """Arrange this case: ⚠️ No ``src/`` is a broken invocation, never a clean project.
+def test_provenance_gate_refuses_to_report_success_on_zero_discovery(tmp_path: Path) -> None:
+    """⚠️ No ``src/`` is a broken invocation, never a clean project.
 
     Measured before the fix: with no ``src/`` directory the gate printed **nothing** and
     exited 0 — reporting success for having checked nothing, which is the exact failure it
     exists to catch in someone else's data.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
-    return _run_py_gate("check_provenance.py", path_root=tmp_path)
-
-
-def test_provenance_gate_refuses_to_report_success_on_zero_discovery_exit_code(
-    cls_result_provenance_gate_refuses_to_report_success: object,
-) -> None:
-    """Provenance gate refuses to report success on zero discovery exit code."""
-    cls_result = cls_result_provenance_gate_refuses_to_report_success
+    cls_result = _run_py_gate("check_provenance.py", path_root=tmp_path)
 
     assert cls_result.returncode == 1
-
-
-def test_provenance_gate_refuses_to_report_checking_refusing_to_report_success(
-    cls_result_provenance_gate_refuses_to_report_success: object,
-) -> None:
-    """Provenance gate refuses to report checking refusing to report success."""
-    cls_result = cls_result_provenance_gate_refuses_to_report_success
-
     assert "refusing to report success" in cls_result.stdout + cls_result.stderr
 
 
@@ -2100,50 +1362,15 @@ _STR_RETURN_TYPE_MISMATCH = (
 )
 
 
-@pytest.fixture
-def arranged_docstrings_gate_fires_on_a_return(tmp_path: Path) -> tuple:
-    """Arrange this case: the should-fail control: the annotation and the docstring must agree.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
-    """
+def test_docstrings_gate_fires_on_a_return_type_mismatch(tmp_path: Path) -> None:
+    """The should-fail control: the annotation and the docstring must agree."""
     _write(tmp_path / "src" / "m.py", str_text=_STR_RETURN_TYPE_MISMATCH)
+
     cls_result = _run_py_gate("check_docstrings.py", path_root=tmp_path)
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_docstrings_gate_fires_on_a_return_type_mismatch_exit_code(
-    arranged_docstrings_gate_fires_on_a_return: tuple,
-) -> None:
-    """Docstrings gate fires on a return type mismatch exit code."""
-    cls_result, _ = arranged_docstrings_gate_fires_on_a_return
 
     assert cls_result.returncode == 1
-
-
-def test_docstrings_gate_fires_on_a_return_type_mismatch_naming_m_py(
-    arranged_docstrings_gate_fires_on_a_return: tuple,
-) -> None:
-    """Docstrings gate fires on a return type mismatch naming m py."""
-    _, str_all = arranged_docstrings_gate_fires_on_a_return
-
     assert "m.py" in str_all
-
-
-def test_docstrings_gate_fires_on_a_return_type_mismatch_naming_return_type_mismatch(
-    arranged_docstrings_gate_fires_on_a_return: tuple,
-) -> None:
-    """Docstrings gate fires on a return type mismatch naming return type mismatch."""
-    _, str_all = arranged_docstrings_gate_fires_on_a_return
-
     assert "Return type mismatch" in str_all
 
 
@@ -2153,168 +1380,52 @@ _STR_KWONLY_PARAM_TYPE_MISMATCH = (
 )
 
 
-@pytest.fixture
-def arranged_docstrings_gate_fires_on_a_keyword(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    The should-fail control: a keyword-only parameter is checked like any other.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
-    """
+def test_docstrings_gate_fires_on_a_keyword_only_param_type_mismatch(tmp_path: Path) -> None:
+    """The should-fail control: a keyword-only parameter is checked like any other."""
     _write(tmp_path / "src" / "m.py", str_text=_STR_KWONLY_PARAM_TYPE_MISMATCH)
+
     cls_result = _run_py_gate("check_docstrings.py", path_root=tmp_path)
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_docstrings_gate_fires_on_a_keyword_only_param_type_mismatch_exit_code(
-    arranged_docstrings_gate_fires_on_a_keyword: tuple,
-) -> None:
-    """Docstrings gate fires on a keyword only param type mismatch exit code."""
-    cls_result, _ = arranged_docstrings_gate_fires_on_a_keyword
 
     assert cls_result.returncode == 1
-
-
-def test_docstrings_gate_fires_on_a_keyword_only_param_type_mismatch_naming_m_py(
-    arranged_docstrings_gate_fires_on_a_keyword: tuple,
-) -> None:
-    """Docstrings gate fires on a keyword only param type mismatch naming m py."""
-    _, str_all = arranged_docstrings_gate_fires_on_a_keyword
-
     assert "m.py" in str_all
-
-
-def test_docstrings_gate_fires_on_a_keyword_only_naming_parameter_type_mismatch_in_f(
-    arranged_docstrings_gate_fires_on_a_keyword: tuple,
-) -> None:
-    """Docstrings gate fires on a keyword only naming parameter type mismatch in f."""
-    _, str_all = arranged_docstrings_gate_fires_on_a_keyword
-
     assert "Parameter type mismatch in f(n)" in str_all
 
 
-@pytest.fixture
-def cls_result_docstrings_gate_refuses_to_report_success(tmp_path: Path) -> object:
-    """Arrange this case: ⚠️ No ``src/`` means a wrong cwd or a renamed layout, not a clean tree.
+def test_docstrings_gate_refuses_to_report_success_on_zero_discovery(tmp_path: Path) -> None:
+    """⚠️ No ``src/`` means a wrong cwd or a renamed layout, not a clean tree.
 
     Same measured defect as check_provenance: silent exit 0 over an empty glob.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
-    return _run_py_gate("check_docstrings.py", path_root=tmp_path)
-
-
-def test_docstrings_gate_refuses_to_report_success_on_zero_discovery_exit_code(
-    cls_result_docstrings_gate_refuses_to_report_success: object,
-) -> None:
-    """Docstrings gate refuses to report success on zero discovery exit code."""
-    cls_result = cls_result_docstrings_gate_refuses_to_report_success
+    cls_result = _run_py_gate("check_docstrings.py", path_root=tmp_path)
 
     assert cls_result.returncode == 1
-
-
-def test_docstrings_gate_refuses_to_report_checking_refusing_to_report_success(
-    cls_result_docstrings_gate_refuses_to_report_success: object,
-) -> None:
-    """Docstrings gate refuses to report checking refusing to report success."""
-    cls_result = cls_result_docstrings_gate_refuses_to_report_success
-
     assert "refusing to report success" in cls_result.stdout + cls_result.stderr
 
 
-@pytest.fixture
-def arranged_docs_sections_gate_fires_on_a(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    The should-fail control: a nav that omits the canonical pages must be reported.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
-    """
+def test_docs_sections_gate_fires_on_a_missing_canonical_page(tmp_path: Path) -> None:
+    """The should-fail control: a nav that omits the canonical pages must be reported."""
     _write(tmp_path / "mkdocs.yml", str_text="site_name: X\nnav:\n  - Home: index.md\n")
+
     cls_result = _run_py_gate("check_docs_sections.py", path_root=tmp_path)
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_docs_sections_gate_fires_on_a_missing_canonical_page_exit_code(
-    arranged_docs_sections_gate_fires_on_a: tuple,
-) -> None:
-    """Docs sections gate fires on a missing canonical page exit code."""
-    cls_result, _ = arranged_docs_sections_gate_fires_on_a
 
     assert cls_result.returncode == 1
-
-
-def test_docs_sections_gate_fires_on_a_missing_canonical_page_naming_usage_md(
-    arranged_docs_sections_gate_fires_on_a: tuple,
-) -> None:
-    """Docs sections gate fires on a missing canonical page naming usage md."""
-    _, str_all = arranged_docs_sections_gate_fires_on_a
-
     assert "usage.md" in str_all
 
 
-@pytest.fixture
-def cls_result_docs_sections_gate_announces_its_skip(tmp_path: Path) -> object:
-    """Arrange this case: no ``mkdocs.yml`` is a legitimate skip — but it must SAY so.
+def test_docs_sections_gate_announces_its_skip_rather_than_passing_silently(
+    tmp_path: Path,
+) -> None:
+    """No ``mkdocs.yml`` is a legitimate skip — but it must SAY so.
 
     This is the property that separates an acceptable skip from the two defects above: a
     project may genuinely ship no docs site, so exit 0 is right, and the printed sentence is
     what stops that zero from being mistaken for "the docs skeleton is intact".
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
-    return _run_py_gate("check_docs_sections.py", path_root=tmp_path)
-
-
-def test_docs_sections_gate_announces_its_skip_rather_than_passing_exit_code(
-    cls_result_docs_sections_gate_announces_its_skip: object,
-) -> None:
-    """Docs sections gate announces its skip rather than passing exit code."""
-    cls_result = cls_result_docs_sections_gate_announces_its_skip
+    cls_result = _run_py_gate("check_docs_sections.py", path_root=tmp_path)
 
     assert cls_result.returncode == 0
-
-
-def test_docs_sections_gate_announces_its_skip_rather_than_reporting_skipping(
-    cls_result_docs_sections_gate_announces_its_skip: object,
-) -> None:
-    """Docs sections gate announces its skip rather than reporting skipping."""
-    cls_result = cls_result_docs_sections_gate_announces_its_skip
-
     assert "skipping" in cls_result.stdout
 
 
@@ -2361,68 +1472,24 @@ def _seed_widgets_module(tmp_path: Path) -> None:
     )
 
 
-@pytest.fixture
-def arranged_docs_code_refs_gate_fires_on(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    The should-fail control: a real module cited for a symbol it never defines.
+def test_docs_code_refs_gate_fires_on_a_symbol_that_does_not_exist(tmp_path: Path) -> None:
+    """The should-fail control: a real module cited for a symbol it never defines.
 
     This is the renamed-export case the module docstring describes — the module still exists
     (so a `ModuleNotFoundError` alone would miss it), but the docs cite a name that isn't there.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     _seed_widgets_module(tmp_path)
     _write(
         tmp_path / "docs" / "bad.md",
         str_text="# Bad\n\n```python\nfrom chassis.widgets import build_gadget\n```\n",
     )
+
     cls_result = _run_docs_code_refs_gate(tmp_path)
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_docs_code_refs_gate_fires_on_a_symbol_that_does_not_exist_exit_code(
-    arranged_docs_code_refs_gate_fires_on: tuple,
-) -> None:
-    """Docs code refs gate fires on a symbol that does not exist exit code."""
-    cls_result, _ = arranged_docs_code_refs_gate_fires_on
 
     assert cls_result.returncode == 1
-
-
-def test_docs_code_refs_gate_fires_on_a_symbol_that_does_not_naming_docs_bad_md_4(
-    arranged_docs_code_refs_gate_fires_on: tuple,
-) -> None:
-    """Docs code refs gate fires on a symbol that does not naming docs bad md 4."""
-    _, str_all = arranged_docs_code_refs_gate_fires_on
-
     assert "docs/bad.md:4" in str_all
-
-
-def test_docs_code_refs_gate_fires_on_a_symbol_that_does_not_naming_build_gadget(
-    arranged_docs_code_refs_gate_fires_on: tuple,
-) -> None:
-    """Docs code refs gate fires on a symbol that does not naming build gadget."""
-    _, str_all = arranged_docs_code_refs_gate_fires_on
-
     assert "build_gadget" in str_all
-
-
-def test_docs_code_refs_gate_fires_on_a_symbol_that_does_not_naming_chassis_widgets(
-    arranged_docs_code_refs_gate_fires_on: tuple,
-) -> None:
-    """Docs code refs gate fires on a symbol that does not naming chassis widgets."""
-    _, str_all = arranged_docs_code_refs_gate_fires_on
-
     assert "chassis.widgets" in str_all
 
 
@@ -2454,49 +1521,24 @@ def test_docs_code_refs_gate_respects_the_escape_hatch(tmp_path: Path) -> None:
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
 
 
-@pytest.fixture
-def cls_result_docs_code_refs_gate_treats_zero(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    No ``src/`` (or a docs page citing only stdlib) is a normal state — but it must SAY so.
+def test_docs_code_refs_gate_treats_zero_in_scope_candidates_as_legitimate(
+    tmp_path: Path,
+) -> None:
+    """No ``src/`` (or a docs page citing only stdlib) is a normal state — but it must SAY so.
 
     Measured against `templates/lib-minimal`'s own shipped docs, which carry zero fenced
     ```python blocks at all: forcing a non-zero floor here would fail a project for a reason
     unrelated to any defect, the same "gate nobody can pay" trap the `bin/` complexity ceiling
     already documents. The printed count is what stops that zero from reading as unchecked.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
     _write(
         tmp_path / "docs" / "stdlib_only.md",
         str_text="# Stdlib\n\n```python\nfrom dataclasses import dataclass\n```\n",
     )
-    return _run_docs_code_refs_gate(tmp_path)
 
-
-def test_docs_code_refs_gate_treats_zero_in_scope_candidates_exit_code(
-    cls_result_docs_code_refs_gate_treats_zero: object,
-) -> None:
-    """Docs code refs gate treats zero in scope candidates exit code."""
-    cls_result = cls_result_docs_code_refs_gate_treats_zero
+    cls_result = _run_docs_code_refs_gate(tmp_path)
 
     assert cls_result.returncode == 0
-
-
-def test_docs_code_refs_gate_treats_zero_in_scope_reporting_0_first_party_candidate(
-    cls_result_docs_code_refs_gate_treats_zero: object,
-) -> None:
-    """Docs code refs gate treats zero in scope reporting 0 first party candidate."""
-    cls_result = cls_result_docs_code_refs_gate_treats_zero
-
     assert "0 first-party candidate" in cls_result.stdout
 
 
@@ -2683,27 +1725,15 @@ _STR_VALID_WORKFLOW = (
 )
 
 
-@pytest.fixture
-def arranged_lint_actions_required_flag_makes_the(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    ⚠️ The witness for the missing-tool branch: in CI a skip is not an acceptable green.
+def test_lint_actions_required_flag_makes_the_skip_impossible(tmp_path: Path) -> None:
+    """⚠️ The witness for the missing-tool branch: in CI a skip is not an acceptable green.
 
     A graceful skip is right on a contributor's box and placebo in CI, which is why
     ``LINT_ACTIONS_REQUIRED=1`` exists. Without a test, that flag is a claim nobody checked.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     path_script = _materialise_gate_tree(tmp_path, str_script="lint_actions.sh")
     _write(tmp_path / ".github" / "workflows" / "w.yaml", str_text=_STR_VALID_WORKFLOW)
+
     cls_result = _run_sh_gate(
         path_script,
         dict_extra={
@@ -2712,211 +1742,76 @@ def arranged_lint_actions_required_flag_makes_the(tmp_path: Path) -> tuple:
         },
     )
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_lint_actions_required_flag_makes_the_skip_impossible_exit_code(
-    arranged_lint_actions_required_flag_makes_the: tuple,
-) -> None:
-    """Lint actions required flag makes the skip impossible exit code."""
-    cls_result, _ = arranged_lint_actions_required_flag_makes_the
 
     assert cls_result.returncode != 0
-
-
-def test_lint_actions_required_flag_makes_the_skip_impossible_naming_required(
-    arranged_lint_actions_required_flag_makes_the: tuple,
-) -> None:
-    """Lint actions required flag makes the skip impossible naming required."""
-    _, str_all = arranged_lint_actions_required_flag_makes_the
-
     assert "required" in str_all
 
 
-@pytest.fixture
-def cls_result_lint_actions_skips_gracefully_when_not(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    The same absent tool without the flag is a warning and a zero — the local contract.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
-    """
+def test_lint_actions_skips_gracefully_when_not_required(tmp_path: Path) -> None:
+    """The same absent tool without the flag is a warning and a zero — the local contract."""
     path_script = _materialise_gate_tree(tmp_path, str_script="lint_actions.sh")
     _write(tmp_path / ".github" / "workflows" / "w.yaml", str_text=_STR_VALID_WORKFLOW)
-    return _run_sh_gate(
+
+    cls_result = _run_sh_gate(
         path_script, dict_extra={"PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint")}
     )
 
-
-def test_lint_actions_skips_gracefully_when_not_required_exit_code(
-    cls_result_lint_actions_skips_gracefully_when_not: object,
-) -> None:
-    """Lint actions skips gracefully when not required exit code."""
-    cls_result = cls_result_lint_actions_skips_gracefully_when_not
-
     assert cls_result.returncode == 0
-
-
-def test_lint_actions_skips_gracefully_when_not_required_checking_skip(
-    cls_result_lint_actions_skips_gracefully_when_not: object,
-) -> None:
-    """Lint actions skips gracefully when not required checking skip."""
-    cls_result = cls_result_lint_actions_skips_gracefully_when_not
-
     assert "skip" in cls_result.stdout + cls_result.stderr
 
 
-@pytest.fixture
-def arranged_lint_actions_a_broken_binary_on(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    ⚠️ `command -v` answers "is there a file by that name", never "does it run".
+def test_lint_actions_a_broken_binary_on_path_resolves_as_absent(tmp_path: Path) -> None:
+    """⚠️ `command -v` answers "is there a file by that name", never "does it run".
 
     Measured (blueprintx#111): a stub named ``actionlint`` that exits 127 satisfied the bare
     ``command -v`` probe, so the wrapper announced ``actionlint [system]: 7 workflow(s)`` and
     then propagated the stub's 127 — blaming the workflows for the tool's failure to start.
     The poetry branch always probed ``--version``; the system branch did not, though the
     function's own comment claimed both did.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     path_script = _materialise_gate_tree(tmp_path, str_script="lint_actions.sh")
     _write(tmp_path / ".github" / "workflows" / "w.yaml", str_text=_STR_VALID_WORKFLOW)
+
     cls_result = _run_sh_gate(
         path_script, dict_extra={"PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint")}
     )
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_lint_actions_a_broken_binary_on_path_resolves_as_absent_exit_code(
-    arranged_lint_actions_a_broken_binary_on: tuple,
-) -> None:
-    """Lint actions a broken binary on path resolves as absent exit code."""
-    cls_result, str_all = arranged_lint_actions_a_broken_binary_on
 
     assert cls_result.returncode == 0, f"the stub's exit leaked out: {str_all}"
-
-
-def test_lint_actions_a_broken_binary_on_path_resolves_as_absent_not_naming_127(
-    arranged_lint_actions_a_broken_binary_on: tuple,
-) -> None:
-    """Lint actions a broken binary on path resolves as absent not naming 127."""
-    _, str_all = arranged_lint_actions_a_broken_binary_on
-
     assert "127" not in str_all
-
-
-def test_lint_actions_a_broken_binary_on_path_resolves_as_absent_not_naming_system(
-    arranged_lint_actions_a_broken_binary_on: tuple,
-) -> None:
-    """Lint actions a broken binary on path resolves as absent not naming system."""
-    _, str_all = arranged_lint_actions_a_broken_binary_on
-
     assert "[system]" not in str_all
 
 
-@pytest.fixture
-def arranged_lint_actions_fails_when_discovery_matches(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    ⚠️ The witness for the zero-discovery branch: actionlint exits 0 with no arguments.
+def test_lint_actions_fails_when_discovery_matches_zero_files(tmp_path: Path) -> None:
+    """⚠️ The witness for the zero-discovery branch: actionlint exits 0 with no arguments.
 
     So a wrapper whose glob matched nothing reports success forever — green precisely because
     it is checking nothing. The count must be asserted, not the exit code. The required flag
     is set so the run reaches discovery instead of stopping at the absent tool.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     path_script = _materialise_gate_tree(tmp_path, str_script="lint_actions.sh")
     (tmp_path / ".github" / "workflows").mkdir(parents=True)
+
     path_stub_dir = tmp_path / "_stubbin"
     _stub_ok(path_stub_dir, str_tool="actionlint")
     _shadow(path_stub_dir, str_tool="poetry")
+
     cls_result = _run_sh_gate(
         path_script, dict_extra={"PATH": _path_with(path_stub_dir), "LINT_ACTIONS_REQUIRED": "1"}
     )
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_lint_actions_fails_when_discovery_matches_zero_files_exit_code(
-    arranged_lint_actions_fails_when_discovery_matches: tuple,
-) -> None:
-    """Lint actions fails when discovery matches zero files exit code."""
-    cls_result, _ = arranged_lint_actions_fails_when_discovery_matches
 
     assert cls_result.returncode != 0
-
-
-def test_lint_actions_fails_when_discovery_matches_zero_files_naming_vacuously(
-    arranged_lint_actions_fails_when_discovery_matches: tuple,
-) -> None:
-    """Lint actions fails when discovery matches zero files naming vacuously."""
-    _, str_all = arranged_lint_actions_fails_when_discovery_matches
-
     assert "vacuously" in str_all
 
 
-@pytest.fixture
-def cls_result_lint_sql_skips_when_no_sql(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    A tier with no ``.sql`` is a legitimate skip, and the wrapper must announce it.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
-    """
+def test_lint_sql_skips_when_no_sql_files_exist(tmp_path: Path) -> None:
+    """A tier with no ``.sql`` is a legitimate skip, and the wrapper must announce it."""
     path_script = _materialise_gate_tree(tmp_path, str_script="lint_sql.sh")
-    return _run_sh_gate(path_script)
 
-
-def test_lint_sql_skips_when_no_sql_files_exist_exit_code(
-    cls_result_lint_sql_skips_when_no_sql: object,
-) -> None:
-    """Lint sql skips when no sql files exist exit code."""
-    cls_result = cls_result_lint_sql_skips_when_no_sql
+    cls_result = _run_sh_gate(path_script)
 
     assert cls_result.returncode == 0
-
-
-def test_lint_sql_skips_when_no_sql_files_exist_checking_skip(
-    cls_result_lint_sql_skips_when_no_sql: object,
-) -> None:
-    """Lint sql skips when no sql files exist checking skip."""
-    cls_result = cls_result_lint_sql_skips_when_no_sql
-
     assert "skip" in (cls_result.stdout + cls_result.stderr).lower()
 
 
@@ -2930,23 +1825,10 @@ def test_lint_yaml_reports_which_branch_it_took(tmp_path: Path) -> None:
     assert (cls_result.stdout + cls_result.stderr).strip(), "exited without saying anything"
 
 
-@pytest.fixture
-def arranged_unix_filenames_gate_fires_on_a(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    The should-fail control for the argv path — the one pre-commit actually uses.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
-    """
+def test_unix_filenames_gate_fires_on_a_filename_with_a_space(tmp_path: Path) -> None:
+    """The should-fail control for the argv path — the one pre-commit actually uses."""
     path_bad = _write(tmp_path / "bad name.py", str_text="x = 1\n")
+
     cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(_bin_script("check_unix_filenames.sh")), path_bad.name],
         cwd=tmp_path,
@@ -2955,24 +1837,8 @@ def arranged_unix_filenames_gate_fires_on_a(tmp_path: Path) -> tuple:
         check=False,
     )
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_unix_filenames_gate_fires_on_a_filename_with_a_space_exit_code(
-    arranged_unix_filenames_gate_fires_on_a: tuple,
-) -> None:
-    """Unix filenames gate fires on a filename with a space exit code."""
-    cls_result, _ = arranged_unix_filenames_gate_fires_on_a
 
     assert cls_result.returncode != 0
-
-
-def test_unix_filenames_gate_fires_on_a_filename_with_a_space_naming_bad_name_py(
-    arranged_unix_filenames_gate_fires_on_a: tuple,
-) -> None:
-    """Unix filenames gate fires on a filename with a space naming bad name py."""
-    _, str_all = arranged_unix_filenames_gate_fires_on_a
-
     assert "bad name.py" in str_all
 
 
@@ -3047,9 +1913,9 @@ def _poetry_forwarding_deptry(path_dir: Path) -> str:
     return _path_with(path_dir)
 
 
-@pytest.fixture
-def arranged_deps_gate_fires_on_an_import(tmp_path: Path) -> tuple:
-    """Arrange this case: ⚠️ The witness the whole gate exists for, and it is not hypothetical.
+@pytest.mark.skipif(not _BOOL_DEPTRY, reason="deptry is not installed in this environment")
+def test_deps_gate_fires_on_an_import_that_is_no_declared_dependency(tmp_path: Path) -> None:
+    """⚠️ The witness the whole gate exists for, and it is not hypothetical.
 
     The rule ("every imported package is a direct dependency") was prose with no enforcement
     until blueprintx#238, and the gate's first run found both DDD tiers importing pandas in
@@ -3062,44 +1928,17 @@ def arranged_deps_gate_fires_on_an_import(tmp_path: Path) -> tuple:
     ----------
     tmp_path : pathlib.Path
         Pytest's per-test temporary directory.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     path_script = _materialise_gate_tree(tmp_path, str_script="lint_deps.sh")
     _write(tmp_path / "pyproject.toml", str_text=_STR_EMPTY_MANIFEST)
     _write(tmp_path / "src" / "probe.py", str_text=_STR_UNDECLARED_IMPORT)
+
     cls_result = _run_sh_gate(
         path_script, dict_extra={"PATH": _poetry_forwarding_deptry(tmp_path / "_stub")}
     )
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-@pytest.mark.skipif(not _BOOL_DEPTRY, reason="deptry is not installed in this environment")
-def test_deps_gate_fires_on_an_import_that_is_no_declared_dependency_exit_code(
-    arranged_deps_gate_fires_on_an_import: tuple,
-) -> None:
-    """Deps gate fires on an import that is no declared dependency exit code."""
-    cls_result, str_all = arranged_deps_gate_fires_on_an_import
 
     assert cls_result.returncode != 0, f"the undeclared import passed the gate: {str_all}"
-
-
-@pytest.mark.skipif(not _BOOL_DEPTRY, reason="deptry is not installed in this environment")
-def test_deps_gate_fires_on_an_import_that_is_no_declared_dependency_naming_pandas(
-    arranged_deps_gate_fires_on_an_import: tuple,
-) -> None:
-    """Deps gate fires on an import that is no declared dependency naming pandas."""
-    _, str_all = arranged_deps_gate_fires_on_an_import
-
     assert "pandas" in str_all, f"the gate failed without naming the offender: {str_all}"
 
 
@@ -3131,11 +1970,8 @@ def test_deps_gate_passes_when_the_same_import_is_declared(tmp_path: Path) -> No
     assert cls_result.returncode == 0, f"a declared dependency was reported anyway: {str_all}"
 
 
-@pytest.fixture
-def arranged_deps_gate_fails_when_discovery_matches(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    ⚠️ The witness for the zero-discovery branch: deptry exits 0 when it scans nothing.
+def test_deps_gate_fails_when_discovery_matches_zero_python_files(tmp_path: Path) -> None:
+    """⚠️ The witness for the zero-discovery branch: deptry exits 0 when it scans nothing.
 
     So a gate whose target directory was renamed reports success forever — green precisely
     because it is checking nothing. This is the same vacuous-success shape ``lint_actions.sh``
@@ -3146,50 +1982,24 @@ def arranged_deps_gate_fails_when_discovery_matches(tmp_path: Path) -> tuple:
     ----------
     tmp_path : pathlib.Path
         Pytest's per-test temporary directory.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     path_script = _materialise_gate_tree(tmp_path, str_script="lint_deps.sh")
     _write(tmp_path / "pyproject.toml", str_text=_STR_EMPTY_MANIFEST)
     (tmp_path / "src").mkdir(parents=True, exist_ok=True)
+
     cls_result = _run_sh_gate(
         path_script, dict_extra={"PATH": _poetry_forwarding_deptry(tmp_path / "_stub")}
     )
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_deps_gate_fails_when_discovery_matches_zero_python_files_exit_code(
-    arranged_deps_gate_fails_when_discovery_matches: tuple,
-) -> None:
-    """Deps gate fails when discovery matches zero python files exit code."""
-    cls_result, str_all = arranged_deps_gate_fails_when_discovery_matches
 
     assert cls_result.returncode != 0, f"an empty tree reported success: {str_all}"
-
-
-def test_deps_gate_fails_when_discovery_matches_zero_naming_no_python_files_found(
-    arranged_deps_gate_fails_when_discovery_matches: tuple,
-) -> None:
-    """Deps gate fails when discovery matches zero naming no python files found."""
-    _, str_all = arranged_deps_gate_fails_when_discovery_matches
-
     assert "No Python files found" in str_all
 
 
-@pytest.fixture
-def arranged_deps_gate_hard_fails_when_deptry(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    ⚠️ Unlike its sibling wrappers, this gate must NOT skip gracefully when the tool is gone.
+def test_deps_gate_hard_fails_when_deptry_is_unresolvable_instead_of_skipping(
+    tmp_path: Path,
+) -> None:
+    """⚠️ Unlike its sibling wrappers, this gate must NOT skip gracefully when the tool is gone.
 
     ``lint_shell.sh`` / ``lint_actions.sh`` skip on a constrained box because their tools are
     system binaries whose answer does not depend on the caller. deptry's does: it resolves a
@@ -3204,51 +2014,18 @@ def arranged_deps_gate_hard_fails_when_deptry(tmp_path: Path) -> tuple:
     ----------
     tmp_path : pathlib.Path
         Pytest's per-test temporary directory.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     path_script = _materialise_gate_tree(tmp_path, str_script="lint_deps.sh")
     _write(tmp_path / "pyproject.toml", str_text=_STR_EMPTY_MANIFEST)
     _write(tmp_path / "src" / "probe.py", str_text=_STR_UNDECLARED_IMPORT)
+
     cls_result = _run_sh_gate(
         path_script, dict_extra={"PATH": _shadow_tool_and_poetry(tmp_path, str_tool="deptry")}
     )
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-def test_deps_gate_hard_fails_when_deptry_is_unresolvable_instead_exit_code(
-    arranged_deps_gate_hard_fails_when_deptry: tuple,
-) -> None:
-    """Deps gate hard fails when deptry is unresolvable instead exit code."""
-    cls_result, str_all = arranged_deps_gate_hard_fails_when_deptry
 
     assert cls_result.returncode != 0, f"an absent gate reported success: {str_all}"
-
-
-def test_deps_gate_hard_fails_when_deptry_is_unresolvable_naming_not_resolvable(
-    arranged_deps_gate_hard_fails_when_deptry: tuple,
-) -> None:
-    """Deps gate hard fails when deptry is unresolvable naming not resolvable."""
-    _, str_all = arranged_deps_gate_hard_fails_when_deptry
-
     assert "not resolvable" in str_all
-
-
-def test_deps_gate_hard_fails_when_deptry_is_unresolvable_instead_not_naming_skip(
-    arranged_deps_gate_hard_fails_when_deptry: tuple,
-) -> None:
-    """Deps gate hard fails when deptry is unresolvable instead not naming skip."""
-    _, str_all = arranged_deps_gate_hard_fails_when_deptry
-
     assert "skip" not in str_all.lower()
 
 
@@ -3309,11 +2086,8 @@ def _seed_fake_blueprintx_checkout(path_root: Path) -> None:
     )
 
 
-@pytest.fixture
-def cls_result_template_drift_skips_loudly_with_no(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    ⚠️ No stamp must SKIP loudly, never silently pass as if compared and clean.
+def test_template_drift_skips_loudly_with_no_provenance_stamp(tmp_path: Path) -> None:
+    """⚠️ No stamp must SKIP loudly, never silently pass as if compared and clean.
 
     This is the path BlueprintX's own tree always takes when the gate runs over itself
     (``--root .``) — it has no tier, so the self-skip must say so out loud rather than print
@@ -3323,54 +2097,19 @@ def cls_result_template_drift_skips_loudly_with_no(tmp_path: Path) -> object:
     ----------
     tmp_path : pathlib.Path
         Pytest's per-test temporary directory.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
     path_project = tmp_path / "project"
     path_project.mkdir()
-    return _run_template_drift(["--root", str(path_project)])
 
-
-def test_template_drift_skips_loudly_with_no_provenance_stamp_exit_code(
-    cls_result_template_drift_skips_loudly_with_no: object,
-) -> None:
-    """Template drift skips loudly with no provenance stamp exit code."""
-    cls_result = cls_result_template_drift_skips_loudly_with_no
+    cls_result = _run_template_drift(["--root", str(path_project)])
 
     assert cls_result.returncode == 0
-
-
-def test_template_drift_skips_loudly_with_no_provenance_stamp_reporting_skipped(
-    cls_result_template_drift_skips_loudly_with_no: object,
-) -> None:
-    """Template drift skips loudly with no provenance stamp reporting skipped."""
-    cls_result = cls_result_template_drift_skips_loudly_with_no
-
     assert "SKIPPED" in cls_result.stdout
-
-
-def test_template_drift_skips_loudly_with_not_reporting_no_template_drift_detected(
-    cls_result_template_drift_skips_loudly_with_no: object,
-) -> None:
-    """Template drift skips loudly with not reporting no template drift detected."""
-    cls_result = cls_result_template_drift_skips_loudly_with_no
-
     assert "no template drift detected" not in cls_result.stdout.lower()
 
 
-@pytest.fixture
-def cls_result_template_drift_reports_a_file_the(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    The should-fail witness: a file the template ships but the project lacks is named.
+def test_template_drift_reports_a_file_the_project_never_received(tmp_path: Path) -> None:
+    """The should-fail witness: a file the template ships but the project lacks is named.
 
     Mirrors the two real cases in blueprintx#109 — a file added to
     ``templates/python-common/`` after a project was scaffolded, never backfilled.
@@ -3379,74 +2118,29 @@ def cls_result_template_drift_reports_a_file_the(tmp_path: Path) -> object:
     ----------
     tmp_path : pathlib.Path
         Pytest's per-test temporary directory.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
     path_blueprintx = tmp_path / "blueprintx"
     _seed_fake_blueprintx_checkout(path_blueprintx)
     path_project = tmp_path / "project"
     _write(path_project / ".blueprintx-provenance.yaml", str_text="tier: mvc-service-native-db\n")
     _write(path_project / "bin" / "check_complexity.sh", str_text="#!/bin/bash\n")
-    return _run_template_drift(
+
+    cls_result = _run_template_drift(
         ["--root", str(path_project), "--blueprintx-root", str(path_blueprintx)]
     )
 
-
-def test_template_drift_reports_a_file_the_project_never_received_exit_code(
-    cls_result_template_drift_reports_a_file_the: object,
-) -> None:
-    """Template drift reports a file the project never received exit code."""
-    cls_result = cls_result_template_drift_reports_a_file_the
-
     assert cls_result.returncode == 0
-
-
-def test_template_drift_reports_a_file_the_project_never_reporting_drift_detected(
-    cls_result_template_drift_reports_a_file_the: object,
-) -> None:
-    """Template drift reports a file the project never reporting drift detected."""
-    cls_result = cls_result_template_drift_reports_a_file_the
-
     assert "drift detected" in cls_result.stdout.lower()
-
-
-def test_template_drift_reports_a_file_the_project_never_reporting_codespellrc(
-    cls_result_template_drift_reports_a_file_the: object,
-) -> None:
-    """Template drift reports a file the project never reporting codespellrc."""
-    cls_result = cls_result_template_drift_reports_a_file_the
-
     assert ".codespellrc" in cls_result.stdout
 
 
-@pytest.fixture
-def cls_result_template_drift_clean_when_every_required(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    The restore half of the witness: nothing missing reports a clean pass, not silence.
+def test_template_drift_clean_when_every_required_path_is_present(tmp_path: Path) -> None:
+    """The restore half of the witness: nothing missing reports a clean pass, not silence.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
         Pytest's per-test temporary directory.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_result, as arranged.
     """
     path_blueprintx = tmp_path / "blueprintx"
     _seed_fake_blueprintx_checkout(path_blueprintx)
@@ -3454,26 +2148,12 @@ def cls_result_template_drift_clean_when_every_required(tmp_path: Path) -> objec
     _write(path_project / ".blueprintx-provenance.yaml", str_text="tier: mvc-service-native-db\n")
     _write(path_project / ".codespellrc", str_text="ignore-words-list =\n")
     _write(path_project / "bin" / "check_complexity.sh", str_text="#!/bin/bash\n")
-    return _run_template_drift(
+
+    cls_result = _run_template_drift(
         ["--root", str(path_project), "--blueprintx-root", str(path_blueprintx)]
     )
 
-
-def test_template_drift_clean_when_every_required_path_is_present_exit_code(
-    cls_result_template_drift_clean_when_every_required: object,
-) -> None:
-    """Template drift clean when every required path is present exit code."""
-    cls_result = cls_result_template_drift_clean_when_every_required
-
     assert cls_result.returncode == 0
-
-
-def test_template_drift_clean_when_every_reporting_no_template_drift_detected(
-    cls_result_template_drift_clean_when_every_required: object,
-) -> None:
-    """Template drift clean when every reporting no template drift detected."""
-    cls_result = cls_result_template_drift_clean_when_every_required
-
     assert "no template drift detected" in cls_result.stdout.lower()
 
 
@@ -3531,9 +2211,11 @@ def _run_run_sh(path_script: Path, *, list_args: list[str]) -> subprocess.Comple
     )
 
 
-@pytest.fixture
-def arranged_run_forwards_an_argument_to_the(tmp_path: Path) -> tuple:
-    """Arrange this case: the should-fail control for blueprintx#252.
+@pytest.mark.skipif(
+    not _bin_script("run.sh").exists(), reason="run.sh ships to service tiers only"
+)
+def test_run_forwards_an_argument_to_the_entrypoint(tmp_path: Path) -> None:
+    """The should-fail control for blueprintx#252.
 
     Before the fix, ``run_entrypoint`` invoked ``python -m <module>`` on all three resolution
     branches with no ``"$@"`` — a token like ``poe run reconcile`` reached ``main()`` and was
@@ -3544,44 +2226,13 @@ def arranged_run_forwards_an_argument_to_the(tmp_path: Path) -> tuple:
     Only the executable-venv branch is exercised: the Poetry and bare ``$PYTHON`` branches of
     ``run_entrypoint`` are reachable only after a bootstrap that leaves no venv python, and
     both bootstrap paths return non-zero in that state, so ``main`` never gets there.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
     """
     path_script = _materialise_run_sh(tmp_path)
+
     cls_result = _run_run_sh(path_script, list_args=["reconcile", "two words"])
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-@pytest.mark.skipif(
-    not _bin_script("run.sh").exists(), reason="run.sh ships to service tiers only"
-)
-def test_run_forwards_an_argument_to_the_entrypoint_exit_code(
-    arranged_run_forwards_an_argument_to_the: tuple,
-) -> None:
-    """Run forwards an argument to the entrypoint exit code."""
-    cls_result, str_all = arranged_run_forwards_an_argument_to_the
 
     assert cls_result.returncode == 0, f"run.sh did not exit cleanly: {str_all}"
-
-
-@pytest.mark.skipif(
-    not _bin_script("run.sh").exists(), reason="run.sh ships to service tiers only"
-)
-def test_run_forwards_an_argument_to_the_checking_result_stdout_splitlines_4(
-    arranged_run_forwards_an_argument_to_the: tuple,
-) -> None:
-    """Run forwards an argument to the checking result stdout splitlines 4."""
-    cls_result, str_all = arranged_run_forwards_an_argument_to_the
-
     assert cls_result.stdout.splitlines()[-4:] == [
         "ARG:-m",
         "ARG:src.main",
@@ -3590,47 +2241,17 @@ def test_run_forwards_an_argument_to_the_checking_result_stdout_splitlines_4(
     ], str_all
 
 
-@pytest.fixture
-def arranged_run_with_no_extra_argument_still(tmp_path: Path) -> tuple:
-    """Arrange this case: forwarding ``"$@"`` must not break the existing zero-argument invocation.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_all, as arranged.
-    """
+@pytest.mark.skipif(
+    not _bin_script("run.sh").exists(), reason="run.sh ships to service tiers only"
+)
+def test_run_with_no_extra_argument_still_calls_the_entrypoint(tmp_path: Path) -> None:
+    """Forwarding ``"$@"`` must not break the existing zero-argument invocation."""
     path_script = _materialise_run_sh(tmp_path)
+
     cls_result = _run_run_sh(path_script, list_args=[])
     str_all = cls_result.stdout + cls_result.stderr
-    return cls_result, str_all
-
-
-@pytest.mark.skipif(
-    not _bin_script("run.sh").exists(), reason="run.sh ships to service tiers only"
-)
-def test_run_with_no_extra_argument_still_calls_the_entrypoint_exit_code(
-    arranged_run_with_no_extra_argument_still: tuple,
-) -> None:
-    """Run with no extra argument still calls the entrypoint exit code."""
-    cls_result, str_all = arranged_run_with_no_extra_argument_still
 
     assert cls_result.returncode == 0, f"run.sh did not exit cleanly: {str_all}"
-
-
-@pytest.mark.skipif(
-    not _bin_script("run.sh").exists(), reason="run.sh ships to service tiers only"
-)
-def test_run_with_no_extra_argument_still_calls_checking_result_stdout_splitlines_2(
-    arranged_run_with_no_extra_argument_still: tuple,
-) -> None:
-    """Run with no extra argument still calls checking result stdout splitlines 2."""
-    cls_result, str_all = arranged_run_with_no_extra_argument_still
-
     assert cls_result.stdout.splitlines()[-2:] == ["ARG:-m", "ARG:src.main"], str_all
 
 
@@ -3762,7 +2383,7 @@ def _stage_venv_project(path_root: Path) -> tuple[Path, Path, Path]:
     return path_script, _stage_tools_dir(path_root), path_root / ".venv" / "bin"
 
 
-@pytest.fixture(scope="module")  # fixture-scope-ok: one shared read-only run
+@pytest.fixture(scope="module")
 def tuple_inside_venv_with_base(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path, Path]:
@@ -3794,7 +2415,7 @@ def tuple_inside_venv_with_base(
     return cls_result, path_root, path_venv_log, path_base_log
 
 
-@pytest.fixture(scope="module")  # fixture-scope-ok: one shared read-only run
+@pytest.fixture(scope="module")
 def tuple_inside_venv_no_base(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
@@ -3823,7 +2444,7 @@ def tuple_inside_venv_no_base(
     return cls_result, path_root, path_venv_log
 
 
-@pytest.fixture(scope="module")  # fixture-scope-ok: one shared read-only run
+@pytest.fixture(scope="module")
 def tuple_fresh_clone(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
@@ -4038,30 +2659,18 @@ def _stub_curl_returning_404(path_dir: Path) -> Path:
     return path_log
 
 
-@pytest.fixture
-def arranged_check_urls_scans_every_filename_passed(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    A URL living only in the second file must still be probed and fail the run.
+def test_check_urls_scans_every_filename_passed_not_only_the_first(tmp_path: Path) -> None:
+    """A URL living only in the second file must still be probed and fail the run.
 
     Before blueprintx#1045 the first filename became the ``find`` root, so a commit staging
     two files scanned only the first. The probe is a stub: no network is touched.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        path_log, cls_result, as arranged.
     """
     path_bin = tmp_path / "stubs"
     path_bin.mkdir()
     path_log = _stub_curl_returning_404(path_bin)
     (tmp_path / "first.py").write_text('"""No links here."""\n', encoding="utf-8")
     (tmp_path / "second.py").write_text(f'"""See {_URL_404} for details."""\n', encoding="utf-8")
+
     cls_result = subprocess.run(  # noqa: S603 - fixed argv
         [_STR_BASH, str(_bin_script("test_urls_docstrings.sh")), "first.py", "second.py"],
         cwd=tmp_path,
@@ -4074,24 +2683,8 @@ def arranged_check_urls_scans_every_filename_passed(tmp_path: Path) -> tuple:
         encoding="utf-8",
         check=False,
     )
-    return path_log, cls_result
-
-
-def test_check_urls_scans_every_filename_passed_not_only_the_first_exit_code(
-    arranged_check_urls_scans_every_filename_passed: tuple,
-) -> None:
-    """Check urls scans every filename passed not only the first exit code."""
-    _, cls_result = arranged_check_urls_scans_every_filename_passed
 
     assert cls_result.returncode != 0, cls_result.stdout + cls_result.stderr
-
-
-def test_check_urls_scans_every_filename_passed_not_only_the_first_checking_url_404(
-    arranged_check_urls_scans_every_filename_passed: tuple,
-) -> None:
-    """Check urls scans every filename passed not only the first checking url 404."""
-    path_log, _ = arranged_check_urls_scans_every_filename_passed
-
     assert _URL_404 in path_log.read_text(encoding="utf-8")
 
 
@@ -4167,24 +2760,11 @@ def test_check_urls_does_not_cache_an_unstable_answer(tmp_path: Path, *, str_sta
     assert not list(path_cache.iterdir())
 
 
-@pytest.fixture
-def arranged_check_urls_reprobes_an_unstable_answer(tmp_path: Path, *, str_status: str) -> tuple:
-    """Arrange the case below.
-
-    An unstable answer cached by an older script is a miss: the URL is probed again.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-    str_status : str
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        path_cache, str_key, cls_result, as arranged.
-    """
+@pytest.mark.parametrize("str_status", ["403", "408", "429"])
+def test_check_urls_reprobes_an_unstable_answer_already_cached(
+    tmp_path: Path, *, str_status: str
+) -> None:
+    """An unstable answer cached by an older script is a miss: the URL is probed again."""
     path_bin = tmp_path / "stubs"
     path_bin.mkdir()
     (path_bin / "curl").write_text("#!/bin/bash\nprintf 200\n", encoding="utf-8")
@@ -4194,32 +2774,15 @@ def arranged_check_urls_reprobes_an_unstable_answer(tmp_path: Path, *, str_statu
     path_cache.mkdir()
     str_key = hashlib.md5(_URL_404.encode(), usedforsecurity=False).hexdigest()
     (path_cache / str_key).write_text(f"{str_status}\n", encoding="utf-8")
+
     cls_result = _run_url_hook_with_stub_curl(
         tmp_path,
         path_stub_dir=path_bin,
         list_args=["mod.py"],
         dict_env={"URL_CHECK_CACHE_DIR": str(path_cache)},
     )
-    return path_cache, str_key, cls_result
-
-
-@pytest.mark.parametrize("str_status", ["403", "408", "429"])
-def test_check_urls_reprobes_an_unstable_answer_already_cached_exit_code(
-    arranged_check_urls_reprobes_an_unstable_answer: tuple, *, str_status: str
-) -> None:
-    """Check urls reprobes an unstable answer already cached exit code."""
-    _, _, cls_result = arranged_check_urls_reprobes_an_unstable_answer
 
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
-
-
-@pytest.mark.parametrize("str_status", ["403", "408", "429"])
-def test_check_urls_reprobes_an_unstable_answer_checking_path_cache_str_key_read(
-    arranged_check_urls_reprobes_an_unstable_answer: tuple, *, str_status: str
-) -> None:
-    """Check urls reprobes an unstable answer checking path cache str key read."""
-    path_cache, str_key, _ = arranged_check_urls_reprobes_an_unstable_answer
-
     assert (path_cache / str_key).read_text(encoding="utf-8").strip() == "200"
 
 
@@ -4325,237 +2888,67 @@ def _run_staged_poetry_exec(
     )
 
 
-@pytest.fixture
-def cls_run_poetry_run_with_missing_declared_deps(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    A venv lacking declared packages must not reach the gate and die in a traceback.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_run, as arranged.
-    """
+def test_poetry_run_with_missing_declared_deps_fails_with_one_install_line(tmp_path: Path) -> None:
+    """A venv lacking declared packages must not reach the gate and die in a traceback."""
     path_script, dict_env = _stage_poetry_exec(
         tmp_path, str_missing_output="missing: pyyaml\nmissing: defusedxml\n"
     )
-    return _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
-
-def test_poetry_run_with_missing_declared_deps_fails_with_one_exit_code(
-    cls_run_poetry_run_with_missing_declared_deps: object,
-) -> None:
-    """Poetry run with missing declared deps fails with one exit code."""
-    cls_run = cls_run_poetry_run_with_missing_declared_deps
+    cls_run = _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
     assert cls_run.returncode != 0, cls_run.stdout
-
-
-def test_poetry_run_with_missing_declared_deps_fails_with_one_not_reporting_ran(
-    cls_run_poetry_run_with_missing_declared_deps: object,
-) -> None:
-    """Poetry run with missing declared deps fails with one not reporting ran."""
-    cls_run = cls_run_poetry_run_with_missing_declared_deps
-
     assert "RAN" not in cls_run.stdout
-
-
-def test_poetry_run_with_missing_declared_deps_fails_with_one_reporting_pyyaml(
-    cls_run_poetry_run_with_missing_declared_deps: object,
-) -> None:
-    """Poetry run with missing declared deps fails with one reporting pyyaml."""
-    cls_run = cls_run_poetry_run_with_missing_declared_deps
-
     assert "pyyaml" in cls_run.stderr
-
-
-def test_poetry_run_with_missing_declared_deps_reporting_poetry_install_with_dev(
-    cls_run_poetry_run_with_missing_declared_deps: object,
-) -> None:
-    """Poetry run with missing declared deps reporting poetry install with dev."""
-    cls_run = cls_run_poetry_run_with_missing_declared_deps
-
     assert "poetry install --with dev" in cls_run.stderr
 
 
-@pytest.fixture
-def cls_run_poetry_run_with_failing_dependency_check(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    A checker that crashes must stop the run with a line saying so, never a bare abort.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_run, as arranged.
-    """
+def test_poetry_run_with_failing_dependency_check_explains_itself(tmp_path: Path) -> None:
+    """A checker that crashes must stop the run with a line saying so, never a bare abort."""
     path_script, dict_env = _stage_poetry_exec(tmp_path, str_missing_output="")
     dict_env["CHECK_EXIT"] = "1"
-    return _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
-
-def test_poetry_run_with_failing_dependency_check_explains_itself_exit_code(
-    cls_run_poetry_run_with_failing_dependency_check: object,
-) -> None:
-    """Poetry run with failing dependency check explains itself exit code."""
-    cls_run = cls_run_poetry_run_with_failing_dependency_check
+    cls_run = _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
     assert cls_run.returncode != 0, cls_run.stdout
-
-
-def test_poetry_run_with_failing_dependency_check_explains_itself_not_reporting_ran(
-    cls_run_poetry_run_with_failing_dependency_check: object,
-) -> None:
-    """Poetry run with failing dependency check explains itself not reporting ran."""
-    cls_run = cls_run_poetry_run_with_failing_dependency_check
-
     assert "RAN" not in cls_run.stdout
-
-
-def test_poetry_run_with_failing_dependency_check_checking_could_not_check_the_venv(
-    cls_run_poetry_run_with_failing_dependency_check: object,
-) -> None:
-    """Poetry run with failing dependency check checking could not check the venv."""
-    cls_run = cls_run_poetry_run_with_failing_dependency_check
-
     assert "Could not check the venv's dependencies" in cls_run.stderr
 
 
-@pytest.fixture
-def cls_run_poetry_run_ignores_poetry_notices_on(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    A notice Poetry prints to stdout is not a dependency name and must not block the run.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_run, as arranged.
-    """
+def test_poetry_run_ignores_poetry_notices_on_stdout(tmp_path: Path) -> None:
+    """A notice Poetry prints to stdout is not a dependency name and must not block the run."""
     path_script, dict_env = _stage_poetry_exec(
         tmp_path, str_missing_output="Creating virtualenv demo in /x\n"
     )
-    return _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
-
-def test_poetry_run_ignores_poetry_notices_on_stdout_exit_code(
-    cls_run_poetry_run_ignores_poetry_notices_on: object,
-) -> None:
-    """Poetry run ignores poetry notices on stdout exit code."""
-    cls_run = cls_run_poetry_run_ignores_poetry_notices_on
+    cls_run = _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
     assert cls_run.returncode == 0, cls_run.stderr
-
-
-def test_poetry_run_ignores_poetry_notices_on_stdout_reporting_ran(
-    cls_run_poetry_run_ignores_poetry_notices_on: object,
-) -> None:
-    """Poetry run ignores poetry notices on stdout reporting ran."""
-    cls_run = cls_run_poetry_run_ignores_poetry_notices_on
-
     assert "RAN" in cls_run.stdout
 
 
-@pytest.fixture
-def cls_run_poetry_run_checks_with_the_project(tmp_path: Path) -> object:
-    """Arrange the case below.
-
-    The check must not pay a second Poetry start-up when the in-project venv exists.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_run, as arranged.
-    """
+def test_poetry_run_checks_with_the_project_venv_interpreter_not_poetry(tmp_path: Path) -> None:
+    """The check must not pay a second Poetry start-up when the in-project venv exists."""
     path_script, dict_env = _stage_poetry_exec(tmp_path, str_missing_output="")
     dict_env["CHECK_EXIT"] = "9"
     path_python = tmp_path / ".venv" / "bin" / "python"
     path_python.parent.mkdir(parents=True)
     path_python.write_text("#!/bin/bash\necho 'missing: pyyaml'\n", encoding="utf-8")
     path_python.chmod(0o755)
-    return _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
-
-def test_poetry_run_checks_with_the_project_venv_interpreter_not_reporting_pyyaml(
-    cls_run_poetry_run_checks_with_the_project: object,
-) -> None:
-    """Poetry run checks with the project venv interpreter not reporting pyyaml."""
-    cls_run = cls_run_poetry_run_checks_with_the_project
+    cls_run = _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
     assert "pyyaml" in cls_run.stderr, cls_run.stderr
-
-
-def test_poetry_run_checks_with_the_project_venv_not_reporting_could_not_check(
-    cls_run_poetry_run_checks_with_the_project: object,
-) -> None:
-    """Poetry run checks with the project venv not reporting could not check."""
-    cls_run = cls_run_poetry_run_checks_with_the_project
-
     assert "Could not check" not in cls_run.stderr
-
-
-def test_poetry_run_checks_with_the_project_venv_interpreter_not_not_reporting_ran(
-    cls_run_poetry_run_checks_with_the_project: object,
-) -> None:
-    """Poetry run checks with the project venv interpreter not not reporting ran."""
-    cls_run = cls_run_poetry_run_checks_with_the_project
-
     assert "RAN" not in cls_run.stdout
 
 
-@pytest.fixture
-def cls_run_poetry_run_with_complete_venv_still(tmp_path: Path) -> object:
-    """Arrange this case: the guard must be invisible when nothing is missing.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    object
-        cls_run, as arranged.
-    """
+def test_poetry_run_with_complete_venv_still_runs(tmp_path: Path) -> None:
+    """The guard must be invisible when nothing is missing."""
     path_script, dict_env = _stage_poetry_exec(tmp_path, str_missing_output="")
-    return _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
-
-def test_poetry_run_with_complete_venv_still_runs_exit_code(
-    cls_run_poetry_run_with_complete_venv_still: object,
-) -> None:
-    """Poetry run with complete venv still runs exit code."""
-    cls_run = cls_run_poetry_run_with_complete_venv_still
+    cls_run = _run_staged_poetry_exec(path_script, dict_env=dict_env)
 
     assert cls_run.returncode == 0, cls_run.stderr
-
-
-def test_poetry_run_with_complete_venv_still_runs_reporting_ran(
-    cls_run_poetry_run_with_complete_venv_still: object,
-) -> None:
-    """Poetry run with complete venv still runs reporting ran."""
-    cls_run = cls_run_poetry_run_with_complete_venv_still
-
     assert "RAN" in cls_run.stdout
 
 
@@ -4656,17 +3049,8 @@ def test_track_mode_lists_only_open_docstring_url_trackers(tmp_path: Path) -> No
     assert "--label docstring-urls --state open" in list_reads[0]
 
 
-@pytest.fixture
-def arranged_docstring_urls_workflow_calls_track_mode() -> tuple:
-    """Arrange the case below.
-
-    The tracking step must run ``--track`` on the scan step's report, with the token set.
-
-    Returns
-    -------
-    tuple
-        dict_steps, dict_track, as arranged.
-    """
+def test_docstring_urls_workflow_calls_track_mode_on_the_scan_report() -> None:
+    """The tracking step must run ``--track`` on the scan step's report, with the token set."""
     path_workflow = (
         Path(__file__).resolve().parents[2] / ".github" / "workflows" / "docstring-urls.yml"
     )
@@ -4681,299 +3065,91 @@ def arranged_docstring_urls_workflow_calls_track_mode() -> tuple:
         if "name" in dict_step
     }
     dict_track = dict_steps["Open or Update Tracking Issue"]
-    return dict_steps, dict_track
-
-
-def test_docstring_urls_workflow_calls_track_mode_on_with_run_scan_docstring_urls(
-    arranged_docstring_urls_workflow_calls_track_mode: tuple,
-) -> None:
-    """Docstring urls workflow calls track mode on with run scan docstring urls."""
-    dict_steps, _ = arranged_docstring_urls_workflow_calls_track_mode
 
     assert "docstring_urls_report.txt" in dict_steps["Scan Docstring URLs"]["run"]
-
-
-def test_docstring_urls_workflow_calls_track_mode_on_the_scan_report_with_run(
-    arranged_docstring_urls_workflow_calls_track_mode: tuple,
-) -> None:
-    """Docstring urls workflow calls track mode on the scan report with run."""
-    _, dict_track = arranged_docstring_urls_workflow_calls_track_mode
-
     assert (
         dict_track["run"] == "bash bin/test_urls_docstrings.sh --track docstring_urls_report.txt"
     )
-
-
-def test_docstring_urls_workflow_calls_track_mode_on_the_scan_report_with_env(
-    arranged_docstring_urls_workflow_calls_track_mode: tuple,
-) -> None:
-    """Docstring urls workflow calls track mode on the scan report with env."""
-    _, dict_track = arranged_docstring_urls_workflow_calls_track_mode
-
     assert "GH_TOKEN" in dict_track["env"]
 
 
-@pytest.fixture
-def arranged_track_mode_does_not_open_a(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    A failed tracker lookup must fail the step, never fall through to ``issue create``.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, list_calls, as arranged.
-    """
+def test_track_mode_does_not_open_a_duplicate_when_listing_trackers_fails(tmp_path: Path) -> None:
+    """A failed tracker lookup must fail the step, never fall through to ``issue create``."""
     cls_result, list_calls = _run_track_mode(
         tmp_path,
         str_report="URL issue (404) in a.py (line 1): u\n",
         str_open="[]",
         bool_fail_list=True,
     )
-    return cls_result, list_calls
-
-
-def test_track_mode_does_not_open_a_duplicate_when_listing_exit_code(
-    arranged_track_mode_does_not_open_a: tuple,
-) -> None:
-    """Track mode does not open a duplicate when listing exit code."""
-    cls_result, _ = arranged_track_mode_does_not_open_a
 
     assert cls_result.returncode != 0
-
-
-def test_track_mode_does_not_open_a_duplicate_when_listing_with_not_str_call_for_str(
-    arranged_track_mode_does_not_open_a: tuple,
-) -> None:
-    """Track mode does not open a duplicate when listing with not str call for str."""
-    _, list_calls = arranged_track_mode_does_not_open_a
-
     assert not [str_call for str_call in list_calls if str_call.startswith("issue c")]
 
 
-@pytest.fixture
-def arranged_track_mode_fails_when_the_scan(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    A report with neither a failure nor the success line must fail, never pass silently.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, list_calls, as arranged.
-    """
+def test_track_mode_fails_when_the_scan_gave_no_verdict(tmp_path: Path) -> None:
+    """A report with neither a failure nor the success line must fail, never pass silently."""
     cls_result, list_calls = _run_track_mode(
         tmp_path, str_report="curl: not found\n", str_open="[]"
     )
-    return cls_result, list_calls
-
-
-def test_track_mode_fails_when_the_scan_gave_no_verdict_exit_code(
-    arranged_track_mode_fails_when_the_scan: tuple,
-) -> None:
-    """Track mode fails when the scan gave no verdict exit code."""
-    cls_result, _ = arranged_track_mode_fails_when_the_scan
 
     assert cls_result.returncode != 0
-
-
-def test_track_mode_fails_when_the_scan_gave_no_reporting_produced_no_verdict(
-    arranged_track_mode_fails_when_the_scan: tuple,
-) -> None:
-    """Track mode fails when the scan gave no reporting produced no verdict."""
-    cls_result, _ = arranged_track_mode_fails_when_the_scan
-
     assert "produced no verdict" in cls_result.stdout
-
-
-def test_track_mode_fails_when_the_scan_gave_no_verdict_with_not_list_calls(
-    arranged_track_mode_fails_when_the_scan: tuple,
-) -> None:
-    """Track mode fails when the scan gave no verdict with not list calls."""
-    _, list_calls = arranged_track_mode_fails_when_the_scan
-
     assert not list_calls
 
 
-@pytest.fixture
-def arranged_track_mode_closes_the_tracker_once(tmp_path: Path) -> tuple:
-    """Arrange this case: a clean scan must close every open tracking issue and do nothing else.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, list_calls, as arranged.
-    """
+def test_track_mode_closes_the_tracker_once_urls_recover(tmp_path: Path) -> None:
+    """A clean scan must close every open tracking issue and do nothing else."""
     cls_result, list_calls = _run_track_mode(
         tmp_path,
         str_report="All docstring URLs are reachable\n",
         str_open=_STR_OPEN_TRACKERS_NEWEST_FIRST,
     )
-    return cls_result, list_calls
-
-
-def test_track_mode_closes_the_tracker_once_urls_recover_exit_code(
-    arranged_track_mode_closes_the_tracker_once: tuple,
-) -> None:
-    """Track mode closes the tracker once urls recover exit code."""
-    cls_result, _ = arranged_track_mode_closes_the_tracker_once
 
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
-
-
-def test_track_mode_closes_the_tracker_once_urls_recover_checking_calls(
-    arranged_track_mode_closes_the_tracker_once: tuple,
-) -> None:
-    """Track mode closes the tracker once urls recover checking calls."""
-    _, list_calls = arranged_track_mode_closes_the_tracker_once
-
     assert list_calls == [
         "issue close 7 --comment All docstring URLs are reachable again.",
         "issue close 9 --comment All docstring URLs are reachable again.",
     ]
 
 
-@pytest.fixture
-def arranged_track_mode_keeps_closing_after_one(tmp_path: Path) -> tuple:
-    """Arrange this case: one failed close must not abort the step or skip the remaining trackers.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, list_calls, as arranged.
-    """
+def test_track_mode_keeps_closing_after_one_close_fails(tmp_path: Path) -> None:
+    """One failed close must not abort the step or skip the remaining trackers."""
     cls_result, list_calls = _run_track_mode(
         tmp_path,
         str_report="All docstring URLs are reachable\n",
         str_open=_STR_OPEN_TRACKERS_NEWEST_FIRST,
         str_fail_close="7",
     )
-    return cls_result, list_calls
-
-
-def test_track_mode_keeps_closing_after_one_close_fails_exit_code(
-    arranged_track_mode_keeps_closing_after_one: tuple,
-) -> None:
-    """Track mode keeps closing after one close fails exit code."""
-    cls_result, _ = arranged_track_mode_keeps_closing_after_one
 
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
-
-
-def test_track_mode_keeps_closing_after_one_close_fails_checking_calls_1(
-    arranged_track_mode_keeps_closing_after_one: tuple,
-) -> None:
-    """Track mode keeps closing after one close fails checking calls 1."""
-    _, list_calls = arranged_track_mode_keeps_closing_after_one
-
     assert list_calls[-1] == "issue close 9 --comment All docstring URLs are reachable again."
 
 
-@pytest.fixture
-def arranged_track_mode_dedupes_to_one_open(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    With duplicates open, a failing scan updates the oldest and closes the rest.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, list_calls, as arranged.
-    """
+def test_track_mode_dedupes_to_one_open_tracker(tmp_path: Path) -> None:
+    """With duplicates open, a failing scan updates the oldest and closes the rest."""
     cls_result, list_calls = _run_track_mode(
         tmp_path,
         str_report="URL issue (404) in a.py (line 1): u\n",
         str_open=_STR_OPEN_TRACKERS_NEWEST_FIRST,
     )
-    return cls_result, list_calls
-
-
-def test_track_mode_dedupes_to_one_open_tracker_exit_code(
-    arranged_track_mode_dedupes_to_one_open: tuple,
-) -> None:
-    """Track mode dedupes to one open tracker exit code."""
-    cls_result, _ = arranged_track_mode_dedupes_to_one_open
 
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
-
-
-def test_track_mode_dedupes_to_one_open_tracker_checking_str_call_for_str_call(
-    arranged_track_mode_dedupes_to_one_open: tuple,
-) -> None:
-    """Track mode dedupes to one open tracker checking str call for str call."""
-    _, list_calls = arranged_track_mode_dedupes_to_one_open
-
     assert [str_call for str_call in list_calls if str_call.startswith("issue c")] == [
         "issue comment 7 --body-file docstring_urls_body.md",
         "issue close 9 --reason not planned --comment Duplicate of #7.",
     ]
 
 
-@pytest.fixture
-def arranged_track_mode_dedupe_survives_a_failed(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    A failed duplicate close must not abort the step or skip later duplicates.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, list_calls, as arranged.
-    """
+def test_track_mode_dedupe_survives_a_failed_close(tmp_path: Path) -> None:
+    """A failed duplicate close must not abort the step or skip later duplicates."""
     cls_result, list_calls = _run_track_mode(
         tmp_path,
         str_report="URL issue (404) in a.py (line 1): u\n",
         str_open='[{"number": 11}, {"number": 9}, {"number": 7}]',
         str_fail_close="9",
     )
-    return cls_result, list_calls
-
-
-def test_track_mode_dedupe_survives_a_failed_close_exit_code(
-    arranged_track_mode_dedupe_survives_a_failed: tuple,
-) -> None:
-    """Track mode dedupe survives a failed close exit code."""
-    cls_result, _ = arranged_track_mode_dedupe_survives_a_failed
 
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
-
-
-def test_track_mode_dedupe_survives_a_failed_close_checking_calls_1(
-    arranged_track_mode_dedupe_survives_a_failed: tuple,
-) -> None:
-    """Track mode dedupe survives a failed close checking calls 1."""
-    _, list_calls = arranged_track_mode_dedupe_survives_a_failed
-
     assert list_calls[-1] == "issue close 11 --reason not planned --comment Duplicate of #7."
 
 
@@ -5013,16 +3189,10 @@ def test_poetry_installs_from_the_wheelhouse_without_touching_pypi(tmp_path: Pat
     assert f"--no-index --find-links={path_wheels} poetry>=2.3.3" in str_calls
 
 
-@pytest.fixture
-def cls_spec_poetry_requirement_excludes_the_path_traversal() -> object:
-    """Arrange this case: ``requirements.txt`` must floor Poetry at the GHSA-2599-h6xx-hpxp fix.
+def test_poetry_requirement_excludes_the_path_traversal_releases() -> None:
+    """``requirements.txt`` must floor Poetry at the GHSA-2599-h6xx-hpxp fix.
 
     Poetry 1.4.0 through 2.3.2 can write outside the target directory from a crafted wheel.
-
-    Returns
-    -------
-    object
-        cls_spec, as arranged.
     """
     path_req = Path(__file__).resolve().parents[2] / "requirements.txt"
     list_reqs = [
@@ -5030,47 +3200,19 @@ def cls_spec_poetry_requirement_excludes_the_path_traversal() -> object:
         for str_line in path_req.read_text(encoding="utf-8").splitlines()
         if str_line.strip()
     ]
-    return next(cls_req for cls_req in list_reqs if cls_req.name == "poetry").specifier
-
-
-def test_poetry_requirement_excludes_the_path_traversal_with_cls_spec_contains_2_4(
-    cls_spec_poetry_requirement_excludes_the_path_traversal: object,
-) -> None:
-    """Poetry requirement excludes the path traversal with cls spec contains 2 4."""
-    cls_spec = cls_spec_poetry_requirement_excludes_the_path_traversal
+    cls_spec = next(cls_req for cls_req in list_reqs if cls_req.name == "poetry").specifier
 
     assert cls_spec.contains("2.4.0")
-
-
-def test_poetry_requirement_excludes_the_path_traversal_with_not_cls_spec_contains_2(
-    cls_spec_poetry_requirement_excludes_the_path_traversal: object,
-) -> None:
-    """Poetry requirement excludes the path traversal with not cls spec contains 2."""
-    cls_spec = cls_spec_poetry_requirement_excludes_the_path_traversal
-
     assert not cls_spec.contains("2.3.2")
 
 
-@pytest.fixture
-def arranged_unparseable_dependency_never_reaches_the_success(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    An unsupported dependency makes the pip fallback fail, never report success.
+def test_unparseable_dependency_never_reaches_the_success_message(tmp_path: Path) -> None:
+    """An unsupported dependency makes the pip fallback fail, never report success.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
         Temporary directory holding a ``pyproject.toml`` with a git dependency.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        cls_result, str_output, as arranged.
     """
     path_lib = Path(__file__).resolve().parents[2] / "bin" / "lib"
     (tmp_path / "pyproject.toml").write_text(
@@ -5099,33 +3241,9 @@ def arranged_unparseable_dependency_never_reaches_the_success(tmp_path: Path) ->
         env=dict_env,
     )
     str_output = cls_result.stdout + cls_result.stderr
-    return cls_result, str_output
-
-
-def test_unparsable_dependency_never_reaches_the_success_message_exit_code(
-    arranged_unparseable_dependency_never_reaches_the_success: tuple,
-) -> None:
-    """Unparsable dependency never reaches the success message exit code."""
-    cls_result, _ = arranged_unparseable_dependency_never_reaches_the_success
 
     assert cls_result.returncode != 0
-
-
-def test_unparsable_dependency_never_reporting_unsupported_dependency_type_for_pip(
-    arranged_unparseable_dependency_never_reaches_the_success: tuple,
-) -> None:
-    """Unparsable dependency never reporting unsupported dependency type for pip."""
-    _, str_output = arranged_unparseable_dependency_never_reaches_the_success
-
     assert "Unsupported dependency type for pip fallback: broken -> git" in str_output
-
-
-def test_unparsable_dependency_never_not_reporting_installed_with_pip_fallback(
-    arranged_unparseable_dependency_never_reaches_the_success: tuple,
-) -> None:
-    """Unparsable dependency never not reporting installed with pip fallback."""
-    _, str_output = arranged_unparseable_dependency_never_reaches_the_success
-
     assert "installed with pip fallback" not in str_output
 
 
@@ -5155,7 +3273,7 @@ _STR_MSG_HOOK = (
 )
 
 
-def _clean_git_env() -> dict[str, str]:  # complexity-ok: dropping inherited GIT_* needs a filter
+def _clean_git_env() -> dict[str, str]:
     """Return ``os.environ`` without git's own variables and with global config disabled.
 
     Returns
@@ -5255,49 +3373,19 @@ def _run_merge(path_root: Path, *, path_repo: Path) -> subprocess.CompletedProce
     )
 
 
-@pytest.fixture
-def arranged_merge_checkpoint_passes_gitlint_for_a(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    A 40+ character branch must not push the checkpoint title past 72 or drop its body.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        path_repo, cls_result, as arranged.
-    """
+@pytest.mark.skipif(_PATH_MERGE_SCRIPT is None, reason="git_merge_to_main.sh ships offline only")
+def test_merge_checkpoint_passes_gitlint_for_a_long_branch_name(tmp_path: Path) -> None:
+    """A 40+ character branch must not push the checkpoint title past 72 or drop its body."""
     path_repo = _merge_repo(
         tmp_path,
         str_branch="feat/layouts-anbima-integration-with-a-long-name",
         str_hook_name="commit-msg",
         str_hook=_STR_MSG_HOOK,
     )
+
     cls_result = _run_merge(tmp_path, path_repo=path_repo)
-    return path_repo, cls_result
-
-
-@pytest.mark.skipif(_PATH_MERGE_SCRIPT is None, reason="git_merge_to_main.sh ships offline only")
-def test_merge_checkpoint_passes_gitlint_for_a_long_branch_name_exit_code(
-    arranged_merge_checkpoint_passes_gitlint_for_a: tuple,
-) -> None:
-    """Merge checkpoint passes gitlint for a long branch name exit code."""
-    _, cls_result = arranged_merge_checkpoint_passes_gitlint_for_a
 
     assert cls_result.returncode == 0, cls_result.stdout + cls_result.stderr
-
-
-@pytest.mark.skipif(_PATH_MERGE_SCRIPT is None, reason="git_merge_to_main.sh ships offline only")
-def test_merge_checkpoint_passes_gitlint_for_a_with_path_repo_docs_checkpoints_md(
-    arranged_merge_checkpoint_passes_gitlint_for_a: tuple,
-) -> None:
-    """Merge checkpoint passes gitlint for a with path repo docs checkpoints md."""
-    path_repo, _ = arranged_merge_checkpoint_passes_gitlint_for_a
-
     assert (path_repo / "docs" / "checkpoints.md").exists()
 
 
@@ -5329,26 +3417,14 @@ def test_merge_rejected_first_checkpoint_leaves_no_checkpoints_file(tmp_path: Pa
     assert not str_actual
 
 
-@pytest.fixture
-def arranged_wire_corporate_ca_points_tls_at(tmp_path: Path) -> tuple:
-    """Arrange the case below.
-
-    The exported TLS variables name a bundle holding the corporate CA and the public ones.
+@pytest.mark.skipif(os.name == "nt", reason="asserts POSIX paths")
+def test_wire_corporate_ca_points_tls_at_the_union_bundle(tmp_path: Path) -> None:
+    """The exported TLS variables name a bundle holding the corporate CA and the public ones.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
         Pytest temporary directory standing in for ``bin/``.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        str_begin, cls_result, as arranged.
     """
     str_begin, str_end = "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----"
     (tmp_path / "corporate_ca.pem").write_text(f"{str_begin}\nAAAA\n{str_end}\n")
@@ -5379,75 +3455,25 @@ def arranged_wire_corporate_ca_points_tls_at(tmp_path: Path) -> tuple:
         check=False,
         env=dict_env,
     )
-    return str_begin, cls_result
-
-
-@pytest.mark.skipif(os.name == "nt", reason="asserts POSIX paths")
-def test_wire_corporate_ca_points_tls_at_the_union_bundle_checking_result_stdout(
-    arranged_wire_corporate_ca_points_tls_at: tuple, *, tmp_path: Path
-) -> None:
-    """Wire corporate ca points tls at the union bundle checking result stdout."""
-    _, cls_result = arranged_wire_corporate_ca_points_tls_at
 
     assert cls_result.stdout == str(tmp_path / "ca_bundle.pem"), cls_result.stderr
-
-
-@pytest.mark.skipif(os.name == "nt", reason="asserts POSIX paths")
-def test_wire_corporate_ca_points_tls_at_the_union_checking_tmp_path_ca_bundle_pem(
-    arranged_wire_corporate_ca_points_tls_at: tuple, *, tmp_path: Path
-) -> None:
-    """Wire corporate ca points tls at the union checking tmp path ca bundle pem."""
-    str_begin, _ = arranged_wire_corporate_ca_points_tls_at
-
     assert (tmp_path / "ca_bundle.pem").read_text().count(str_begin) > 1
 
 
-@pytest.fixture
-def list_hooks_check_urls_hook_selects_files_the() -> list:
-    """Arrange the case below.
-
-    The hook must filter on ``.py`` like the script, not on ``types: python``.
-
-    Returns
-    -------
-    list
-        list_hooks, as arranged.
-    """
+def test_check_urls_hook_selects_files_the_way_the_script_does() -> None:
+    """The hook must filter on ``.py`` like the script, not on ``types: python``."""
     path_config = Path(__file__).resolve().parents[2] / ".pre-commit-config.yaml"
     _skip_unless(path_config.is_file(), str_reason="no pre-commit config in this tree")
     dict_config = yaml.safe_load(path_config.read_text(encoding="utf-8"))
-    return [
+    list_hooks = [
         dict_hook
         for dict_repo in dict_config["repos"]
         for dict_hook in dict_repo["hooks"]
         if dict_hook["id"] == "check-urls"
     ]
 
-
-def test_check_urls_hook_selects_files_the_way_the_script_does_with_one_row(
-    list_hooks_check_urls_hook_selects_files_the: list,
-) -> None:
-    """Check urls hook selects files the way the script does with one row."""
-    list_hooks = list_hooks_check_urls_hook_selects_files_the
-
     assert len(list_hooks) == 1
-
-
-def test_check_urls_hook_selects_files_the_way_the_script_checking_hooks_0_get_files(
-    list_hooks_check_urls_hook_selects_files_the: list,
-) -> None:
-    """Check urls hook selects files the way the script checking hooks 0 get files."""
-    list_hooks = list_hooks_check_urls_hook_selects_files_the
-
     assert list_hooks[0].get("files") == r"\.py$"
-
-
-def test_check_urls_hook_selects_files_the_way_the_script_does_checking_types(
-    list_hooks_check_urls_hook_selects_files_the: list,
-) -> None:
-    """Check urls hook selects files the way the script does checking types."""
-    list_hooks = list_hooks_check_urls_hook_selects_files_the
-
     assert "types" not in list_hooks[0]
 
 

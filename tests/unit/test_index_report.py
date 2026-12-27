@@ -4,6 +4,8 @@
 with its real shape (a ZIP holding a ZIP holding the XML): three ``IndxInf`` (the first lacks
 ``SttlmVal``, the second ``TradAvrgPric``, the third carries negative rising/falling/stable
 counts, as the live file does), two ``IOPVInf`` and two ``BDRInf``.
+
+Identity resolves for every row whichever way the block nests it.
 """
 
 from __future__ import annotations

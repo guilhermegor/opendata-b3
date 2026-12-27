@@ -8,6 +8,10 @@ sheet — a title row, a header row, then a few field rows and a trailing blank 
 pinned without the live 227 KB asset.
 
 The synthetic rows end in a blank one.
+
+The synthetic sheet has the title in row 0 and the header in row 1. The trailing blank row is
+dropped, the canonical column derives from the tag abbreviation (matching the instruments contract)
+and provenance travels with the snapshot.
 """
 
 from __future__ import annotations

@@ -6,6 +6,8 @@ to prove it is ignored.
 
 The header and rows are verbatim from the real ``SecurityList_261207-050002.csv`` (pure ASCII, no
 BOM, LF).
+
+``Decimal`` equality ignores the exponent, so the scales are pinned explicitly.
 """
 
 from __future__ import annotations

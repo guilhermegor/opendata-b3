@@ -90,44 +90,17 @@ def _reconcile(path_tmp: Path, **dict_env: str) -> tuple[int, str]:
     return cls_result.returncode, path_log.read_text(encoding="utf-8")
 
 
-@pytest.fixture
-def arranged_reconcile_merged_pr_closes_linked_issue(tmp_path: Path) -> tuple:
-    """Arrange this case: a merged PR closes the open issue it links.
+def test_reconcile_merged_pr_closes_linked_issue(tmp_path: Path) -> None:
+    """A merged PR closes the open issue it links.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
         Pytest temporary directory.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        int_code, str_log, as arranged.
     """
     int_code, str_log = _reconcile(tmp_path, EVENT_PR="7")
-    return int_code, str_log
-
-
-def test_reconcile_merged_pr_closes_linked_issue_checking_code(
-    arranged_reconcile_merged_pr_closes_linked_issue: tuple,
-) -> None:
-    """Reconcile merged pr closes linked issue checking code."""
-    int_code, _ = arranged_reconcile_merged_pr_closes_linked_issue
 
     assert int_code == 0
-
-
-def test_reconcile_merged_pr_closes_linked_issue_reporting_gh_issue_close_65_repo(
-    arranged_reconcile_merged_pr_closes_linked_issue: tuple,
-) -> None:
-    """Reconcile merged pr closes linked issue reporting gh issue close 65 repo."""
-    _, str_log = arranged_reconcile_merged_pr_closes_linked_issue
-
     assert "gh issue close 65 --repo o/r" in str_log
 
 
@@ -144,11 +117,11 @@ def test_reconcile_merged_pr_deletes_branch_with_lease(tmp_path: Path) -> None:
     assert "git push --force-with-lease=refs/heads/feat-x:aaa111" in str_log
 
 
-@pytest.fixture
-def arranged_reconcile_moved_or_deleted_branch_is(tmp_path: Path, *, str_live_sha: str) -> tuple:
-    """Arrange the case below.
-
-    A branch that moved after the merge, or is already gone, is not pushed to.
+@pytest.mark.parametrize("str_live_sha", ["bbb222", ""])
+def test_reconcile_moved_or_deleted_branch_is_left_alone(
+    tmp_path: Path, *, str_live_sha: str
+) -> None:
+    """A branch that moved after the merge, or is already gone, is not pushed to.
 
     Parameters
     ----------
@@ -156,81 +129,24 @@ def arranged_reconcile_moved_or_deleted_branch_is(tmp_path: Path, *, str_live_sh
         Pytest temporary directory.
     str_live_sha : str
         The branch's current sha, empty when it is gone.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-    str_live_sha : str
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        int_code, str_log, as arranged.
     """
     int_code, str_log = _reconcile(tmp_path, STUB_LIVE_SHA=str_live_sha)
-    return int_code, str_log
-
-
-@pytest.mark.parametrize("str_live_sha", ["bbb222", ""])
-def test_reconcile_moved_or_deleted_branch_is_left_alone_checking_code(
-    arranged_reconcile_moved_or_deleted_branch_is: tuple, *, str_live_sha: str
-) -> None:
-    """Reconcile moved or deleted branch is left alone checking code."""
-    int_code, _ = arranged_reconcile_moved_or_deleted_branch_is
 
     assert int_code == 0
-
-
-@pytest.mark.parametrize("str_live_sha", ["bbb222", ""])
-def test_reconcile_moved_or_deleted_branch_is_left_alone_not_reporting_git_push(
-    arranged_reconcile_moved_or_deleted_branch_is: tuple, *, str_live_sha: str
-) -> None:
-    """Reconcile moved or deleted branch is left alone not reporting git push."""
-    _, str_log = arranged_reconcile_moved_or_deleted_branch_is
-
     assert "git push" not in str_log
 
 
-@pytest.fixture
-def arranged_reconcile_unmerged_pr_is_ignored(tmp_path: Path) -> tuple:
-    """Arrange this case: a PR closed without merging keeps its issue open.
+def test_reconcile_unmerged_pr_is_ignored(tmp_path: Path) -> None:
+    """A PR closed without merging keeps its issue open.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
         Pytest temporary directory.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Input of the arrangement.
-
-    Returns
-    -------
-    tuple
-        int_code, str_log, as arranged.
     """
     int_code, str_log = _reconcile(tmp_path, EVENT_PR="7", STUB_STATE="CLOSED")
-    return int_code, str_log
-
-
-def test_reconcile_unmerged_pr_is_ignored_checking_code(
-    arranged_reconcile_unmerged_pr_is_ignored: tuple,
-) -> None:
-    """Reconcile unmerged pr is ignored checking code."""
-    int_code, _ = arranged_reconcile_unmerged_pr_is_ignored
 
     assert int_code == 0
-
-
-def test_reconcile_unmerged_pr_is_ignored_not_reporting_gh_issue_close(
-    arranged_reconcile_unmerged_pr_is_ignored: tuple,
-) -> None:
-    """Reconcile unmerged pr is ignored not reporting gh issue close."""
-    _, str_log = arranged_reconcile_unmerged_pr_is_ignored
-
     assert "gh issue close" not in str_log
 
 

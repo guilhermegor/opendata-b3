@@ -6,6 +6,8 @@ did the source change*. The hashing half is tested hardest here, because a wrong
 changed, which is the exact failure the column exists to prevent.
 
 Contracts are normally built only in ``config/contracts`` (ruff TID251); tests are exempt.
+
+In the multi-artifact drift case pages 1 and 2 are untouched; only the third drifts.
 """
 
 from __future__ import annotations

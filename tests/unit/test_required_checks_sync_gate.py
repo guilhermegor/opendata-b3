@@ -140,6 +140,43 @@ def test_a_producer_that_a_new_pr_does_not_reach_is_refused(
     assert len(cls_gate.check_run_producers({_STR_CHECK}, path_workflows=tmp_path)) == 1
 
 
+@pytest.mark.parametrize(
+    ("str_if", "int_findings"), [("false", 1), ("failure()", 1), ("always()", 0), ("x.y", 0)]
+)
+def test_the_condition_of_the_posting_step_counts(
+    tmp_path: Path, *, str_if: str, int_findings: int
+) -> None:
+    """A step known not to run posts nothing; an unknown condition is no evidence."""
+    (tmp_path / "poster.yml").write_text(
+        f"name: poster\non: {{{_STR_ON_EVERY_PR}}}\njobs:\n  post:\n    steps:\n"
+        f"      - if: {str_if}\n        run: |\n          {_STR_POST}\n",
+        encoding="utf-8",
+    )
+
+    assert len(cls_gate.check_run_producers({_STR_CHECK}, path_workflows=tmp_path)) == int_findings
+
+
+def test_each_job_is_evaluated_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A job that many others need does not multiply the work."""
+    list_calls = []
+    fn_eval = cls_gate.eval_job_if
+    monkeypatch.setattr(
+        cls_gate, "eval_job_if", lambda *a, **k: list_calls.append(a) or fn_eval(*a, **k)
+    )
+    dict_jobs = {str(i): {"needs": [str(j) for j in range(i)]} for i in range(12)}
+
+    cls_gate.job_states(dict_jobs, dict_context=_DICT_PR)
+
+    assert len(list_calls) == 12
+
+
+def test_jobs_that_need_each_other_are_unknown() -> None:
+    """GitHub refuses such a workflow; the gate must not recurse without end."""
+    dict_jobs = {"a": {"needs": "b"}, "b": {"needs": "a"}}
+
+    assert cls_gate.job_states(dict_jobs, dict_context=_DICT_PR) == {"a": None, "b": None}
+
+
 def test_a_poster_that_needs_an_unreachable_job_is_refused(tmp_path: Path) -> None:
     """A job is skipped when the job it needs is."""
     (tmp_path / "poster.yml").write_text(

@@ -23,8 +23,8 @@ import contextlib
 import os
 import pathlib
 import re
-import sqlite3
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile

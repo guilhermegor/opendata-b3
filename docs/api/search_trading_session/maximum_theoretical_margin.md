@@ -43,6 +43,27 @@ contra sessões de `28/11/2025` a `07/12/2026`. Não é o `RILMargemMaxima.xls` 
 
 A vírgula decimal vira ponto como texto, antes da tipagem; valores negativos existem.
 
+### O sentido do número muda com a classe do instrumento
+
+O _reader_ entrega o arquivo como a B3 o publica, sem converter sinais nem calcular margem. As duas
+colunas de margem seguem convenções diferentes, por isso **não some nem compare instrumentos de
+classes diferentes**. Medido em `MT261224`, dia de manutenção 2:
+
+| Classe | O que o arquivo traz | Exemplo | Comprada | Vendida |
+|--------|----------------------|---------|----------|---------|
+| Futuros | Valor negativo nos dois lados | `DI1F29` | -3334,305 | -2739,6157 |
+| Opções | 0 na compra, negativo na venda | `PETRA469W4` | 0 | -6,5292 |
+| Ações, ETFs e BDRs | Valor positivo, em torno do preço de referência (164,69 no exemplo) | `BOVA11` | 135,0458 | 194,3342 |
+
+- Quanto de margem uma posição exige é uma regra da câmara, fora do escopo desta biblioteca. A B3 a
+  descreve no [Manual de Administração de Risco](https://www.b3.com.br/data/files/38/C7/92/BC/3508F910FC0436F9AC094EA8/Manual%20de%20Administracao%20de%20Risco%20da%20Camara%20B3.pdf)
+  (06/07/2026, seção 5.3).
+- `CODIGO_DE_NEGOCIACAO` **se repete**: em `MT261221`, `PETR4` é dois instrumentos, um só com as
+  colunas de margem e outro só com as de garantia. O instrumento é identificado por
+  `IDENTIFICACAO_DO_INSTRUMENTO`; como há uma linha por dia de manutenção, a chave da linha inclui
+  também `HOLDING_DAY` (e `DATA`, ao juntar sessões).
+- `PRECO_DE_REFERENCIA` pode ser 0, como em `BRL`.
+
 ### Diferenças entre o documento e o arquivo real
 
 - O registro `MTM` real tem **sete** campos (um vazio ao final); o layout lista seis. O campo

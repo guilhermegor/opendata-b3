@@ -661,7 +661,39 @@ def _check_required(node: ast.AST, *, docstring: str | None, filepath: str) -> i
     return errors
 
 
-def _strict_applies(node: ast.AST, *, nested: set[int]) -> bool:
+def _overload_spellings(tree: ast.AST) -> set[str]:
+    """Return how the module spells ``typing.overload``.
+
+    Parameters
+    ----------
+    tree : ast.AST
+        The parsed module.
+
+    Returns
+    -------
+    set[str]
+        E.g. ``{"overload", "t.overload"}``; empty when the module imports it in no form or
+        binds the imported name again, so a decorator that only shares the name exempts nothing.
+    """
+    set_modules = {"typing", "typing_extensions"}
+    set_names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module in set_modules:
+            set_names |= {a.asname or a.name for a in node.names if a.name == "overload"}
+        elif isinstance(node, ast.Import):
+            set_names |= {
+                f"{a.asname or a.name}.overload" for a in node.names if a.name in set_modules
+            }
+    set_rebound = {
+        getattr(node, "id", getattr(node, "name", None))
+        for node in ast.walk(tree)
+        if isinstance(node, (*_FUNC_TYPES, ast.ClassDef))
+        or (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store))
+    }
+    return {str_name for str_name in set_names if str_name.split(".")[0] not in set_rebound}
+
+
+def _strict_applies(node: ast.AST, *, nested: set[int], overloads: set[str]) -> bool:
     """Return whether the strict required-section rules apply to a node.
 
     Parameters
@@ -670,6 +702,8 @@ def _strict_applies(node: ast.AST, *, nested: set[int]) -> bool:
         Any AST node.
     nested : set[int]
         Output of :func:`_nested_function_ids`.
+    overloads : set[str]
+        Output of :func:`_overload_spellings`.
 
     Returns
     -------
@@ -679,7 +713,7 @@ def _strict_applies(node: ast.AST, *, nested: set[int]) -> bool:
     """
     if not isinstance(node, _FUNC_TYPES) or id(node) in nested:
         return False
-    if "overload" in _decorator_names(node):
+    if any(ast.unparse(deco) in overloads for deco in node.decorator_list):
         return False
     is_dunder = node.name.startswith("__") and node.name.endswith("__")
     return not is_dunder or node.name == "__init__"
@@ -709,8 +743,11 @@ def check_file(filepath: str, *, strict: bool = False) -> int:
     with open(filepath, encoding="utf-8") as fh:
         tree = ast.parse(fh.read(), filename=filepath)
     set_nested = _nested_function_ids(tree)
+    set_overloads = _overload_spellings(tree)
     for node in ast.walk(tree):
-        bool_required = strict and _strict_applies(node, nested=set_nested)
+        bool_required = strict and _strict_applies(
+            node, nested=set_nested, overloads=set_overloads
+        )
         if bool_required:
             errors += _check_required(node, docstring=ast.get_docstring(node), filepath=filepath)
         if not _is_checkable(node):

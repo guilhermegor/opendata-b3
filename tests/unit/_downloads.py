@@ -13,6 +13,7 @@ import io
 from itertools import starmap
 import json
 from pathlib import Path
+from typing import NoReturn
 import zipfile
 
 import pytest
@@ -58,6 +59,83 @@ def serve_downloads(monkeypatch: pytest.MonkeyPatch, *, fn_answer: Callable[[str
         "opendata_b3._internal.utils.http_downloader.download_file",
         partial(_write_answer, fn_answer=fn_answer),
     )
+
+
+def _record_url(str_url: str, *, list_urls: list[str], fn_answer: Callable[[str], bytes]) -> bytes:
+    """Note the requested URL, then answer it.
+
+    Parameters
+    ----------
+    str_url : str
+        Requested URL.
+    list_urls : list of str
+        Receives the URL.
+    fn_answer : Callable[[str], bytes]
+        Body the source answers for a URL.
+
+    Returns
+    -------
+    bytes
+        The answer.
+    """
+    list_urls.append(str_url)
+    return fn_answer(str_url)
+
+
+def recording(
+    list_urls: list[str], *, fn_answer: Callable[[str], bytes]
+) -> Callable[[str], bytes]:
+    """Wrap an answer so that every requested URL is appended to ``list_urls``.
+
+    Parameters
+    ----------
+    list_urls : list of str
+        Receives the URLs, in request order.
+    fn_answer : Callable[[str], bytes]
+        Body the source answers for a URL.
+
+    Returns
+    -------
+    Callable[[str], bytes]
+        The recording answer.
+    """
+    return partial(_record_url, list_urls=list_urls, fn_answer=fn_answer)
+
+
+def _raise(*_args: object, cls_error: BaseException, **_kwargs: object) -> NoReturn:
+    """Raise ``cls_error`` whatever the call.
+
+    Parameters
+    ----------
+    *_args : object
+        Ignored.
+    cls_error : BaseException
+        Error to raise.
+    **_kwargs : object
+        Ignored.
+
+    Raises
+    ------
+    BaseException
+        ``cls_error``.
+    """
+    raise cls_error
+
+
+def raising(cls_error: BaseException) -> Callable[..., NoReturn]:
+    """Build a stand-in that fails every call with ``cls_error``.
+
+    Parameters
+    ----------
+    cls_error : BaseException
+        Error to raise.
+
+    Returns
+    -------
+    Callable[..., NoReturn]
+        The failing stand-in.
+    """
+    return partial(_raise, cls_error=cls_error)
 
 
 def page_number(str_url: str) -> int:

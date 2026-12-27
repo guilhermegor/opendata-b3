@@ -438,6 +438,22 @@ def test_each_reader_picks_its_own_leaf_of_every_index_with_the_index_code_value
     assert df_out["INDEX_CODE"].tolist() == _CODES
 
 
+def _reverse_leaves(dict_index: dict) -> dict:
+    """Return ``dict_index`` with its leaf tables in the opposite order.
+
+    Parameters
+    ----------
+    dict_index : dict
+        One index node of the payload.
+
+    Returns
+    -------
+    dict
+        The reordered node.
+    """
+    return {**dict_index, "children": dict_index["children"][::-1]}
+
+
 @pytest.fixture
 def df_out_the_leaf_is_chosen_by_label(
     monkeypatch: pytest.MonkeyPatch, *, cls_reader: type
@@ -457,8 +473,7 @@ def df_out_the_leaf_is_chosen_by_label(
         df_out, as arranged.
     """
     dict_table = copy.deepcopy(_TABLE)
-    for dict_index in dict_table["children"]:
-        dict_index["children"].reverse()
+    dict_table["children"] = list(map(_reverse_leaves, dict_table["children"]))
     _serve(monkeypatch, dict_table=dict_table)
     return cls_reader(_DATE).read()
 
@@ -483,22 +498,29 @@ def test_the_leaf_is_chosen_by_label_not_by_checking_contract_tuple_required_1(
     assert cls_contract.tuple_required[-1] in df_out.columns
 
 
-@pytest.mark.parametrize("str_case", ["missing", "unknown", "repeated", "rows_on_the_index"])
+_BROKEN_INDEXES = {
+    "missing": lambda dict_index: {"children": dict_index["children"][:-1]},
+    "unknown": lambda dict_index: {
+        "children": [
+            *dict_index["children"],
+            {**dict_index["children"][0], "friendlyName": "Outro"},
+        ]
+    },
+    "repeated": lambda dict_index: {
+        "children": [*dict_index["children"], dict_index["children"][0]]
+    },
+    "rows_on_the_index": lambda _dict_index: {"values": [["x"]]},
+}
+
+
+@pytest.mark.parametrize("str_case", list(_BROKEN_INDEXES))
 def test_an_index_without_exactly_the_three_leaves_fails(
     monkeypatch: pytest.MonkeyPatch, *, str_case: str
 ) -> None:
     """No leaf is dropped in silence (synthetic changes over the real excerpt)."""
     dict_table = copy.deepcopy(_TABLE)
     dict_index = dict_table["children"][1]
-    list_leaves = dict_index["children"]
-    if str_case == "missing":
-        list_leaves.pop()
-    elif str_case == "unknown":
-        list_leaves.append({**list_leaves[0], "friendlyName": "Outro"})
-    elif str_case == "repeated":
-        list_leaves.append(list_leaves[0])
-    else:
-        dict_index["values"] = [["x"]]
+    dict_index.update(_BROKEN_INDEXES[str_case](dict_index))
     _serve(monkeypatch, dict_table=dict_table)
 
     with pytest.raises(ValueError, match="three known tables"):

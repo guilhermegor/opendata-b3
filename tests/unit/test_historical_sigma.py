@@ -8,14 +8,20 @@ from __future__ import annotations
 
 import base64
 from decimal import Decimal
+from functools import partial
 import json
 from pathlib import Path
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import HistoricalSigmaReader
+
+
+_STD_KEYS = [f"standardDeviation{months}" for months in (1, 3, 6, 12)]
+_VOL_KEYS = [f"annualizedVolatility{months}" for months in (1, 3, 6, 12)]
 
 
 def _row(int_idx: int) -> dict[str, object]:
@@ -24,10 +30,43 @@ def _row(int_idx: int) -> dict[str, object]:
         "tradingName": f"ASSET {int_idx}",
         "serie": "ON      NM",
     }
-    for months in (1, 3, 6, 12):
-        dict_row[f"standardDeviation{months}"] = "0,0174928556845"
-        dict_row[f"annualizedVolatility{months}"] = "27,77"
+    dict_row.update(dict.fromkeys(_STD_KEYS, "0,0174928556845"))
+    dict_row.update(dict.fromkeys(_VOL_KEYS, "27,77"))
     return dict_row
+
+
+def _answer_page(
+    str_url: str, *, int_total: int, int_declared: int, list_requested: list[int]
+) -> bytes:
+    """Answer one page of 120 rows and note which page was asked for.
+
+    Parameters
+    ----------
+    str_url : str
+        Requested URL, whose last segment is the base64 request.
+    int_total : int
+        Rows that exist.
+    int_declared : int
+        Total the payload declares.
+    list_requested : list of int
+        Receives the page number.
+
+    Returns
+    -------
+    bytes
+        The JSON document.
+    """
+    int_page = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))["pageNumber"]
+    list_requested.append(int_page)
+    list_all = [_row(idx) for idx in range(int_total)]
+    dict_page = {
+        "pageNumber": int_page,
+        "pageSize": 120,
+        "totalRecords": int_declared,
+        "totalPages": -(-int_total // 120),
+    }
+    dict_body = {"page": dict_page, "results": list_all[(int_page - 1) * 120 : int_page * 120]}
+    return json.dumps(dict_body).encode("utf-8")
 
 
 def _install(
@@ -35,31 +74,14 @@ def _install(
 ) -> list[int]:
     """Serve ``int_total`` rows in pages of 120; return the requested pages."""
     list_requested: list[int] = []
-    int_declared = int_total if int_declared is None else int_declared
-
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        dict_req = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))
-        int_page = dict_req["pageNumber"]
-        list_requested.append(int_page)
-        list_all = [_row(idx) for idx in range(int_total)]
-        path_dest.write_text(
-            json.dumps(
-                {
-                    "page": {
-                        "pageNumber": int_page,
-                        "pageSize": 120,
-                        "totalRecords": int_declared,
-                        "totalPages": -(-int_total // 120),
-                    },
-                    "results": list_all[(int_page - 1) * 120 : int_page * 120],
-                }
-            ),
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve_downloads(
+        monkeypatch,
+        fn_answer=partial(
+            _answer_page,
+            int_total=int_total,
+            int_declared=int_total if int_declared is None else int_declared,
+            list_requested=list_requested,
+        ),
     )
     return list_requested
 
@@ -253,8 +275,8 @@ def test_raw_pages_carry_the_source_key(
 ) -> None:
     """A second read of this dateless table replaces its own pages."""
     _install(monkeypatch, int_total=121)
-    for _ in range(2):
-        HistoricalSigmaReader(path_raw=tmp_path).read()
+    HistoricalSigmaReader(path_raw=tmp_path).read()
+    HistoricalSigmaReader(path_raw=tmp_path).read()
 
     assert sorted(path.name for path in tmp_path.iterdir()) == [
         "historical_sigma_page_0001.json",

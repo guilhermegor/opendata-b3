@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-import json
-from pathlib import Path
 
+from _downloads import page_number, recording, serve_downloads, table_body
 import pandas as pd
 import pytest
 
@@ -53,33 +52,16 @@ def _install_download(
     str_raw_body : str, optional
         Raw JSON text served verbatim as page 1 (page 2 stays empty), to control number literals.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        if list_urls is not None:
-            list_urls.append(str_url)
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": list_rows if int_page == 1 else [],
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            str_raw_body
-            if str_raw_body is not None and int_page == 1
-            else json.dumps({"table": dict_table}),
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    dict_pages = {1: table_body(_COLUMNS, list_rows=list_rows)}
+    dict_pages[1] = dict_pages[1] if str_raw_body is None else str_raw_body.encode("utf-8")
+    serve_downloads(
+        monkeypatch,
+        fn_answer=recording(
+            [] if list_urls is None else list_urls,
+            fn_answer=lambda str_url: dict_pages.get(
+                page_number(str_url), table_body(_COLUMNS, list_rows=[])
+            ),
+        ),
     )
 
 

@@ -11,15 +11,15 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-import json
-from pathlib import Path
 
+from _downloads import recording, serve_downloads, table_body
 import pandas as pd
 import pytest
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
 from opendata_b3._internal.config.contracts import BDI_FLEXIBLE_OPTIONS
+from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.daily_bulletin import BdiFlexibleOptionsReader
 
 
@@ -121,27 +121,14 @@ def _install_download(
     list_urls : list of str, optional
         When given, every requested URL is appended to it.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        if list_urls is not None:
-            list_urls.append(str_url)
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": dict_pages.get(_requested_page(str_url), []),
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve_downloads(
+        monkeypatch,
+        fn_answer=recording(
+            [] if list_urls is None else list_urls,
+            fn_answer=lambda str_url: table_body(
+                _COLUMNS, list_rows=dict_pages.get(_requested_page(str_url), [])
+            ),
+        ),
     )
 
 
@@ -484,25 +471,40 @@ def test_the_package_root_does_not_export_the_reader() -> None:
     assert not hasattr(opendata_b3, "BdiFlexibleOptionsReader")
 
 
-def test_a_missing_source_column_raises_and_an_added_one_flows_through(
-    monkeypatch: pytest.MonkeyPatch,
+def _serve_header(
+    monkeypatch: pytest.MonkeyPatch, *, list_header: list[str], list_rows: list[list[object]]
 ) -> None:
-    """A vanished column breaks the contract; an added one is drift-job territory, not an error."""
-    from opendata_b3._internal.utils.tabular_reader import ContractError  # noqa: PLC0415
+    """Serve ``list_rows`` under ``list_header`` as page 1 and an empty page after it.
 
-    def _serve(list_header: list[str], *, list_rows: list[list[object]]) -> None:
-        def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-            list_page = list_rows if _requested_page(str_url) == 1 else []
-            dict_table = {"columns": [{"name": s} for s in list_header], "values": list_page}
-            path_dest.parent.mkdir(parents=True, exist_ok=True)
-            path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-            return path_dest
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+    list_header : list of str
+        Source column names served.
+    list_rows : list of list of object
+        Positional rows of the single page.
+    """
+    serve_downloads(
+        monkeypatch,
+        fn_answer=lambda str_url: table_body(
+            list_header, list_rows=list_rows if _requested_page(str_url) == 1 else []
+        ),
+    )
 
-        monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
 
-    _serve(_COLUMNS[:-1], list_rows=[[*row[:7], None] for row in _ROWS])
+def test_a_missing_source_column_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A vanished column breaks the contract."""
+    _serve_header(
+        monkeypatch, list_header=_COLUMNS[:-1], list_rows=[[*row[:7], None] for row in _ROWS]
+    )
+
     with pytest.raises(ContractError):
         BdiFlexibleOptionsReader(_DATE).read()
 
-    _serve([*_COLUMNS, "NewField"], list_rows=_ROWS)
+
+def test_an_added_source_column_flows_through(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An added column is drift-job territory, not an error."""
+    _serve_header(monkeypatch, list_header=[*_COLUMNS, "NewField"], list_rows=_ROWS)
+
     assert "NEW_FIELD" in BdiFlexibleOptionsReader(_DATE).read().columns

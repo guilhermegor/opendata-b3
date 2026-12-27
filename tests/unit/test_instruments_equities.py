@@ -576,12 +576,14 @@ def test_dates_drop_the_time_and_keep_the_no_end_with_corp_actn_start_dt_in_003h
 
 
 @pytest.mark.usefixtures("patch_download")
-def test_missing_values_stay_missing() -> None:
+@pytest.mark.parametrize(
+    "str_col", ["OPTN_TP", "EXRC_PRIC", "OPTN_STYLE", "XPRTN_DT", "SRS_TP_NM", "PRTCN_FLG"]
+)
+def test_missing_values_stay_missing(str_col: str) -> None:
     """A cash share has no option terms: they stay missing, never zero."""
     ser_row = BdiInstrumentsEquitiesReader(_DATE).read().set_index("TCKR_SYMB").loc["PETR4"]
 
-    for str_col in ("OPTN_TP", "EXRC_PRIC", "OPTN_STYLE", "XPRTN_DT", "SRS_TP_NM", "PRTCN_FLG"):
-        assert pd.isna(ser_row[str_col]), str_col
+    assert pd.isna(ser_row[str_col])
 
 
 def test_text_is_kept_as_sent_with_asst_desc_in_petr4(

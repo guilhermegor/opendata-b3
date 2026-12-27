@@ -56,7 +56,8 @@ invente um nome.
 
 - **API JSON, XML BVBG e CSV com tags FIX:** o identificador da fonte em `UPPER_SNAKE`
   (`TckrSymb` vira `TCKR_SYMB`, `SecurityIDSource` vira `SECURITY_IDSOURCE`). Num caminho XML vale
-  a abreviação que o layout UP2DATA da B3 dá ao campo.
+  a abreviação que o layout UP2DATA da B3 dá ao campo. Chave JSON que existe no cabeçalho
+  e nas linhas ganha o prefixo `HEADER_` na do cabeçalho (`HEADER_THEORICAL_QTY`).
 - **TXT posicional e página web,** que não têm identificador: `UPPER_SNAKE` do rótulo em português
   do layout ou da página, sem acentos e **com as preposições** (`Limite de Liquidez` vira
   `LIMITE_DE_LIQUIDEZ`). `(+)` e `(-)` viram `MAIS` e `MENOS`; erros de grafia da B3 ficam.

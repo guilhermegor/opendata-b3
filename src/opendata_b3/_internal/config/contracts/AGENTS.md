@@ -23,7 +23,9 @@ Never translate or invent a name.
 
 - **JSON API, BVBG XML, FIX-tag CSV**: the source identifier in `UPPER_SNAKE`
   (`TckrSymb` → `TCKR_SYMB`, `SecurityIDSource` → `SECURITY_IDSOURCE`), converted mechanically by
-  `pascal_to_upper_snake`. An XML path uses the abbreviation B3's UP2DATA layout gives the field.
+  `pascal_to_upper_snake`. A JSON key present both in the header and in the rows takes
+  `HEADER_` on the header one (`HEADER_THEORICAL_QTY`). An XML path uses the abbreviation
+  B3's UP2DATA layout gives the field.
 - **Positional TXT and web pages**, which have no identifier: `UPPER_SNAKE` of the Portuguese
   label in B3's layout or page, accents stripped, **prepositions kept** (`Limite de Liquidez` →
   `LIMITE_DE_LIQUIDEZ`). `(+)` / `(-)` become `MAIS` / `MENOS`; B3's own typos stay.

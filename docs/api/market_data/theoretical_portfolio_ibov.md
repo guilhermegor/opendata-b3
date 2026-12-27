@@ -16,21 +16,22 @@ Leitura da carteira teórica vigente do **Ibovespa** (`index=IBOV`), do endpoint
 
 `IbovTheoreticalPortfolioReader` devolve um `DataFrame` tipado com **uma linha por ativo** (76 em
 08/12/2026). A B3 não publica glossário para este endpoint: o contrato é o próprio JSON, conferido
-ao vivo em 08/12/2026. Os pesos e o redutor são `Decimal` exato; quantidades são `Int64`.
+ao vivo em 08/12/2026, e cada coluna é a chave do JSON em `UPPER_SNAKE`.
+Os pesos e o redutor são `Decimal` exato; quantidades são `Int64`.
 
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
-| `INFERIDO_DATA` | `date` | Data da carteira (`header.date`, `dd/mm/aa`). |
-| `INFERIDO_INDICE` | `str` | Código do índice enviado à B3. |
-| `CODIGO` | `str` | Código de negociação (`cod`). |
-| `ACAO` | `str` | Nome de pregão (`asset`). |
-| `TIPO` | `str` | Espécie e segmento (`type`); espaços de largura fixa colapsados. |
+| `DATE` | `date` | Data da carteira (`header.date`, `dd/mm/aa`). |
+| `INDEX` | `str` | Código do índice enviado à B3 (chave `index` do pedido). |
+| `COD` | `str` | Código de negociação (`cod`). |
+| `ASSET` | `str` | Nome de pregão (`asset`). |
+| `TYPE` | `str` | Espécie e segmento (`type`); espaços de largura fixa colapsados. |
 | `PART` | `Decimal` | Participação em %, três casas, como publicada. |
-| `INFERIDO_PART_ACUM` | `Decimal` | Participação acumulada; sempre nula hoje. |
-| `QTDE_TEORICA` | `Int64` | Quantidade teórica. |
-| `INFERIDO_SEGMENTO` | `str` | Segmento; sempre nulo hoje. |
-| `QUANTIDADE_TEORICA_TOTAL` | `Int64` | Quantidade teórica total (`header`), repetida em cada linha. |
-| `REDUTOR` | `Decimal` | Redutor (`header`), oito casas, repetido em cada linha. |
+| `PART_ACUM` | `Decimal` | Participação acumulada (`partAcum`); sempre nula hoje. |
+| `THEORICAL_QTY` | `Int64` | Quantidade teórica (`theoricalQty`, grafia da B3). |
+| `SEGMENT` | `str` | Segmento (`segment`); sempre nulo hoje. |
+| `HEADER_THEORICAL_QTY` | `Int64` | Quantidade teórica total (`header.theoricalQty`), repetida em cada linha. |
+| `REDUCTOR` | `Decimal` | Redutor (`header.reductor`), oito casas, repetido em cada linha. |
 
 O contrato é um **subconjunto**: exige as colunas que toda linha traz. Um campo desconhecido numa
 linha faz o _reader_ falhar com `ValueError`.
@@ -43,7 +44,7 @@ linha faz o _reader_ falhar com `ValueError`.
 from opendata_b3.market_data import IbovTheoreticalPortfolioReader
 
 df = IbovTheoreticalPortfolioReader().read()
-print(df[["INFERIDO_DATA", "CODIGO", "PART"]].head())
+print(df[["DATE", "COD", "PART"]].head())
 ```
 
 Para guardar o JSON bruto de cada página (camada _bronze_):

@@ -14,7 +14,7 @@ Pagination is driven by the **declared total**, never by a fixed page. The stpst
 ``page.totalRecords``, so a short or echoed page can never pass as a complete portfolio.
 
 The endpoint only serves the current day's portfolio; it has no date parameter, so the readers
-take no ``date_ref`` — the portfolio's own date is the ``INFERIDO_DATA`` column (``header.date``).
+take no ``date_ref`` — the portfolio's own date is the ``DATE`` column (``header.date``).
 
 Numbers arrive as pt-BR text (``"0,567"``, ``"478.975.645"``). Weights and the reductor become
 exact :class:`decimal.Decimal` (never a binary float); counted quantities become ``Int64``.
@@ -55,26 +55,26 @@ _PAGE_SIZE: int = 120
 _ROW_FIELDS: frozenset[str] = frozenset(
     {"segment", "cod", "asset", "type", "part", "partAcum", "theoricalQty"}
 )
-# API row field -> published column.
+# API row field -> published column, the key in UPPER_SNAKE.
 _ROW_COLUMNS: dict[str, str] = {
-    "cod": "CODIGO",
-    "asset": "ACAO",
-    "type": "TIPO",
+    "cod": "COD",
+    "asset": "ASSET",
+    "type": "TYPE",
     "part": "PART",
-    "partAcum": "INFERIDO_PART_ACUM",
-    "theoricalQty": "QTDE_TEORICA",
-    "segment": "INFERIDO_SEGMENTO",
+    "partAcum": "PART_ACUM",
+    "theoricalQty": "THEORICAL_QTY",
+    "segment": "SEGMENT",
 }
 _DTYPES: dict[str, str] = {
-    "INFERIDO_INDICE": "str",
-    "CODIGO": "str",
-    "ACAO": "str",
-    "TIPO": "str",
-    "INFERIDO_SEGMENTO": "str",
-    "QTDE_TEORICA": "Int64",
-    "QUANTIDADE_TEORICA_TOTAL": "Int64",
+    "INDEX": "str",
+    "COD": "str",
+    "ASSET": "str",
+    "TYPE": "str",
+    "SEGMENT": "str",
+    "THEORICAL_QTY": "Int64",
+    "HEADER_THEORICAL_QTY": "Int64",
 }
-_DECIMAL_COLS: tuple[str, ...] = ("PART", "INFERIDO_PART_ACUM", "REDUTOR")
+_DECIMAL_COLS: tuple[str, ...] = ("PART", "PART_ACUM", "REDUCTOR")
 _REQUIRED_ATTRS: tuple[str, ...] = ("str_source_key", "str_index_code", "cls_contract")
 
 
@@ -306,28 +306,28 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         str_date = datetime.strptime(str(dict_header["date"]), "%d/%m/%y").date().isoformat()
         df_raw = pd.DataFrame(
             {
-                "INFERIDO_DATA": str_date,
-                "INFERIDO_INDICE": self.str_index_code,
+                "DATE": str_date,
+                "INDEX": self.str_index_code,
                 **{
                     col: [dict_row.get(field) for dict_row in list_rows]
                     for field, col in _ROW_COLUMNS.items()
                 },
-                "QUANTIDADE_TEORICA_TOTAL": _br_integer(dict_header["theoricalQty"]),
-                "REDUTOR": _br_decimal_text(dict_header["reductor"]),
+                "HEADER_THEORICAL_QTY": _br_integer(dict_header["theoricalQty"]),
+                "REDUCTOR": _br_decimal_text(dict_header["reductor"]),
             },
             dtype=object,
         )
-        for col in ("PART", "INFERIDO_PART_ACUM"):
+        for col in ("PART", "PART_ACUM"):
             df_raw[col] = df_raw[col].map(_br_decimal_text)
-        df_raw["QTDE_TEORICA"] = df_raw["QTDE_TEORICA"].map(_br_integer)
+        df_raw["THEORICAL_QTY"] = df_raw["THEORICAL_QTY"].map(_br_integer)
         # Shed the source's fixed-width padding ("ON      NM") to single spaces.
-        df_raw["TIPO"] = df_raw["TIPO"].map(lambda txt: " ".join(txt.split()) if txt else txt)
+        df_raw["TYPE"] = df_raw["TYPE"].map(lambda txt: " ".join(txt.split()) if txt else txt)
         list_problems = find_contract_problems(df_raw, self.cls_contract)
         if list_problems:
             raise ContractError(list_problems)
         return apply_dtypes(
             df_raw,
             dict_dtypes=_DTYPES,
-            list_date_cols=["INFERIDO_DATA"],
+            list_date_cols=["DATE"],
             list_decimal_cols=_DECIMAL_COLS,
         )

@@ -86,7 +86,7 @@ def test_ibra_pages_until_declared_total_is_reached(monkeypatch: pytest.MonkeyPa
     df_out = IbraTheoreticalPortfolioReader().read()
     assert list_requested == [1, 2]
     assert len(df_out) == 148
-    assert df_out["INDEX"].eq("IBRA").all()
+    assert df_out["INFERIDO_INDICE"].eq("IBRA").all()
 
 
 def test_reader_types_weights_as_decimal_and_counts_as_int(

@@ -22,7 +22,7 @@ Os pesos e o redutor são `Decimal` exato; quantidades são `Int64`.
 | Coluna | Tipo | Observação |
 |--------|------|-----------|
 | `DATE` | `date` | Data da carteira (`header.date`, `dd/mm/aa`). |
-| `INDEX` | `str` | Código do índice enviado à B3 (chave `index` do pedido). |
+| `INFERIDO_INDICE` | `str` | Código do índice enviado à B3; não vem na resposta. |
 | `COD` | `str` | Código de negociação (`cod`). |
 | `ASSET` | `str` | Nome de pregão (`asset`). |
 | `TYPE` | `str` | Espécie e segmento (`type`); espaços de largura fixa colapsados. |

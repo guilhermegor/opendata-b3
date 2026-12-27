@@ -3,7 +3,7 @@
 Page: *Pesquisa por pregão* (Boletins diários), the listing of downloadable files. B3 publishes no
 layout document; the page's own tables are the contract: ``Arquivos - Clearing B3`` / ``Cenários de
 risco`` over the columns ``Data`` and ``Atualização``, captured live on 2026-12-09.
-``ARQUIVOS_CLEARING_B3`` keeps the old reader's name and ``ATUALIZACAO`` is the page's label;
+``ARQUIVOS_CLEARING_B3`` is the first table's header and ``ATUALIZACAO`` the column's label;
 ``INFERIDO_GRUPO`` is inferred from the table's header. A **full-column** contract.
 """
 

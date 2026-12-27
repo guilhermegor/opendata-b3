@@ -66,7 +66,7 @@ _ROW_COLUMNS: dict[str, str] = {
     "segment": "SEGMENT",
 }
 _DTYPES: dict[str, str] = {
-    "INDEX": "str",
+    "INFERIDO_INDICE": "str",
     "COD": "str",
     "ASSET": "str",
     "TYPE": "str",
@@ -307,7 +307,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         df_raw = pd.DataFrame(
             {
                 "DATE": str_date,
-                "INDEX": self.str_index_code,
+                "INFERIDO_INDICE": self.str_index_code,
                 **{
                     col: [dict_row.get(field) for dict_row in list_rows]
                     for field, col in _ROW_COLUMNS.items()

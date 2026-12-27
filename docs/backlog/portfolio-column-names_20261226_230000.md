@@ -11,4 +11,5 @@ Branch: `refactor/320-portfolio-column-names`.
 ## Decisões
 
 - `theoricalQty` mantém a grafia da B3; a do cabeçalho vira `HEADER_THEORICAL_QTY`.
-- `INDEX` é a chave `index` do pedido, não uma coluna da resposta.
+- `INFERIDO_INDICE` fica como está: o código do índice vai no pedido e não volta na resposta
+  (decisão do _owner_ de 09/12 no #320).

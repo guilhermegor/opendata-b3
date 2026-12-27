@@ -15,7 +15,7 @@ THEORETICAL_PORTFOLIO_IBRA = FileContract(
     "theoretical_portfolio_ibra",
     (
         "DATE",
-        "INDEX",
+        "INFERIDO_INDICE",
         "COD",
         "ASSET",
         "TYPE",

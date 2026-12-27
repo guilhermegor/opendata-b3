@@ -102,8 +102,8 @@ def extract_members(path_zip: Path, path_dest_dir: Path, list_members: list[str]
         set_names = set(cls_zip.namelist())
         for str_member in list_members:
             if str_member in set_names:
-                cls_zip.extract(str_member, path_dest_dir)
-                list_out.append(path_dest_dir / str_member)
+                # The returned path: ``extract`` strips ``..`` and drives from the name.
+                list_out.append(Path(cls_zip.extract(str_member, path_dest_dir)))
     return list_out
 
 
@@ -137,8 +137,11 @@ def extract_all(
     path_dest_dir.mkdir(parents=True, exist_ok=True)
     bytes_pwd = str_password.encode() if str_password else None
     with zipfile.ZipFile(path_zip) as cls_zip:
-        cls_zip.extractall(path_dest_dir, pwd=bytes_pwd)
-        return [path_dest_dir / str_name for str_name in cls_zip.namelist()]
+        # The returned path: ``extract`` strips ``..`` and drives from the name.
+        return [
+            Path(cls_zip.extract(str_name, path_dest_dir, bytes_pwd))
+            for str_name in cls_zip.namelist()
+        ]
 
 
 @type_checker

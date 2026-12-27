@@ -34,7 +34,7 @@ O layout de referência é a planilha **Layout Limites de Liquidez Diária**
 publicada em "Layout dos arquivos" da Pesquisa por Pregão. É o **único** layout de limites de
 liquidez que a B3 publica e descreve o arquivo `LD`; não existe layout próprio para o `LA`. A saída
 tem sete colunas: as cinco primeiras (`DATA` e os quatro identificadores) seguem os rótulos da
-planilha (sem acento e sem conectivos); as duas últimas não existem nela e levam o prefixo
+planilha (sem acento); as duas últimas não existem nela e levam o prefixo
 `INFERIDO_`.
 
 | Coluna | Campo do layout | Tipo |

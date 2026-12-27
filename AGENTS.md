@@ -6,6 +6,13 @@ Guidance for agents working in this repository.
 
 Read `PRINCIPLES.md` for the single-responsibility and function-design rules this project follows.
 
+## Shared conventions
+
+The boundary rules, data-handling guardrails, runtime type-checking notes and naming conventions
+live in `.claude/CLAUDE.md`. Only Claude Code loads that file on its own: read it before editing
+code. A caller imports a seam package-qualified, as in
+`from opendata_b3._internal.utils.http_downloader import download_file`.
+
 ## What this template is
 
 A **PyPI-ready Python library starter**. A clean, importable package with CI, pre-commit,

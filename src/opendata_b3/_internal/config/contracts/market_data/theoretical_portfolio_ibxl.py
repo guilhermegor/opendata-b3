@@ -15,7 +15,7 @@ THEORETICAL_PORTFOLIO_IBXL = FileContract(
     "theoretical_portfolio_ibxl",
     (
         "DATE",
-        "INDEX",
+        "INFERIDO_INDICE",
         "COD",
         "ASSET",
         "TYPE",

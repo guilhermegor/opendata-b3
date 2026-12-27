@@ -5,6 +5,8 @@ moving on) and a project stamped with the base commit, then runs the updater aga
 The checkout's scaffold lib is a stand-in speaking the ``--list-copies`` contract.
 """
 
+from collections.abc import Callable
+from functools import partial
 import importlib.util
 import os
 from pathlib import Path
@@ -1352,6 +1354,49 @@ def _advance_stamp(path_project: Path) -> None:
     )
 
 
+def _lose_then_locate(
+    path_root: Path,
+    *,
+    str_branch: str,
+    fn_lose: Callable[[Path], str | None],
+    fn_managed_sources: Callable[..., tuple],
+    fn_attempts_file: Callable[..., Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> Path:
+    """Lose the merge base, then locate the merge record as the updater would.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+    str_branch : str
+        The update branch.
+    fn_lose : collections.abc.Callable
+        Breaks the base and returns the skip message discovery should give, or ``None``.
+    fn_managed_sources : collections.abc.Callable
+        The real discovery, used when there is no skip message.
+    fn_attempts_file : collections.abc.Callable
+        The real locator, restored here and called.
+    monkeypatch : pytest.MonkeyPatch
+        Replaces discovery and restores the locator.
+
+    Returns
+    -------
+    pathlib.Path
+        The merge record's path.
+    """
+    str_skip = fn_lose(path_root)
+    monkeypatch.setattr(updater, "_attempts_file", fn_attempts_file)
+    monkeypatch.setattr(
+        drift,
+        "managed_sources",
+        lambda *tuple_args, **dict_kwargs: (
+            ("", {}, str_skip) if str_skip else fn_managed_sources(*tuple_args, **dict_kwargs)
+        ),
+    )
+    return fn_attempts_file(path_root, str_branch=str_branch)
+
+
 @pytest.fixture(params=[_fail_discovery, _advance_stamp], ids=["discovery-fails", "stamp-moves"])
 def base_lost_before_the_lock(
     remapped_project: tuple[Path, Path],
@@ -1367,22 +1412,17 @@ def base_lost_before_the_lock(
             The project root and the checkout root.
     """
     path_project, path_bx = remapped_project
-    fn_managed_sources = drift.managed_sources
-    fn_attempts_file = updater._attempts_file
-
-    def _lose_then_locate(path_root: Path, *, str_branch: str) -> Path:
-        str_skip = request.param(path_root)
-        monkeypatch.setattr(updater, "_attempts_file", fn_attempts_file)
-        monkeypatch.setattr(
-            drift,
-            "managed_sources",
-            lambda *tuple_args, **dict_kwargs: (
-                ("", {}, str_skip) if str_skip else fn_managed_sources(*tuple_args, **dict_kwargs)
-            ),
-        )
-        return fn_attempts_file(path_root, str_branch=str_branch)
-
-    monkeypatch.setattr(updater, "_attempts_file", _lose_then_locate)
+    monkeypatch.setattr(
+        updater,
+        "_attempts_file",
+        partial(
+            _lose_then_locate,
+            fn_lose=request.param,
+            fn_managed_sources=drift.managed_sources,
+            fn_attempts_file=updater._attempts_file,
+            monkeypatch=monkeypatch,
+        ),
+    )
     return path_project, path_bx
 
 

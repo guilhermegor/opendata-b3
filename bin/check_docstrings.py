@@ -599,7 +599,6 @@ def _returns_value(node: ast.AST) -> bool:
     """
     if node.returns is None:
         return False
-    # The last name only, so `t.NoReturn` and `typing_extensions.Never` count too.
     return ast.unparse(node.returns).strip("'\"").rsplit(".", 1)[-1] not in _NO_VALUE_RETURNS
 
 

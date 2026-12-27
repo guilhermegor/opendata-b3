@@ -61,7 +61,6 @@ def collect_sources(str_corporate: str, *, path_out: pathlib.Path) -> list:
     try:
         import certifi  # noqa: PLC0415 -- optional dependency, imported lazily
     except ModuleNotFoundError:
-        # pip's own copy: behind the proxy, certifi cannot be installed before the CA is wired.
         try:
             from pip._vendor import certifi  # noqa: PLC0415
         except ModuleNotFoundError:

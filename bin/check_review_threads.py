@@ -1300,7 +1300,6 @@ def reviewer_declared_completion(
         bool_states_head is None and _notice_names_other_head(str_raw, str_head_oid=str_head_oid)
     ):
         return False
-    # A refusal prints the range it would have read, so neither path below may accept one.
     if classify_reviewer_notice(str_raw) != NOTICE_OK:
         return False
     if bool_states_head and _RE_NOTICE_REVIEW_DONE.search(_RE_QUOTED.sub("", str_body)):

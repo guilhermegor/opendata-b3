@@ -302,9 +302,9 @@ contagem de linhas acompanha quantos hashes de dependência mudaram, não o risc
 | `src` | `src/` | ❌ define o que "passar" significa |
 | `tests` | `tests/` | ❌ define o que "passar" significa |
 | `other` | qualquer coisa não casada | ❌ desconhecido = inseguro (default-deny) |
-| `ci` | `.github/`, `bin/`, `.pre-commit-config.yaml` | ✅ |
+| `ci` | `.github/`, `bin/`, `.pre-commit-config.yaml` | ❌ (merge pelo fluxo normal) |
 | `deps` | `pyproject.toml`, `poetry.lock`, `requirements.txt` | ✅ (a suíte de testes é o gate) |
-| `docs` | `docs/`, `mkdocs.yml`, `README.md`, `CHANGELOG.md`, … | ✅ |
+| `docs` | `docs/`, `mkdocs.yml`, `README.md`, `CHANGELOG.md`, … | ❌ (merge pelo fluxo normal) |
 
 **O consentimento é opt-OUT.** As classes seguras dão auto-merge **sem label**; adicione
 `do-not-merge` para forçar um merge humano. O auto-merge nativo **não pula nada** — o GitHub segura

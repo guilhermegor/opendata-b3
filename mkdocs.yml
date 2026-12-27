@@ -175,15 +175,14 @@ nav:
       - FAQ: faq.md
       - Arquitetura: architecture.md
       - Contribuindo: contributing.md
+      - Notas de manutenção: maintenance.md
       - Lançando a 1.0.0: releasing-1-0-0.md
       - Histórico de versões: changelog.md
       - Incidentes: incidents.md
 
 theme:
   name: material
-  # Idioma da interface do Material (busca, "Próximo"/"Anterior", etc.) em português.
   language: pt-BR
-  # Brand mark served from docs/assets/ (MkDocs only serves files under docs/).
   logo: assets/favicon.png
   favicon: assets/favicon.png
   palette:
@@ -199,8 +198,6 @@ theme:
         name: Mudar para o modo claro
 extra_css:
   - stylesheets/brand.css
-# mike drives Material's version dropdown. The release workflow deploys each X.Y with the
-# `latest` alias to the gh-pages branch; this line makes the theme render the selector.
 extra:
   version:
     provider: mike
@@ -216,30 +213,18 @@ markdown_extensions:
       pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.superfences
-  # Enables the `--8<-- "CHANGELOG.md"` include on the Changelog page (single-sources the root file).
   - pymdownx.snippets:
       base_path:
         - .
 
-# Non-published docs: MkDocs builds every .md under docs/, so working
-# documents must be excluded here or they ship to readers.
-# NOTE: exclude_docs uses .gitignore syntax, which has NO inline comments — a trailing
-# "# ..." becomes part of the pattern and silently disables the exclusion. Keep every
-# comment on its own line above the pattern.
 exclude_docs: |
-  # work-to-do backlogs / follow-up notes
   backlog/
-  # design specs / working notes, not published
   superpowers/
-  # docs/ authoring guidance, not a published page
   AGENTS.md
   CLAUDE.md
-  # scaffolding-lessons mirrors (also git-ignored) — never publish backport notes
   blueprintx-lessons.md
   dotfiles-dev-lessons.md
-  # offline merge-checkpoint log, internal
   checkpoints.md
-  # git-ignored scaffolding-lessons record, never published
   blueprintx-lessons.md
 
 validation:

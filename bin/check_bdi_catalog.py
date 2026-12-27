@@ -23,6 +23,12 @@ recorded anywhere, because the backlog had been seeded from the stpstone monorep
 rather than from B3's catalog. This job exists so that gap cannot silently reopen.
 
 Machine/maintainer-facing surface — English, like every other ``bin/`` script here.
+
+The GitHub host is written without a path so the check-urls hook fetches nothing. The single issue
+is found again by its label and a hidden marker in its body, searching at most 20 pages of 100.
+The probe makes one attempt, because a B3 outage is an expected skip for the week, and every
+GitHub call has a timeout so a hung connection cannot pin the job. A GitHub failure after the
+report was printed does not redden the job, which reports by opening an issue.
 """
 
 from __future__ import annotations
@@ -36,29 +42,16 @@ import urllib.request
 from bdi_catalog import BDI_HOST, BDI_TABLES, CLASSIFICATIONS_PATH
 
 
-# GitHub API host — host-only so no fetchable URL literal trips the check-urls hook; paths are
-# concatenated at the call site.
 _GH_API = "https://api.github.com"
 
-# The single tracking issue is found again each run by this label plus a hidden body marker, so
-# the job updates one issue instead of opening a new one every week.
 _ISSUE_LABEL = "contract-drift"
 _ISSUE_MARKER = "<!-- bdi-catalog-bot -->"
 _ISSUE_TITLE = "Catalogo do BDI divergente (tabelas da B3 x bin/bdi_catalog.py)"
 
-# Best-effort weekly probe: one attempt. A B3 outage is an EXPECTED skip this week, not a
-# transient worth retrying for.
 _TIMEOUT_S = 30
 
-# Issue-search pagination. The ceiling exists so a pathological repository cannot turn the lookup
-# into an unbounded crawl; 20 pages of 100 is far beyond any plausible label population.
 _ISSUE_PAGE_SIZE = 100
 _MAX_ISSUE_PAGES = 20
-
-
-# ---------------------------------------------------------------------------------------------
-# Pure oracle (no network) — unit-tested exhaustively.
-# ---------------------------------------------------------------------------------------------
 
 
 def catalog_divergence(
@@ -118,11 +111,6 @@ def published_tables(list_classifications: list[dict]) -> frozenset[str]:
     return frozenset(set_out)
 
 
-# ---------------------------------------------------------------------------------------------
-# Online check — one request to B3's index (network); tolerant of a B3 outage.
-# ---------------------------------------------------------------------------------------------
-
-
 def collect_divergence() -> list[str] | None:
     """Fetch B3's index and diff it against the catalog.
 
@@ -153,11 +141,6 @@ def collect_divergence() -> list[str] | None:
         print(f"skipping: could not read B3's table index ({cls_err})", file=sys.stderr)
         return None
     return catalog_divergence(frozenset_published, frozenset_catalogued=frozenset(BDI_TABLES))
-
-
-# ---------------------------------------------------------------------------------------------
-# Issue upsert (network) — one tracking issue, found again by label + marker.
-# ---------------------------------------------------------------------------------------------
 
 
 def build_issue_body(list_problems: list[str]) -> str:
@@ -330,8 +313,6 @@ def main() -> int:
     try:
         upsert_issue(f"{_GH_API}/repos/{str_repo}", list_problems=list_problems)
     except (OSError, ValueError) as cls_err:
-        # The divergence is already on stdout above, so a GitHub hiccup must not redden a job whose
-        # whole contract is to report by opening an issue rather than by failing.
         print(
             f"could not report to GitHub ({cls_err}) — see the divergence above",
             file=sys.stderr,

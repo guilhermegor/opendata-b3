@@ -18,6 +18,12 @@ The comparison is **symmetric**, and both directions are real signals:
 * a layout column the reader **does not map** → B3 added a field we should start reading.
 
 Machine/maintainer-facing surface — English, like every other ``bin/`` script here.
+
+The GitHub host is written without a path so the check-urls hook fetches nothing. The single issue
+is found again by its label and a hidden marker in its body, searching at most 20 pages of 100.
+The probe makes one attempt, because a B3 outage is an expected skip for the week, and every
+GitHub call has a timeout so a hung connection cannot pin the job. A GitHub failure after the
+report was printed does not redden the job, which reports by opening an issue.
 """
 
 from __future__ import annotations
@@ -36,33 +42,18 @@ from opendata_b3.search_trading_session import (
 )
 
 
-# GitHub API host — host-only so no fetchable URL literal trips the check-urls hook; paths are
-# concatenated at the call site.
 _GH_API = "https://api.github.com"
 
-# The single tracking issue is found again each run by this label plus a hidden body marker, so the
-# job updates one issue instead of opening a new one every week.
 _ISSUE_LABEL = "contract-drift"
 _ISSUE_MARKER = "<!-- contract-drift-bot -->"
 _ISSUE_TITLE = "Deriva de layout detectada (UP2DATA x instruments reader)"
 
-# Best-effort weekly probe: fail fast instead of burning the patient production backoff. A B3
-# outage is an EXPECTED skip this week, not a transient worth retrying for ~24 s.
 _DRIFT_RETRY_POLICY: RetryPolicy = RetryPolicy(int_max_attempts=1)
 
-# Socket timeout for the GitHub calls. Without one, a hung connection pins the scheduled job until
-# the runner's own ceiling kills it — a red run for a reporting step that is meant to be optional.
 _API_TIMEOUT_S: int = 30
 
-# Issue-search pagination. The ceiling exists so a pathological repository cannot turn the lookup
-# into an unbounded crawl; 20 pages of 100 is far beyond any plausible label population.
 _ISSUE_PAGE_SIZE: int = 100
 _MAX_ISSUE_PAGES: int = 20
-
-
-# ---------------------------------------------------------------------------------------------
-# Pure oracle (no network) — unit-tested exhaustively.
-# ---------------------------------------------------------------------------------------------
 
 
 def layout_drift(
@@ -133,11 +124,6 @@ def mapped_columns() -> frozenset[str]:
     return (frozenset(_inst._DICT_PATHS) | frozenset(_inst._DICT_JOINS)) - frozenset_attr_derived
 
 
-# ---------------------------------------------------------------------------------------------
-# Online check — one download of the layout asset (network); tolerant of a B3 outage.
-# ---------------------------------------------------------------------------------------------
-
-
 def fetch_layout_columns(int_timeout_s: int = 60) -> frozenset[str] | None:  # noqa: ARG001
     """Download B3's UP2DATA layout and return the canonical column set it declares.
 
@@ -190,11 +176,6 @@ def collect_drift(int_timeout_s: int = 60) -> list[str] | None:
         frozenset_mapped=mapped_columns(),
         frozenset_layout=frozenset_layout,
     )
-
-
-# ---------------------------------------------------------------------------------------------
-# Issue upsert (network) — one tracking issue, found again by label + marker.
-# ---------------------------------------------------------------------------------------------
 
 
 def build_issue_body(list_problems: list[str]) -> str:
@@ -370,8 +351,6 @@ def main() -> int:
     try:
         upsert_issue(f"{_GH_API}/repos/{str_repo}", list_problems=list_problems)
     except (OSError, ValueError) as cls_err:
-        # The drift is already on stdout above, so a GitHub hiccup must not redden a job whose
-        # whole contract is to report by opening an issue rather than by failing.
         print(f"could not report to GitHub ({cls_err}) — see the drift above", file=sys.stderr)
     return 0
 

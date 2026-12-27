@@ -39,7 +39,7 @@ main() {
 			print_status "error" "${list_labels[$int_i]}: ${list_paths[$int_i]} does not exist"
 			int_status=1
 		elif [[ "$int_i" -ge 2 ]]; then
-			continue # theme logo/favicon are a square crop of the photo: existence only
+			continue
 		elif [[ -z "$str_ref_path" ]]; then
 			str_ref_path="${list_paths[$int_i]}"
 			str_ref_label="${list_labels[$int_i]}"

@@ -63,7 +63,7 @@ def _install(
 
 
 def test_read_types_money_as_exact_decimal_and_dates(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Read types money as exact decimal and dates."""
+    """Money reads as ``Decimal`` and dates as ``date``."""
     _install(monkeypatch, dict_rows={"PETROBRAS": 1})
     df_out = B3ListedCashDividendsReader(["PETROBRAS"]).read()
     row = df_out.iloc[0]
@@ -77,7 +77,7 @@ def test_read_types_money_as_exact_decimal_and_dates(monkeypatch: pytest.MonkeyP
 def test_read_appends_trading_name_and_ends_by_total_pages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Read appends trading name and ends by total pages."""
+    """Rows carry the trading name; pages stop at the total."""
     list_requested = _install(monkeypatch, dict_rows={"PETROBRAS": 2, "VALE": 1})
     df_out = B3ListedCashDividendsReader(["PETROBRAS", "VALE"]).read()
     assert (df_out["TRADING_NAME"].tolist(), list_requested) == (
@@ -89,7 +89,7 @@ def test_read_appends_trading_name_and_ends_by_total_pages(
 def test_read_name_without_dividends_gives_typed_empty_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Read name without dividends gives typed empty frame."""
+    """No dividends gives an empty, typed frame."""
     _install(monkeypatch, dict_rows={"1461 INVEST": 0})
     df_out = B3ListedCashDividendsReader(["1461 INVEST"]).read()
     assert (len(df_out), "VALUE_CASH" in df_out.columns, "url" in df_out.columns) == (
@@ -100,7 +100,7 @@ def test_read_name_without_dividends_gives_typed_empty_frame(
 
 
 def test_init_blank_trading_names_fail_loudly() -> None:
-    """Init blank trading names fail loudly."""
+    """A blank trading name raises at construction."""
     with pytest.raises(ValueError, match="trading_names"):
         B3ListedCashDividendsReader([])
 
@@ -130,7 +130,7 @@ def test_raw_pages_of_two_companies_are_kept_apart(
 def test_a_repeated_name_still_returns_every_row(
     monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
-    """A name listed twice is fetched twice; the second response does not replace the first."""
+    """The read yields 2 row(s)."""
     _install(monkeypatch, dict_rows={"PETROBRAS": 1})
     df_out = B3ListedCashDividendsReader(["PETROBRAS", "PETROBRAS"], path_raw=tmp_path).read()
     assert len(df_out) == 2

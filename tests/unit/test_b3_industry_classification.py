@@ -25,7 +25,7 @@ _TREE = [
 
 
 def test_read_flattens_tree_to_one_row_per_segment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Read flattens tree to one row per segment."""
+    """Sector, subsector and segment come out as one row each."""
     serve(monkeypatch, fn_body=lambda _str_url: json.dumps(_TREE).encode("utf-8"))
     df_out = B3IndustryClassificationReader().read()
     assert df_out[["SECTOR", "DESCRIBLE", "SEGMENT"]].values.tolist() == [

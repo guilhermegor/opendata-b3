@@ -90,13 +90,13 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's BTBTrade table for the requested session."""
+    """The URL contains ``/2026-12-09/2026-12-09/``."""
     str_url = BdiBtbLoanTradesReader(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
 
 
 def test_reader_is_declared_paginated() -> None:
-    """The endpoint spans many pages; the sort keeps page boundaries stable."""
+    """The reader class declares no page limit."""
     assert BdiBtbLoanTradesReader.int_max_pages is None
 
 
@@ -111,7 +111,7 @@ def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
-    """All pages are read and every trade number appears once."""
+    """No row is read twice."""
     assert not df_out.duplicated("TRADE_ID").any()
 
 
@@ -122,22 +122,22 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
 def test_read_types_quantity_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared."""
+    """``QUANTITY`` is typed ``Int64``."""
     assert str(df_out["QUANTITY"].dtype) == "Int64"
 
 
 def test_read_types_trade_id_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared."""
+    """``TRADE_ID`` is typed ``Int64``."""
     assert str(df_out["TRADE_ID"].dtype) == "Int64"
 
 
-def test_read_keeps_the_entry_date_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared."""
+def test_read_parses_the_entry_date(df_out: pd.DataFrame) -> None:
+    """``ENTRY_DATE`` is the session date."""
     assert df_out["ENTRY_DATE"].iloc[0] == _DATE
 
 
@@ -147,12 +147,12 @@ def test_read_leaves_seller_all_null(df_out: pd.DataFrame) -> None:
 
 
 def test_read_leaves_buyer_all_null(df_out: pd.DataFrame) -> None:
-    """``SELLER`` and ``BUYER`` are table group headers: present, typed and empty."""
+    """``BUYER`` is null on every row."""
     assert df_out["BUYER"].isna().all()
 
 
 def test_read_types_seller_as_string(df_out: pd.DataFrame) -> None:
-    """``SELLER`` and ``BUYER`` are table group headers: present, typed and empty."""
+    """``SELLER`` is typed ``string``."""
     assert str(df_out["SELLER"].dtype) == "string"
 
 
@@ -175,7 +175,7 @@ def test_rate_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
 
 
 def test_read_returns_rate_as_decimals(df_out: pd.DataFrame) -> None:
-    """The rate equals the source's printed digits and is an exact ``Decimal``."""
+    """``RATE`` holds only ``Decimal`` values."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["RATE"])
 
 
@@ -185,17 +185,17 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
-    """Provenance carries this dataset's key, so bronze rows are attributable."""
+    """Rows carry the URL of the page read."""
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TradeId")
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiBtbLoanTradesReader is BdiBtbLoanTradesReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiBtbLoanTradesReader" in daily_bulletin.__all__
 
 

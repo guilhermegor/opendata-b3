@@ -128,13 +128,13 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's Renewals table for the requested session."""
+    """The URL contains ``/2026-12-04/2026-12-04/``."""
     str_url = BdiBtbRenewalsReader(_DATE).build_url(1)
     assert "/2026-12-04/2026-12-04/" in str_url
 
 
 def test_reader_is_declared_paginated() -> None:
-    """The endpoint spans many pages; the trade number identifies one row."""
+    """The reader class declares no page limit."""
     assert BdiBtbRenewalsReader.int_max_pages is None
 
 
@@ -144,7 +144,7 @@ def test_page_url_carries_the_unique_sort() -> None:
 
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
-    """All pages are read and every trade number appears once."""
+    """The read yields 3 row(s)."""
     assert len(df_out) == 3
 
 
@@ -160,22 +160,22 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
 def test_read_types_btbcontract_quantity_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared."""
+    """``BTBCONTRACT_QUANTITY`` is typed ``Int64``."""
     assert str(df_out["BTBCONTRACT_QUANTITY"].dtype) == "Int64"
 
 
 def test_read_types_trade_number_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared."""
+    """``TRADE_NUMBER`` is typed ``Int64``."""
     assert str(df_out["TRADE_NUMBER"].dtype) == "Int64"
 
 
-def test_read_keeps_the_dt_ref_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared."""
+def test_read_parses_the_reference_date(df_out: pd.DataFrame) -> None:
+    """The reference date parses to the session date."""
     assert df_out["DT_REF"].iloc[0] == _DATE
 
 
@@ -185,12 +185,12 @@ def test_read_leaves_borrower_all_null(df_out: pd.DataFrame) -> None:
 
 
 def test_read_leaves_lender_all_null(df_out: pd.DataFrame) -> None:
-    """``BORROWER`` and ``LENDER`` are table group headers: present, typed and empty."""
+    """``LENDER`` is null on every row."""
     assert df_out["LENDER"].isna().all()
 
 
 def test_read_types_lender_as_string(df_out: pd.DataFrame) -> None:
-    """``BORROWER`` and ``LENDER`` are table group headers: present, typed and empty."""
+    """``LENDER`` is typed ``string``."""
     assert str(df_out["LENDER"].dtype) == "string"
 
 
@@ -206,23 +206,23 @@ def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     assert set_source_cols == set_declared
 
 
-def test_read_keeps_the_btbcontract_financial_value_value_of_row_0(df_out: pd.DataFrame) -> None:
+def test_read_keeps_the_financial_value_exact(df_out: pd.DataFrame) -> None:
     """Financial value and rate equal the source's printed digits, integers included."""
     assert df_out["BTBCONTRACT_FINANCIAL_VALUE"].iloc[0] == Decimal("93.1")
 
 
-def test_read_keeps_the_remuneration_rate_percent_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """Financial value and rate equal the source's printed digits, integers included."""
+def test_read_keeps_the_remuneration_rate_exact(df_out: pd.DataFrame) -> None:
+    """The remuneration rate equals the source digits."""
     assert df_out["REMUNERATION_RATE_PERCENT"].iloc[0] == Decimal("0.57")
 
 
 def test_read_returns_btbcontract_financial_value_as_decimals(df_out: pd.DataFrame) -> None:
-    """Financial value and rate equal the source's printed digits, integers included."""
+    """The financial value holds only Decimals."""
     assert all(isinstance(v, Decimal) for v in df_out["BTBCONTRACT_FINANCIAL_VALUE"])
 
 
 def test_financial_values_sum_exactly(df_out: pd.DataFrame) -> None:
-    """Financial value and rate equal the source's printed digits, integers included."""
+    """The financial value column sums to the exact total."""
     assert sum(df_out["BTBCONTRACT_FINANCIAL_VALUE"]) == Decimal("3621.03")
 
 
@@ -232,17 +232,17 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
-    """Provenance carries this dataset's key, so bronze rows are attributable."""
+    """Rows carry the URL of the page read."""
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TradeNumber")
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; there is no flat root export."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiBtbRenewalsReader is BdiBtbRenewalsReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; there is no flat root export."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiBtbRenewalsReader" in daily_bulletin.__all__
 
 

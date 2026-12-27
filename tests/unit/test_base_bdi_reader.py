@@ -130,7 +130,7 @@ def test_read_requests_each_page_as_a_json_post(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
-    """Pages are concatenated, and the empty page ends the loop rather than being appended."""
+    """The read yields 4 row(s)."""
     assert len(df_out) == 4
 
 
@@ -141,18 +141,15 @@ def test_read_concatenates_the_pages_in_order(df_out: pd.DataFrame) -> None:
 
 @pytest.mark.usefixtures("_patch_pages")
 def test_single_page_is_the_default() -> None:
-    """A reader that does not declare pagination reads exactly one page.
-
-    32 of the 38 BDI datasets are single-page, so this is the safe default: it cannot
-    multiply an echoing endpoint, and a genuinely paginated dataset opts in explicitly.
-    """
-    _DefaultPagingReader(_DATE).read()
+    """The reader class declares a single page."""
     assert _DefaultPagingReader.int_max_pages == 1
 
 
 @pytest.mark.usefixtures("_patch_pages")
 def test_a_single_page_reader_stops_after_page_one() -> None:
-    """A reader that does not declare pagination reads exactly one page.
+    """Only the symbols of page 1 are read.
+
+    A reader that does not declare pagination reads exactly one page.
 
     32 of the 38 BDI datasets are single-page, so this is the safe default: it cannot
     multiply an echoing endpoint, and a genuinely paginated dataset opts in explicitly.
@@ -186,7 +183,9 @@ def test_an_echoing_endpoint_is_not_multiplied(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_read_names_the_symbol_column(df_out: pd.DataFrame) -> None:
-    """Values arrive as positional arrays; ``columns`` is what gives them names.
+    """The frame has a ``TCKR_SYMB`` column.
+
+    Values arrive as positional arrays; ``columns`` is what gives them names.
 
     The regression this guards is silent column misalignment — the worst failure mode here,
     because it produces a plausible frame with the data under the wrong headers.
@@ -195,20 +194,12 @@ def test_read_names_the_symbol_column(df_out: pd.DataFrame) -> None:
 
 
 def test_read_names_the_traded_volume_column(df_out: pd.DataFrame) -> None:
-    """Values arrive as positional arrays; ``columns`` is what gives them names.
-
-    The regression this guards is silent column misalignment — the worst failure mode here,
-    because it produces a plausible frame with the data under the wrong headers.
-    """
+    """The frame has a ``VLM_TRADED_DAY`` column."""
     assert "VLM_TRADED_DAY" in df_out.columns
 
 
 def test_read_maps_each_value_to_its_column(df_out: pd.DataFrame) -> None:
-    """Values arrive as positional arrays; ``columns`` is what gives them names.
-
-    The regression this guards is silent column misalignment — the worst failure mode here,
-    because it produces a plausible frame with the data under the wrong headers.
-    """
+    """PETR4's volume sits under its own column."""
     assert df_out.loc[df_out["TCKR_SYMB"] == "PETR4", "VLM_TRADED_DAY"].iloc[0] == 1.5
 
 
@@ -218,12 +209,12 @@ def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
 
 
 def test_read_types_vlm_traded_day_as_float64(df_out: pd.DataFrame) -> None:
-    """Declared dtypes are enforced, never left to pandas' inference."""
+    """``VLM_TRADED_DAY`` is typed ``float64``."""
     assert str(df_out["VLM_TRADED_DAY"].dtype) == "float64"
 
 
 def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
-    """Rows carry the source URL they came from and the dataset's source key."""
+    """Rows carry the URL of the page read."""
     assert df_out["url"].str.startswith(BDI_TABLE_BASE).all()
 
 
@@ -234,7 +225,9 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 @pytest.mark.usefixtures("_patch_pages")
 def test_every_requested_page_is_kept_in_path_raw(tmp_path: Path) -> None:
-    """Every raw JSON page survives the read — this is the datalake's bronze record.
+    """Two data pages and the empty one are written.
+
+    Every raw JSON page survives the read — this is the datalake's bronze record.
 
     The whole point of persisting the untouched payload is that a *future* parser version can
     re-interpret an artifact fetched today. So this asserts the bytes on disk are the API's
@@ -253,17 +246,7 @@ def test_every_requested_page_is_kept_in_path_raw(tmp_path: Path) -> None:
 
 @pytest.mark.usefixtures("_patch_pages")
 def test_raw_page_keeps_the_values_as_sent(tmp_path: Path) -> None:
-    """Every raw JSON page survives the read — this is the datalake's bronze record.
-
-    The whole point of persisting the untouched payload is that a *future* parser version can
-    re-interpret an artifact fetched today. So this asserts the bytes on disk are the API's
-    own payload, not a re-serialised or transformed copy.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        pytest-provided directory standing in for a bronze-layer location.
-    """
+    """The kept page holds the rows exactly as served."""
     path_bronze = tmp_path / "bronze" / "bdi" / "20250102"
     _SampleBdiReader(_DATE, path_raw=path_bronze).read()
     list_pages = sorted(path_bronze.glob("*_page_*.json"))
@@ -273,17 +256,7 @@ def test_raw_page_keeps_the_values_as_sent(tmp_path: Path) -> None:
 
 @pytest.mark.usefixtures("_patch_pages")
 def test_raw_page_keeps_the_original_column_names(tmp_path: Path) -> None:
-    """Every raw JSON page survives the read — this is the datalake's bronze record.
-
-    The whole point of persisting the untouched payload is that a *future* parser version can
-    re-interpret an artifact fetched today. So this asserts the bytes on disk are the API's
-    own payload, not a re-serialised or transformed copy.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        pytest-provided directory standing in for a bronze-layer location.
-    """
+    """The kept page still names the column ``TckrSymb``."""
     path_bronze = tmp_path / "bronze" / "bdi" / "20250102"
     _SampleBdiReader(_DATE, path_raw=path_bronze).read()
     list_pages = sorted(path_bronze.glob("*_page_*.json"))
@@ -330,7 +303,7 @@ def test_content_hash_covers_every_page_not_just_the_first(
 
 @pytest.mark.usefixtures("_patch_pages")
 def test_read_from_the_default_workspace_returns_every_row() -> None:
-    """Without path_raw the pages are temporary — nothing persists."""
+    """All four rows are read without ``path_raw``."""
     cls_reader = _SampleBdiReader(_DATE)
     df_out = cls_reader.read()
     assert len(df_out) == 4
@@ -376,7 +349,7 @@ def test_an_added_column_keeps_its_name_and_values(df_added_column: pd.DataFrame
 
 
 def test_an_added_column_keeps_the_object_dtype(df_added_column: pd.DataFrame) -> None:
-    """A column B3 adds does not break the read; it arrives untyped, as parsed."""
+    """The undeclared column is left with dtype ``object``."""
     assert df_added_column["NEW_COL"].dtype == object
 
 
@@ -511,7 +484,7 @@ def test_sorted_read_returns_every_page(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_sorted_read_stamps_the_page_url(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A sorted, paginated read still concatenates all pages."""
+    """The first row's URL names page 1 and the sort."""
     _patch_sorted_pages(monkeypatch)
     df_out = _SortedReader(_DATE).read()
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
@@ -548,19 +521,16 @@ class _DecimalReader(_DefaultPagingReader):
 
 
 def test_a_whole_number_keeps_its_value(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Whole numbers beside a ``null`` must not be widened to float64 before they are typed.
-
-    Excerpt of the live ``InstrumentRegistration`` response (2026-11-12): the indexer percentage
-    arrives as ``96`` or ``null``. Built positionally, pandas turned that column into float64
-    (``96`` became ``96.0``), and ``apply_dtypes`` refused it, so the read failed.
-    """
+    """``96`` beside a ``null`` reads as ``Decimal("96")``."""
     _patch_bytes(monkeypatch, bytes_page=_page([["13I0049561", 96], ["07F0006634", None]]))
     df_out = _DecimalReader(_DATE).read()
     assert df_out["VLM_TRADED_DAY"].iloc[0] == Decimal("96")
 
 
 def test_a_whole_number_beside_nulls_is_a_decimal(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Whole numbers beside a ``null`` must not be widened to float64 before they are typed.
+    """``96`` beside a ``null`` is typed ``Decimal``.
+
+    Whole numbers beside a ``null`` must not be widened to float64 before they are typed.
 
     Excerpt of the live ``InstrumentRegistration`` response (2026-11-12): the indexer percentage
     arrives as ``96`` or ``null``. Built positionally, pandas turned that column into float64
@@ -572,12 +542,7 @@ def test_a_whole_number_beside_nulls_is_a_decimal(monkeypatch: pytest.MonkeyPatc
 
 
 def test_a_null_beside_whole_numbers_stays_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Whole numbers beside a ``null`` must not be widened to float64 before they are typed.
-
-    Excerpt of the live ``InstrumentRegistration`` response (2026-11-12): the indexer percentage
-    arrives as ``96`` or ``null``. Built positionally, pandas turned that column into float64
-    (``96`` became ``96.0``), and ``apply_dtypes`` refused it, so the read failed.
-    """
+    """The ``null`` in a column of whole numbers reads as missing."""
     _patch_bytes(monkeypatch, bytes_page=_page([["13I0049561", 96], ["07F0006634", None]]))
     df_out = _DecimalReader(_DATE).read()
     assert pd.isna(df_out["VLM_TRADED_DAY"].iloc[1])
@@ -631,7 +596,7 @@ def test_an_empty_child_adds_no_row(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_child_rows_keep_their_values(monkeypatch: pytest.MonkeyPatch) -> None:
-    """One frame over every child; a child with no rows is not an error."""
+    """The rows of both non-empty children keep their symbols."""
     _patch_bytes(
         monkeypatch,
         bytes_page=_tree(
@@ -735,22 +700,16 @@ def test_a_full_total_does_not_raise(monkeypatch: pytest.MonkeyPatch) -> None:
     class _Two(_ChildReader):
         int_page_size = 2
 
-    class _One(_ChildReader):
-        int_page_size = 1
-
     assert len(_Two(_DATE).read()) == 2
 
 
 def test_a_full_child_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The page size applies to each child table, not to their sum."""
+    """One child reaching the page size raises on a single-page reader."""
     list_rows = [["PETR4", 1.5]]
     _patch_bytes(
         monkeypatch,
         bytes_page=_tree([_leaf("AA", list_rows=list_rows), _leaf("BB", list_rows=list_rows)]),
     )
-
-    class _Two(_ChildReader):
-        int_page_size = 2
 
     class _One(_ChildReader):
         int_page_size = 1

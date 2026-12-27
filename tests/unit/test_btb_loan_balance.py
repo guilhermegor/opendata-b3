@@ -153,7 +153,7 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's BTBLoanBalance table for the requested session."""
+    """The URL contains ``/2026-12-04/2026-12-04/``."""
     str_url = BdiBtbLoanBalanceReader(_DATE).build_url(1)
     assert "/2026-12-04/2026-12-04/" in str_url
 
@@ -169,7 +169,7 @@ def test_reader_is_sorted_by_a_row_unique_key() -> None:
 
 
 def test_page_url_carries_the_sort() -> None:
-    """Ticker and market identify one row; B3's ticker-only order lets tied rows shift pages."""
+    """The page URL ends with ``/2/1000?sort=TckrSymb,Market``."""
     assert BdiBtbLoanBalanceReader(_DATE).build_url(2).endswith("/2/1000?sort=TckrSymb,Market")
 
 
@@ -179,7 +179,7 @@ def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
-    """All pages are read and every (ticker, market) pair appears once."""
+    """No row is read twice."""
     assert not df_out.duplicated(["TCKR_SYMB", "MARKET"]).any()
 
 
@@ -190,27 +190,27 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
 def test_read_types_qty_ctrcts_day_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+    """``QTY_CTRCTS_DAY`` is typed ``Int64``."""
     assert str(df_out["QTY_CTRCTS_DAY"].dtype) == "Int64"
 
 
 def test_read_types_val_ctrcts_day_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+    """``VAL_CTRCTS_DAY`` is typed ``Int64``."""
     assert str(df_out["VAL_CTRCTS_DAY"].dtype) == "Int64"
 
 
-def test_read_keeps_the_dt_ref_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+def test_read_parses_the_reference_date(df_out: pd.DataFrame) -> None:
+    """The reference date parses to the session date."""
     assert df_out["DT_REF"].iloc[0] == _DATE
 
 
-def test_read_keeps_the_rpt_dt_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+def test_read_parses_the_report_date(df_out: pd.DataFrame) -> None:
+    """The report date parses to the session date."""
     assert df_out["RPT_DT"].iloc[0] == _DATE
 
 
@@ -220,12 +220,12 @@ def test_read_leaves_dnr_all_null(df_out: pd.DataFrame) -> None:
 
 
 def test_read_leaves_tkr_all_null(df_out: pd.DataFrame) -> None:
-    """``DNR`` and ``TKR`` are table group headers: present, typed and empty on every row."""
+    """``TKR`` is null on every row."""
     assert df_out["TKR"].isna().all()
 
 
 def test_read_types_dnr_as_string(df_out: pd.DataFrame) -> None:
-    """``DNR`` and ``TKR`` are table group headers: present, typed and empty on every row."""
+    """``DNR`` is typed ``string``."""
     assert str(df_out["DNR"].dtype) == "string"
 
 
@@ -242,7 +242,9 @@ def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
 
 
 def test_donor_rate_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
-    """Rates and BRL volume equal the source's printed digits — no binary-float noise.
+    """``DNR_AVRG_RATE`` of MBRF3 keeps all its printed digits.
+
+    Rates and BRL volume equal the source's printed digits — no binary-float noise.
 
     ``0.19949999999999998`` is how the source prints the rate; it is kept, not rounded, and an
     integer ``BRLValue`` stays an exact ``Decimal`` as well.
@@ -252,39 +254,23 @@ def test_donor_rate_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
 
 
 def test_volume_of_mbrf_is_exact(df_out: pd.DataFrame) -> None:
-    """Rates and BRL volume equal the source's printed digits — no binary-float noise.
-
-    ``0.19949999999999998`` is how the source prints the rate; it is kept, not rounded, and an
-    integer ``BRLValue`` stays an exact ``Decimal`` as well.
-    """
+    """``BRLVALUE`` of MBRF3 equals the source digits."""
     df_mbrf = df_out[df_out["TCKR_SYMB"] == "MBRF3"].iloc[0]
     assert df_mbrf["BRLVALUE"] == Decimal("86864842.44")
 
 
-def test_read_keeps_the_brlvalue_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """Rates and BRL volume equal the source's printed digits — no binary-float noise.
-
-    ``0.19949999999999998`` is how the source prints the rate; it is kept, not rounded, and an
-    integer ``BRLValue`` stays an exact ``Decimal`` as well.
-    """
+def test_read_keeps_an_integer_zero_volume_exact(df_out: pd.DataFrame) -> None:
+    """An integer 0 volume reads as ``Decimal(0)``."""
     assert df_out["BRLVALUE"].iloc[0] == Decimal(0)
 
 
 def test_read_returns_brlvalue_as_decimals(df_out: pd.DataFrame) -> None:
-    """Rates and BRL volume equal the source's printed digits — no binary-float noise.
-
-    ``0.19949999999999998`` is how the source prints the rate; it is kept, not rounded, and an
-    integer ``BRLValue`` stays an exact ``Decimal`` as well.
-    """
+    """``BRLVALUE`` holds only ``Decimal`` values."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["BRLVALUE"])
 
 
 def test_volumes_sum_exactly(df_out: pd.DataFrame) -> None:
-    """Rates and BRL volume equal the source's printed digits — no binary-float noise.
-
-    ``0.19949999999999998`` is how the source prints the rate; it is kept, not rounded, and an
-    integer ``BRLValue`` stays an exact ``Decimal`` as well.
-    """
+    """The ``BRLVALUE`` column sums to the exact total."""
     assert sum(df_out["BRLVALUE"]) == Decimal("87268073.51")
 
 
@@ -294,17 +280,17 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
-    """Provenance carries this dataset's key, so bronze rows are attributable."""
+    """Rows carry the URL of the page read."""
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; the flat root export no longer exists."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiBtbLoanBalanceReader is BdiBtbLoanBalanceReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; the flat root export no longer exists."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiBtbLoanBalanceReader" in daily_bulletin.__all__
 
 

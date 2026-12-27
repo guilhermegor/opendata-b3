@@ -73,22 +73,22 @@ def test_run_returns_the_contract_columns(df_out: pd.DataFrame) -> None:
 
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
-    """read() yields the source columns typed as declared, plus provenance columns."""
+    """The read yields 2 row(s)."""
     assert len(df_out) == 2
 
 
 def test_read_types_code_as_string(df_out: pd.DataFrame) -> None:
-    """read() yields the source columns typed as declared, plus provenance columns."""
+    """``code`` is typed ``string``."""
     assert str(df_out["code"].dtype) == "string"
 
 
 def test_read_types_amount_as_float64(df_out: pd.DataFrame) -> None:
-    """read() yields the source columns typed as declared, plus provenance columns."""
+    """``amount`` is typed ``float64``."""
     assert str(df_out["amount"].dtype) == "float64"
 
 
 def test_run_returns_the_amounts(df_out: pd.DataFrame) -> None:
-    """read() yields the source columns typed as declared, plus provenance columns."""
+    """The ``amount`` values are read as served."""
     assert df_out["amount"].tolist() == [1.50, 2.25]
 
 
@@ -98,7 +98,7 @@ def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
 
 
 def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
-    """Every stamped row carries the exact source URL read() fetched from."""
+    """Rows carry this dataset's source key."""
     assert df_out["source_key"].iloc[0] == _CONTRACT.str_source_key
 
 
@@ -193,7 +193,7 @@ def path_raw(_patch_download: object, *, tmp_path: Path) -> Path:
 
 
 def test_raw_downloads_stay_under_the_raw_folder(path_raw: Path) -> None:
-    """Two file codes and two sessions keep their files; a hostile name stays inside."""
+    """Nothing is written outside the raw folder."""
     assert [path.name for path in path_raw.parent.iterdir()] == ["raw"]
 
 

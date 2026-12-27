@@ -82,17 +82,17 @@ def test_url_targets_the_endpoint_page() -> None:
 
 
 def test_reader_is_declared_single_page() -> None:
-    """A single, unsorted page, so the URL has no ``?sort=``."""
+    """The reader class declares a single page."""
     assert BdiAnalyticalFrameworkReader.int_max_pages == 1
 
 
 def test_reader_is_declared_unsorted() -> None:
-    """A single, unsorted page, so the URL has no ``?sort=``."""
+    """The reader class declares no sort order."""
     assert BdiAnalyticalFrameworkReader.str_sort is None
 
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
-    """The source columns arrive typed as declared, in the source order."""
+    """The read yields 3 row(s)."""
     assert len(df_out) == 3
 
 
@@ -104,29 +104,29 @@ def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> 
 
 @pytest.mark.parametrize("str_col", BdiAnalyticalFrameworkReader.list_decimal_cols)
 def test_read_returns_decimal_columns_as_decimals(df_out: pd.DataFrame, *, str_col: str) -> None:
-    """The source columns arrive typed as declared, in the source order."""
+    """The declared decimal column holds only Decimals."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-def test_read_keeps_the_date_ref_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """Decimals equal the source text, never a binary float."""
+def test_read_parses_the_reference_date(df_out: pd.DataFrame) -> None:
+    """The reference date parses to the session date."""
     assert df_out["DATE_REF"].iloc[0] == _DATE
 
 
-def test_read_keeps_the_tckr_symb_text_of_row_0(df_out: pd.DataFrame) -> None:
-    """Decimals equal the source text, never a binary float."""
+def test_read_keeps_the_option_description_as_sent(df_out: pd.DataFrame) -> None:
+    """The long option description is not rewritten."""
     assert (
         str(df_out["TCKR_SYMB"].iloc[0])
         == "Opções sobre Futuro de D11 - opção sobre futuro - compra"
     )
 
 
-def test_read_keeps_the_ref_value_text_of_row_0(df_out: pd.DataFrame) -> None:
-    """Decimals equal the source text, never a binary float."""
+def test_read_keeps_the_reference_value_digits_of_a_small_number(df_out: pd.DataFrame) -> None:
+    """``0.07`` prints as ``0.07``."""
     assert str(df_out["REF_VALUE"].iloc[0]) == "0.07"
 
 
-def test_read_keeps_the_ref_value_value_of_row_2(df_out: pd.DataFrame) -> None:
+def test_read_keeps_the_fx_reference_value_exact(df_out: pd.DataFrame) -> None:
     """Decimals equal the source text, never a binary float."""
     assert df_out["REF_VALUE"].iloc[2] == Decimal("229.93717")
 
@@ -153,7 +153,7 @@ def test_a_session_without_data_has_no_rows(monkeypatch: pytest.MonkeyPatch) -> 
 def test_a_session_without_data_keeps_the_contract_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A holiday or weekend returns no rows, and the read still honours the contract."""
+    """The empty frame still has the contract's columns."""
     _install_download(monkeypatch, list_rows=[])
     df_out = BdiAnalyticalFrameworkReader(date(2026, 11, 20)).read()
     assert list(df_out.columns[: len(BDI_ANALYTICAL_FRAMEWORK.tuple_required)]) == list(
@@ -162,7 +162,7 @@ def test_a_session_without_data_keeps_the_contract_columns(
 
 
 def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
-    """Provenance carries this dataset's key and the page URL."""
+    """Rows carry this dataset's source key."""
     assert (df_out["source_key"] == "bdi_analytical_framework").all()
 
 
@@ -172,12 +172,12 @@ def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiAnalyticalFrameworkReader is BdiAnalyticalFrameworkReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiAnalyticalFrameworkReader" in daily_bulletin.__all__
 
 

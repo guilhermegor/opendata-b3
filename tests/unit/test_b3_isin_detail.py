@@ -162,7 +162,7 @@ def test_read_answer_for_another_isin_raises(monkeypatch: pytest.MonkeyPatch) ->
     ["BRPETRACNPR6", [], ["BRPETRACNPR"], ["BRPETRACNPR5"], ["brpetracnpr6"]],
 )
 def test_init_invalid_isins_raise(monkeypatch: pytest.MonkeyPatch, *, isins: object) -> None:
-    """A bare string, an empty list, a wrong length, check digit or case are refused."""
+    """Each malformed ``isins`` argument raises ``ValueError``."""
     _install(monkeypatch, dict_answers=_ANSWERS)
     with pytest.raises(ValueError, match="(?i)isin"):
         B3IsinDetailReader(isins)

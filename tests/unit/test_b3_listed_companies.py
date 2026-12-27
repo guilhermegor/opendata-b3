@@ -85,7 +85,7 @@ def _install(
 
 
 def test_read_pages_from_one_to_total_pages_never_zero(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Read pages from one to total pages never zero."""
+    """Pages 1 to the total are requested, never page 0."""
     list_requested = _install(monkeypatch, int_total=5)
     df_out = B3ListedCompaniesReader().read()
     assert (list_requested, len(df_out)) == ([1, 2, 3], 5)
@@ -94,7 +94,7 @@ def test_read_pages_from_one_to_total_pages_never_zero(monkeypatch: pytest.Monke
 def test_read_listing_sentinel_becomes_null_and_real_date_parses(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Read listing sentinel becomes null and real date parses."""
+    """``31/12/9999`` is null; real dates parse."""
     _install(monkeypatch, int_total=2)
     df_out = B3ListedCompaniesReader().read()
     assert (df_out["DATE_LISTING"].iloc[0], df_out["DATE_LISTING"].isna().iloc[1]) == (
@@ -104,14 +104,14 @@ def test_read_listing_sentinel_becomes_null_and_real_date_parses(
 
 
 def test_read_keeps_codes_as_text(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Read keeps codes as text."""
+    """The CVM code is text, not a number."""
     _install(monkeypatch, int_total=1)
     df_out = B3ListedCompaniesReader().read()
     assert df_out["CODE_CVM"].iloc[0] == "900000"
 
 
 def test_read_refused_page_size_fails_loudly(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Read refused page size fails loudly."""
+    """A refused page size raises instead of reading nothing."""
     _install(monkeypatch, int_total=0, bool_refuse=True)
     with pytest.raises(ValueError, match="refused pageSize"):
         B3ListedCompaniesReader().read()

@@ -5192,37 +5192,37 @@ acentos e em maiúsculas.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>IDENTIFICACAO_TRANSACAO</code></td>
+<td><code>IDENTIFICACAO_DA_TRANSACAO</code></td>
 <td>1–6</td>
 <td><code>string</code></td>
 <td>Identificação da Transação</td>
 </tr>
 <tr>
-<td><code>COMPLEMENTO_TRANSACAO</code></td>
+<td><code>COMPLEMENTO_DA_TRANSACAO</code></td>
 <td>7–9</td>
 <td><code>string</code></td>
 <td>Complemento da Transação (fixo <code>001</code>)</td>
 </tr>
 <tr>
-<td><code>TIPO_REGISTRO</code></td>
+<td><code>TIPO_DE_REGISTRO</code></td>
 <td>10–11</td>
 <td><code>string</code></td>
 <td>Tipo de Registro (fixo <code>01</code>)</td>
 </tr>
 <tr>
-<td><code>DATA_REFERENCIA</code></td>
+<td><code>DATA_DE_REFERENCIA</code></td>
 <td>12–19</td>
 <td><code>date</code></td>
 <td>Data de Referência</td>
 </tr>
 <tr>
-<td><code>CODIGO_MERCADORIA</code></td>
+<td><code>CODIGO_DA_MERCADORIA</code></td>
 <td>20–22</td>
 <td><code>string</code></td>
 <td>Código da Mercadoria</td>
 </tr>
 <tr>
-<td><code>TIPO_MERCADO</code></td>
+<td><code>TIPO_DE_MERCADO</code></td>
 <td>23</td>
 <td><code>string</code></td>
 <td>Tipo de Mercado (<code>3</code> disponível, <code>4</code> futuro)</td>
@@ -5234,37 +5234,37 @@ acentos e em maiúsculas.</p>
 <td>Série (Opções)</td>
 </tr>
 <tr>
-<td><code>INDICADOR_TIPO_OPCAO</code></td>
+<td><code>INDICADOR_DE_TIPO_DE_OPCAO</code></td>
 <td>28</td>
 <td><code>string</code></td>
 <td>Indicador de Tipo de Opção (<code>C</code> compra, <code>V</code> venda)</td>
 </tr>
 <tr>
-<td><code>TIPO_OPCAO</code></td>
+<td><code>TIPO_DE_OPCAO</code></td>
 <td>29</td>
 <td><code>string</code></td>
 <td>Tipo de Opção (<code>A</code> americana, <code>E</code> europeia)</td>
 </tr>
 <tr>
-<td><code>DATA_VENCIMENTO_CONTRATO</code></td>
+<td><code>DATA_DE_VENCIMENTO_DO_CONTRATO</code></td>
 <td>30–37</td>
 <td><code>date</code></td>
 <td>Data de Vencimento do Contrato</td>
 </tr>
 <tr>
-<td><code>PRECO_EXERCICIO_OPCOES</code></td>
+<td><code>PRECO_DE_EXERCICIO_OPCOES</code></td>
 <td>38–52</td>
 <td><code>Decimal</code></td>
 <td>Preço de Exercício (Opções)</td>
 </tr>
 <tr>
-<td><code>PRECO_REFERENCIA_OPCAO</code></td>
+<td><code>PRECO_DE_REFERENCIA_DA_OPCAO</code></td>
 <td>53–67</td>
 <td><code>Decimal</code></td>
 <td>Preço de Referência da Opção</td>
 </tr>
 <tr>
-<td><code>NUMERO_CASAS_DECIMAIS</code></td>
+<td><code>NUMERO_DE_CASAS_DECIMAIS</code></td>
 <td>68</td>
 <td><code>Int64</code></td>
 <td>Número de Casas Decimais</td>
@@ -5272,7 +5272,7 @@ acentos e em maiúsculas.</p>
 </tbody>
 </table>
 <p>Os dois preços trazem a vírgula implícita: o número de casas decimais é o do próprio registro
-(<code>NUMERO_CASAS_DECIMAIS</code>), e o valor chega como <code>Decimal</code> exato.</p>
+(<code>NUMERO_DE_CASAS_DECIMAIS</code>), e o valor chega como <code>Decimal</code> exato.</p>
 <h2 id="conferencia-com-o-arquivo-real">Conferência com o arquivo real<a class="headerlink" href="#conferencia-com-o-arquivo-real" title="Permanent link">&para;</a></h2>
 <p><code>RE261204</code> (7.918 registros, 04/12/2026) segue o documento: todos os registros têm 68 caracteres,
 complemento <code>001</code>, tipo de registro <code>01</code> e a data do pregão; tipo de mercado <code>3</code> ou <code>4</code>; indicador
@@ -5285,7 +5285,7 @@ vem inteiramente nula. Nenhuma divergência encontrada.</p>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">opendata_b3.search_trading_session</span><span class="w"> </span><span class="kn">import</span> <span class="n">DerivativesMarketOptionReferencePremiumReader</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">df</span> <span class="o">=</span> <span class="n">DerivativesMarketOptionReferencePremiumReader</span><span class="p">(</span><span class="n">date_ref</span><span class="o">=</span><span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;CODIGO_MERCADORIA&quot;</span><span class="p">,</span> <span class="s2">&quot;SERIE_OPCOES&quot;</span><span class="p">,</span> <span class="s2">&quot;PRECO_REFERENCIA_OPCAO&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;CODIGO_DA_MERCADORIA&quot;</span><span class="p">,</span> <span class="s2">&quot;SERIE_OPCOES&quot;</span><span class="p">,</span> <span class="s2">&quot;PRECO_DE_REFERENCIA_DA_OPCAO&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
 </span></code></pre></div>
 
 

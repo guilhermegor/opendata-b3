@@ -5168,62 +5168,62 @@ registros) conferiu com o documento em largura, tipo e ordem de todos os campos.
 </thead>
 <tbody>
 <tr>
-<td><code>TRANSACTION_ID</code></td>
+<td><code>IDENTIFICACAO_DA_TRANSACAO</code></td>
 <td><code>string</code></td>
 <td>Identificação da transação (sequência, com zeros à esquerda)</td>
 </tr>
 <tr>
-<td><code>TRANSACTION_COMPLEMENT</code></td>
+<td><code>COMPLEMENTO_DA_TRANSACAO</code></td>
 <td><code>string</code></td>
 <td>Complemento da transação (fixo <code>001</code>)</td>
 </tr>
 <tr>
-<td><code>RECORD_TYPE</code></td>
+<td><code>TIPO_DE_REGISTRO</code></td>
 <td><code>string</code></td>
 <td>Tipo de registro (fixo <code>01</code>)</td>
 </tr>
 <tr>
-<td><code>FILE_DATE</code></td>
+<td><code>DATA_DE_GERACAO_DO_ARQUIVO</code></td>
 <td><code>date</code></td>
 <td>Data de geração do arquivo</td>
 </tr>
 <tr>
-<td><code>FORWARD_CURVE_CODE</code></td>
+<td><code>CODIGO_DAS_CURVAS_A_TERMO</code></td>
 <td><code>string</code></td>
 <td>Código das curvas a termo</td>
 </tr>
 <tr>
-<td><code>RATE_CODE</code></td>
+<td><code>CODIGO_DA_TAXA</code></td>
 <td><code>string</code></td>
 <td>Código da taxa</td>
 </tr>
 <tr>
-<td><code>RATE_DESCRIPTION</code></td>
+<td><code>DESCRICAO_DA_TAXA</code></td>
 <td><code>string</code></td>
 <td>Descrição da taxa</td>
 </tr>
 <tr>
-<td><code>CALENDAR_DAYS</code></td>
+<td><code>NUMERO_DE_DIAS_CORRIDOS_DA_TAXA_DE_JURO</code></td>
 <td><code>Int64</code></td>
 <td>Número de dias corridos da taxa de juro</td>
 </tr>
 <tr>
-<td><code>DRAW_COUNT</code></td>
+<td><code>NUMERO_DE_SAQUES_DA_TAXA_DE_JURO</code></td>
 <td><code>Int64</code></td>
 <td>Número de saques da taxa de juro</td>
 </tr>
 <tr>
-<td><code>THEORETICAL_RATE</code></td>
+<td><code>TAXA_TEORICA</code></td>
 <td><code>Decimal</code></td>
 <td>Taxa teórica, já com o sinal</td>
 </tr>
 <tr>
-<td><code>VERTEX_TYPE</code></td>
+<td><code>CARACTERISTICA_DO_VERTICE</code></td>
 <td><code>string</code></td>
 <td>Característica do vértice (<code>F</code> fixo, <code>M</code> móvel)</td>
 </tr>
 <tr>
-<td><code>VERTEX_CODE</code></td>
+<td><code>CODIGO_DO_VERTICE</code></td>
 <td><code>string</code></td>
 <td>Código do vértice (zeros à esquerda preservados)</td>
 </tr>
@@ -5239,7 +5239,7 @@ implícitas</strong>. O <em>reader</em> junta os dois em um <code>Decimal</code>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">opendata_b3.search_trading_session</span><span class="w"> </span><span class="kn">import</span> <span class="n">DerivativesMarketSwapMarketRatesReader</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">df</span> <span class="o">=</span> <span class="n">DerivativesMarketSwapMarketRatesReader</span><span class="p">(</span><span class="n">date_ref</span><span class="o">=</span><span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;RATE_DESCRIPTION&quot;</span><span class="p">,</span> <span class="s2">&quot;CALENDAR_DAYS&quot;</span><span class="p">,</span> <span class="s2">&quot;THEORETICAL_RATE&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;DESCRICAO_DA_TAXA&quot;</span><span class="p">,</span> <span class="s2">&quot;NUMERO_DE_DIAS_CORRIDOS_DA_TAXA_DE_JURO&quot;</span><span class="p">,</span> <span class="s2">&quot;TAXA_TEORICA&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
 </span></code></pre></div>
 
 

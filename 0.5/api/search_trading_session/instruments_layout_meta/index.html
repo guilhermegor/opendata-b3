@@ -5270,8 +5270,8 @@ campo (nome, abreviação da <em>tag</em>, cardinalidade, tipo de dado, caminho 
 tipado</strong>: uma linha por campo declarado, já com o <strong>nome de coluna canônico</strong> derivado do mesmo jeito
 que os <em>readers</em> de dados derivam os seus — <code>pascal_to_upper_snake</code> da abreviação da <em>tag</em> BVBG.028
 (<code>TckrSymb</code> → <code>TCKR_SYMB</code>, <code>CFICd</code> → <code>CFICD</code>).</p>
-<p>Colunas do <em>snapshot</em>: <code>COLUMN_ORDER</code> (<code>Int64</code>), <code>FIELD_NAME</code>, <code>FIELD_ABBREVIATION</code>,
-<code>CANONICAL_COLUMN</code>, <code>CARDINALITY</code>, <code>DATA_TYPE</code>, <code>BVBG_PATH</code>, mais as seis colunas de proveniência
+<p>Colunas do <em>snapshot</em>: <code>COLUNA</code> (<code>Int64</code>), <code>CAMPO</code>, <code>ABREVIACAO_DO_CAMPO</code>,
+<code>CANONICAL_COLUMN</code>, <code>CARD</code>, <code>TIPO_DE_DADO</code>, <code>CAMPO_NO_BVBG_028</code>, mais as seis colunas de proveniência
 (incluindo <code>content_hash</code> da planilha bruta).</p>
 <p>Como a fonte é uma planilha, o <em>reader</em> reaproveita o <em>seam</em> tabular (<code>read_table</code>, com o cabeçalho
 na <strong>segunda linha</strong> — a primeira é o título do <em>sheet</em>), não o <em>seam</em> XML. É um <em>snapshot</em> atual,
@@ -5290,7 +5290,7 @@ então não recebe <code>date_ref</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">opendata_b3.search_trading_session</span><span class="w"> </span><span class="kn">import</span> <span class="n">InstrumentsLayoutMetaReader</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">df</span> <span class="o">=</span> <span class="n">InstrumentsLayoutMetaReader</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;COLUMN_ORDER&quot;</span><span class="p">,</span> <span class="s2">&quot;FIELD_NAME&quot;</span><span class="p">,</span> <span class="s2">&quot;CANONICAL_COLUMN&quot;</span><span class="p">,</span> <span class="s2">&quot;BVBG_PATH&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;COLUNA&quot;</span><span class="p">,</span> <span class="s2">&quot;CAMPO&quot;</span><span class="p">,</span> <span class="s2">&quot;CANONICAL_COLUMN&quot;</span><span class="p">,</span> <span class="s2">&quot;CAMPO_NO_BVBG_028&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
 </span></code></pre></div>
 <h3 id="manter-a-planilha-bruta-camada-bronze">Manter a planilha bruta (camada <em>bronze</em>)<a class="headerlink" href="#manter-a-planilha-bruta-camada-bronze" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>

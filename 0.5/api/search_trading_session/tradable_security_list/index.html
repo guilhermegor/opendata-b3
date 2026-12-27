@@ -5151,10 +5151,12 @@
 <hr />
 <h2 id="descricao">Descrição<a class="headerlink" href="#descricao" title="Permanent link">&para;</a></h2>
 <p><code>TradableSecurityListReader</code> baixa o arquivo do pregão de <code>date_ref</code> (um ZIP com outro ZIP, que
-traz um CSV e um JSON) e lê só o CSV, com as 71 colunas do próprio cabeçalho (tags FIX). O layout
+traz um CSV e um JSON) e lê só o CSV, com as 71 colunas do próprio cabeçalho: cada tag FIX em
+<code>UPPER_SNAKE</code> (<code>Symbol</code> vira <code>SYMBOL</code>, <code>SecurityIDSource</code> vira <code>SECURITY_IDSOURCE</code>, <code>ISINNumber</code>
+vira <code>ISINNUMBER</code>). O layout
 é o "Security Definition Report v1.0.1" da B3, mais as especificações UMDF, que documentam
-<code>OptPayoutType</code>. Preços e multiplicadores (<code>StrikePrice</code>, <code>ContractMultiplier</code>,
-<code>MinPriceIncrement</code>, <code>PriceDivisor</code>) são devolvidos como <code>Decimal</code>; as quantidades e as contagens <code>No*</code>, como <code>Int64</code>; as demais colunas, como texto.</p>
+<code>OptPayoutType</code>. Preços e multiplicadores (<code>STRIKE_PRICE</code>, <code>CONTRACT_MULTIPLIER</code>,
+<code>MIN_PRICE_INCREMENT</code>, <code>PRICE_DIVISOR</code>) são devolvidos como <code>Decimal</code>; as quantidades e as contagens <code>NO_*</code>, como <code>Int64</code>; as demais colunas, como texto.</p>
 <hr />
 <h2 id="exemplos">Exemplos<a class="headerlink" href="#exemplos" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>

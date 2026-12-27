@@ -5224,47 +5224,47 @@ conferido contra o arquivo real de <code>04/12/2026</code> (3.642 registros).</p
 </thead>
 <tbody>
 <tr>
-<td><code>DT_REF</code></td>
+<td><code>DATA</code></td>
 <td>Data do registro de cabeçalho (<code>dd/mm/aaaa</code>), repetida em toda linha</td>
 <td><code>datetime.date</code></td>
 </tr>
 <tr>
-<td><code>RCRD_TP</code></td>
+<td><code>TIPO</code></td>
 <td>Tipo do registro (fixo <code>02</code>)</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>FPR_ID</code></td>
+<td><code>ID_DO_FPR</code></td>
 <td>ID do FPR</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>FPR_NM</code></td>
+<td><code>NOME_DO_FPR</code></td>
 <td>Nome do FPR</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>VAR_FRMT</code></td>
+<td><code>FORMATO_DE_VARIACAO</code></td>
 <td>Formato de variação (1 percentual, 2 <em>basis points</em>)</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>FPR_GRP_ID</code></td>
+<td><code>ID_DO_GRUPO_DE_FPR</code></td>
 <td>ID do grupo de FPR</td>
 <td><code>Int64</code> anulável</td>
 </tr>
 <tr>
-<td><code>INDCTR_CHMBR_ID</code></td>
+<td><code>IDENTIFICACAO_DA_CAMARA_DO_INDICADOR</code></td>
 <td>Câmara do indicador (fixo <code>BVMF</code>)</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>INDCTR_INSTRM_ID</code></td>
+<td><code>IDENTIFICACAO_DO_INSTRUMENTO_DO_INDICADOR</code></td>
 <td>Identificação do instrumento do indicador</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>INDCTR_INSTRM_ORIGIN</code></td>
+<td><code>ORIGEM_DO_INSTRUMENTO_DO_INDICADO</code></td>
 <td>Origem do instrumento (4 ISIN, 8 <em>symbol</em>, H <em>clearinghouse</em>)</td>
 <td>texto</td>
 </tr>
@@ -5274,23 +5274,23 @@ conferido contra o arquivo real de <code>04/12/2026</code> (3.642 registros).</p
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>INTRPLTN_BASE</code></td>
+<td><code>BASE_DE_INTERPOLACAO</code></td>
 <td>Base de interpolação</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>CAPTLZTN_CRIT</code></td>
+<td><code>CRITERIO_DE_CAPITALIZACAO</code></td>
 <td>Critério de capitalização (0 exponencial, 1 linear, 2 preço)</td>
 <td><code>Int64</code></td>
 </tr>
 </tbody>
 </table>
-<p>Nenhuma coluna é decimal. Os identificadores ficam exatos: <code>FPR_ID</code> como inteiro e o instrumento
+<p>Nenhuma coluna é decimal. Os identificadores ficam exatos: <code>ID_DO_FPR</code> como inteiro e o instrumento
 do indicador como texto, pois pode ser um ISIN.</p>
 <h3 id="nome-legivel-do-fator-colunas-inferido_">Nome legível do fator (colunas <code>INFERIDO_</code>)<a class="headerlink" href="#nome-legivel-do-fator-colunas-inferido_" title="Permanent link">&para;</a></h3>
-<p>No layout da B3, <code>FPR_NM</code> é <code>Alfanumérico(15)</code> — um mnemônico (<code>PRE</code>, <code>VLPETR4</code>), não uma
+<p>No layout da B3, <code>NOME_DO_FPR</code> é <code>Alfanumérico(15)</code> — um mnemônico (<code>PRE</code>, <code>VLPETR4</code>), não uma
 descrição, e nenhum arquivo da B3 traz o nome descritivo. Por isso <code>read()</code> <strong>acrescenta</strong> duas
-colunas, sem layout oficial (prefixo <code>INFERIDO_</code>) e sem alterar nenhuma linha nem o <code>FPR_NM</code> cru:</p>
+colunas, sem layout oficial (prefixo <code>INFERIDO_</code>) e sem alterar nenhuma linha nem o <code>NOME_DO_FPR</code> cru:</p>
 <table>
 <thead>
 <tr>
@@ -5320,9 +5320,9 @@ ficam <code>&lt;NA&gt;</code> até haver fonte declarada. O cruzamento com <code
 para ver como cada fator é aplicado, não faz parte desta leitura.</p>
 <h3 id="diferencas-entre-o-documento-e-o-arquivo-real">Diferenças entre o documento e o arquivo real<a class="headerlink" href="#diferencas-entre-o-documento-e-o-arquivo-real" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>FPR_GRP_ID</code> vem vazio em 154 dos 3.642 registros; o documento não declara o campo como opcional.</li>
-<li><code>BASE</code> e <code>INTRPLTN_BASE</code> valem <code>0</code> na maioria dos registros (3.461); o documento diz "252 ou 360".</li>
-<li><code>RCRD_TP</code>, <code>INDCTR_CHMBR_ID</code> e <code>INDCTR_INSTRM_ORIGIN</code> são constantes no arquivo observado.</li>
+<li><code>ID_DO_GRUPO_DE_FPR</code> vem vazio em 154 dos 3.642 registros; o documento não declara o campo como opcional.</li>
+<li><code>BASE</code> e <code>BASE_DE_INTERPOLACAO</code> valem <code>0</code> na maioria dos registros (3.461); o documento diz "252 ou 360".</li>
+<li><code>TIPO</code>, <code>IDENTIFICACAO_DA_CAMARA_DO_INDICADOR</code> e <code>ORIGEM_DO_INSTRUMENTO_DO_INDICADO</code> são constantes no arquivo observado.</li>
 </ul>
 <hr />
 <h2 id="exemplos">Exemplos<a class="headerlink" href="#exemplos" title="Permanent link">&para;</a></h2>

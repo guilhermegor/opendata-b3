@@ -5224,52 +5224,52 @@ abaixo seguem a ordem do arquivo.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>DT_REF</code></td>
+<td><code>DATA</code></td>
 <td>Data do registro de cabeçalho (<code>dd/mm/aaaa</code>), repetida em toda linha</td>
 <td><code>datetime.date</code></td>
 </tr>
 <tr>
-<td><code>RCRD_TP</code></td>
+<td><code>TIPO</code></td>
 <td>Tipo do registro (fixo <code>02</code>)</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>INSTRM_GRP_ID</code></td>
+<td><code>ID_DO_GRUPO_DE_INSTRUMENTOS</code></td>
 <td>ID do grupo de instrumentos</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>RISK_FRMLA_ID</code></td>
+<td><code>ID_DA_FORMULA_DE_RISCO</code></td>
 <td>ID da fórmula de risco</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>FPR_ID</code></td>
+<td><code>ID_DO_FPR</code></td>
 <td>ID do FPR</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>QLFR_ID</code></td>
+<td><code>ID_DO_QUALIFICADOR</code></td>
 <td>ID do qualificador</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>QLFR_DESC</code></td>
+<td><code>DESCRICAO_DO_QUALIFICADOR</code></td>
 <td>Descrição do qualificador</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>MATRTY_INTRVL_START_DT</code></td>
+<td><code>DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS</code></td>
 <td>Data de início do intervalo de vencimentos</td>
 <td><code>datetime.date</code> anulável</td>
 </tr>
 <tr>
-<td><code>MATRTY_INTRVL_END_DT</code></td>
+<td><code>DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS</code></td>
 <td>Data final do intervalo de vencimentos</td>
 <td><code>datetime.date</code> anulável</td>
 </tr>
 <tr>
-<td><code>INDPNDT_FPR_INDCTR</code></td>
+<td><code>INDICADOR_FPR_INDEPENDENTE_MODELO_GENERICO</code></td>
 <td>Indicador de FPR independente (0 ou 1)</td>
 <td><code>Int64</code></td>
 </tr>
@@ -5294,8 +5294,8 @@ inferidos dos dados (prefixo <code>INFERIDO_</code>) e <strong>não</strong> vê
 com 11 campos.</p>
 <ul>
 <li><strong><code>INFERIDO_CLASSE_TRATAMENTO_FPR</code></strong> assume <code>0</code> (50.172 registros), <code>1</code> (3.118) e <code>2</code> (89).
-  O valor <code>1</code> coincide exatamente com <code>INDPNDT_FPR_INDCTR = 1</code> (3.118 de 3.118, sem exceção).
-  O valor <code>2</code> só ocorre com <code>INDPNDT_FPR_INDCTR = 0</code>, nas fórmulas <code>61</code> e <code>10</code> e nos qualificadores
+  O valor <code>1</code> coincide exatamente com <code>INDICADOR_FPR_INDEPENDENTE_MODELO_GENERICO = 1</code> (3.118 de 3.118, sem exceção).
+  O valor <code>2</code> só ocorre com <code>INDICADOR_FPR_INDEPENDENTE_MODELO_GENERICO = 0</code>, nas fórmulas <code>61</code> e <code>10</code> e nos qualificadores
   <em>Ativo-objeto</em>, <em>Taxa de Juros</em>, <em>Volatilidade</em> e <em>Curva Forward de Preços</em>. Leitura: classe
   de tratamento do FPR (<code>0</code> padrão, <code>1</code> independente, <code>2</code> outra forma de vínculo).</li>
 <li><strong><code>INFERIDO_ID_CONJUNTO_FPR</code></strong> é <code>0</code> em todos os registros em que a classe não é <code>2</code>; quando é <code>2</code>,
@@ -5311,8 +5311,8 @@ mudar se a B3 passar a documentar os campos.</p>
   03/11 e 01/12/2025 têm 9 campos (conferido em 01/12/2025) e <strong>são lidos</strong>: <code>INFERIDO_CLASSE_TRATAMENTO_FPR</code> e
   <code>INFERIDO_ID_CONJUNTO_FPR</code> vêm nulos (<code>Int64</code>), com as mesmas colunas e a mesma ordem. Só 9 ou 11 campos são
   aceitos; qualquer outra largura levanta <code>ValueError</code>.</li>
-<li><code>MATRTY_INTRVL_START_DT</code> e <code>MATRTY_INTRVL_END_DT</code> vêm vazios na grande maioria dos registros.</li>
-<li><code>RCRD_TP</code> é constante (<code>02</code>) no arquivo observado.</li>
+<li><code>DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS</code> e <code>DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS</code> vêm vazios na grande maioria dos registros.</li>
+<li><code>TIPO</code> é constante (<code>02</code>) no arquivo observado.</li>
 </ul>
 <hr />
 <h2 id="exemplos">Exemplos<a class="headerlink" href="#exemplos" title="Permanent link">&para;</a></h2>

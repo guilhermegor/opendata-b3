@@ -5203,52 +5203,52 @@ registros <code>02</code>.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>DT_REF</code></td>
+<td><code>DATA</code></td>
 <td>Data do registro de cabeçalho, repetida em toda linha</td>
 <td><code>datetime.date</code></td>
 </tr>
 <tr>
-<td><code>RCRD_TP</code></td>
+<td><code>TIPO_DE_REGISTRO</code></td>
 <td>Tipo do registro (fixo <code>02</code>)</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>FPR_NM</code></td>
+<td><code>NOME_DO_FPR</code></td>
 <td>Nome do FPR (15 posições; os espaços à direita são removidos)</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>VRTX_CD</code></td>
+<td><code>VERTICE_CODIGO_DA_DISTRIBUICAO</code></td>
 <td>Código do vértice</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>SCNRO_ID</code></td>
+<td><code>ID_DO_CENARIO</code></td>
 <td>ID do cenário (9998 neutro, 9999 alta, 10000 baixa)</td>
 <td><code>Int64</code></td>
 </tr>
 <tr>
-<td><code>VAL</code></td>
+<td><code>VALOR</code></td>
 <td>Valor do FPR (17.4: inteiro com sinal, quatro casas decimais)</td>
 <td><code>Decimal</code></td>
 </tr>
 <tr>
-<td><code>SCNRO_FACTR</code></td>
+<td><code>FATOR_CENARIO_OPCAO_COM_AJUSTE</code></td>
 <td>Fator (fixo zero no layout)</td>
 <td><code>Decimal</code></td>
 </tr>
 <tr>
-<td><code>SCNRO_SHOCK_POS</code></td>
+<td><code>CHOQUE_CENARIO_MAIS_OPCAO_COM_AJUSTE</code></td>
 <td>Choque (+) (fixo zero no layout)</td>
 <td><code>Decimal</code></td>
 </tr>
 <tr>
-<td><code>SCNRO_SHOCK_NEG</code></td>
+<td><code>CHOQUE_CENARIO_MENOS_OPCAO_COM_AJUSTE</code></td>
 <td>Choque (-) (fixo zero no layout)</td>
 <td><code>Decimal</code></td>
 </tr>
 <tr>
-<td><code>SHOCK_TP</code></td>
+<td><code>TIPO_DE_CHOQUE</code></td>
 <td>Tipo de choque (<code>A</code> aditivo, <code>M</code> multiplicativo)</td>
 <td>texto</td>
 </tr>
@@ -5259,7 +5259,7 @@ de quatro casas foi confirmada contra a tabela <code>MarginScenarios</code> do B
 arquivo em <code>07/12/2026</code>; o arquivo baixa 788 KB em uma requisição, contra 137 do BDI.</p>
 <h3 id="diferencas-entre-o-documento-e-o-arquivo-real">Diferenças entre o documento e o arquivo real<a class="headerlink" href="#diferencas-entre-o-documento-e-o-arquivo-real" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Nenhuma divergência de campos. <code>SCNRO_FACTR</code>, <code>SCNRO_SHOCK_POS</code> e <code>SCNRO_SHOCK_NEG</code> são zero em
+<li>Nenhuma divergência de campos. <code>FATOR_CENARIO_OPCAO_COM_AJUSTE</code>, <code>CHOQUE_CENARIO_MAIS_OPCAO_COM_AJUSTE</code> e <code>CHOQUE_CENARIO_MENOS_OPCAO_COM_AJUSTE</code> são zero em
   100% dos registros, como o layout declara; seguem no contrato para que uma mudança futura apareça.</li>
 </ul>
 <hr />

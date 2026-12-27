@@ -5002,6 +5002,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nomes-das-colunas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nomes das colunas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verificando-o-pacote-construido" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5389,6 +5400,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nomes-das-colunas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nomes das colunas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verificando-o-pacote-construido" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5654,6 +5676,23 @@ Brasil, o idioma declarado em <code>theme.language</code> no <code>mkdocs.yml</c
 reprova um parágrafo em outro idioma; para uma exceção, escreva <code>docs-lang:ok</code> no parágrafo.</p>
 <p>A descrição do projeto é uma só no <code>pyproject.toml</code>, no <code>mkdocs.yml</code> e no campo <em>About</em> do GitHub. O
 <code>bin/check_description_sync.sh</code> confere as três (o <em>About</em>, só com <code>GH_TOKEN</code> definido).</p>
+<h2 id="nomes-das-colunas">Nomes das colunas<a class="headerlink" href="#nomes-das-colunas" title="Permanent link">&para;</a></h2>
+<p>O nome da coluna segue o identificador da própria fonte, na língua da fonte. Nunca traduza nem
+invente um nome.</p>
+<ul>
+<li><strong>API JSON, XML BVBG e CSV com tags FIX:</strong> o identificador da fonte em <code>UPPER_SNAKE</code>
+  (<code>TckrSymb</code> vira <code>TCKR_SYMB</code>, <code>SecurityIDSource</code> vira <code>SECURITY_IDSOURCE</code>). Num caminho XML vale
+  a abreviação que o layout UP2DATA da B3 dá ao campo.</li>
+<li><strong>TXT posicional e página web,</strong> que não têm identificador: <code>UPPER_SNAKE</code> do rótulo em português
+  do layout ou da página, sem acentos e <strong>com as preposições</strong> (<code>Limite de Liquidez</code> vira
+  <code>LIMITE_DE_LIQUIDEZ</code>). <code>(+)</code> e <code>(-)</code> viram <code>MAIS</code> e <code>MENOS</code>; erros de grafia da B3 ficam.</li>
+<li><strong>Coluna inferida,</strong> fora do layout da B3: prefixo <code>INFERIDO_</code> em fonte com rótulo em português,
+  <code>INFERRED_</code> em fonte ISO. A página diz que a coluna não está no layout e mostra a evidência.</li>
+<li><strong>Exceção, identificador enganoso no BDI:</strong> quando a B3 reaproveita um identificador com outro
+  significado (<code>Sales</code> traz a participação das compras), a coluna diz o que contém e a página
+  mostra o identificador da B3 ao lado dela. Vale para <code>BdiDiOver</code>, <code>BdiEconomicIndicators</code>,
+  <code>BdiHistoricalExchange</code>, <code>BdiStock</code>, <code>BdiSharesInvesVolum</code> e <code>BdiSharesInvesVolumMonthly</code>.</li>
+</ul>
 <h2 id="verificando-o-pacote-construido">Verificando o pacote construído<a class="headerlink" href="#verificando-o-pacote-construido" title="Permanent link">&para;</a></h2>
 <p>Antes de abrir um PR de release, confirme que o <em>wheel</em> realmente constrói e importa — isto pega
 erros de empacotamento (um <code>__init__</code> faltando, um subpacote <code>_internal/</code> não enviado) que os

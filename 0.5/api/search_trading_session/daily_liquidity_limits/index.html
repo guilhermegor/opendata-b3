@@ -5160,9 +5160,8 @@ tem cinco campos. O <em>reader</em> o remove e <strong>falha com <code>ValueErro
 do último campo documentado, não terminar em <code>;</code> ou tiver menos campos que o layout.</p>
 <p>O layout de referência é a planilha <strong>Layout Limites de Liquidez Diária</strong>
 (<a href="https://www.b3.com.br/data/files/9D/31/33/D7/416D47108F1C3B47AC094EA8/Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx"><code>Layout-Limites-de-Liquidez-Diaria-Atualizado.xlsx</code></a>), publicada em "Layout dos arquivos" da Pesquisa por Pregão. Os nomes das colunas
-vêm da migração do <code>stpstone</code> (<code>ID_CAMARA</code>, <code>ORIGMEM_INSTRUMENTO</code>,
-<code>ID_INSTRUMENTO</code>, <code>SIMBOLO_INSTRUMENTO</code>, <code>LIMITE_LIQUIDEZ</code>) e a forma foi conferida contra o arquivo
-real de <code>04/12/2026</code> (100.153 registros).</p>
+são os rótulos dessa planilha em <code>UPPER_SNAKE</code>, sem acentos, e a forma foi conferida contra o
+arquivo real de <code>04/12/2026</code> (100.153 registros).</p>
 <table>
 <thead>
 <tr>
@@ -5173,32 +5172,32 @@ real de <code>04/12/2026</code> (100.153 registros).</p>
 </thead>
 <tbody>
 <tr>
-<td><code>FILE_DATE</code></td>
+<td><code>DATA</code></td>
 <td>Data da primeira linha, repetida em toda linha</td>
 <td><code>datetime.date</code></td>
 </tr>
 <tr>
-<td><code>CLEARING_HOUSE_ID</code></td>
+<td><code>IDENTIFICACAO_DA_CAMARA</code></td>
 <td>Câmara (<code>BVMF</code> no arquivo observado)</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>INSTRUMENT_ORIGIN</code></td>
+<td><code>ORIGEM_DO_INSTRUMENTO</code></td>
 <td>Origem do instrumento (<code>8</code> no arquivo observado)</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>INSTRUMENT_ID</code></td>
+<td><code>IDENTIFICACAO_DO_INSTRUMENTO</code></td>
 <td>Identificação do instrumento</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>INSTRUMENT_SYMBOL</code></td>
+<td><code>SIMBOLO_DO_INSTRUMENTO</code></td>
 <td>Símbolo do instrumento</td>
 <td>texto</td>
 </tr>
 <tr>
-<td><code>LIQUIDITY_LIMIT</code></td>
+<td><code>LIMITE_DE_LIQUIDEZ</code></td>
 <td>Limite de liquidez (planilha: numérico <code>13.4</code>, formato <code>9999999999999.9999</code>)</td>
 <td><code>decimal.Decimal</code></td>
 </tr>

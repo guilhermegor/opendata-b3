@@ -249,23 +249,4 @@ class EquitiesFeePublicInformationReader(_BaseFeeFileReader):
     dict_full_paths = _PATHS
     list_date_cols = ("RPT_DT", "VLDTY_FR_DT", "VLDTY_TO_DT")
     list_decimal_cols = tuple(_TIER_AMOUNTS)
-
-    def _locate_xml(self, path_download: Path, *, path_dir: Path) -> Path:
-        """Extract the session's XML and return its flattened copy.
-
-        Parameters
-        ----------
-        path_download : pathlib.Path
-            The downloaded ``TX{yymmdd}.zip``.
-        path_dir : pathlib.Path
-            The workspace directory to extract into.
-
-        Returns
-        -------
-        pathlib.Path
-            The flattened XML, one ``Row`` element per output row.
-        """
-        path_xml = super()._locate_xml(path_download, path_dir=path_dir)
-        path_flat = path_dir / f"{path_xml.stem}.flat.xml"
-        _flatten(path_xml, path_flat=path_flat)
-        return path_flat
+    flatten_xml = staticmethod(_flatten)

@@ -43,6 +43,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from pathlib import Path
 import re
+from typing import Protocol
 
 import pandas as pd
 
@@ -56,7 +57,7 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract
-from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.typing import ProtocolTypeCheckerMeta, type_checker
 from opendata_b3._internal.utils.xml_reader import XmlLayout, read_xml
 from opendata_b3._internal.utils.zip_extractor import (
     extract_members,
@@ -149,6 +150,22 @@ def _snapshot_stamp(path_zip: Path, *, str_member: str) -> str:
     return match_stamp.group(1).decode()
 
 
+class XmlFlattener(Protocol, metaclass=ProtocolTypeCheckerMeta):
+    """The call shape of :attr:`_BaseInstrumentsFileReader.flatten_xml`."""
+
+    def __call__(self, path_xml: Path, *, path_flat: Path) -> None:
+        """Write the flattened copy of one XML.
+
+        Parameters
+        ----------
+        path_xml : pathlib.Path
+            The extracted XML.
+        path_flat : pathlib.Path
+            Where to write the flattened XML.
+        """
+        ...
+
+
 class _BaseInstrumentsFileReader(IngestionReader):
     """Template-method base for a reader of the BVBG.028.02 instruments file.
 
@@ -178,6 +195,9 @@ class _BaseInstrumentsFileReader(IngestionReader):
     list_decimal_cols : sequence of str
         Columns coerced to exact :class:`decimal.Decimal` — money, quantities and multipliers,
         never a binary float.
+    flatten_xml : callable or None
+        ``(path_xml, *, path_flat)``; when set, the file it writes is read in place of the
+        extracted XML.
     """
 
     # Required — bare annotations so the __init_subclass__ guard reports a clear error.
@@ -193,6 +213,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
     dict_joins: Mapping[str, tuple[str, str, str]] = {}  # noqa: RUF012 - never mutated
     # Local name of the repeating record; another BVBG message (029 holds <Inds>) overrides it.
     str_row_tag: str = _ROW_TAG
+    flatten_xml: XmlFlattener | None = None
 
     list_date_cols: Sequence[str] = ()
     list_decimal_cols: Sequence[str] = ()
@@ -315,7 +336,7 @@ class _BaseInstrumentsFileReader(IngestionReader):
         ]
         return (*list_common, *self.list_date_cols)
 
-    def _locate_xml(self, path_download: Path, *, path_dir: Path) -> Path:  # noqa: PLR6301 -- overridable hook
+    def _locate_xml(self, path_download: Path, *, path_dir: Path) -> Path:
         """Extract the ZIP and return the XML member of the session's **latest** snapshot.
 
         The download is a ZIP **inside** a ZIP, and the inner archive carries one XML per
@@ -335,7 +356,8 @@ class _BaseInstrumentsFileReader(IngestionReader):
         Returns
         -------
         pathlib.Path
-            The extracted XML file of the latest snapshot — the **only** member written to disk.
+            The extracted XML file of the latest snapshot — the **only** member written to disk —
+            or what :attr:`flatten_xml` made of it.
 
         Raises
         ------
@@ -360,9 +382,10 @@ class _BaseInstrumentsFileReader(IngestionReader):
                     for str_name in list_xml
                 }
                 str_latest = max(dict_stamps, key=dict_stamps.__getitem__)
-                return extract_members(
+                path_xml = extract_members(
                     path_archive, path_dest_dir=path_dir, list_members=[str_latest]
                 )[0]
+                break
             list_zip = [
                 str_name
                 for str_name in list_names
@@ -374,6 +397,11 @@ class _BaseInstrumentsFileReader(IngestionReader):
             path_archive = extract_members(
                 path_archive, path_dest_dir=path_dir, list_members=[list_zip[0]]
             )[0]
+        if self.flatten_xml is None:
+            return path_xml
+        path_flat = path_dir / f"{path_xml.stem}.flat.xml"
+        self.flatten_xml(path_xml, path_flat=path_flat)
+        return path_flat
 
     def read(self) -> pd.DataFrame:
         """Fetch, flatten, and provenance-stamp this reader's projection of the file.

@@ -66,6 +66,7 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract, RawLayout, read_table
+from opendata_b3._internal.utils.zip_extractor import extract_all, find_member
 
 
 # Root every trading-session download serves from. Declared once for the whole section so a
@@ -105,6 +106,9 @@ class _BasePregaoReader(IngestionReader):
         Excel worksheet name; ``""`` reads the first sheet, ignored for CSV/JSON.
     str_csv_sep : str
         CSV delimiter (default ``";"``), ignored for Excel/JSON.
+    str_member : str or None
+        Name of the member to take out of a ZIP (or a ZIP inside one) download; ``None``
+        (default) reads the download itself.
     """
 
     # Required — declared as bare annotations so an unset subclass raises AttributeError; the
@@ -119,6 +123,7 @@ class _BasePregaoReader(IngestionReader):
     list_decimal_cols: Sequence[str] | None = None
     str_sheet: str = ""
     str_csv_sep: str = ";"
+    str_member: str | None = None
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         """Fail loudly at subclass creation if a required class attribute is missing.
@@ -185,12 +190,12 @@ class _BasePregaoReader(IngestionReader):
         """
         raise NotImplementedError
 
-    def locate_table(self, path_download: Path) -> Path:  # noqa: PLR6301 -- overridable hook
+    def locate_table(self, path_download: Path) -> Path:
         """Return the path of the tabular file to read from the downloaded artifact.
 
-        The default is identity: the download **is** the table (a direct CSV/XLSX/JSON). A
-        ZIP or otherwise compound source overrides this to extract and select the member
-        (e.g. via ``_internal.utils.zip_extractor``).
+        Without :attr:`str_member` the download **is** the table (a direct CSV/XLSX/JSON);
+        with it, the ZIP and any ZIP inside it are extracted and that member is returned. Any
+        other compound source overrides this.
 
         Parameters
         ----------
@@ -202,7 +207,13 @@ class _BasePregaoReader(IngestionReader):
         pathlib.Path
             The tabular file to hand to the reader.
         """
-        return path_download
+        if self.str_member is None:
+            return path_download
+        path_dir = path_download.parent / f"{path_download.name}_extracted"
+        list_paths = extract_all(path_download, path_dest_dir=path_dir)
+        for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
+            list_paths += extract_all(path_inner, path_dest_dir=path_dir / path_inner.stem)
+        return find_member(list_paths, str_name=self.str_member)
 
     def read(self) -> pd.DataFrame:
         """Fetch, read, and provenance-stamp the source into a typed DataFrame.

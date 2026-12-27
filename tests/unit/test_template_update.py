@@ -893,6 +893,211 @@ def test_a_merge_new_to_a_resumed_plan_keeps_the_stamp(
     assert drift.read_commit(path_project) == str_before
 
 
+def test_a_resolution_equal_to_the_template_advances_the_stamp(tmp_path: Path) -> None:
+    """Taking the template's own text empties the plan, and the resume still finishes."""
+    path_project, path_bx, str_head = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
+    )
+    _update(path_project, "--apply", path_bx=path_bx)
+    (path_project / "a.txt").write_text("new\n", encoding="utf-8")
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_head
+
+
+def test_markers_in_an_untracked_file_that_left_the_plan_keep_the_stamp(tmp_path: Path) -> None:
+    """Git lists no untracked file, so the merge record is what still finds the conflict."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path,
+        dict_base=_PLACEHOLDER,
+        dict_ours={"src/one/__init__.py": ""},
+        dict_theirs={"src/project/mod.py": "new\n"},
+    )
+    _write(path_project, str_rel="src/one/mod.py", str_text="mine\n")
+    str_before = drift.read_commit(path_project)
+    _update(path_project, "--apply", path_bx=path_bx)
+    _write_all(
+        path_project,
+        dict_files={
+            "pyproject.toml": '[[tool.poetry.packages]]\ninclude = "two"\nfrom = "src"\n',
+            "src/two/__init__.py": "",
+        },
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+def _raise_disk_full(*_tuple_args: object, **_dict_kwargs: object) -> None:
+    """Stand in for a step of the update that the disk refuses.
+
+    Raises
+    ------
+    OSError
+        Always.
+    """
+    raise OSError("disk full")
+
+
+@pytest.fixture(params=["a.txt\n", "other.txt\n"], ids=["file-recorded", "file-not-recorded"])
+def str_old_record(request: pytest.FixtureRequest) -> str:
+    """Return a merge record left by an earlier run on a branch of the same name.
+
+    Returns
+    -------
+    str
+            One that names the file under test, or one that does not.
+    """
+    return request.param
+
+
+@pytest.fixture(params=["_write_plan", "_record_merges", "_enter_branch"])
+def interrupted_update(
+    tmp_path: Path,
+    *,
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    str_old_record: str,
+) -> tuple[Path, Path]:
+    """Stop an update in one of its steps, with the update branch checked out.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, pathlib.Path)
+            The project root and the checkout root.
+    """
+    path_project, path_bx, str_head = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours={"a.txt": "mine\n"}, dict_theirs={"a.txt": "new\n"}
+    )
+    str_short = _git(path_bx, "rev-parse", "--short=10", str_head)
+    path_record = path_project / f".git/template-update-merges-chore-template-update-{str_short}"
+    path_record.write_text(str_old_record, encoding="utf-8")
+    with monkeypatch.context() as cls_patch:
+        cls_patch.setattr(updater, request.param, _raise_disk_full)
+        with pytest.raises(OSError, match="disk full"):
+            _update(path_project, "--apply", path_bx=path_bx)
+    _git(path_project, "switch", "-q", "-C", f"chore/template-update-{str_short}")
+    (path_project / "a.txt").write_text("resolved\n", encoding="utf-8")
+    return path_project, path_bx
+
+
+def test_an_interrupted_update_is_not_resumed_over_a_resolution(
+    interrupted_update: tuple[Path, Path],
+) -> None:
+    """Whatever step failed, the next run leaves the file alone."""
+    path_project, path_bx = interrupted_update
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "resolved\n"
+
+
+def test_resuming_an_interrupted_update_reports_a_failure(
+    interrupted_update: tuple[Path, Path],
+) -> None:
+    """The refusal is an error status, not a quiet success."""
+    path_project, path_bx = interrupted_update
+
+    assert _update(path_project, "--apply", path_bx=path_bx) == 1
+
+
+@pytest.fixture
+def locked_project(tmp_path: Path) -> tuple[Path, Path]:
+    """Return a project where another update holds the lock.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, pathlib.Path)
+            The project root and the checkout root.
+    """
+    path_project, path_bx, _ = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
+    )
+    (path_project / ".git/template-update-merges-lock").touch()
+    return path_project, path_bx
+
+
+def test_a_second_update_at_the_same_time_is_refused(locked_project: tuple[Path, Path]) -> None:
+    """Two updates in one worktree would write the same files and share one record."""
+    path_project, path_bx = locked_project
+
+    assert _update(path_project, "--apply", path_bx=path_bx) == 1
+
+
+def test_a_refused_second_update_writes_nothing(locked_project: tuple[Path, Path]) -> None:
+    """The files stay as the running update left them."""
+    path_project, path_bx = locked_project
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "base\n"
+
+
+def test_a_refused_second_update_leaves_the_lock(locked_project: tuple[Path, Path]) -> None:
+    """Only the update that took the lock may release it."""
+    path_project, path_bx = locked_project
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / ".git/template-update-merges-lock").exists()
+
+
+def test_a_finished_update_releases_the_lock(tmp_path: Path) -> None:
+    """The next update can run."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert not (path_project / ".git/template-update-merges-lock").exists()
+
+
+def test_an_interrupted_update_keeps_the_stamp(interrupted_update: tuple[Path, Path]) -> None:
+    """A run that does not know what was written never claims the update is complete."""
+    path_project, path_bx = interrupted_update
+    str_before = drift.read_commit(path_project)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_before
+
+
+def test_deleting_the_branch_of_an_interrupted_update_allows_a_new_one(
+    interrupted_update: tuple[Path, Path],
+) -> None:
+    """The way out the error names works: the merge is written on the new branch."""
+    path_project, path_bx = interrupted_update
+    str_branch = _git(path_project, "branch", "--show-current")
+    (path_project / "a.txt").write_text("mine\n", encoding="utf-8")
+    _git(path_project, "switch", "-q", "--detach")
+    _git(path_project, "branch", "-q", "-D", str_branch)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert "new\n" in (path_project / "a.txt").read_text(encoding="utf-8")
+
+
+def test_a_failed_record_write_keeps_the_previous_record(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The record is replaced whole: a write that fails half way leaves the old one."""
+    path_record = tmp_path / "record"
+    path_record.write_bytes(b"a.txt\nb.txt\n")
+
+    def _fail(path_self: Path, *_tuple_args: object, **_dict_kwargs: object) -> None:
+        path_self.write_bytes(b"a.txt\n")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_text", _fail)
+    with pytest.raises(OSError, match="disk full"):
+        updater._record_merges(path_record, set_merges={"a.txt", "b.txt", "c.txt"})
+
+    assert path_record.read_bytes() == b"a.txt\nb.txt\n"
+
+
 def test_a_resolution_that_restores_the_original_text_is_accepted(tmp_path: Path) -> None:
     """Keeping the project's own text is a valid resolution, and is not merged again."""
     path_project, path_bx, str_head = _scenario(
@@ -939,7 +1144,7 @@ def test_the_drift_summary_says_the_package_was_not_compared(
     tmp_path: Path, *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With the package files left out, a clean report does not read as a full comparison."""
-    monkeypatch.setattr(drift, "_report_removed", lambda *_, **__: False)
+    monkeypatch.setattr(drift, "_report_removed", lambda *_tuple_args, **_dict_kwargs: False)
     path_project, path_bx, _ = _scenario(
         tmp_path,
         dict_base={**_PLACEHOLDER, **_BASE},

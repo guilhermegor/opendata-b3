@@ -30,7 +30,7 @@ def _body(bytes_csv: bytes) -> bytes:
     return base64.b64encode(bytes_csv)
 
 
-def _edit_row(int_line: int, bytes_old: bytes, bytes_new: bytes) -> bytes:
+def _edit_row(int_line: int, *, bytes_old: bytes, bytes_new: bytes) -> bytes:
     list_lines = _CSV.split(b"\r\n")
     list_lines[int_line] = list_lines[int_line].replace(bytes_old, bytes_new, 1)
     return _body(b"\r\n".join(list_lines))
@@ -39,7 +39,7 @@ def _edit_row(int_line: int, bytes_old: bytes, bytes_new: bytes) -> bytes:
 def test_read_types_the_export_and_stamps_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
     """``read`` decodes the base64 body and types money, dates and text."""
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         path_dest.write_bytes(_body(_CSV))
         return path_dest
 
@@ -91,19 +91,25 @@ def test_added_column_flows_through_as_text() -> None:
         (_body(_CSV.split(b"\r\n")[0] + b"\r\n\r\n"), "no data row"),
         (_body(_CSV[: _CSV.index(b"\r\n", 600) + 2]), "truncated download"),
         (_body(_CSV[:-6]), "truncated download"),
-        (_edit_row(2, b";IPCA", b""), "line 3 has 10 fields, not 11"),
-        (_edit_row(2, b";IPCA", b";IPCA;x"), "line 3 has 12 fields, not 11"),
+        (_edit_row(2, bytes_old=b";IPCA", bytes_new=b""), "line 3 has 10 fields, not 11"),
+        (_edit_row(2, bytes_old=b";IPCA", bytes_new=b";IPCA;x"), "line 3 has 12 fields, not 11"),
         (_body(_CSV.replace(b"\r\n\r\n", b";\r\n\r\n")), "line 7 has 12 fields, not 11"),
         (_body(_CSV.replace(b"\r\n", b"\r\n\r\n", 1)), "line 2 has 1 fields"),
-        (_edit_row(0, b"ISIN", b"Outra"), "Required column missing.*'ISIN'"),
-        (_edit_row(0, b"N\xb0 da Emiss", b"N\xba da Emiss"), "missing.*'N_DA_EMISSAO'"),
-        (_edit_row(0, b"ISIN", b"Emissor"), "repeated column name"),
-        (_edit_row(2, b"ENEY12", b'"ENEY12"'), "line 3 has a quoted field"),
-        (_edit_row(2, b"255.000.000,00", b"255000000.00"), "not a pt-BR number"),
-        (_edit_row(2, b"15/10/2026", b"2026-10-15"), "not dd/mm/yyyy"),
+        (_edit_row(0, bytes_old=b"ISIN", bytes_new=b"Outra"), "Required column missing.*'ISIN'"),
+        (
+            _edit_row(0, bytes_old=b"N\xb0 da Emiss", bytes_new=b"N\xba da Emiss"),
+            "missing.*'N_DA_EMISSAO'",
+        ),
+        (_edit_row(0, bytes_old=b"ISIN", bytes_new=b"Emissor"), "repeated column name"),
+        (_edit_row(2, bytes_old=b"ENEY12", bytes_new=b'"ENEY12"'), "line 3 has a quoted field"),
+        (
+            _edit_row(2, bytes_old=b"255.000.000,00", bytes_new=b"255000000.00"),
+            "not a pt-BR number",
+        ),
+        (_edit_row(2, bytes_old=b"15/10/2026", bytes_new=b"2026-10-15"), "not dd/mm/yyyy"),
     ],
 )
-def test_broken_export_raises(bytes_body: bytes, str_match: str) -> None:
+def test_broken_export_raises(bytes_body: bytes, *, str_match: str) -> None:
     """A changed or broken answer raises instead of returning a partial frame."""
     with pytest.raises(ContractError, match=str_match):
         DebenturesCharacteristicsReader._to_frame(bytes_body)

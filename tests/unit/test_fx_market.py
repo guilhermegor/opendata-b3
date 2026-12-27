@@ -35,7 +35,7 @@ _CV_LINES = [
 ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, str_name: str, list_lines: list[str]) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, str_name: str, list_lines: list[str]) -> None:
     """Patch the download seam to serve ``list_lines`` wrapped as ZIP > ZIP > text.
 
     Parameters
@@ -54,7 +54,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, str_name: str, list_lines: list[str]
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr(f"{str_name}.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -81,7 +81,7 @@ def test_ct_read_types_rates_and_amounts_as_exact_decimals(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Rates keep 4 places, the scenario code and amounts 2; dates and count are typed."""
-    _serve(monkeypatch, "CT261207", _CT_LINES)
+    _serve(monkeypatch, str_name="CT261207", list_lines=_CT_LINES)
 
     df_out = FxMarketTradedRatesReader(date(2026, 12, 7)).read()
 
@@ -117,7 +117,7 @@ def test_cv_read_types_net_settled_amounts_as_exact_decimals(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """USD and BRL amounts keep 2 places; the settlement date is a date."""
-    _serve(monkeypatch, "CV261207", _CV_LINES)
+    _serve(monkeypatch, str_name="CV261207", list_lines=_CV_LINES)
 
     df_out = FxMarketNetSettledVolumeReader(date(2026, 12, 7)).read()
 
@@ -146,7 +146,7 @@ def test_cv_read_types_net_settled_amounts_as_exact_decimals(
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
 def test_fixed_width_fields_match_contract_and_are_contiguous(
-    cls_reader: type, int_width: int
+    cls_reader: type, *, int_width: int
 ) -> None:
     """Field names equal the contract's required columns; slices tile the record exactly."""
     list_fields = cls_reader.tuple_fields

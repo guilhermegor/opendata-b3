@@ -56,6 +56,7 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
 
     def _install(
         str_rows: str,
+        *,
         str_text: str = (
             "Contribuição de diferentes perfis de investidores no volume total de negociações"
             " realizadas na B3.\r\nDados acumulados do início do mês até o dia 18/12/2026."
@@ -63,6 +64,7 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     ) -> None:
         def _fake_download(
             str_url: str,
+            *,
             path_dest: Path,
             int_timeout_s: int = 30,
             bytes_payload: bytes | None = None,
@@ -127,7 +129,7 @@ def test_a_whole_number_share_is_still_a_decimal(serve: Callable[..., None]) -> 
 
 def test_text_of_another_shape_fails(serve: Callable[..., None]) -> None:
     """A synthetic text without the date is an error, never a guessed date."""
-    serve(_RAW_ROWS, "Dados acumulados do mês.")
+    serve(_RAW_ROWS, str_text="Dados acumulados do mês.")
 
     with pytest.raises(ValueError, match="no reference date"):
         BdiSharesInvesVolumReader(date(2026, 12, 22)).read()

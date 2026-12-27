@@ -30,7 +30,7 @@ _LINES = [
 ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str]) -> None:
     buf_inner = io.BytesIO()
     with zipfile.ZipFile(buf_inner, "w") as zip_inner:
         zip_inner.writestr("GTSLine.txt", "\r\n".join(list_lines).encode("latin-1"))
@@ -38,7 +38,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("GL260205.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -62,7 +62,7 @@ def test_read_types_columns_and_handles_both_record_widths(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
-    _serve(monkeypatch, _LINES)
+    _serve(monkeypatch, list_lines=_LINES)
 
     df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
 
@@ -87,7 +87,9 @@ def test_read_zero_maturity_date_is_null(monkeypatch: pytest.MonkeyPatch) -> Non
     """The ``00000000`` maturity of the 2017-2020 ``OZ1`` records reads as null."""
     _serve(
         monkeypatch,
-        ["20200604OZ15000500000000OZ10005               N02000000000000000+0000000000010000000"],
+        list_lines=[
+            "20200604OZ15000500000000OZ10005               N02000000000000000+0000000000010000000"
+        ],
     )
 
     df_out = DerivativesMarketConsiderationFactorsReader(date(2020, 6, 3)).read()
@@ -97,10 +99,10 @@ def test_read_zero_maturity_date_is_null(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_read_warns_that_the_source_is_no_longer_updated(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    monkeypatch: pytest.MonkeyPatch, *, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Every read logs a warning (the package's logger), not a print."""
-    _serve(monkeypatch, _LINES)
+    _serve(monkeypatch, list_lines=_LINES)
 
     with caplog.at_level(logging.WARNING):
         DerivativesMarketConsiderationFactorsReader(
@@ -115,7 +117,7 @@ def test_read_warns_that_the_source_is_no_longer_updated(
 
 def test_read_unknown_width_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     """A record that is neither 84 nor 86 characters is rejected, not guessed."""
-    _serve(monkeypatch, [_LINES[0][:-1]])
+    _serve(monkeypatch, list_lines=[_LINES[0][:-1]])
 
     with pytest.raises(ValueError, match="chars"):
         DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()

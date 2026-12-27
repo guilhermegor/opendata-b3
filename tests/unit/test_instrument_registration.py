@@ -183,6 +183,7 @@ _PAGE_TWO = [
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dict_pages: dict[int, list[list[object]]],
 ) -> list[str]:
     """Serve ``dict_pages`` by page number and an empty page after them.
@@ -203,6 +204,7 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -238,7 +240,7 @@ def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     list of str
         The URLs requested, in order.
     """
-    return _install_download(monkeypatch, {1: _PAGE_ONE, 2: _PAGE_TWO})
+    return _install_download(monkeypatch, dict_pages={1: _PAGE_ONE, 2: _PAGE_TWO})
 
 
 def test_reader_is_paginated_and_sorted_by_the_unique_ticker() -> None:
@@ -367,7 +369,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday, or a session B3 did not publish, returns no rows and honours the contract."""
-    _install_download(monkeypatch, {})
+    _install_download(monkeypatch, dict_pages={})
 
     df_out = BdiInstrumentRegistrationReader(date(2026, 12, 4)).read()
 

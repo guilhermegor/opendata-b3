@@ -32,7 +32,7 @@ _SESSION = date(2026, 12, 4)
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IR.zip`` where the reader expects it."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         shutil.copy(_FIXTURE, path_dest)
         return path_dest
 
@@ -109,7 +109,7 @@ def test_negative_share_counts_are_kept_as_sent() -> None:
     assert (df_idx[["RSNG_SHRS_NB", "FLNG_SHRS_NB", "STBL_SHRS_NB"]].dropna() < 0).any().any()
 
 
-def _fixture_without(monkeypatch: pytest.MonkeyPatch, tuple_blocks: tuple[str, ...]) -> None:
+def _fixture_without(monkeypatch: pytest.MonkeyPatch, *, tuple_blocks: tuple[str, ...]) -> None:
     """Serve the sample archive with the given blocks stripped from its XML."""
     with zipfile.ZipFile(_FIXTURE) as cls_outer:
         bytes_inner = cls_outer.read("IR261204.zip")
@@ -125,7 +125,7 @@ def _fixture_without(monkeypatch: pytest.MonkeyPatch, tuple_blocks: tuple[str, .
     with zipfile.ZipFile(buf_outer, "w") as cls_outer:
         cls_outer.writestr("IR261204.zip", buf_inner.getvalue())
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -137,10 +137,10 @@ def _fixture_without(monkeypatch: pytest.MonkeyPatch, tuple_blocks: tuple[str, .
     [(), ("BDRInf",), ("IndxInf",), ("IndxInf", "IOPVInf"), ("IOPVInf", "BDRInf")],
 )
 def test_decimal_columns_use_one_null_marker_and_other_types_survive(
-    monkeypatch: pytest.MonkeyPatch, tuple_absent: tuple[str, ...]
+    monkeypatch: pytest.MonkeyPatch, *, tuple_absent: tuple[str, ...]
 ) -> None:
     """Whatever blocks the file holds, nulls in Decimal columns are ``pd.NA``, never NaN."""
-    _fixture_without(monkeypatch, tuple_absent)
+    _fixture_without(monkeypatch, tuple_blocks=tuple_absent)
     df_out = IndexReportReader(_SESSION).read()
 
     for str_col in IndexReportReader.list_decimal_cols:
@@ -154,7 +154,7 @@ def test_decimal_columns_use_one_null_marker_and_other_types_survive(
 
 def test_a_file_with_no_block_at_all_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each block is ``[1..*]``: zero records overall is a bad file, not an empty session."""
-    _fixture_without(monkeypatch, ("IndxInf", "IOPVInf", "BDRInf"))
+    _fixture_without(monkeypatch, tuple_blocks=("IndxInf", "IOPVInf", "BDRInf"))
 
     with pytest.raises(ValueError, match="no IndxInf, IOPVInf or BDRInf"):
         IndexReportReader(_SESSION).read()

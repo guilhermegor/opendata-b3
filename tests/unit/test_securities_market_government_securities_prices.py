@@ -29,7 +29,7 @@ _LINES = [
 ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, list_records: list[str]) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, list_records: list[str]) -> None:
     """Serve ``list_records`` wrapped as B3 serves it: ZIP > MZ-stubbed ZIP > text.
 
     Parameters
@@ -46,7 +46,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, list_records: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("PU261208.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -69,7 +69,7 @@ def test_build_url_without_date_raises() -> None:
 
 def test_read_types_every_column_and_keeps_scale(monkeypatch: pytest.MonkeyPatch) -> None:
     """Prices are Decimals with 8 places; codes keep their text; dates are dates."""
-    _serve(monkeypatch, [_HEADER, *_LINES])
+    _serve(monkeypatch, list_records=[_HEADER, *_LINES])
 
     df_out = SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
 
@@ -86,7 +86,7 @@ def test_read_types_every_column_and_keeps_scale(monkeypatch: pytest.MonkeyPatch
 
 def test_read_without_the_header_record_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     """A file not opening with the ``01`` header is not the documented layout."""
-    _serve(monkeypatch, _LINES)
+    _serve(monkeypatch, list_records=_LINES)
 
     with pytest.raises(ValueError, match="header"):
         SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
@@ -94,7 +94,7 @@ def test_read_without_the_header_record_raises(monkeypatch: pytest.MonkeyPatch) 
 
 def test_read_with_a_short_record_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     """A price record with fewer than the 8 documented fields fails loudly."""
-    _serve(monkeypatch, [_HEADER, "02;100000;LTN;20240118"])
+    _serve(monkeypatch, list_records=[_HEADER, "02;100000;LTN;20240118"])
 
     with pytest.raises(ValueError, match="8 fields"):
         SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
@@ -103,7 +103,8 @@ def test_read_with_a_short_record_raises(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_each_price_lands_in_its_own_column(monkeypatch: pytest.MonkeyPatch) -> None:
     """The real rows repeat one price three times, so a synthetic row pins the order."""
     _serve(
-        monkeypatch, [_HEADER, "02;100000;LTN;20240118;20270101;1.10000000;2.20000000;3.30000000"]
+        monkeypatch,
+        list_records=[_HEADER, "02;100000;LTN;20240118;20270101;1.10000000;2.20000000;3.30000000"],
     )
 
     df_out = SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
@@ -117,7 +118,7 @@ def test_each_price_lands_in_its_own_column(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_header_of_another_session_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     """A stale file is not returned as the requested session."""
-    _serve(monkeypatch, [_HEADER, *_LINES])
+    _serve(monkeypatch, list_records=[_HEADER, *_LINES])
 
     with pytest.raises(ValueError, match="not for session 20261209"):
         SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 9)).read()
@@ -125,7 +126,7 @@ def test_header_of_another_session_raises(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_header_without_price_records_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     """A truncated file is not an empty session."""
-    _serve(monkeypatch, [_HEADER])
+    _serve(monkeypatch, list_records=[_HEADER])
 
     with pytest.raises(ValueError, match="no price record"):
         SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()

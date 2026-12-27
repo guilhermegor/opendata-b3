@@ -228,7 +228,7 @@ def _is_contract_call(cls_value: ast.expr | None) -> bool:
     )
 
 
-def _discovered_names(path_init: pathlib.Path, cls_tree: ast.Module) -> set[str]:
+def _discovered_names(path_init: pathlib.Path, *, cls_tree: ast.Module) -> set[str]:
     """Return the names a package exports through ``discover_exports`` (#378), read statically.
 
     Such a package has no import statement per export, so the names are the public classes and
@@ -259,7 +259,7 @@ def _discovered_names(path_init: pathlib.Path, cls_tree: ast.Module) -> set[str]
     for path_sibling in path_init.parent.glob("[!_]*/__init__.py"):
         cls_sub = _parse_or_none(path_sibling)
         if cls_sub is not None:
-            set_found |= _discovered_names(path_sibling, cls_sub)
+            set_found |= _discovered_names(path_sibling, cls_tree=cls_sub)
     for path_sibling in path_init.parent.glob("[!_]*.py"):
         cls_mod = _parse_or_none(path_sibling)
         for cls_node in cls_mod.body if cls_mod else []:
@@ -326,7 +326,7 @@ def defined_names(path_module: pathlib.Path) -> set[str] | None:
             set_names.update(_all_entries(cls_node))
         elif isinstance(cls_node, ast.AnnAssign) and isinstance(cls_node.target, ast.Name):
             set_names.add(cls_node.target.id)
-    return set_names | _discovered_names(path_module, cls_tree)
+    return set_names | _discovered_names(path_module, cls_tree=cls_tree)
 
 
 def strip_inline_comment(str_line: str) -> str:

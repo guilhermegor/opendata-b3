@@ -76,7 +76,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("SecurityList261207.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -157,7 +157,7 @@ _REAL_MULTILEG = (
 )
 
 
-def _serve_members(monkeypatch: pytest.MonkeyPatch, dict_members: dict[str, str]) -> None:
+def _serve_members(monkeypatch: pytest.MonkeyPatch, *, dict_members: dict[str, str]) -> None:
     """Serve ``dict_members`` as the members of the inner archive (ZIP > ZIP > members).
 
     Parameters
@@ -175,7 +175,7 @@ def _serve_members(monkeypatch: pytest.MonkeyPatch, dict_members: dict[str, str]
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("SecurityList261207.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -194,7 +194,7 @@ def test_real_rows_read_with_lot_rules_legs_and_large_counts(
 ) -> None:
     """Real equity, future and multi-leg rows parse: lots, NoLegs, a 10-digit share count."""
     str_csv = "\n".join([_REAL_HEADER, _REAL_EQUITY, _REAL_FUTURE, _REAL_MULTILEG]) + "\n"
-    _serve_members(monkeypatch, {"SecurityList_261207-050002.csv": str_csv})
+    _serve_members(monkeypatch, dict_members={"SecurityList_261207-050002.csv": str_csv})
 
     df_out = TradableSecurityListReader(date(2026, 12, 7)).read()
 
@@ -216,10 +216,10 @@ def test_real_rows_read_with_lot_rules_legs_and_large_counts(
     ],
 )
 def test_read_rejects_zero_or_several_csv_members(
-    monkeypatch: pytest.MonkeyPatch, dict_members: dict[str, str]
+    monkeypatch: pytest.MonkeyPatch, *, dict_members: dict[str, str]
 ) -> None:
     """An archive without exactly one CSV raises instead of guessing."""
-    _serve_members(monkeypatch, dict_members)
+    _serve_members(monkeypatch, dict_members=dict_members)
 
     with pytest.raises(ValueError, match="expected one CSV"):
         TradableSecurityListReader(date(2026, 12, 7)).read()

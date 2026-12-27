@@ -127,7 +127,7 @@ def load_pages(path_root: Path = _ROOT) -> list[Page]:
     return list_pages
 
 
-def render_nav(list_pages: list[Page], str_section: str) -> list[str]:
+def render_nav(list_pages: list[Page], *, str_section: str) -> list[str]:
     """Return the mkdocs nav lines of one section's pages.
 
     Parameters
@@ -193,7 +193,7 @@ def _render_group(list_members: list[Page]) -> list[str]:
     return list_lines
 
 
-def render_readme(list_pages: list[Page], str_section: str) -> list[str]:
+def render_readme(list_pages: list[Page], *, str_section: str) -> list[str]:
     """Return the README bullet lines of one section.
 
     Parameters
@@ -228,7 +228,7 @@ def render_readme(list_pages: list[Page], str_section: str) -> list[str]:
 
 
 def rewrite(
-    str_text: str, pattern_marker: re.Pattern[str], fn_render: Callable[[str], list[str]]
+    str_text: str, *, pattern_marker: re.Pattern[str], fn_render: Callable[[str], list[str]]
 ) -> str:
     """Replace every marked region of a text with freshly rendered lines.
 
@@ -274,7 +274,7 @@ def rewrite(
 
 
 def _require_regions(
-    str_text: str, pattern_marker: re.Pattern[str], set_sections: set[str], str_name: str
+    str_text: str, *, pattern_marker: re.Pattern[str], set_sections: set[str], str_name: str
 ) -> None:
     """Fail when a section with pages has no marked region, which would drop it silently.
 
@@ -330,26 +330,26 @@ def generate(path_root: Path = _ROOT) -> dict[Path, str]:
     path_mkdocs = path_root / "mkdocs.yml"
     _require_regions(
         path_readme.read_text(encoding="utf-8"),
-        _README_MARKER,
-        {p.section for p in list_pages if p.readme is not None},
-        "README.md",
+        pattern_marker=_README_MARKER,
+        set_sections={p.section for p in list_pages if p.readme is not None},
+        str_name="README.md",
     )
     _require_regions(
         path_mkdocs.read_text(encoding="utf-8"),
-        _MKDOCS_MARKER,
-        {p.section for p in list_pages},
-        "mkdocs.yml",
+        pattern_marker=_MKDOCS_MARKER,
+        set_sections={p.section for p in list_pages},
+        str_name="mkdocs.yml",
     )
     return {
         path_readme: rewrite(
             path_readme.read_text(encoding="utf-8"),
-            _README_MARKER,
-            lambda s: render_readme(list_pages, s),
+            pattern_marker=_README_MARKER,
+            fn_render=lambda s: render_readme(list_pages, str_section=s),
         ),
         path_mkdocs: rewrite(
             path_mkdocs.read_text(encoding="utf-8"),
-            _MKDOCS_MARKER,
-            lambda s: render_nav(list_pages, s),
+            pattern_marker=_MKDOCS_MARKER,
+            fn_render=lambda s: render_nav(list_pages, str_section=s),
         ),
     }
 

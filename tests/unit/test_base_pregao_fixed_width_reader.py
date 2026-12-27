@@ -27,7 +27,7 @@ _FIELDS = (("CODE", 1, 3), ("SIGN", 4, 4), ("RATE", 5, 11), ("LABEL", 12, 17))
 _LINES = ["001+0071600LFT   ", "002-0000050IPCA É", "003+0000000ZERO  "]
 
 
-def _build_ex(list_lines: list[str], str_name: str = "T.txt") -> bytes:
+def _build_ex(list_lines: list[str], *, str_name: str = "T.txt") -> bytes:
     """Return the bytes of an outer ZIP wrapping an ``MZ``-stubbed inner ZIP of ``list_lines``.
 
     Parameters
@@ -73,7 +73,7 @@ class _Reader(_BasePregaoFixedWidthReader):
         return "https://www.b3.com.br/x?filelist=X.ex_"
 
 
-def _patch(monkeypatch: pytest.MonkeyPatch, bytes_artifact: bytes) -> None:
+def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_artifact: bytes) -> None:
     """Make ``download_file`` write ``bytes_artifact``.
 
     Parameters
@@ -84,7 +84,7 @@ def _patch(monkeypatch: pytest.MonkeyPatch, bytes_artifact: bytes) -> None:
         What the "download" contains.
     """
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(bytes_artifact)
         return path_dest
 
@@ -93,7 +93,7 @@ def _patch(monkeypatch: pytest.MonkeyPatch, bytes_artifact: bytes) -> None:
 
 def test_read_slices_by_position_and_keeps_padding(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fields come out by the declared positions; the sign column is not emitted."""
-    _patch(monkeypatch, _build_ex(_LINES))
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
     df_out = _Reader().read()
 
     assert list(df_out.columns[:3]) == ["CODE", "RATE", "LABEL"]
@@ -105,7 +105,7 @@ def test_read_folds_sign_and_implied_decimals_into_exact_decimal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Rates are Decimal with the implied places and the sign applied; zero keeps its places."""
-    _patch(monkeypatch, _build_ex(_LINES))
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
     list_rates = _Reader().read()["RATE"].tolist()
 
     assert list_rates == [Decimal("71.600"), Decimal("-0.050"), Decimal("0.000")]
@@ -115,21 +115,21 @@ def test_read_folds_sign_and_implied_decimals_into_exact_decimal(
 
 def test_read_rejects_short_line(monkeypatch: pytest.MonkeyPatch) -> None:
     """A truncated record fails loudly instead of shifting columns."""
-    _patch(monkeypatch, _build_ex(["001+00716"]))
+    _patch(monkeypatch, bytes_artifact=_build_ex(["001+00716"]))
     with pytest.raises(ValueError, match="layout needs 17"):
         _Reader().read()
 
 
 def test_read_rejects_bad_sign(monkeypatch: pytest.MonkeyPatch) -> None:
     """A sign other than + or - is an error, not a silent positive."""
-    _patch(monkeypatch, _build_ex(["001?0071600LFT   "]))
+    _patch(monkeypatch, bytes_artifact=_build_ex(["001?0071600LFT   "]))
     with pytest.raises(ValueError, match="bad sign"):
         _Reader().read()
 
 
 def test_read_rejects_non_numeric_rate(monkeypatch: pytest.MonkeyPatch) -> None:
     """Letters in an implied-decimal field are an error."""
-    _patch(monkeypatch, _build_ex(["001+00X1600LFT   "]))
+    _patch(monkeypatch, bytes_artifact=_build_ex(["001+00X1600LFT   "]))
     with pytest.raises(ValueError, match="not numeric"):
         _Reader().read()
 
@@ -159,14 +159,14 @@ def test_subclass_with_undeclared_sign_column_fails_at_definition() -> None:
 
 def test_read_rejects_line_longer_than_layout(monkeypatch: pytest.MonkeyPatch) -> None:
     """Extra trailing text is layout drift, not something to drop silently."""
-    _patch(monkeypatch, _build_ex([_LINES[0] + "X"]))
+    _patch(monkeypatch, bytes_artifact=_build_ex([_LINES[0] + "X"]))
     with pytest.raises(ValueError, match="layout needs 17"):
         _Reader().read()
 
 
 def test_read_splits_lines_only_on_newline(monkeypatch: pytest.MonkeyPatch) -> None:
     """Latin-1 x85 inside a field is data; it must not end the record."""
-    _patch(monkeypatch, _build_ex(["001+0071600A\x85B   ", "002-0000050IPCA  "]))
+    _patch(monkeypatch, bytes_artifact=_build_ex(["001+0071600A\x85B   ", "002-0000050IPCA  "]))
     df_out = _Reader().read()
 
     assert len(df_out) == 2
@@ -175,7 +175,7 @@ def test_read_splits_lines_only_on_newline(monkeypatch: pytest.MonkeyPatch) -> N
 
 def test_read_rejects_non_ascii_digits(monkeypatch: pytest.MonkeyPatch) -> None:
     """Superscript or other Unicode digits are not numeric source text."""
-    _patch(monkeypatch, _build_ex(["001+00716²0LFT   "]))
+    _patch(monkeypatch, bytes_artifact=_build_ex(["001+00716²0LFT   "]))
     with pytest.raises(ValueError, match="not numeric"):
         _Reader().read()
 
@@ -189,7 +189,7 @@ def test_read_keeps_all_digits_of_a_long_implied_decimal(
     class _Wide(_Reader):
         tuple_fields = (("CODE", 1, 3), ("SIGN", 4, 4), ("RATE", 5, 39), ("LABEL", 40, 42))
 
-    _patch(monkeypatch, _build_ex([f"001+{str_digits}LFT"]))
+    _patch(monkeypatch, bytes_artifact=_build_ex([f"001+{str_digits}LFT"]))
     assert str(_Wide().read()["RATE"].iloc[0]) == "1" * 32 + "." + "111"
 
 

@@ -98,6 +98,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -280,7 +281,7 @@ def test_correct_maximum_tolerates_a_rounded_average() -> None:
     ],
 )
 def test_correct_maximum_is_null_for_missing_zero_or_negative_inputs(
-    dec_min: Decimal | None, dec_avg: Decimal | None, dec_max: Decimal | None
+    dec_min: Decimal | None, *, dec_avg: Decimal | None, dec_max: Decimal | None
 ) -> None:
     """A missing, zero or negative input leaves the maximum null."""
     assert correct_maximum(dec_min, dec_avg=dec_avg, dec_max=dec_max) is None

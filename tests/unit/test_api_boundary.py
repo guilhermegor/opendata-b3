@@ -190,7 +190,7 @@ def _published_docs() -> list[Path]:
     list_published = [
         path
         for path in sorted(_DOCS.rglob("*.md"))
-        if not _is_excluded(path.relative_to(_DOCS), set_excluded)
+        if not _is_excluded(path.relative_to(_DOCS), set_patterns=set_excluded)
     ]
     return [_REPO_ROOT / "README.md", *list_published]
 
@@ -223,7 +223,7 @@ def _exclude_doc_patterns() -> set[str]:
     return set_patterns
 
 
-def _is_excluded(path_rel: Path, set_patterns: set[str]) -> bool:
+def _is_excluded(path_rel: Path, *, set_patterns: set[str]) -> bool:
     """Return whether a docs-relative path matches an ``exclude_docs`` pattern.
 
     Supports the two gitignore forms actually used: ``dir/`` (any file beneath it) and a bare

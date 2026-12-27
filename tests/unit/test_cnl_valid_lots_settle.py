@@ -30,6 +30,7 @@ _ROWS = [["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, None]]
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     list_rows: list[list[object]],
     list_urls: list[str] | None = None,
 ) -> None:
@@ -47,6 +48,7 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -77,7 +79,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, _ROWS)
+    _install_download(monkeypatch, list_rows=_ROWS)
 
 
 def test_reader_targets_the_conilon_endpoint_unsorted() -> None:
@@ -92,7 +94,7 @@ def test_reader_targets_the_conilon_endpoint_unsorted() -> None:
 def test_read_stops_at_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
     """A one-row session costs two requests: the page, then the empty page that ends it."""
     list_urls: list[str] = []
-    _install_download(monkeypatch, _ROWS, list_urls)
+    _install_download(monkeypatch, list_rows=_ROWS, list_urls=list_urls)
 
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
 
@@ -127,7 +129,7 @@ def test_fractional_percentages_stay_exact(monkeypatch: pytest.MonkeyPatch) -> N
     """
     _install_download(
         monkeypatch,
-        [
+        list_rows=[
             ["Z26", "Z26  - Vértice 0.5", 0, 0, 3, 3, 0.56, 0.5, None],
             ["Z26", "Z26  - Vértice 4.0", 0, 3, 5, 8, 1.49, 4, None],
         ],
@@ -151,7 +153,9 @@ def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
 
 def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.MonkeyPatch) -> None:
     """A real value in the position no column names fails loudly instead of vanishing."""
-    _install_download(monkeypatch, [["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 7]])
+    _install_download(
+        monkeypatch, list_rows=[["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 7]]
+    )
 
     with pytest.raises(ValueError, match="unnamed tail"):
         BdiCnlValidLotsSettleReader(_DATE).read()
@@ -184,7 +188,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds."""
-    _install_download(monkeypatch, [])
+    _install_download(monkeypatch, list_rows=[])
 
     df_out = BdiCnlValidLotsSettleReader(date(2026, 11, 20)).read()
 
@@ -202,7 +206,7 @@ def test_the_contract_is_full_column() -> None:
 def test_a_missing_column_is_a_contract_error(monkeypatch: pytest.MonkeyPatch) -> None:
     """A header without ``PerceDesagio`` fails the read instead of yielding a short frame."""
     monkeypatch.setattr(f"{__name__}._COLUMNS", _COLUMNS[:-1])
-    _install_download(monkeypatch, [["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100]])
+    _install_download(monkeypatch, list_rows=[["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100]])
 
     with pytest.raises(ContractError, match="PERCE_DESAGIO"):
         BdiCnlValidLotsSettleReader(_DATE).read()
@@ -211,7 +215,9 @@ def test_a_missing_column_is_a_contract_error(monkeypatch: pytest.MonkeyPatch) -
 def test_an_added_column_flows_through_the_read(monkeypatch: pytest.MonkeyPatch) -> None:
     """A column B3 adds is kept at read time; flagging it is the drift job's work."""
     monkeypatch.setattr(f"{__name__}._COLUMNS", [*_COLUMNS, "NonStandard"])
-    _install_download(monkeypatch, [["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 5]])
+    _install_download(
+        monkeypatch, list_rows=[["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 5]]
+    )
 
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
 

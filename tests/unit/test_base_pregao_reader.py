@@ -54,7 +54,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         ``run`` imports it lazily).
     """
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(_FIXTURE_CSV)
         return path_dest
@@ -90,7 +90,7 @@ def test_run_raises_contract_error_when_required_column_missing(
 ) -> None:
     """A payload missing a required column fails the contract before typing."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(b"code\nABC\n")  # 'amount' missing
         return path_dest
@@ -141,7 +141,7 @@ def test_missing_required_attr_raises_at_subclass_definition() -> None:
         ("https://example.com/", "download"),
     ],
 )
-def test_url_filename_derivation(str_url: str, str_expected: str) -> None:
+def test_url_filename_derivation(str_url: str, *, str_expected: str) -> None:
     """url_filename takes filelist or the last path segment, falling back to 'download'."""
     assert url_filename(str_url) == str_expected
 

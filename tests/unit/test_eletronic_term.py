@@ -33,6 +33,7 @@ _ROWS = [
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     list_rows: list[list[object]],
     list_urls: list[str] | None = None,
     str_raw_body: str | None = None,
@@ -53,6 +54,7 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -88,7 +90,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, _ROWS)
+    _install_download(monkeypatch, list_rows=_ROWS)
 
 
 def test_reader_targets_the_endpoint_sorted_on_every_column() -> None:
@@ -106,7 +108,7 @@ def test_reader_targets_the_endpoint_sorted_on_every_column() -> None:
 def test_read_stops_at_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
     """A short session costs two requests: the page, then the empty page that ends it."""
     list_urls: list[str] = []
-    _install_download(monkeypatch, _ROWS, list_urls)
+    _install_download(monkeypatch, list_rows=_ROWS, list_urls=list_urls)
 
     df_out = BdiEletronicTermReader(_DATE).read()
 
@@ -137,7 +139,7 @@ def test_fractional_volumes_stay_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         '"values": [["Termo de Taxa de Câmbio", "2027-03-11T00:00:00", 1, '
         "12345678901234567.89, 0.1234567890123456789, null]]}}"
     )
-    _install_download(monkeypatch, [], str_raw_body=str_body)
+    _install_download(monkeypatch, list_rows=[], str_raw_body=str_body)
 
     df_out = BdiEletronicTermReader(_DATE).read()
 
@@ -156,7 +158,7 @@ def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
 def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.MonkeyPatch) -> None:
     """A real value in the position no column names fails loudly instead of vanishing."""
     _install_download(
-        monkeypatch, [["Termo de Taxa de Câmbio", "2027-03-11T00:00:00", 1, 1, 1, 7]]
+        monkeypatch, list_rows=[["Termo de Taxa de Câmbio", "2027-03-11T00:00:00", 1, 1, 1, 7]]
     )
 
     with pytest.raises(ValueError, match="unnamed tail"):
@@ -191,7 +193,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds."""
-    _install_download(monkeypatch, [])
+    _install_download(monkeypatch, list_rows=[])
 
     df_out = BdiEletronicTermReader(date(2026, 11, 20)).read()
 

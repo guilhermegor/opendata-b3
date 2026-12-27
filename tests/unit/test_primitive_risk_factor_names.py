@@ -65,7 +65,7 @@ def test_read_appends_names_and_keeps_raw_fpr_nm(
     with zipfile.ZipFile(buf_outer, "w") as zip_outer:
         zip_outer.writestr("FP261204.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest

@@ -277,6 +277,7 @@ _PAGE_TWO_JSON = json.dumps(_PAGE_TWO)
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dict_pages: dict[int, str],
     list_columns: list[str] | None = None,
 ) -> list[str]:
@@ -304,6 +305,7 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -338,7 +340,7 @@ def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     list of str
         The URLs requested, in order.
     """
-    return _install_download(monkeypatch, {1: _PAGE_ONE_JSON, 2: _PAGE_TWO_JSON})
+    return _install_download(monkeypatch, dict_pages={1: _PAGE_ONE_JSON, 2: _PAGE_TWO_JSON})
 
 
 def test_fixture_rows_are_as_wide_as_the_header() -> None:
@@ -462,7 +464,9 @@ def test_an_added_source_column_flows_through_without_raising(
 ) -> None:
     """A 40th column B3 adds is not a read error: ``bool_full_column`` never gates the read."""
     list_rows = [[*list_row, "x"] for list_row in _PAGE_ONE]
-    _install_download(monkeypatch, {1: json.dumps(list_rows)}, [*_COLUMNS, "NewField"])
+    _install_download(
+        monkeypatch, dict_pages={1: json.dumps(list_rows)}, list_columns=[*_COLUMNS, "NewField"]
+    )
 
     df_out = BdiInstrumentsDerivativesReader(_DATE).read()
 
@@ -473,7 +477,9 @@ def test_an_added_source_column_flows_through_without_raising(
 def test_a_missing_source_column_raises_contract_error(monkeypatch: pytest.MonkeyPatch) -> None:
     """A 38-column header (one column dropped) raises ``ContractError``."""
     list_rows = [list_row[:-1] for list_row in _PAGE_ONE]
-    _install_download(monkeypatch, {1: json.dumps(list_rows)}, _COLUMNS[:-1])
+    _install_download(
+        monkeypatch, dict_pages={1: json.dumps(list_rows)}, list_columns=_COLUMNS[:-1]
+    )
 
     with pytest.raises(ContractError):
         BdiInstrumentsDerivativesReader(_DATE).read()
@@ -483,7 +489,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday, or a session B3 did not publish, returns no rows and honours the contract."""
-    _install_download(monkeypatch, {})
+    _install_download(monkeypatch, dict_pages={})
 
     df_out = BdiInstrumentsDerivativesReader(date(2026, 11, 20)).read()
 

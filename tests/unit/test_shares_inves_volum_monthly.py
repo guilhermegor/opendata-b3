@@ -91,6 +91,7 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
 
     def _install(
         str_rows: str,
+        *,
         str_text: str = (
             "Contribuição de diferentes perfis de investidores no volume total de negociações"
             " realizadas na B3 no mês anterior.\r\nTotal de dados acumulados (Compras + "
@@ -99,6 +100,7 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     ) -> None:
         def _fake_download(
             str_url: str,
+            *,
             path_dest: Path,
             int_timeout_s: int = 30,
             bytes_payload: bytes | None = None,
@@ -135,7 +137,7 @@ def test_read_returns_the_contract_columns_typed(serve: Callable[..., None]) -> 
 
 def test_a_session_can_still_show_the_month_before_last(serve: Callable[..., None]) -> None:
     """On 2026-12-01 the table still referred to October."""
-    serve(_OCTOBER_ROWS, _OCTOBER_TEXT)
+    serve(_OCTOBER_ROWS, str_text=_OCTOBER_TEXT)
     df_out = BdiSharesInvesVolumMonthlyReader(date(2026, 12, 1)).read()
 
     assert (df_out["REFERENCE_MONTH"] == date(2026, 10, 1)).all()
@@ -143,7 +145,7 @@ def test_a_session_can_still_show_the_month_before_last(serve: Callable[..., Non
 
 def test_december_read_in_january_is_the_year_before(serve: Callable[..., None]) -> None:
     """Synthetic: a January request whose text names December."""
-    serve(_RAW_ROWS, _OCTOBER_TEXT.replace("Outubro", "Dezembro"))
+    serve(_RAW_ROWS, str_text=_OCTOBER_TEXT.replace("Outubro", "Dezembro"))
     df_out = BdiSharesInvesVolumMonthlyReader(date(2027, 1, 5)).read()
 
     assert (df_out["REFERENCE_MONTH"] == date(2026, 12, 1)).all()
@@ -157,7 +159,7 @@ def test_december_read_in_january_is_the_year_before(serve: Callable[..., None])
         "Total de dados acumulados do mês anterior  (Dezembro).",
     ],
 )
-def test_text_of_another_shape_fails(serve: Callable[..., None], str_text: str) -> None:
+def test_text_of_another_shape_fails(serve: Callable[..., None], *, str_text: str) -> None:
     """Synthetic texts: no month, an unknown name, or the session's own month.
 
     Parameters
@@ -167,7 +169,7 @@ def test_text_of_another_shape_fails(serve: Callable[..., None], str_text: str) 
     str_text : str
         The synthetic table text.
     """
-    serve(_RAW_ROWS, str_text)
+    serve(_RAW_ROWS, str_text=str_text)
 
     with pytest.raises(ValueError, match="month"):
         BdiSharesInvesVolumMonthlyReader(date(2026, 12, 22)).read()

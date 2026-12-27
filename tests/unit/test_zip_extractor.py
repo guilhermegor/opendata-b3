@@ -68,7 +68,7 @@ def path_hostile_zip(tmp_path: Path) -> Path:
 
 
 def test_extract_all_returns_the_path_written_not_the_member_name(
-    path_hostile_zip: Path, tmp_path: Path
+    path_hostile_zip: Path, *, tmp_path: Path
 ) -> None:
     """A ``..`` member must not hand the caller a file outside the destination."""
     path_dest = tmp_path / "dest"
@@ -77,7 +77,7 @@ def test_extract_all_returns_the_path_written_not_the_member_name(
 
 
 def test_extract_members_returns_the_path_written_not_the_member_name(
-    path_hostile_zip: Path, tmp_path: Path
+    path_hostile_zip: Path, *, tmp_path: Path
 ) -> None:
     """The same guarantee for a named member."""
     path_dest = tmp_path / "dest"

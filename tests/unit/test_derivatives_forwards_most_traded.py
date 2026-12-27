@@ -64,6 +64,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -190,7 +191,7 @@ def test_decimals_come_from_source_text_not_a_float_round_trip(
 
 
 def _read_logging(
-    monkeypatch: pytest.MonkeyPatch, str_rows: str
+    monkeypatch: pytest.MonkeyPatch, *, str_rows: str
 ) -> tuple[pd.DataFrame, list[str]]:
     """Read the given raw rows and collect the warnings the reader logs.
 
@@ -223,7 +224,7 @@ def _read_logging(
 )
 @pytest.mark.usefixtures("_patch_download")
 def test_a_row_repeated_under_two_codes_warns_and_is_kept(
-    monkeypatch: pytest.MonkeyPatch, str_rows: str, str_asset: str
+    monkeypatch: pytest.MonkeyPatch, *, str_rows: str, str_asset: str
 ) -> None:
     """One warning names the asset; both rows come back as served.
 
@@ -236,7 +237,7 @@ def test_a_row_repeated_under_two_codes_warns_and_is_kept(
     str_asset : str
         The asset the warning must name.
     """
-    df_out, list_warnings = _read_logging(monkeypatch, str_rows)
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows=str_rows)
 
     list_served = [list_row[:7] for list_row in json.loads(str_rows, parse_float=Decimal)]
     assert df_out.iloc[:, :7].to_numpy().tolist() == list_served
@@ -247,7 +248,7 @@ def test_a_row_repeated_under_two_codes_warns_and_is_kept(
 @pytest.mark.usefixtures("_patch_download")
 def test_one_asset_in_two_maturities_does_not_warn(monkeypatch: pytest.MonkeyPatch) -> None:
     """Different terms are different trades."""
-    df_out, list_warnings = _read_logging(monkeypatch, _TWO_MATURITIES)
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows=_TWO_MATURITIES)
 
     assert len(df_out) == 2
     assert not df_out["TCKR_SYMB"].is_unique
@@ -258,6 +259,7 @@ def test_one_asset_in_two_maturities_does_not_warn(monkeypatch: pytest.MonkeyPat
 @pytest.mark.usefixtures("_patch_download")
 def test_a_null_neither_hides_nor_invents_a_repetition(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     str_second: str,
     int_warnings: int,
 ) -> None:
@@ -273,6 +275,6 @@ def test_a_null_neither_hides_nor_invents_a_repetition(
         Warnings expected.
     """
     str_rows = f'[["X","ON",30,null,100,1.1,0.5],["X","ON ED",30,{str_second},100,1.1,0.4]]'
-    _, list_warnings = _read_logging(monkeypatch, str_rows)
+    _, list_warnings = _read_logging(monkeypatch, str_rows=str_rows)
 
     assert len(list_warnings) == int_warnings

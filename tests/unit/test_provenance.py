@@ -26,7 +26,7 @@ from opendata_b3._internal.utils.tabular_reader import FileContract
 _CONTRACT = FileContract("Sample", "sample_source", ("code",), ())
 
 
-def _write(path_dir: Path, str_name: str, bytes_body: bytes) -> Path:
+def _write(path_dir: Path, *, str_name: str, bytes_body: bytes) -> Path:
     """Write one artifact and return its path.
 
     Parameters
@@ -56,9 +56,9 @@ def test_hash_artifact_is_stable_and_content_sensitive(tmp_path: Path) -> None:
     tmp_path : pathlib.Path
         pytest-provided temporary directory.
     """
-    path_a = _write(tmp_path, "a.csv", b"code\nABC\n")
-    path_b = _write(tmp_path, "b.csv", b"code\nABC\n")
-    path_c = _write(tmp_path, "c.csv", b"code\nABD\n")
+    path_a = _write(tmp_path, str_name="a.csv", bytes_body=b"code\nABC\n")
+    path_b = _write(tmp_path, str_name="b.csv", bytes_body=b"code\nABC\n")
+    path_c = _write(tmp_path, str_name="c.csv", bytes_body=b"code\nABD\n")
 
     assert hash_artifact(path_a) == hash_artifact(path_b)
     assert hash_artifact(path_a) != hash_artifact(path_c)
@@ -73,9 +73,9 @@ def test_hash_artifacts_detects_a_change_in_any_artifact(tmp_path: Path) -> None
     unchanged" while the source had, in fact, drifted. Hashing page 1 alone is not a weaker
     check; it is a check that answers the wrong question.
     """
-    path_p1 = _write(tmp_path, "page_0001.json", b'{"values": [1]}')
-    path_p2 = _write(tmp_path, "page_0002.json", b'{"values": [2]}')
-    path_p3 = _write(tmp_path, "page_0003.json", b'{"values": [3]}')
+    path_p1 = _write(tmp_path, str_name="page_0001.json", bytes_body=b'{"values": [1]}')
+    path_p2 = _write(tmp_path, str_name="page_0002.json", bytes_body=b'{"values": [2]}')
+    path_p3 = _write(tmp_path, str_name="page_0003.json", bytes_body=b'{"values": [3]}')
     str_before = hash_artifacts([path_p1, path_p2, path_p3])
 
     # Page 1 and 2 untouched; only the third artifact drifts.
@@ -94,8 +94,8 @@ def test_hash_artifacts_is_deterministic(tmp_path: Path) -> None:
     tmp_path : pathlib.Path
         pytest-provided temporary directory.
     """
-    path_p1 = _write(tmp_path, "p1", b"one")
-    path_p2 = _write(tmp_path, "p2", b"two")
+    path_p1 = _write(tmp_path, str_name="p1", bytes_body=b"one")
+    path_p2 = _write(tmp_path, str_name="p2", bytes_body=b"two")
 
     assert hash_artifacts([path_p1, path_p2]) == hash_artifacts([path_p1, path_p2])
 
@@ -108,8 +108,8 @@ def test_hash_artifacts_is_order_sensitive(tmp_path: Path) -> None:
     tmp_path : pathlib.Path
         pytest-provided temporary directory.
     """
-    path_p1 = _write(tmp_path, "p1", b"one")
-    path_p2 = _write(tmp_path, "p2", b"two")
+    path_p1 = _write(tmp_path, str_name="p1", bytes_body=b"one")
+    path_p2 = _write(tmp_path, str_name="p2", bytes_body=b"two")
 
     assert hash_artifacts([path_p1, path_p2]) != hash_artifacts([path_p2, path_p1])
 
@@ -121,7 +121,7 @@ def test_hash_artifacts_of_one_file_is_a_composite_not_the_file_hash(tmp_path: P
     its stored hash *means*, and a diff of old-vs-new stamps could not tell "the source
     changed" from "the read shape changed".
     """
-    path_only = _write(tmp_path, "only.json", b"payload")
+    path_only = _write(tmp_path, str_name="only.json", bytes_body=b"payload")
 
     assert hash_artifacts([path_only]) != hash_artifact(path_only)
 

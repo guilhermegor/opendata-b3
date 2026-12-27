@@ -40,7 +40,7 @@ _MT = (
 )
 
 
-def _ind(str_id: str, str_desc: str) -> str:
+def _ind(str_id: str, *, str_desc: str) -> str:
     """Build one ``<Inds>`` record."""
     return (
         "<Inds><RptParams><ActvtyInd>true</ActvtyInd><Frqcy>DAIL</Frqcy><NetPosId>XXXX</NetPosId>"
@@ -56,7 +56,7 @@ def _ind(str_id: str, str_desc: str) -> str:
     )
 
 
-def _xml(str_stamp: str, list_records: list[str]) -> str:
+def _xml(str_stamp: str, *, list_records: list[str]) -> str:
     """Build a BVBG.029.02 document holding one ``BizGrp`` per record."""
     str_groups = "".join(
         f"<BizGrp><Document>{str_rec}</Document></BizGrp>" for str_rec in list_records
@@ -81,10 +81,10 @@ def _nested(dict_members: dict[str, str]) -> bytes:
     return buf_outer.getvalue()
 
 
-def _patch(monkeypatch: pytest.MonkeyPatch, bytes_zip: bytes) -> None:
+def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_zip: bytes) -> None:
     """Make the download seam write ``bytes_zip`` instead of hitting the network."""
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:  # noqa: ARG001
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:  # noqa: ARG001
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(bytes_zip)
         return path_dest
@@ -94,7 +94,7 @@ def _patch(monkeypatch: pytest.MonkeyPatch, bytes_zip: bytes) -> None:
 
 def test_margin_scenarios_rescale_amounts_and_strip_names(monkeypatch: pytest.MonkeyPatch) -> None:
     """Amounts are integer/10^4 as exact Decimals; the padded name is stripped."""
-    _patch(monkeypatch, _nested({"CENLIQWEB.txt": _CN}))
+    _patch(monkeypatch, bytes_zip=_nested({"CENLIQWEB.txt": _CN}))
     df_out = DerivativesMarketMarginScenariosReader(_SESSION).read()
 
     assert df_out["DATA"].unique().tolist() == [_SESSION]
@@ -114,14 +114,14 @@ def test_margin_scenarios_url_and_malformed_amount(monkeypatch: pytest.MonkeyPat
         .endswith("filelist=CN261207.zip")
     )
     str_bad = _CN.replace("+00000000000386700", "+0000000000038.700")
-    _patch(monkeypatch, _nested({"CENLIQWEB.txt": str_bad}))
+    _patch(monkeypatch, bytes_zip=_nested({"CENLIQWEB.txt": str_bad}))
     with pytest.raises(ValueError):
         DerivativesMarketMarginScenariosReader(_SESSION).read()
 
 
 def test_maximum_margin_flattens_one_row_per_holding_day(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each MTM becomes a row carrying its instrument; decimal commas become exact Decimals."""
-    _patch(monkeypatch, _nested({"MaximumTheoreticalMargin.csv": _MT}))
+    _patch(monkeypatch, bytes_zip=_nested({"MaximumTheoreticalMargin.csv": _MT}))
     df_out = MaximumTheoreticalMarginReader(_SESSION).read()
 
     assert len(df_out) == 3
@@ -149,10 +149,10 @@ def test_maximum_margin_flattens_one_row_per_holding_day(monkeypatch: pytest.Mon
     ],
 )
 def test_maximum_margin_malformed_file_raises(
-    monkeypatch: pytest.MonkeyPatch, str_text: str
+    monkeypatch: pytest.MonkeyPatch, *, str_text: str
 ) -> None:
     """A missing header, an orphan MTM or a short record fails loudly."""
-    _patch(monkeypatch, _nested({"MaximumTheoreticalMargin.csv": str_text}))
+    _patch(monkeypatch, bytes_zip=_nested({"MaximumTheoreticalMargin.csv": str_text}))
     with pytest.raises(ValueError):
         MaximumTheoreticalMarginReader(_SESSION).read()
 
@@ -163,11 +163,17 @@ def test_indicators_read_latest_snapshot_with_typed_counts(
     """The snapshot with the greatest CreDtAndTm wins; decimal-place counts are Int64."""
     _patch(
         monkeypatch,
-        _nested(
+        bytes_zip=_nested(
             {
-                "BVBG.029.02_a.xml": _xml("2026-12-07T00:19:00", [_ind("1", "OLD")]),
+                "BVBG.029.02_a.xml": _xml(
+                    "2026-12-07T00:19:00", list_records=[_ind("1", str_desc="OLD")]
+                ),
                 "BVBG.029.02_b.xml": _xml(
-                    "2026-12-07T18:40:26", [_ind("200000182500", "RTRENT3AJ"), _ind("2", "X")]
+                    "2026-12-07T18:40:26",
+                    list_records=[
+                        _ind("200000182500", str_desc="RTRENT3AJ"),
+                        _ind("2", str_desc="X"),
+                    ],
                 ),
             }
         ),

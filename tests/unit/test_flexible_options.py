@@ -104,6 +104,7 @@ def _requested_page(str_url: str) -> int:
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dict_pages: dict[int, list[list[object]]],
     list_urls: list[str] | None = None,
 ) -> None:
@@ -121,6 +122,7 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -150,7 +152,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, {1: _ROWS})
+    _install_download(monkeypatch, dict_pages={1: _ROWS})
 
 
 def test_reader_targets_the_endpoint_sorted_on_every_column() -> None:
@@ -166,7 +168,7 @@ def test_reader_targets_the_endpoint_sorted_on_every_column() -> None:
 def test_read_paginates_until_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
     """A session over the page cap costs three requests: two pages, then the empty one."""
     list_urls: list[str] = []
-    _install_download(monkeypatch, {1: _ROWS[:4], 2: _ROWS[4:]}, list_urls)
+    _install_download(monkeypatch, dict_pages={1: _ROWS[:4], 2: _ROWS[4:]}, list_urls=list_urls)
 
     df_out = BdiFlexibleOptionsReader(_DATE).read()
 
@@ -216,7 +218,11 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
     """A real value in the position no column names fails loudly instead of vanishing."""
     _install_download(
         monkeypatch,
-        {1: [["A1MD4", "Compra", _CALL_EQUITY, "2027-01-11T00:00:00", 4, 466072, 15.5, 331.7, 7]]},
+        dict_pages={
+            1: [
+                ["A1MD4", "Compra", _CALL_EQUITY, "2027-01-11T00:00:00", 4, 466072, 15.5, 331.7, 7]
+            ]
+        },
     )
 
     with pytest.raises(ValueError, match="unnamed tail"):
@@ -252,7 +258,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds."""
-    _install_download(monkeypatch, {})
+    _install_download(monkeypatch, dict_pages={})
 
     df_out = BdiFlexibleOptionsReader(date(2026, 11, 20)).read()
 
@@ -293,8 +299,8 @@ def test_a_missing_source_column_raises_and_an_added_one_flows_through(
     """A vanished column breaks the contract; an added one is drift-job territory, not an error."""
     from opendata_b3._internal.utils.tabular_reader import ContractError  # noqa: PLC0415
 
-    def _serve(list_header: list[str], list_rows: list[list[object]]) -> None:
-        def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _serve(list_header: list[str], *, list_rows: list[list[object]]) -> None:
+        def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
             list_page = list_rows if _requested_page(str_url) == 1 else []
             dict_table = {"columns": [{"name": s} for s in list_header], "values": list_page}
             path_dest.parent.mkdir(parents=True, exist_ok=True)
@@ -303,9 +309,9 @@ def test_a_missing_source_column_raises_and_an_added_one_flows_through(
 
         monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
 
-    _serve(_COLUMNS[:-1], [[*row[:7], None] for row in _ROWS])
+    _serve(_COLUMNS[:-1], list_rows=[[*row[:7], None] for row in _ROWS])
     with pytest.raises(ContractError):
         BdiFlexibleOptionsReader(_DATE).read()
 
-    _serve([*_COLUMNS, "NewField"], _ROWS)
+    _serve([*_COLUMNS, "NewField"], list_rows=_ROWS)
     assert "NEW_FIELD" in BdiFlexibleOptionsReader(_DATE).read().columns

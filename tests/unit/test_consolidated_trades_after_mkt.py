@@ -33,7 +33,7 @@ def list_urls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Patch the download seam; return the URLs requested, in order."""
     list_out: list[str] = []
 
-    def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         list_out.append(str_url)
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         if "requestname" in str_url:

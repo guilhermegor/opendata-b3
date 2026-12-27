@@ -28,11 +28,13 @@ _ROW = {
 }
 
 
-def _install(monkeypatch: pytest.MonkeyPatch, dict_rows: dict[str, int]) -> list[tuple[str, int]]:
+def _install(
+    monkeypatch: pytest.MonkeyPatch, *, dict_rows: dict[str, int]
+) -> list[tuple[str, int]]:
     """Serve ``dict_rows[name]`` rows per trading name, one row per page."""
     list_requested: list[tuple[str, int]] = []
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         dict_req = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))
         str_name, int_page = dict_req["tradingName"], dict_req["pageNumber"]
         list_requested.append((str_name, int_page))
@@ -56,7 +58,7 @@ def _install(monkeypatch: pytest.MonkeyPatch, dict_rows: dict[str, int]) -> list
 
 def test_read_types_money_as_exact_decimal_and_dates(monkeypatch: pytest.MonkeyPatch) -> None:
     """Read types money as exact decimal and dates."""
-    _install(monkeypatch, {"PETROBRAS": 1})
+    _install(monkeypatch, dict_rows={"PETROBRAS": 1})
     df_out = B3ListedCashDividendsReader(["PETROBRAS"]).read()
     row = df_out.iloc[0]
     assert (row["VALUE_CASH"], row["CLOSING_PRICE_PRIOR_EX_DATE"], row["DATE_APPROVAL"]) == (
@@ -70,7 +72,7 @@ def test_read_appends_trading_name_and_ends_by_total_pages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Read appends trading name and ends by total pages."""
-    list_requested = _install(monkeypatch, {"PETROBRAS": 2, "VALE": 1})
+    list_requested = _install(monkeypatch, dict_rows={"PETROBRAS": 2, "VALE": 1})
     df_out = B3ListedCashDividendsReader(["PETROBRAS", "VALE"]).read()
     assert (df_out["TRADING_NAME"].tolist(), list_requested) == (
         ["PETROBRAS", "PETROBRAS", "VALE"],
@@ -82,7 +84,7 @@ def test_read_name_without_dividends_gives_typed_empty_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Read name without dividends gives typed empty frame."""
-    _install(monkeypatch, {"1461 INVEST": 0})
+    _install(monkeypatch, dict_rows={"1461 INVEST": 0})
     df_out = B3ListedCashDividendsReader(["1461 INVEST"]).read()
     assert (len(df_out), "VALUE_CASH" in df_out.columns, "url" in df_out.columns) == (
         0,
@@ -105,10 +107,10 @@ def test_init_bare_string_and_blank_names_fail_loudly() -> None:
 
 
 def test_raw_pages_of_two_companies_are_kept_apart(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """Two reads of different companies keep both; a name is made safe for a file."""
-    _install(monkeypatch, {"PETROBRAS": 1, "KLABIN S/A": 1})
+    _install(monkeypatch, dict_rows={"PETROBRAS": 1, "KLABIN S/A": 1})
     for str_name in ("PETROBRAS", "KLABIN S/A", "PETROBRAS"):
         B3ListedCashDividendsReader([str_name], path_raw=tmp_path).read()
 
@@ -119,10 +121,10 @@ def test_raw_pages_of_two_companies_are_kept_apart(
 
 
 def test_raw_pages_of_a_repeated_name_are_all_kept(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """A name listed twice is fetched twice; the second response does not replace the first."""
-    _install(monkeypatch, {"PETROBRAS": 1})
+    _install(monkeypatch, dict_rows={"PETROBRAS": 1})
     df_out = B3ListedCashDividendsReader(["PETROBRAS", "PETROBRAS"], path_raw=tmp_path).read()
 
     assert len(df_out) == 2

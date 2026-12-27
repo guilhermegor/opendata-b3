@@ -35,7 +35,7 @@ def _write_xlsx(path: Path) -> Path:
     ("str_name", "fn_write"), [("t.csv", _write_csv), ("t.xlsx", _write_xlsx)]
 )
 def test_read_table_literal_na_text_survives_and_empty_is_null(
-    tmp_path: Path, str_name: str, fn_write: object
+    tmp_path: Path, *, str_name: str, fn_write: object
 ) -> None:
     """``NA``/``null`` stay text; only the empty field is missing (CSV and Excel)."""
     path_file = fn_write(tmp_path / str_name)  # type: ignore[operator]

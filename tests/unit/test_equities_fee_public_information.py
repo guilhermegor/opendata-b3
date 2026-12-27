@@ -23,19 +23,19 @@ from opendata_b3.search_trading_session.equities_fee_public_information import _
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, path_zip: Path) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, path_zip: Path) -> None:
     """Patch the download seam to drop ``path_zip`` where the reader expects the download."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         shutil.copy(path_zip, path_dest)
         return path_dest
 
     monkeypatch.setattr(http_downloader, "download_file", _fake_download)
 
 
-def _read(monkeypatch: pytest.MonkeyPatch, date_ref: date) -> pd.DataFrame:
+def _read(monkeypatch: pytest.MonkeyPatch, *, date_ref: date) -> pd.DataFrame:
     str_file = f"equities_fee_public_information_TX{date_ref:%y%m%d}.zip"
-    _serve(monkeypatch, _FIXTURES / str_file)
+    _serve(monkeypatch, path_zip=_FIXTURES / str_file)
     return EquitiesFeePublicInformationReader(date_ref).read()
 
 
@@ -50,7 +50,7 @@ def test_current_message_values_tiers_and_inferred_names(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """072.02: 47 rows, tiers and category only on equity options, exact ``Decimal``."""
-    df_out = _read(monkeypatch, date(2026, 12, 1))
+    df_out = _read(monkeypatch, date_ref=date(2026, 12, 1))
     mask_options = df_out["FEE_GRP_MKT"] == "2"
 
     assert len(df_out) == 47
@@ -74,7 +74,7 @@ def test_previous_message_has_one_row_per_category_and_no_inferred_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """072.01: a price shared by categories 1 and 2 becomes two rows; names stay null."""
-    df_out = _read(monkeypatch, date(2025, 7, 1))
+    df_out = _read(monkeypatch, date_ref=date(2025, 7, 1))
     df_first = df_out.iloc[:2]
 
     assert len(df_out) == 80
@@ -98,13 +98,13 @@ def test_a_tier_without_exactly_one_price_fails(int_prices: int) -> None:
 
 
 def test_an_empty_archive_is_an_explicit_error(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """Off the monthly calendar B3 serves an empty ZIP; that must not read as an empty frame."""
     path_empty = tmp_path / "empty.zip"
     with zipfile.ZipFile(path_empty, "w"):
         pass
-    _serve(monkeypatch, path_empty)
+    _serve(monkeypatch, path_zip=path_empty)
 
     with pytest.raises(ValueError, match=r"(?i)xml"):
         EquitiesFeePublicInformationReader(date(2026, 12, 22)).read()

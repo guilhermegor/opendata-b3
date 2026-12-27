@@ -36,7 +36,7 @@ _REQUEST_JSON = (
 )
 
 
-def _csv(str_status: str = "Status do Arquivo: Final\n", str_body: str = _ROWS) -> bytes:
+def _csv(str_status: str = "Status do Arquivo: Final\n", *, str_body: str = _ROWS) -> bytes:
     return f"{str_status}{_HEADER}\n{str_body}".encode()
 
 
@@ -56,7 +56,7 @@ def dict_state(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     """
     dict_out: dict[str, object] = {"urls": [], "bytes": _csv()}
 
-    def _fake(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         dict_out["urls"].append(str_url)  # type: ignore[attr-defined]
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         if "requestname" in str_url:
@@ -99,7 +99,7 @@ def test_read_types_columns_and_keeps_decimals_exact(dict_state: dict[str, objec
 
 
 def test_read_final_status_is_surfaced_without_warning(
-    dict_state: dict[str, object], caplog: pytest.LogCaptureFixture
+    dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A Final status is kept on the reader and does not warn."""
     cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
@@ -111,7 +111,7 @@ def test_read_final_status_is_surfaced_without_warning(
 
 
 def test_read_non_final_status_warns(
-    dict_state: dict[str, object], caplog: pytest.LogCaptureFixture
+    dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A non-Final status is surfaced as a warning, not hidden."""
     dict_state["bytes"] = _csv("Status do Arquivo: Preliminar\n")
@@ -148,7 +148,7 @@ def test_read_ragged_row_raises(dict_state: dict[str, object]) -> None:
 
 
 def test_read_keeps_raw_artifacts_when_path_raw_is_set(
-    dict_state: dict[str, object], tmp_path: Path
+    dict_state: dict[str, object], *, tmp_path: Path
 ) -> None:
     """path_raw retains the request JSON and the untouched CSV (bronze layer)."""
     BdiConsolidatedTradesReader(date(2026, 12, 7), path_raw=tmp_path).read()
@@ -184,7 +184,7 @@ def test_subclass_missing_attributes_fails_at_definition() -> None:
 
 
 def test_raw_files_of_other_sessions_and_tables_are_kept_apart(
-    dict_state: dict[str, object], tmp_path: Path
+    dict_state: dict[str, object], *, tmp_path: Path
 ) -> None:
     """Two sessions and two files in one directory keep every request JSON and CSV."""
     for cls_reader, int_day in (

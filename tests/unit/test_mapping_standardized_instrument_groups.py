@@ -52,7 +52,7 @@ def _nested_zip(str_text: str) -> bytes:
     return buf_outer.getvalue()
 
 
-def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
+def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     """Make ``download_file`` write the nested archive instead of hitting the network.
 
     Parameters
@@ -63,7 +63,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, str_text: str) -> None:
         Content of the ``.txt`` the fake archive carries.
     """
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(_nested_zip(str_text))
         return path_dest
@@ -75,7 +75,7 @@ def test_read_types_every_column_and_keeps_undocumented_fields(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Codes stay exact, bounds parse day-first, the two extra fields are read raw."""
-    _patch_download(monkeypatch, _TEXT)
+    _patch_download(monkeypatch, str_text=_TEXT)
     df_out = MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()
 
     assert list(df_out.columns)[:12] == list(MAPPING_STANDARDIZED_INSTRUMENT_GROUPS.tuple_required)
@@ -105,7 +105,7 @@ def test_ambiguous_first_bound_is_read_day_first(monkeypatch: pytest.MonkeyPatch
     """
     _patch_download(
         monkeypatch,
-        "01;04/12/2026\n02;1;90;1;8;Valor a Vista;05/06/2017;07/08/2018;0;0;0\n",
+        str_text="01;04/12/2026\n02;1;90;1;8;Valor a Vista;05/06/2017;07/08/2018;0;0;0\n",
     )
     df_out = MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()
 
@@ -125,7 +125,7 @@ def test_nine_field_record_reads_with_null_undocumented_fields(
     """A pre-2026 9-field file reads, with both INFERIDO_* columns null and the same columns."""
     _patch_download(
         monkeypatch,
-        "01;01/12/2025\n02;3524;90;1544;8;Valor a Vista;;;0\n"
+        str_text="01;01/12/2025\n02;3524;90;1544;8;Valor a Vista;;;0\n"
         "02;9665;8;2934;0;Ativo-objeto;17/04/2017;15/08/2018;1\n",
     )
     df_out = MappingStandardizedInstrumentGroupsReader(date(2025, 12, 1)).read()
@@ -151,9 +151,9 @@ def test_nine_field_record_reads_with_null_undocumented_fields(
     ],
 )
 def test_other_widths_or_malformed_file_raises(
-    monkeypatch: pytest.MonkeyPatch, str_text: str
+    monkeypatch: pytest.MonkeyPatch, *, str_text: str
 ) -> None:
     """Only 9 or 11 fields read; 8, 10, 12, a foreign record type or no header fail loudly."""
-    _patch_download(monkeypatch, str_text)
+    _patch_download(monkeypatch, str_text=str_text)
     with pytest.raises(ValueError):
         MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()

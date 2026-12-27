@@ -50,7 +50,7 @@ gate = _load_gate()
         ("some/unknown/thing.xyz", "other"),
     ],
 )
-def test_classify_path_maps_each_class(str_path: str, str_expected: str) -> None:
+def test_classify_path_maps_each_class(str_path: str, *, str_expected: str) -> None:
     """Each representative path lands in its documented risk class."""
     assert gate.classify_path(str_path) == str_expected
 
@@ -81,7 +81,7 @@ def test_classify_risk_treats_an_unknown_path_as_unsafe() -> None:
         (501, "XL"),
     ],
 )
-def test_classify_size_buckets(int_lines: int, str_bucket: str) -> None:
+def test_classify_size_buckets(int_lines: int, *, str_bucket: str) -> None:
     """Changed-line counts fall in the documented buckets, boundaries included."""
     assert gate.classify_size(int_lines) == str_bucket
 
@@ -96,18 +96,18 @@ def test_is_lockfile_only_is_narrow() -> None:
 def test_auto_merge_allows_safe_classes_without_a_label() -> None:
     """Consent is opt-OUT, but only `deps` qualifies: the review gate is not a required check."""
     assert frozenset({"deps"}) == gate.AUTO_MERGEABLE
-    assert gate.is_auto_mergeable("deps", "M", []) is True
+    assert gate.is_auto_mergeable("deps", str_size="M", list_labels=[]) is True
 
 
 def test_auto_merge_refuses_dangerous_classes() -> None:
     """src/tests/other, and docs/ci (review gate not required), may never auto-merge."""
     for str_risk in ("src", "tests", "other", "docs", "ci"):
-        assert gate.is_auto_mergeable(str_risk, "XS", []) is False
+        assert gate.is_auto_mergeable(str_risk, str_size="XS", list_labels=[]) is False
 
 
 def test_block_label_is_the_opt_out() -> None:
     """The do-not-merge label vetoes an otherwise-eligible PR."""
-    assert gate.is_auto_mergeable("deps", "S", [gate.BLOCK_LABEL]) is False
+    assert gate.is_auto_mergeable("deps", str_size="S", list_labels=[gate.BLOCK_LABEL]) is False
 
 
 def test_xl_veto_applies_to_handwritten_but_is_waived_for_a_lockfile() -> None:
@@ -117,8 +117,11 @@ def test_xl_veto_applies_to_handwritten_but_is_waived_for_a_lockfile() -> None:
     not how much risk arrived — so without the exemption, whether the weekly bump self-merges
     depends on how many packages happened to move that week.
     """
-    assert gate.is_auto_mergeable("deps", "XL", []) is False
-    assert gate.is_auto_mergeable("deps", "XL", [], bool_lockfile_only=True) is True
+    assert gate.is_auto_mergeable("deps", str_size="XL", list_labels=[]) is False
+    assert (
+        gate.is_auto_mergeable("deps", str_size="XL", list_labels=[], bool_lockfile_only=True)
+        is True
+    )
 
 
 def test_gate_state_lets_red_outrank_pending() -> None:
@@ -142,7 +145,7 @@ def test_terminality_is_separate_from_display_state() -> None:
 
 def test_axis_with_no_check_run_is_pending_not_failing() -> None:
     """An axis with no check-run yet on this head SHA is awaiting a result, never a failure."""
-    dict_axes, _ = gate.collect_axes([], {"tests": ("Run Automated Tests",)})
+    dict_axes, _ = gate.collect_axes([], dict_axis_rules={"tests": ("Run Automated Tests",)})
     assert dict_axes["tests"] == "pending"
 
 
@@ -152,7 +155,7 @@ def test_collect_axes_matches_the_analysis_not_the_umbrella() -> None:
         {"name": "CodeQL", "status": "in_progress", "conclusion": None},
         {"name": "Analyze (python)", "status": "completed", "conclusion": "success"},
     ]
-    dict_axes, _ = gate.collect_axes(list_runs, {"code scanning": ("Analyze",)})
+    dict_axes, _ = gate.collect_axes(list_runs, dict_axis_rules={"code scanning": ("Analyze",)})
     assert dict_axes["code scanning"] == "success"
 
 
@@ -161,7 +164,9 @@ def test_failing_axis_names_its_checks() -> None:
     list_runs = [
         {"name": "Run Automated Tests (ubuntu)", "status": "completed", "conclusion": "failure"}
     ]
-    dict_axes, dict_failing = gate.collect_axes(list_runs, {"tests": ("Run Automated Tests",)})
+    dict_axes, dict_failing = gate.collect_axes(
+        list_runs, dict_axis_rules={"tests": ("Run Automated Tests",)}
+    )
     assert dict_axes["tests"] == "failure"
     assert dict_failing["tests"] == ["Run Automated Tests (ubuntu)"]
 
@@ -169,7 +174,11 @@ def test_failing_axis_names_its_checks() -> None:
 def test_render_comment_carries_the_sticky_marker_and_the_failing_names() -> None:
     """The rendered body carries the hidden marker (so it updates in place) and names failures."""
     str_body = gate.render_comment(
-        "deps", "L", {"tests": "failure"}, False, {"tests": ["Run Automated Tests (ubuntu)"]}
+        "deps",
+        str_size="L",
+        dict_axes={"tests": "failure"},
+        bool_eligible=False,
+        dict_failing={"tests": ["Run Automated Tests (ubuntu)"]},
     )
     assert gate.COMMENT_MARKER in str_body
     assert "Run Automated Tests (ubuntu)" in str_body
@@ -178,7 +187,7 @@ def test_render_comment_carries_the_sticky_marker_and_the_failing_names() -> Non
 
 def test_axis_with_no_checks_and_no_sentinel_stays_pending() -> None:
     """Absent an explanation, a missing check-run is still 'awaiting a result'."""
-    dict_axes, _ = gate.collect_axes([], {"code scanning": ("Analyze",)})
+    dict_axes, _ = gate.collect_axes([], dict_axis_rules={"code scanning": ("Analyze",)})
     assert dict_axes["code scanning"] == "pending"
 
 
@@ -191,7 +200,9 @@ def test_completed_sentinel_resolves_an_axis_whose_checks_never_arrive() -> None
     """
     list_runs = [{"name": "CodeQL", "status": "completed", "conclusion": "neutral"}]
     dict_axes, _ = gate.collect_axes(
-        list_runs, {"code scanning": ("Analyze",)}, {"code scanning": ("CodeQL",)}
+        list_runs,
+        dict_axis_rules={"code scanning": ("Analyze",)},
+        dict_absence_sentinels={"code scanning": ("CodeQL",)},
     )
     assert dict_axes["code scanning"] == "success"
 
@@ -200,7 +211,9 @@ def test_an_unfinished_sentinel_does_not_resolve_the_axis() -> None:
     """While the umbrella is still running, its analyses may yet appear — keep waiting."""
     list_runs = [{"name": "CodeQL", "status": "in_progress", "conclusion": None}]
     dict_axes, _ = gate.collect_axes(
-        list_runs, {"code scanning": ("Analyze",)}, {"code scanning": ("CodeQL",)}
+        list_runs,
+        dict_axis_rules={"code scanning": ("Analyze",)},
+        dict_absence_sentinels={"code scanning": ("CodeQL",)},
     )
     assert dict_axes["code scanning"] == "pending"
 
@@ -212,7 +225,9 @@ def test_real_analyses_still_win_over_the_sentinel() -> None:
         {"name": "Analyze (python)", "status": "completed", "conclusion": "failure"},
     ]
     dict_axes, dict_failing = gate.collect_axes(
-        list_runs, {"code scanning": ("Analyze",)}, {"code scanning": ("CodeQL",)}
+        list_runs,
+        dict_axis_rules={"code scanning": ("Analyze",)},
+        dict_absence_sentinels={"code scanning": ("CodeQL",)},
     )
     assert dict_axes["code scanning"] == "failure"
     assert dict_failing["code scanning"] == ["Analyze (python)"]
@@ -240,17 +255,32 @@ def test_completes_an_eligible_green_pr_that_could_not_be_armed() -> None:
     whose checks went green BEFORE the gate ran sits open forever. That is not rare — it happens
     on every backfill, every reopen, and every time `do-not-merge` is removed after CI passed.
     """
-    assert gate.should_complete_merge(True, False, "success", "clean") is True
+    assert (
+        gate.should_complete_merge(
+            True, bool_armed=False, str_gate_state="success", str_mergeable_state="clean"
+        )
+        is True
+    )
 
 
 def test_never_completes_when_auto_merge_was_armed() -> None:
     """If GitHub is holding the merge, it owns it — the gate must not race it."""
-    assert gate.should_complete_merge(True, True, "success", "clean") is False
+    assert (
+        gate.should_complete_merge(
+            True, bool_armed=True, str_gate_state="success", str_mergeable_state="clean"
+        )
+        is False
+    )
 
 
 def test_never_completes_an_ineligible_pr() -> None:
     """src/tests/other are excluded from auto-merge, and the fallback must not smuggle them in."""
-    assert gate.should_complete_merge(False, False, "success", "clean") is False
+    assert (
+        gate.should_complete_merge(
+            False, bool_armed=False, str_gate_state="success", str_mergeable_state="clean"
+        )
+        is False
+    )
 
 
 @pytest.mark.parametrize("str_state", ["pending", "failure"])
@@ -265,7 +295,12 @@ def test_never_completes_unless_the_gate_itself_sees_success(str_state: str) -> 
     str_state : str
         A non-success gate state.
     """
-    assert gate.should_complete_merge(True, False, str_state, "clean") is False
+    assert (
+        gate.should_complete_merge(
+            True, bool_armed=False, str_gate_state=str_state, str_mergeable_state="clean"
+        )
+        is False
+    )
 
 
 @pytest.mark.parametrize("str_mergeable", ["blocked", "behind", "dirty", "unknown", "unstable"])
@@ -281,4 +316,9 @@ def test_only_githubs_own_clean_verdict_authorises_the_merge(str_mergeable: str)
     str_mergeable : str
         A GitHub mergeable_state that must NOT authorise a merge.
     """
-    assert gate.should_complete_merge(True, False, "success", str_mergeable) is False
+    assert (
+        gate.should_complete_merge(
+            True, bool_armed=False, str_gate_state="success", str_mergeable_state=str_mergeable
+        )
+        is False
+    )

@@ -29,7 +29,7 @@ _LINES = [
 ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str]) -> None:
     """Serve ``list_lines`` wrapped as B3 serves it: ZIP > MZ-stubbed ZIP > text.
 
     Parameters
@@ -46,7 +46,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, list_lines: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("RE261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 30) -> Path:
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 
@@ -63,7 +63,7 @@ def test_build_url_uses_two_digit_year_date() -> None:
 
 def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
     """Prices use each record's own decimal places, as exact Decimals; dates are dates."""
-    _serve(monkeypatch, _LINES)
+    _serve(monkeypatch, list_lines=_LINES)
 
     df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
 
@@ -91,7 +91,7 @@ def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_read_rejects_a_line_of_the_wrong_width(monkeypatch: pytest.MonkeyPatch) -> None:
     """A record that is not 68 characters fails loudly instead of shifting columns."""
-    _serve(monkeypatch, [_LINES[0][:-1]])
+    _serve(monkeypatch, list_lines=[_LINES[0][:-1]])
 
     with pytest.raises(ValueError, match="line 1: 67 chars"):
         DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()

@@ -41,7 +41,7 @@ _SESSION = date(2026, 7, 29)
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IN.zip`` where the reader expects it."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         shutil.copy(_FIXTURE, path_dest)
         return path_dest
 
@@ -142,7 +142,7 @@ def test_build_url_is_date_addressed() -> None:
 def test_read_raises_when_archive_holds_no_xml(monkeypatch: pytest.MonkeyPatch) -> None:
     """An archive with no XML member anywhere fails loudly, never guesses a member."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         with zipfile.ZipFile(path_dest, "w") as cls_zip:
             cls_zip.writestr("readme.txt", "not xml")
         return path_dest
@@ -205,7 +205,7 @@ def test_read_rejects_a_snapshot_that_holds_fewer_records_than_it_declares(
             bytes_xml = cls_src.read(str_name)
             cls_out.writestr(str_name, bytes_xml.replace(b"<TtlNbOfMsg>50<", b"<TtlNbOfMsg>51<"))
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         with zipfile.ZipFile(path_dest, "w") as cls_zip:
             cls_zip.writestr("IN260729.zip", buf_doctored.getvalue())
         return path_dest
@@ -221,7 +221,7 @@ def test_read_raises_when_a_snapshot_does_not_declare_its_generation_time(
 ) -> None:
     """A snapshot with no CreDtAndTm fails loudly — an undated snapshot cannot be ordered."""
 
-    def _fake_download(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         buf_inner = io.BytesIO()
         with zipfile.ZipFile(buf_inner, "w") as cls_inner:
             cls_inner.writestr("BVBG.028.02_UNDATED.xml", "<Document><BizFileHdr/></Document>")

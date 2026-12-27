@@ -32,7 +32,9 @@ from check_bdi_catalog import (  # noqa: E402
 
 def test_no_divergence_when_both_sides_agree() -> None:
     """Identical sets produce no message — the quiet, expected weekly outcome."""
-    assert catalog_divergence(frozenset({"A", "B"}), frozenset({"A", "B"})) == []
+    assert (
+        catalog_divergence(frozenset({"A", "B"}), frozenset_catalogued=frozenset({"A", "B"})) == []
+    )
 
 
 def test_a_table_b3_publishes_and_the_catalog_omits_is_reported() -> None:
@@ -41,7 +43,9 @@ def test_a_table_b3_publishes_and_the_catalog_omits_is_reported() -> None:
     Nothing else in the repository can see it: no reader breaks, no test fails, the backlog just
     quietly does not mention the dataset.
     """
-    list_out = catalog_divergence(frozenset({"A", "NovaTabela"}), frozenset({"A"}))
+    list_out = catalog_divergence(
+        frozenset({"A", "NovaTabela"}), frozenset_catalogued=frozenset({"A"})
+    )
 
     assert len(list_out) == 1
     assert "NovaTabela" in list_out[0]
@@ -50,7 +54,9 @@ def test_a_table_b3_publishes_and_the_catalog_omits_is_reported() -> None:
 
 def test_a_catalogued_table_b3_dropped_is_reported() -> None:
     """The reverse direction is a real signal too: a retired table, or a reader now reading air."""
-    list_out = catalog_divergence(frozenset({"A"}), frozenset({"A", "Aposentada"}))
+    list_out = catalog_divergence(
+        frozenset({"A"}), frozenset_catalogued=frozenset({"A", "Aposentada"})
+    )
 
     assert len(list_out) == 1
     assert "Aposentada" in list_out[0]
@@ -58,7 +64,9 @@ def test_a_catalogued_table_b3_dropped_is_reported() -> None:
 
 def test_both_directions_are_reported_together_and_sorted() -> None:
     """Every divergence is reported at once, in a stable order, so the issue body stays quiet."""
-    list_out = catalog_divergence(frozenset({"Zeta", "Alfa"}), frozenset({"Beta", "Alfa"}))
+    list_out = catalog_divergence(
+        frozenset({"Zeta", "Alfa"}), frozenset_catalogued=frozenset({"Beta", "Alfa"})
+    )
 
     assert len(list_out) == 2
     assert "Zeta" in list_out[0]  # additions first, then removals
@@ -123,7 +131,7 @@ def test_a_closed_tracker_is_found_so_it_can_be_reopened() -> None:
 
 
 def test_an_unreadable_index_is_a_skip_not_an_agreement(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A B3 outage reports SKIPPED, never "catalog agrees".
 
@@ -138,7 +146,7 @@ def test_an_unreadable_index_is_a_skip_not_an_agreement(
 
 
 def test_a_github_failure_does_not_redden_the_job(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A divergence still exits 0 when GitHub cannot be reached — it is already on stdout.
 
@@ -146,7 +154,7 @@ def test_a_github_failure_does_not_redden_the_job(
     talking to GitHub must not turn a scheduled run red.
     """
 
-    def _boom(str_api: str, list_problems: list[str]) -> None:  # noqa: ARG001
+    def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
         raise OSError("GitHub is down")
 
     monkeypatch.setattr(check_bdi_catalog, "collect_divergence", lambda: ["divergiu"])

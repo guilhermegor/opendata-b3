@@ -35,7 +35,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     list_ranges: list[str] = []
 
     def fake(
-        str_url: str, str_range: str, int_timeout_s: int
+        str_url: str, *, str_range: str, int_timeout_s: int
     ) -> tuple[int, dict[str, str], bytes]:
         list_ranges.append(str_range)
         n = len(bytes_zip)
@@ -139,13 +139,13 @@ _NO_WAIT = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0)
 
 
 def test_iter_member_continues_after_a_server_answers_less_than_asked(
-    server: list[str], monkeypatch: pytest.MonkeyPatch
+    server: list[str], *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A 206 shorter than the range asked (legal) must not leave a gap in the stream."""
     cls_big = list_members(_URL)[1]
     fn_real = remote_zip._get_range
 
-    def clipped(str_url: str, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
+    def clipped(str_url: str, *, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
         int_status, dict_headers, bytes_body = fn_real(
             str_url, str_range=str_range, int_timeout_s=int_timeout_s
         )
@@ -166,7 +166,7 @@ def test_short_body_is_retried_then_succeeds(monkeypatch: pytest.MonkeyPatch) ->
     """A body shorter than its Content-Range is a transient fault, not data."""
     list_calls: list[int] = []
 
-    def flaky(str_url: str, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
+    def flaky(str_url: str, *, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
         list_calls.append(1)
         bytes_body = b"0123456789"
         return (
@@ -203,7 +203,7 @@ def test_missing_content_range_is_refused(monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.mark.parametrize("int_delta", [-5, 5])
 def test_iter_member_checks_the_declared_uncompressed_size(
-    server: list[str], int_delta: int
+    server: list[str], *, int_delta: int
 ) -> None:
     """A member that inflates past, or short of, its declared size is an error."""
     cls_wrong = dataclasses.replace(
@@ -214,7 +214,7 @@ def test_iter_member_checks_the_declared_uncompressed_size(
 
 
 def test_iter_member_yields_bounded_chunks(
-    server: list[str], monkeypatch: pytest.MonkeyPatch
+    server: list[str], *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """No yielded chunk exceeds the inflate cap, however much one block expands to."""
     monkeypatch.setattr(remote_zip, "_MAX_CHUNK", 1000)
@@ -273,7 +273,7 @@ def test_zip64_archive_lists_and_streams(monkeypatch: pytest.MonkeyPatch) -> Non
     bytes_zip = _zip64_archive(monkeypatch)
     assert b"PK\x06\x06" in bytes_zip  # ZIP64 end of central directory record
 
-    def fake(str_url: str, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
+    def fake(str_url: str, *, str_range: str, int_timeout_s: int) -> tuple[int, dict, bytes]:
         n = len(bytes_zip)
         m = re.fullmatch(r"bytes=(-?)(\d+)(?:-(\d+))?", str_range)
         if m.group(1):

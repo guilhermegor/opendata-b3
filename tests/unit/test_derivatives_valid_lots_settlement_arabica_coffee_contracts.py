@@ -50,6 +50,7 @@ _RAW_ROWS = (
 
 def _install_download(
     monkeypatch: pytest.MonkeyPatch,
+    *,
     str_raw_rows: str,
     list_urls: list[str] | None = None,
 ) -> None:
@@ -67,6 +68,7 @@ def _install_download(
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -98,7 +100,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, _RAW_ROWS)
+    _install_download(monkeypatch, str_raw_rows=_RAW_ROWS)
 
 
 def test_reader_targets_the_arabica_endpoint_unsorted_and_paginated() -> None:
@@ -113,7 +115,7 @@ def test_reader_targets_the_arabica_endpoint_unsorted_and_paginated() -> None:
 def test_read_stops_at_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
     """A one-page session costs two requests: the page, then the empty page that ends it."""
     list_urls: list[str] = []
-    _install_download(monkeypatch, _RAW_ROWS, list_urls)
+    _install_download(monkeypatch, str_raw_rows=_RAW_ROWS, list_urls=list_urls)
 
     df_out = Reader(_DATE).read()
 
@@ -167,7 +169,7 @@ def test_decimals_keep_a_trailing_zero_through_the_exponent(
 ) -> None:
     """``96.10`` stays ``96.10`` (exponent -2); a float round-trip would print ``96.1``."""
     _install_download(
-        monkeypatch, '[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
+        monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
     )
 
     df_out = Reader(_DATE).read()
@@ -188,7 +190,9 @@ def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
 
 def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.MonkeyPatch) -> None:
     """A real value in the position no column names fails loudly instead of vanishing."""
-    _install_download(monkeypatch, '[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,100,0,7]]')
+    _install_download(
+        monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,100,0,7]]'
+    )
 
     with pytest.raises(ValueError, match="unnamed tail"):
         Reader(_DATE).read()
@@ -220,7 +224,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday (2026-11-20) or weekend (2026-12-06) returns no rows; the contract still holds."""
-    _install_download(monkeypatch, "[]")
+    _install_download(monkeypatch, str_raw_rows="[]")
 
     df_out = Reader(date(2026, 11, 20)).read()
 

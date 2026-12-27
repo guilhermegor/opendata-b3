@@ -266,7 +266,7 @@ _TABLE_1201 = {
 }
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, dict_table: dict) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, *, dict_table: dict) -> None:
     """Serve ``dict_table`` as the single page.
 
     Parameters
@@ -279,6 +279,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, dict_table: dict) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -304,7 +305,7 @@ def test_reader_targets_a_single_page_and_two_levels() -> None:
 
 def test_read_stacks_the_filled_preview_typed(monkeypatch: pytest.MonkeyPatch) -> None:
     """Only the second preview had rows, and ``IMOB`` came empty in it; no date column."""
-    _serve(monkeypatch, _TABLE_1222)
+    _serve(monkeypatch, dict_table=_TABLE_1222)
 
     df_out = BdiPreviaReader(_DATE).read()
 
@@ -319,7 +320,7 @@ def test_read_stacks_the_filled_preview_typed(monkeypatch: pytest.MonkeyPatch) -
 
 def test_the_first_preview_had_itag_empty(monkeypatch: pytest.MonkeyPatch) -> None:
     """Which index comes empty changes between previews."""
-    _serve(monkeypatch, _TABLE_1201)
+    _serve(monkeypatch, dict_table=_TABLE_1201)
 
     df_out = BdiPreviaReader(date(2026, 12, 1)).read()
 
@@ -331,7 +332,7 @@ def test_a_portfolio_that_does_not_sum_to_100_is_published_as_sent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``UTIL`` of 2026-12-22 sums to 99.1753."""
-    _serve(monkeypatch, _TABLE_1222)
+    _serve(monkeypatch, dict_table=_TABLE_1222)
 
     df_out = BdiPreviaReader(_DATE).read()
 

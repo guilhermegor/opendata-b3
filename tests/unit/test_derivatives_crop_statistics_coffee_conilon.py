@@ -27,7 +27,7 @@ _LIVE_ROWS = '[["2026/2027",20,0,0,20,0,20,100,null]]'
 _TRAILING_ZERO_ROWS = '[["2026/2027",20,0,0,20,0,20,33.30,null]]'
 
 
-def _patch(monkeypatch: pytest.MonkeyPatch, str_rows: str) -> None:
+def _patch(monkeypatch: pytest.MonkeyPatch, *, str_rows: str) -> None:
     """Serve ``str_rows`` for every page number.
 
     Parameters
@@ -40,6 +40,7 @@ def _patch(monkeypatch: pytest.MonkeyPatch, str_rows: str) -> None:
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -67,7 +68,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _patch(monkeypatch, _LIVE_ROWS)
+    _patch(monkeypatch, str_rows=_LIVE_ROWS)
 
 
 def test_reader_targets_the_cnl_harvest_coffe_approv_endpoint() -> None:
@@ -134,7 +135,7 @@ def test_share_keeps_the_source_text_including_trailing_zero(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``33.30`` keeps exponent -2; a float round-trip would give ``33.3`` (exponent -1)."""
-    _patch(monkeypatch, _TRAILING_ZERO_ROWS)
+    _patch(monkeypatch, str_rows=_TRAILING_ZERO_ROWS)
 
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
 

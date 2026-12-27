@@ -26,7 +26,7 @@ _ROWS = [
 ]
 
 
-def _install_download(monkeypatch: pytest.MonkeyPatch, list_rows: list[list[object]]) -> None:
+def _install_download(monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[object]]) -> None:
     """Serve ``list_rows`` as page 1 of the endpoint and an empty page after it.
 
     Parameters
@@ -39,6 +39,7 @@ def _install_download(monkeypatch: pytest.MonkeyPatch, list_rows: list[list[obje
 
     def _fake_download(
         str_url: str,
+        *,
         path_dest: Path,
         int_timeout_s: int = 30,
         bytes_payload: bytes | None = None,
@@ -67,7 +68,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-    _install_download(monkeypatch, _ROWS)
+    _install_download(monkeypatch, list_rows=_ROWS)
 
 
 def test_reader_targets_the_endpoint_in_one_page() -> None:
@@ -120,7 +121,7 @@ def test_a_session_without_data_is_an_empty_contract_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday or weekend returns no rows, and the read still honours the contract."""
-    _install_download(monkeypatch, [])
+    _install_download(monkeypatch, list_rows=[])
 
     df_out = BdiOtcRegistrationCcpReader(date(2026, 11, 20)).read()
 

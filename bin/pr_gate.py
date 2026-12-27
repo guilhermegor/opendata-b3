@@ -181,7 +181,7 @@ def is_lockfile_only(list_paths: list) -> bool:
 
 
 def is_auto_mergeable(
-    str_risk: str, str_size: str, list_labels: list, bool_lockfile_only: bool = False
+    str_risk: str, *, str_size: str, list_labels: list, bool_lockfile_only: bool = False
 ) -> bool:
     """Decide ELIGIBILITY for native auto-merge (never whether the checks passed).
 
@@ -210,7 +210,7 @@ def is_auto_mergeable(
 
 
 def should_complete_merge(
-    bool_eligible: bool, bool_armed: bool, str_gate_state: str, str_mergeable_state: str
+    bool_eligible: bool, *, bool_armed: bool, str_gate_state: str, str_mergeable_state: str
 ) -> bool:
     """Decide whether to finish an eligible PR that auto-merge could not be armed on.
 
@@ -298,7 +298,7 @@ def axes_are_terminal(dict_axes: dict) -> bool:
 
 
 def render_comment(
-    str_risk: str, str_size: str, dict_axes: dict, bool_eligible: bool, dict_failing: dict
+    str_risk: str, *, str_size: str, dict_axes: dict, bool_eligible: bool, dict_failing: dict
 ) -> str:
     """Render the sticky comment body (English — a contributor/machine-facing surface).
 
@@ -349,7 +349,7 @@ def render_comment(
     )
 
 
-def _api(str_method: str, str_url: str, dict_payload=None):
+def _api(str_method: str, *, str_url: str, dict_payload=None):
     """Call the GitHub REST API with the workflow token.
 
     Parameters
@@ -390,7 +390,7 @@ def _api(str_method: str, str_url: str, dict_payload=None):
         return None
 
 
-def _graphql(str_query: str, dict_vars: dict):
+def _graphql(str_query: str, *, dict_vars: dict):
     """Call the GraphQL API (native auto-merge has no REST equivalent).
 
     Parameters
@@ -412,7 +412,7 @@ def _graphql(str_query: str, dict_vars: dict):
         Parsed JSON, or ``None`` on a transport error. GraphQL-level errors are printed as
         workflow warnings and left in the returned body for the caller to inspect.
     """
-    dict_resp = _api("POST", f"{API}/graphql", {"query": str_query, "variables": dict_vars})
+    dict_resp = _api("POST", str_url=f"{API}/graphql", dict_payload={"query": str_query, "variables": dict_vars})
     for dict_err in (dict_resp or {}).get("errors") or []:
         print(f"::warning::GraphQL error: {dict_err.get('message', dict_err)}")
     return dict_resp
@@ -435,7 +435,7 @@ def graphql_succeeded(dict_resp) -> bool:
 
 
 def collect_axes(
-    list_check_runs: list, dict_axis_rules: dict, dict_absence_sentinels: dict = None
+    list_check_runs: list, *, dict_axis_rules: dict, dict_absence_sentinels: dict = None
 ) -> tuple:
     """Fold check-runs into per-axis states and the names of each axis's failing checks.
 
@@ -509,7 +509,7 @@ def collect_axes(
     return dict_axes, dict_failing
 
 
-def upsert_comment(str_repo: str, int_pr: int, str_body: str) -> None:
+def upsert_comment(str_repo: str, *, int_pr: int, str_body: str) -> None:
     """Create the sticky comment, or edit the existing one in place (never stack).
 
     Parameters
@@ -525,16 +525,16 @@ def upsert_comment(str_repo: str, int_pr: int, str_body: str) -> None:
     -------
     None
     """
-    list_comments = _api("GET", f"{API}/repos/{str_repo}/issues/{int_pr}/comments") or []
+    list_comments = _api("GET", str_url=f"{API}/repos/{str_repo}/issues/{int_pr}/comments") or []
     for dict_comment in list_comments:
         if COMMENT_MARKER in (dict_comment.get("body") or ""):
             _api(
                 "PATCH",
-                f"{API}/repos/{str_repo}/issues/comments/{dict_comment['id']}",
-                {"body": str_body},
+                str_url=f"{API}/repos/{str_repo}/issues/comments/{dict_comment['id']}",
+                dict_payload={"body": str_body},
             )
             return
-    _api("POST", f"{API}/repos/{str_repo}/issues/{int_pr}/comments", {"body": str_body})
+    _api("POST", str_url=f"{API}/repos/{str_repo}/issues/{int_pr}/comments", dict_payload={"body": str_body})
 
 
 def main() -> int:
@@ -553,18 +553,18 @@ def main() -> int:
     int_max_polls = int(os.environ.get("GATE_MAX_POLLS", "26"))
     int_poll_seconds = int(os.environ.get("GATE_POLL_SECONDS", "30"))
 
-    dict_pr = _api("GET", f"{API}/repos/{str_repo}/pulls/{int_pr}") or {}
+    dict_pr = _api("GET", str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}") or {}
     str_head_sha = (dict_pr.get("head") or {}).get("sha", "")
     int_changed = int(dict_pr.get("additions", 0)) + int(dict_pr.get("deletions", 0))
     list_labels = [lbl["name"] for lbl in dict_pr.get("labels", [])]
 
-    list_files = _api("GET", f"{API}/repos/{str_repo}/pulls/{int_pr}/files?per_page=100") or []
+    list_files = _api("GET", str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}/files?per_page=100") or []
     list_paths = [f["filename"] for f in list_files]
 
     str_risk = classify_risk(list_paths)
     str_size = classify_size(int_changed)
     bool_lock_only = is_lockfile_only(list_paths)
-    bool_eligible = is_auto_mergeable(str_risk, str_size, list_labels, bool_lock_only)
+    bool_eligible = is_auto_mergeable(str_risk, str_size=str_size, list_labels=list_labels, bool_lockfile_only=bool_lock_only)
 
     # Arm auto-merge ONCE up front — it is independent of the poll below, because GitHub gates the
     # real merge on the ruleset's required checks, not on anything this script observes.
@@ -572,7 +572,7 @@ def main() -> int:
     if bool_eligible:
         dict_am = _graphql(
             "mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:SQUASH}){clientMutationId}}",
-            {"id": dict_pr.get("node_id")},
+            dict_vars={"id": dict_pr.get("node_id")},
         )
         # Report the OUTCOME, not the attempt. Discarding this is what let "eligible" and
         # "auto-merge actually enabled" silently diverge on every PR.
@@ -598,11 +598,11 @@ def main() -> int:
     dict_axes, dict_failing = {}, {}
     for int_attempt in range(int_max_polls):
         list_runs = (
-            _api("GET", f"{API}/repos/{str_repo}/commits/{str_head_sha}/check-runs?per_page=100")
+            _api("GET", str_url=f"{API}/repos/{str_repo}/commits/{str_head_sha}/check-runs?per_page=100")
             or {}
         ).get("check_runs", [])
         dict_axes, dict_failing = collect_axes(
-            list_runs, dict_axis_rules, dict_absence_sentinels
+            list_runs, dict_axis_rules=dict_axis_rules, dict_absence_sentinels=dict_absence_sentinels
         )
         # Stop ONLY when every axis is terminal — never on `gate_state() != "pending"`, which
         # would freeze the comment on the first transient red while other checks still run.
@@ -614,27 +614,27 @@ def main() -> int:
     list_desired = [f"risk:{str_risk}", f"size:{str_size}", f"gate:{gate_state(dict_axes)}"]
     _api(
         "POST",
-        f"{API}/repos/{str_repo}/issues/{int_pr}/labels",
-        {"labels": list_desired},
+        str_url=f"{API}/repos/{str_repo}/issues/{int_pr}/labels",
+        dict_payload={"labels": list_desired},
     )
     for str_stale in list_labels:
         if str_stale.split(":")[0] in ("risk", "size", "gate") and str_stale not in list_desired:
-            _api("DELETE", f"{API}/repos/{str_repo}/issues/{int_pr}/labels/{str_stale}")
+            _api("DELETE", str_url=f"{API}/repos/{str_repo}/issues/{int_pr}/labels/{str_stale}")
 
     upsert_comment(
-        str_repo, int_pr, render_comment(str_risk, str_size, dict_axes, bool_eligible, dict_failing)
+        str_repo, int_pr=int_pr, str_body=render_comment(str_risk, str_size=str_size, dict_axes=dict_axes, bool_eligible=bool_eligible, dict_failing=dict_failing)
     )
     # Finish the job when auto-merge could not be armed because there was nothing to wait for.
     # Re-read the PR: mergeable_state is computed asynchronously and is "unknown" right after a
     # push, so the value fetched at the top of this run is not trustworthy here.
-    if should_complete_merge(bool_eligible, bool_armed, gate_state(dict_axes), "clean"):
-        dict_fresh = _api("GET", f"{API}/repos/{str_repo}/pulls/{int_pr}") or {}
+    if should_complete_merge(bool_eligible, bool_armed=bool_armed, str_gate_state=gate_state(dict_axes), str_mergeable_state="clean"):
+        dict_fresh = _api("GET", str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}") or {}
         str_mergeable = dict_fresh.get("mergeable_state") or "unknown"
-        if should_complete_merge(bool_eligible, bool_armed, gate_state(dict_axes), str_mergeable):
+        if should_complete_merge(bool_eligible, bool_armed=bool_armed, str_gate_state=gate_state(dict_axes), str_mergeable_state=str_mergeable):
             dict_merged = _api(
                 "PUT",
-                f"{API}/repos/{str_repo}/pulls/{int_pr}/merge",
-                {"merge_method": "squash"},
+                str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}/merge",
+                dict_payload={"merge_method": "squash"},
             )
             if (dict_merged or {}).get("merged"):
                 print("merge: completed (was already mergeable, so auto-merge could not arm)")

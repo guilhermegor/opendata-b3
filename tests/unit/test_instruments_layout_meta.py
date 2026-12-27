@@ -68,7 +68,7 @@ def _write_xlsx(path_dest: Path) -> Path:
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop a synthetic UP2DATA XLSX where the reader expects it."""
 
-    def _fake(str_url: str, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
+    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
         return _write_xlsx(path_dest)
 
     monkeypatch.setattr(http_downloader, "download_file", _fake)

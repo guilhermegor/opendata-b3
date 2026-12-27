@@ -52,7 +52,7 @@ def capture_request(monkeypatch: pytest.MonkeyPatch) -> list[Request]:
 
 
 def test_download_file_issues_a_get_when_no_payload_is_given(
-    capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], *, tmp_path: Path
 ) -> None:
     """The default stays a plain GET with no body — the shape every existing caller relies on."""
     http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out.json")
@@ -63,7 +63,7 @@ def test_download_file_issues_a_get_when_no_payload_is_given(
 
 
 def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
-    capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], *, tmp_path: Path
 ) -> None:
     """A payload turns the request into a POST that carries the body and its declared type.
 
@@ -84,7 +84,7 @@ def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
 
 
 def test_download_file_sends_no_content_type_when_the_caller_declares_none(
-    capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], *, tmp_path: Path
 ) -> None:
     """The seam never infers what the bytes mean — an undeclared type is simply not sent.
 
@@ -99,7 +99,7 @@ def test_download_file_sends_no_content_type_when_the_caller_declares_none(
 
 
 def test_download_file_sends_the_user_agent_the_caller_declares(
-    capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], *, tmp_path: Path
 ) -> None:
     """A declared User-Agent is sent; some B3 hosts refuse urllib's default."""
     http_downloader.download_file(
@@ -124,7 +124,7 @@ def test_redirect_of_a_real_response_raises_an_http_error() -> None:
 
 
 def test_download_file_closes_the_http_error_it_wraps(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
 ) -> None:
     """A refused answer leaves no response open."""
     cls_error = HTTPError("https://example.com/x", 404, "x", HTTPMessage(), BytesIO())
@@ -145,7 +145,7 @@ def test_download_file_closes_the_http_error_it_wraps(
 
 
 def test_download_file_sends_no_user_agent_by_default(
-    capture_request: list[Request], tmp_path: Path
+    capture_request: list[Request], *, tmp_path: Path
 ) -> None:
     """Other readers send the request they sent before."""
     http_downloader.download_file("https://example.com/x", path_dest=tmp_path / "out")
@@ -179,7 +179,7 @@ def count_failing_attempts(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 
 def test_download_file_keeps_the_default_schedule_without_a_policy(
-    count_failing_attempts: list[int], tmp_path: Path
+    count_failing_attempts: list[int], *, tmp_path: Path
 ) -> None:
     """Without a policy the download makes the historical 3 attempts, not 3 x 3."""
     with pytest.raises(OSError, match="boom"):
@@ -188,7 +188,7 @@ def test_download_file_keeps_the_default_schedule_without_a_policy(
 
 
 def test_download_file_honours_a_caller_policy(
-    count_failing_attempts: list[int], tmp_path: Path
+    count_failing_attempts: list[int], *, tmp_path: Path
 ) -> None:
     """A caller policy replaces the default schedule: it alone sets the attempt count."""
     cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
@@ -200,7 +200,7 @@ def test_download_file_honours_a_caller_policy(
 
 
 def test_downloader_for_binds_the_policy_only_when_given(
-    count_failing_attempts: list[int], tmp_path: Path
+    count_failing_attempts: list[int], *, tmp_path: Path
 ) -> None:
     """``downloader_for(None)`` is the plain function; with a policy it carries it."""
     assert http_downloader.downloader_for(None) is http_downloader.download_file
@@ -216,7 +216,7 @@ def test_downloader_for_binds_the_policy_only_when_given(
     "fn_double", [Mock(), lambda str_url, path_dest: path_dest], ids=["mock", "bare-function"]
 )
 def test_downloader_for_accepts_a_replaced_download_seam(
-    fn_double: object, monkeypatch: pytest.MonkeyPatch
+    fn_double: object, *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The ``DownloadFn`` return hint is checked at run time and must not refuse a test double."""
     monkeypatch.setattr(http_downloader, "download_file", fn_double)
@@ -249,7 +249,7 @@ def _readers(cls_policy: RetryPolicy) -> list[object]:
 
 @pytest.mark.parametrize("int_index", range(4))
 def test_every_reader_download_site_honours_the_policy(
-    count_failing_attempts: list[int], int_index: int
+    count_failing_attempts: list[int], *, int_index: int
 ) -> None:
     """Each reader hands its policy to the download: 5 attempts, not the default 3."""
     cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)

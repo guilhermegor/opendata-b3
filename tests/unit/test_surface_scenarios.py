@@ -41,7 +41,7 @@ def ranges(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     list_seen: list[str] = []
 
     def fake(
-        str_url: str, str_range: str, int_timeout_s: int
+        str_url: str, *, str_range: str, int_timeout_s: int
     ) -> tuple[int, dict[str, str], bytes]:
         list_seen.append(str_range)
         n = len(bytes_zip)
@@ -106,7 +106,7 @@ def test_iter_scenarios_filters_days(ranges: list[str]) -> None:
 
 
 def test_list_factors_joins_names_and_status(
-    ranges: list[str], monkeypatch: pytest.MonkeyPatch
+    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """List factors joins names and status."""
     monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", lambda self: {10: "VLRAPT4"})
@@ -136,7 +136,7 @@ def _wrapped_timeout() -> OSError:
     ],
 )
 def test_list_factors_fp_failure_keeps_name_null(
-    ranges: list[str], monkeypatch: pytest.MonkeyPatch, cls_err: Exception, str_status: str
+    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch, cls_err: Exception, str_status: str
 ) -> None:
     """List factors fp failure keeps name null."""
 
@@ -150,7 +150,7 @@ def test_list_factors_fp_failure_keeps_name_null(
 
 
 def test_list_factors_on_fp_error_raise(
-    ranges: list[str], monkeypatch: pytest.MonkeyPatch
+    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """List factors on fp error raise."""
 
@@ -172,7 +172,7 @@ def test_fp_download_uses_300s_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fp download uses 300s timeout."""
     dict_seen: dict[str, object] = {}
 
-    def fake_download(str_url: str, path_dest: object, **kw: object) -> None:
+    def fake_download(str_url: str, *, path_dest: object, **kw: object) -> None:
         dict_seen.update(kw)
         raise TimeoutError("timed out")
 
@@ -197,7 +197,7 @@ def test_fp_names_join_the_columns_the_fp_reader_publishes(
     with zipfile.ZipFile(buf_outer, "w") as zf:
         zf.writestr("FP261207.zip", buf_inner.getvalue())
 
-    def fake_download(str_url: str, path_dest: Path, **kw: object) -> Path:
+    def fake_download(str_url: str, *, path_dest: Path, **kw: object) -> Path:
         path_dest.write_bytes(buf_outer.getvalue())
         return path_dest
 

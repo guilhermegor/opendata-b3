@@ -32,7 +32,10 @@ def test_no_drift_when_mapped_equals_layout() -> None:
     """Identical mapped and layout column sets produce no drift messages."""
     set_cols = frozenset({"TCKR_SYMB", "ISIN", "ASST"})
 
-    assert drift.layout_drift("Instruments", set_cols, set_cols) == []
+    assert (
+        drift.layout_drift("Instruments", frozenset_mapped=set_cols, frozenset_layout=set_cols)
+        == []
+    )
 
 
 def test_reports_a_mapped_column_missing_from_the_layout() -> None:
@@ -40,7 +43,9 @@ def test_reports_a_mapped_column_missing_from_the_layout() -> None:
     set_mapped = frozenset({"TCKR_SYMB", "ISIN"})
     set_layout = frozenset({"TCKR_SYMB"})  # ISIN gone from B3
 
-    list_problems = drift.layout_drift("Instruments", set_mapped, set_layout)
+    list_problems = drift.layout_drift(
+        "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
+    )
 
     assert len(list_problems) == 1
     assert "ISIN" in list_problems[0]
@@ -51,7 +56,9 @@ def test_reports_a_layout_column_the_reader_does_not_map() -> None:
     set_mapped = frozenset({"TCKR_SYMB"})
     set_layout = frozenset({"TCKR_SYMB", "NEW_FIELD"})  # B3 added a field
 
-    list_problems = drift.layout_drift("Instruments", set_mapped, set_layout)
+    list_problems = drift.layout_drift(
+        "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
+    )
 
     assert len(list_problems) == 1
     assert "NEW_FIELD" in list_problems[0]
@@ -59,7 +66,11 @@ def test_reports_a_layout_column_the_reader_does_not_map() -> None:
 
 def test_reports_both_directions_at_once() -> None:
     """A simultaneous removal and addition yields one message each."""
-    list_problems = drift.layout_drift("Instruments", frozenset({"A", "B"}), frozenset({"A", "C"}))
+    list_problems = drift.layout_drift(
+        "Instruments",
+        frozenset_mapped=frozenset({"A", "B"}),
+        frozenset_layout=frozenset({"A", "C"}),
+    )
 
     assert len(list_problems) == 2
 
@@ -118,7 +129,7 @@ def test_mapped_columns_exclude_the_per_type_readers() -> None:
 
 
 def test_an_unreadable_layout_is_a_skip_not_an_absence_of_drift(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A B3 outage reports SKIPPED, never "no layout drift detected".
 
@@ -166,7 +177,7 @@ def test_the_drift_issue_is_told_apart_from_the_catalog_issue() -> None:
 
 
 def test_a_github_failure_does_not_redden_the_job(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Drift still exits 0 when GitHub cannot be reached — it is already on stdout.
 
@@ -174,7 +185,7 @@ def test_a_github_failure_does_not_redden_the_job(
     not turn a scheduled run red.
     """
 
-    def _boom(str_api: str, list_problems: list[str]) -> None:  # noqa: ARG001
+    def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
         raise OSError("GitHub is down")
 
     monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
@@ -187,7 +198,7 @@ def test_a_github_failure_does_not_redden_the_job(
 
 
 def test_a_missing_token_reports_to_stdout_instead_of_crashing(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Without a token the run reports locally rather than raising ``KeyError`` from ``_api``.
 
@@ -215,7 +226,7 @@ def test_a_tracker_on_a_later_page_is_found_instead_of_duplicated(
     list_page_two = [{"number": 999, "state": "closed", "body": f"{drift._ISSUE_MARKER}\nold"}]
     list_calls: list[tuple[str, str]] = []
 
-    def _fake_api(str_method: str, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
+    def _fake_api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
         list_calls.append((str_method, str_url))
         if str_method != "GET":
             return None
@@ -223,7 +234,7 @@ def test_a_tracker_on_a_later_page_is_found_instead_of_duplicated(
 
     monkeypatch.setattr(drift, "_api", _fake_api)
 
-    drift.upsert_issue("https://api.github.com/repos/o/r", ["derivou"])
+    drift.upsert_issue("https://api.github.com/repos/o/r", list_problems=["derivou"])
 
     assert [m for m, _ in list_calls] == ["GET", "GET", "PATCH"], "must PATCH, never POST"
     assert list_calls[-1][1].endswith("/issues/999")
@@ -237,7 +248,7 @@ def test_the_page_walk_stops_on_a_short_page(monkeypatch: pytest.MonkeyPatch) ->
     """
     list_calls: list[str] = []
 
-    def _fake_api(str_method: str, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
+    def _fake_api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
         list_calls.append(str_url)
         return [{"number": 1, "state": "open", "body": "sem marcador"}]
 

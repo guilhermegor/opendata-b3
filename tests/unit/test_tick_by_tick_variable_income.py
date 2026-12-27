@@ -23,7 +23,7 @@ _FIXTURES = Path(__file__).parents[1] / "fixtures" / "bdi_tick_by_tick_variable_
 def test_reads_the_type_2_file(monkeypatch: pytest.MonkeyPatch) -> None:
     """The reader asks for ``type=2`` and types its rows."""
 
-    def _fake_download(str_url: str, path_dest: Path, *args: object, **kwargs: object) -> Path:
+    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
         assert str_url == "https://drp.b3.com.br/rapinegocios/tickercsv/2026-12-22?type=2"
         with zipfile.ZipFile(path_dest, "w") as cls_zip:
             cls_zip.write(_FIXTURES / "trades_2026-12-22.txt", "trades.txt")

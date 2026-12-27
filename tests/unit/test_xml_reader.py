@@ -388,7 +388,7 @@ _XML_COUNTED = _XML.replace(
 _COUNT_PATH = "BizGrpDtls/TtlNbOfMsg"
 
 
-def _write_counted(path_dir: Path, str_declared: str) -> Path:
+def _write_counted(path_dir: Path, *, str_declared: str) -> Path:
     path_xml = path_dir / "counted.xml"
     path_xml.write_text(_XML_COUNTED.format(count=str_declared), encoding="utf-8")
     return path_xml
@@ -409,7 +409,7 @@ def _read_counted(path_xml: Path, **kwargs: object) -> pd.DataFrame:
 
 def test_read_xml_accepts_a_file_whose_declared_count_matches(tmp_path: Path) -> None:
     """A file that declares exactly what it carries reads normally."""
-    df_out = _read_counted(_write_counted(tmp_path, "2"))
+    df_out = _read_counted(_write_counted(tmp_path, str_declared="2"))
 
     assert list(df_out["TICKER_SYMBOL"]) == ["PETR4", "DOLF25"]
 
@@ -424,7 +424,7 @@ def test_read_xml_raises_when_the_file_carries_fewer_records_than_it_declares(
     and dtype gates both pass on a frame that is simply missing its tail.
     """
     with pytest.raises(ValueError, match="declares 3 records but holds 2"):
-        _read_counted(_write_counted(tmp_path, "3"))
+        _read_counted(_write_counted(tmp_path, str_declared="3"))
 
 
 def test_read_xml_counts_records_before_the_row_filter(tmp_path: Path) -> None:
@@ -434,7 +434,9 @@ def test_read_xml_counts_records_before_the_row_filter(tmp_path: Path) -> None:
     the seventeen per-sub-block readers of one heterogeneous source would fail by construction,
     its handful of rows never matching the file's own total.
     """
-    df_out = _read_counted(_write_counted(tmp_path, "2"), str_row_filter="InstrmInf/EqtyInf")
+    df_out = _read_counted(
+        _write_counted(tmp_path, str_declared="2"), str_row_filter="InstrmInf/EqtyInf"
+    )
 
     assert list(df_out["TICKER_SYMBOL"]) == ["PETR4"]
 
@@ -454,7 +456,7 @@ def test_read_xml_verifies_no_count_when_no_path_is_given(tmp_path: Path) -> Non
     usable by a format that declares nothing, without a branch per source.
     """
     df_out = read_xml(
-        _write_counted(tmp_path, "999"),
+        _write_counted(tmp_path, str_declared="999"),
         str_row_tag="InstrmRcrd",
         dict_paths=_DICT_PATHS,
         dict_dtypes={"TICKER_SYMBOL": "str", "ASSET": "str", "ALLOCATION_ROUND_LOT": "int64"},

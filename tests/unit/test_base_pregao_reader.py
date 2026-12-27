@@ -32,7 +32,8 @@ class _SampleReader(_BasePregaoReader):
     cls_contract = _CONTRACT
     dict_dtypes = {"code": "string", "amount": "float64"}
 
-    def build_url(self) -> str:
+    @staticmethod
+    def build_url() -> str:
         """Return the (fake) source URL.
 
         Returns
@@ -124,7 +125,8 @@ def test_missing_required_attr_raises_at_subclass_definition() -> None:
             cls_contract = _CONTRACT
             # dict_dtypes deliberately omitted
 
-            def build_url(self) -> str:
+            @staticmethod
+            def build_url() -> str:
                 return _FAKE_URL
 
 

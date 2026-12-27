@@ -15,7 +15,7 @@ import zipfile
 import pandas as pd
 import pytest
 
-import opendata_b3._internal.utils.http_downloader as http_downloader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import EquitiesFeePublicInformationReader
 from opendata_b3.search_trading_session.equities_fee_public_information import _flatten_group
 

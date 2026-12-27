@@ -64,7 +64,7 @@ def _install_download(
     ) -> Path:
         if list_urls is not None:
             list_urls.append(str_url)
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         dict_table = {
             "columns": [{"name": str_name} for str_name in _COLUMNS],
             "values": list_rows if int_page == 1 else [],

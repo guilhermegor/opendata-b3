@@ -28,7 +28,8 @@ _SPEC = importlib.util.spec_from_file_location(
     "check_contract_drift",
     Path(__file__).resolve().parents[2] / "bin" / "check_contract_drift.py",
 )
-assert _SPEC is not None and _SPEC.loader is not None
+assert _SPEC is not None
+assert _SPEC.loader is not None
 drift = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(drift)
 

@@ -73,7 +73,7 @@ def _parse(str_line: str) -> list[str]:
 )
 def test_parse_line_rejects_malformed_record(str_line: str) -> None:
     """Width, decimal-count and sign violations raise instead of corrupting the value."""
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"^line 1: "):
         _parse(str_line)
 
 

@@ -120,7 +120,8 @@ def test_get_range_sends_a_package_user_agent(monkeypatch: pytest.MonkeyPatch) -
         def __exit__(self, *a: object) -> None:
             return None
 
-        def read(self) -> bytes:
+        @staticmethod
+        def read() -> bytes:
             return b""
 
     def fake_open(cls_request: object, **_k: object) -> _Resp:
@@ -245,7 +246,7 @@ def test_get_range_maps_cut_connection_and_throttling_to_retryable(
 
     for exc in (IncompleteRead(b"x"), _http_error(429)):
         monkeypatch.setattr(remote_zip._OPENER, "open", opener(exc))
-        with pytest.raises(OSError):
+        with pytest.raises(OSError, match=r"range request broke off|HTTP 429"):
             remote_zip._get_range(_URL, str_range="bytes=0-9", int_timeout_s=5)
     monkeypatch.setattr(remote_zip._OPENER, "open", opener(_http_error(404)))
     with pytest.raises(RemoteZipError):

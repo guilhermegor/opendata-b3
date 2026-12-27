@@ -101,7 +101,7 @@ def _requested_page(str_url: str) -> int:
     int
         The page segment of the URL path.
     """
-    return int(str_url.split("?")[0].rsplit("/", 2)[1])
+    return int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
 
 
 def _install_download(

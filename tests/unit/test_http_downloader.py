@@ -18,7 +18,7 @@ from urllib.request import Request
 
 import pytest
 
-import opendata_b3._internal.utils.http_downloader as http_downloader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.retry import RetryPolicy
 from opendata_b3.search_trading_session.index_report import IndexReportReader
 from opendata_b3.search_trading_session.instruments_file_csh import InstrumentsFileCshReader
@@ -37,7 +37,8 @@ class _FakeResponse:
     def __exit__(self, *args: object) -> None:
         return None
 
-    def read(self) -> bytes:
+    @staticmethod
+    def read() -> bytes:
         return b'{"ok": true}'
 
 

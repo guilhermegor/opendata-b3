@@ -531,7 +531,7 @@ def _patch_sorted_pages(monkeypatch: pytest.MonkeyPatch) -> None:
         bytes_payload: bytes | None = None,  # noqa: ARG001
         str_content_type: str | None = None,  # noqa: ARG001
     ) -> Path:
-        int_page = int(str_url.split("?")[0].rstrip("/").split("/")[-2])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rstrip("/").split("/")[-2])
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(dict_pages.get(int_page, _page([])))
         return path_dest

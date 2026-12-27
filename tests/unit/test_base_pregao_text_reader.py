@@ -106,7 +106,9 @@ def test_url_uses_two_digit_year_date() -> None:
 def test_malformed_file_raises(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     """A missing header, a short row or a foreign record type fails loudly."""
     _patch_download(monkeypatch, str_text=str_text)
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError, match=r"first line is not a 01 header|expected a 02 record with 11 fields"
+    ):
         PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
 
@@ -119,7 +121,8 @@ def test_subclass_without_layout_attributes_fails() -> None:
             cls_contract = PRIMITIVE_RISK_FACTORS
             dict_dtypes = {}  # noqa: RUF012
 
-            def build_url(self) -> str:
+            @staticmethod
+            def build_url() -> str:
                 return ""
 
 

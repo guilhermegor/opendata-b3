@@ -32,7 +32,7 @@ def list_waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     list_captured: list[float] = []
     monkeypatch.setattr(
         "opendata_b3._internal.utils.retry.backoff.time.sleep",
-        lambda float_s: list_captured.append(float_s),
+        list_captured.append,
     )
     return list_captured
 

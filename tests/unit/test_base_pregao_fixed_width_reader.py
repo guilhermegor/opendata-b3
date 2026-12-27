@@ -62,7 +62,8 @@ class _Reader(_BasePregaoFixedWidthReader):
     dict_dtypes = {"CODE": "string", "LABEL": "string"}
     list_decimal_cols = ("RATE",)
 
-    def build_url(self) -> str:
+    @staticmethod
+    def build_url() -> str:
         """Return a fake URL.
 
         Returns
@@ -146,7 +147,8 @@ def test_subclass_with_undeclared_sign_column_fails_at_definition() -> None:
             dict_implied_decimals = {"RATE": 3}
             dict_signs = {"RATE": "NOPE"}
 
-            def build_url(self) -> str:
+            @staticmethod
+            def build_url() -> str:
                 """Return a URL.
 
                 Returns

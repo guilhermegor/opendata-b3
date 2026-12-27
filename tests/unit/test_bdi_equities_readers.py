@@ -194,7 +194,7 @@ def _install_download(
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         dict_table = {
             "columns": [{"name": str_name} for str_name in list_cols],
             "values": list_rows if int_page == 1 else [],

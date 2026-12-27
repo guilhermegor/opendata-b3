@@ -115,7 +115,7 @@ def test_margin_scenarios_url_and_malformed_amount(monkeypatch: pytest.MonkeyPat
     )
     str_bad = _CN.replace("+00000000000386700", "+0000000000038.700")
     _patch(monkeypatch, bytes_zip=_nested({"CENLIQWEB.txt": str_bad}))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="invalid literal for int"):
         DerivativesMarketMarginScenariosReader(_SESSION).read()
 
 
@@ -153,7 +153,9 @@ def test_maximum_margin_malformed_file_raises(
 ) -> None:
     """A missing header, an orphan MTM or a short record fails loudly."""
     _patch(monkeypatch, bytes_zip=_nested({"MaximumTheoreticalMargin.csv": str_text}))
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError, match=r"first line is not a 3-field header|line 2: unexpected record"
+    ):
         MaximumTheoreticalMarginReader(_SESSION).read()
 
 

@@ -69,7 +69,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         bool_after = "DerivativesAfter" in str_url
         list_cols = _COLS_AFTER if bool_after else _COLS
         list_rows = (_ROWS_AFTER if bool_after else _ROWS) if int_page == 1 else []

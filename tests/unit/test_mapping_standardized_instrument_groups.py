@@ -155,5 +155,7 @@ def test_other_widths_or_malformed_file_raises(
 ) -> None:
     """Only 9 or 11 fields read; 8, 10, 12, a foreign record type or no header fail loudly."""
     _patch_download(monkeypatch, str_text=str_text)
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError, match=r"first line is not a 01 header|expected a 02 record with 11 fields"
+    ):
         MappingStandardizedInstrumentGroupsReader(date(2026, 12, 4)).read()

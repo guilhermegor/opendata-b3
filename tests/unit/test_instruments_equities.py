@@ -333,7 +333,7 @@ def _install_download(
         str_content_type: str | None = None,
     ) -> Path:
         list_urls.append(str_url)
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         str_values = dict_pages.get(int_page, "[]")
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_text(

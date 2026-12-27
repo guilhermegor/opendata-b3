@@ -28,7 +28,7 @@ import zipfile
 import pytest
 
 from opendata_b3._internal.config.contracts import INSTRUMENTS_FILE
-import opendata_b3._internal.utils.http_downloader as http_downloader
+from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import InstrumentsFileReader
 
 

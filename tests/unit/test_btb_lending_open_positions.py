@@ -87,7 +87,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         bytes_payload: bytes | None = None,
         str_content_type: str | None = None,
     ) -> Path:
-        int_page = int(str_url.split("?")[0].rsplit("/", 2)[1])
+        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
         dict_page = {"table": {**dict_payload["table"], "values": []}}
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(

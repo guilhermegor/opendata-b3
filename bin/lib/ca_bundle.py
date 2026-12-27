@@ -33,7 +33,7 @@ RE_PEM_BLOCK = re.compile(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE--
 
 
 def collect_sources(str_corporate: str, *, path_out: pathlib.Path) -> list:
-    """Return every candidate CA source, corporate certificate first.
+    """Return the corporate certificate and the CA files the environment names, in that order.
 
     Order matters: index 0 is the corporate CA, so the caller can tell "trust we added"
     from "trust that was already there".
@@ -59,37 +59,73 @@ def collect_sources(str_corporate: str, *, path_out: pathlib.Path) -> list:
         if str_existing and pathlib.Path(str_existing) not in {path_out, path_corporate}:
             list_sources.append(str_existing)
 
-    try:
-        import certifi  # noqa: PLC0415 -- optional dependency, imported lazily
-    except ModuleNotFoundError:
-        print("certifi not importable — union built without it", file=sys.stderr)
-        return list_sources
-    list_sources.append(certifi.where())
-
     return list_sources
 
 
-def read_system_roots() -> str:
-    """Return the root certificates that this Python trusts by default, as PEM text.
+def read_public_roots() -> str:
+    """Return the public root certificates, from ``certifi`` and from this Python, as PEM text.
 
-    They stand in for ``certifi``, which cannot be installed behind the proxy before the
-    corporate CA is wired.
+    ``certifi`` cannot be installed behind the proxy before the corporate CA is wired, so the
+    roots that Python trusts by default stand in for it. ``SSL_CERT_FILE`` is dropped first: it
+    redirects those roots, often to the corporate CA itself, and it is a source already.
 
     Returns
     -------
     str
-        The certificates; empty when the system has none.
+        The certificates; empty when there are none.
     """
-    return "".join(
+    os.environ.pop("SSL_CERT_FILE", None)
+    str_roots = "".join(
         map(
             ssl.DER_cert_to_PEM_cert,
             ssl.create_default_context().get_ca_certs(binary_form=True),
         )
     )
+    try:
+        import certifi  # noqa: PLC0415 -- optional dependency, imported lazily
+    except ModuleNotFoundError:
+        print("certifi not importable — union built without it", file=sys.stderr)
+        return str_roots
+    return read_source(certifi.where()) + str_roots
 
 
-def dedupe_certificates(list_sources: list) -> tuple:
-    """Read every source, and the system's roots, and return the unique certificates.
+def read_source(str_source: str) -> str:
+    """Return the text of a CA file, empty when it does not exist.
+
+    Parameters
+    ----------
+    str_source : str
+        Path to the file.
+
+    Returns
+    -------
+    str
+        The content.
+    """
+    path_source = pathlib.Path(str_source)
+    if not path_source.is_file():
+        return ""
+    return path_source.read_text(encoding="utf-8", errors="replace")
+
+
+def index_certificates(str_text: str) -> dict:
+    """Return the certificates of a PEM text, keyed by their content without white space.
+
+    Parameters
+    ----------
+    str_text : str
+        PEM text, with any number of certificates.
+
+    Returns
+    -------
+    dict
+        ``{content: PEM block}``, in the order of the text.
+    """
+    return {"".join(str_block.split()): str_block for str_block in RE_PEM_BLOCK.findall(str_text)}
+
+
+def merge_certificates(list_sources: list) -> tuple:
+    """Merge the certificates of every source and of the public roots.
 
     Parameters
     ----------
@@ -100,31 +136,19 @@ def dedupe_certificates(list_sources: list) -> tuple:
     Returns
     -------
     tuple
-        ``(list_blocks, int_non_corporate)`` — the unique PEM blocks in first-seen order,
-        and how many certificates the sources OTHER than the corporate one hold, duplicates
-        included: a corporate file that already is a full bundle is not a narrow one.
+        ``(list_blocks, bool_narrow)`` — the unique PEM blocks, corporate ones first, and
+        whether they hold no trust besides the corporate one. A copy or a part of the corporate
+        file is no other trust. A corporate file that contains the public roots already is a
+        full bundle.
     """
-    list_blocks: list[str] = []
-    set_bodies: set[str] = set()
-    int_non_corporate = 0
+    dict_corporate = index_certificates(read_source(list_sources[0]))
+    dict_public = index_certificates(read_public_roots())
+    dict_existing = index_certificates("".join(map(read_source, list_sources[1:])))
 
-    list_texts = [
-        pathlib.Path(str_source).read_text(encoding="utf-8", errors="replace")
-        if pathlib.Path(str_source).is_file()
-        else ""
-        for str_source in list_sources
-    ]
-    for int_index, str_text in enumerate([*list_texts, read_system_roots()]):
-        for str_block in RE_PEM_BLOCK.findall(str_text):
-            if int_index > 0:
-                int_non_corporate += 1
-            str_body = "".join(str_block.split())
-            if str_body in set_bodies:
-                continue
-            set_bodies.add(str_body)
-            list_blocks.append(str_block)
-
-    return list_blocks, int_non_corporate
+    dict_union = {**dict_corporate, **dict_existing, **dict_public}
+    bool_full_bundle = bool(dict_public) and dict_public.keys() < dict_corporate.keys()
+    bool_narrow = dict_union.keys() == dict_corporate.keys() and not bool_full_bundle
+    return list(dict_union.values()), bool_narrow
 
 
 def main() -> int:
@@ -138,13 +162,13 @@ def main() -> int:
     """
     path_out = pathlib.Path(os.environ["BX_CA_OUT"])
     list_sources = collect_sources(os.environ["BX_CA_CORPORATE"], path_out=path_out)
-    list_blocks, int_non_corporate = dedupe_certificates(list_sources)
+    list_blocks, bool_narrow = merge_certificates(list_sources)
 
     if not list_blocks:
         print("No certificates found for the union bundle", file=sys.stderr)
         return 1
 
-    if int_non_corporate == 0:
+    if bool_narrow:
         print(
             "Refusing to write a CA bundle containing ONLY the corporate certificate: that "
             "narrows the trust store instead of widening it. Install certifi (pip install "

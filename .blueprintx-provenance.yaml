@@ -1,6 +1,6 @@
 tier: lib-minimal
 review_bot_roster: false
-blueprintx_version: unknown
-blueprintx_commit: 0a3d10d4a28d77c6b8cd7c16fc2d446ab29b5ead
+blueprintx_version: 5.0.17
+blueprintx_commit: 9df9e2a5b45d3b312eeee11467fa8c9bab6df3e0
 scaffold_commit: 0a3d10d4a28d77c6b8cd7c16fc2d446ab29b5ead
 scaffolded_at: 2026-07-22T14:43:20Z

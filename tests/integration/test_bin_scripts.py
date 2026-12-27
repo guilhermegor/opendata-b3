@@ -23,6 +23,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import time
@@ -522,6 +523,161 @@ def test_bundle_construction_refuses_when_only_the_corporate_ca_is_available(
     assert cls_run.returncode != 0, "a corporate-only bundle must not be written"
     assert not (path_bin / "ca_bundle.pem").exists()
     assert "narrows the trust store" in cls_run.stderr
+
+
+def _run_ca_bundle(
+    tmp_path: Path,
+    *,
+    str_corporate: str,
+    str_existing: str,
+    str_public: str,
+) -> subprocess.CompletedProcess:
+    """Run ``ca_bundle.py`` with chosen CA files and without the roots of this host.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest temporary directory.
+    str_corporate : str
+        PEM text of the corporate file.
+    str_existing : str
+        PEM text of the file that ``SSL_CERT_FILE`` names.
+    str_public : str
+        PEM text of the ``certifi`` file.
+
+    Returns
+    -------
+    subprocess.CompletedProcess
+        The finished process; the bundle, if any, is ``out.pem`` in ``tmp_path``.
+    """
+    _write(tmp_path / "corporate.pem", str_text=str_corporate)
+    _write(tmp_path / "existing.pem", str_text=str_existing)
+    _write(tmp_path / "public.pem", str_text=str_public)
+    str_where = str(tmp_path / "public.pem")
+    _write(tmp_path / "certifi.py", str_text=f"def where():\n    return {str_where!r}\n")
+    _write(
+        tmp_path / "sitecustomize.py",
+        str_text="import ssl\nssl.SSLContext.load_default_certs = lambda *a, **k: None\n",
+    )
+    dict_env = {k: v for k, v in os.environ.items() if k not in _CA_ENV_VARS}
+    dict_env["PYTHONPATH"] = str(tmp_path)
+    dict_env["SSL_CERT_FILE"] = str(tmp_path / "existing.pem")
+    dict_env["BX_CA_CORPORATE"] = str(tmp_path / "corporate.pem")
+    dict_env["BX_CA_OUT"] = str(tmp_path / "out.pem")
+    return subprocess.run(  # noqa: S603 - fixed argv
+        [sys.executable, str(_bin_script("lib") / "ca_bundle.py")],
+        env=dict_env,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+
+
+@pytest.mark.parametrize("str_existing", [_fake_pem("Q09SUA=="), _fake_pem("SU5URVI=")])
+def test_a_part_of_the_corporate_chain_is_no_other_trust(
+    tmp_path: Path, *, str_existing: str
+) -> None:
+    """A bundle with only corporate certificates is refused, whatever file repeats them.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest temporary directory.
+    str_existing : str
+        PEM text that repeats one certificate of the corporate chain.
+    """
+    cls_run = _run_ca_bundle(
+        tmp_path,
+        str_corporate=_fake_pem("Q09SUA==") + _fake_pem("SU5URVI="),
+        str_existing=str_existing,
+        str_public="",
+    )
+
+    assert cls_run.returncode == 1, cls_run.stderr
+    assert not (tmp_path / "out.pem").exists()
+
+
+def test_an_exact_copy_of_the_corporate_ca_is_no_other_trust(tmp_path: Path) -> None:
+    """``SSL_CERT_FILE`` on another file with the same certificate adds no trust.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest temporary directory.
+    """
+    cls_run = _run_ca_bundle(
+        tmp_path,
+        str_corporate=_fake_pem("Q09SUA=="),
+        str_existing=_fake_pem("Q09SUA=="),
+        str_public="",
+    )
+
+    assert cls_run.returncode == 1, cls_run.stderr
+    assert not (tmp_path / "out.pem").exists()
+
+
+def test_a_corporate_file_with_the_public_roots_is_accepted(tmp_path: Path) -> None:
+    """A corporate file that already is a full bundle is not a narrow one.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest temporary directory.
+    """
+    cls_run = _run_ca_bundle(
+        tmp_path,
+        str_corporate=_fake_pem("Q09SUA==") + _fake_pem("UFVCTElD"),
+        str_existing="",
+        str_public=_fake_pem("UFVCTElD"),
+    )
+
+    assert cls_run.returncode == 0, cls_run.stderr
+    assert cls_run.stdout.strip() == "2"
+
+
+def test_ssl_cert_file_on_the_corporate_ca_does_not_hide_the_system_roots(
+    tmp_path: Path,
+) -> None:
+    """``SSL_CERT_FILE`` redirects Python's default roots, so they must be read without it.
+
+    Behind a proxy that variable often already names the corporate certificate. Read through it,
+    the "system roots" are that one certificate, and a corporate-only bundle gets written. The
+    corporate certificate must parse here, so it is a real one, taken from this host.
+    """
+    path_bin = tmp_path / "bin"
+    _materialise_bin_lib(path_bin)
+    path_corporate = path_bin / "corporate_ca.pem"
+    bytes_der = ssl.create_default_context().get_ca_certs(binary_form=True)
+    _skip_unless(bool(bytes_der), str_reason="this host has no system root certificates")
+    path_corporate.write_text(ssl.DER_cert_to_PEM_cert(bytes_der[0]), encoding="utf-8")
+
+    dict_env = {k: v for k, v in os.environ.items() if k not in _CA_ENV_VARS}
+    _write(
+        tmp_path / "sitecustomize.py",
+        str_text="import sys\nsys.modules['certifi'] = None\n",
+    )
+    dict_env["PYTHONPATH"] = str(tmp_path)
+    dict_env["SSL_CERT_FILE"] = str(path_corporate)
+
+    str_bash = shutil.which("bash") or "bash"
+    str_script = (
+        f'source "{path_bin}/lib/common.sh"; source "{path_bin}/lib/bootstrap.sh"; '
+        f'BIN_DIR="{path_bin}"; PYTHON="$(command -v python3 || command -v python)"; '
+        f'CA_BUNDLE_PEM="{path_bin}/ca_bundle.pem"; '
+        f'build_union_ca_bundle "{path_corporate}"'
+    )
+    cls_run = subprocess.run(  # noqa: S603 - fixed argv
+        [str_bash, "-c", str_script],
+        env=dict_env,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert cls_run.returncode == 0, cls_run.stderr
+    str_bundle = (path_bin / "ca_bundle.pem").read_text(encoding="utf-8")
+    assert str_bundle.count("BEGIN CERTIFICATE") > 1
 
 
 def test_corporate_ca_wiring_never_disables_verification_for_pypi() -> None:

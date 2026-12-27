@@ -85,11 +85,21 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_the_forward_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiDerivativesForwardsMostTradedReader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's Forward table for the requested session."""
     str_url = BdiDerivativesForwardsMostTradedReader(_DATE).build_url(1)
-
     assert "/Forward/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL names B3's Forward table for the requested session."""
+    str_url = BdiDerivativesForwardsMostTradedReader(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
 
 
@@ -98,94 +108,143 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesForwardsMostTradedReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_each_row_once_despite_the_echoing_endpoint() -> None:
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Five rows, five distinct tickers — the echoed pages are never requested."""
-    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
-
     assert len(df_out) == 5
+
+
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
+    """Five rows, five distinct tickers — the echoed pages are never requested."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize("str_col", BDI_DERIVATIVES_FORWARDS_MOST_TRADED.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries the seven source columns, the eighth unnamed value dropped."""
-    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_DERIVATIVES_FORWARDS_MOST_TRADED.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """The frame carries the seven source columns, the eighth unnamed value dropped."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_term_as_int64(df_out: pd.DataFrame) -> None:
+    """The frame carries the seven source columns, the eighth unnamed value dropped."""
     assert str(df_out["TERM"].dtype) == "Int64"
+
+
+def test_read_types_trad_qty_as_int64(df_out: pd.DataFrame) -> None:
+    """The frame carries the seven source columns, the eighth unnamed value dropped."""
     assert str(df_out["TRAD_QTY"].dtype) == "Int64"
+
+
+def test_read_keeps_the_term_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The frame carries the seven source columns, the eighth unnamed value dropped."""
     assert df_out["TERM"].iloc[0] == 47
+
+
+def test_read_keeps_the_trad_qty_value_of_row_4(df_out: pd.DataFrame) -> None:
+    """The frame carries the seven source columns, the eighth unnamed value dropped."""
     assert df_out["TRAD_QTY"].iloc[4] == 3077000
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_padded_text_is_kept_as_the_source_sends_it() -> None:
+def test_read_keeps_the_tckr_symb_value_of_row_1(df_out: pd.DataFrame) -> None:
     """The ticker and class keep B3's own padding — no data is rewritten."""
-    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
-
     assert df_out["TCKR_SYMB"].iloc[1] == "ENEVA       ON      NM"
+
+
+def test_read_keeps_the_cod_value_of_row_1(df_out: pd.DataFrame) -> None:
+    """The ticker and class keep B3's own padding — no data is rewritten."""
     assert df_out["COD"].iloc[1] == "ON      NM"
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_FORWARDS_MOST_TRADED.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = set(BdiDerivativesForwardsMostTradedReader.dict_dtypes) | set(
         BdiDerivativesForwardsMostTradedReader.list_decimal_cols
     )
-
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_numbers_keep_the_source_text_exactly() -> None:
+def test_closing_price_is_exact(df_out: pd.DataFrame) -> None:
     """Closing price, volume and share equal the source's printed digits — no float noise."""
-    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
     sr_last = df_out.iloc[4]
-
     assert sr_last["CLOSING"] == Decimal("33.88")
+
+
+def test_traded_volume_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
+    """Closing price, volume and share equal the source's printed digits — no float noise."""
+    sr_last = df_out.iloc[4]
     assert sr_last["VLM_TRADED_DAY"] == Decimal("104248.76000000001")
+
+
+def test_share_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
+    """Closing price, volume and share equal the source's printed digits — no float noise."""
+    sr_last = df_out.iloc[4]
     assert sr_last["PART"] == Decimal("39.929929915641054")
+
+
+def test_read_returns_part_as_decimals(df_out: pd.DataFrame) -> None:
+    """Closing price, volume and share equal the source's printed digits — no float noise."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PART"])
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_derivatives_forwards_most_traded").all()
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
     assert (
         daily_bulletin.BdiDerivativesForwardsMostTradedReader
         is BdiDerivativesForwardsMostTradedReader
     )
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert "BdiDerivativesForwardsMostTradedReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert not hasattr(opendata_b3, "BdiDerivativesForwardsMostTradedReader")
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_decimals_come_from_source_text_not_a_float_round_trip(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_read_keeps_the_closing_text_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["XXXX       ON      NM","ON      NM",30,64.50,100,1.10,0.123456789012345678,null]]',
     )
     df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
-
     assert str(df_out["CLOSING"].iloc[0]) == "64.50"
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_vlm_traded_day_text_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["XXXX       ON      NM","ON      NM",30,64.50,100,1.10,0.123456789012345678,null]]',
+    )
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
     assert str(df_out["VLM_TRADED_DAY"].iloc[0]) == "1.10"
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_part_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["XXXX       ON      NM","ON      NM",30,64.50,100,1.10,0.123456789012345678,null]]',
+    )
+    df_out = BdiDerivativesForwardsMostTradedReader(_DATE).read()
     assert df_out["PART"].iloc[0] == Decimal("0.123456789012345678")
 
 
@@ -222,7 +281,7 @@ def _read_logging(
     [(_NOV_PAIR, "NVIDIA CORP DRN ED"), (_DEC_PAIR, "PETROBRAS   PN  ED  N2")],
 )
 @pytest.mark.usefixtures("_patch_download")
-def test_a_row_repeated_under_two_codes_warns_and_is_kept(
+def test_a_row_repeated_under_two_codes_is_kept(
     monkeypatch: pytest.MonkeyPatch, *, str_rows: str, str_asset: str
 ) -> None:
     """One warning names the asset; both rows come back as served.
@@ -237,20 +296,74 @@ def test_a_row_repeated_under_two_codes_warns_and_is_kept(
         The asset the warning must name.
     """
     df_out, list_warnings = _read_logging(monkeypatch, str_rows=str_rows)
-
     list_served = [list_row[:7] for list_row in json.loads(str_rows, parse_float=Decimal)]
     assert df_out.iloc[:, :7].to_numpy().tolist() == list_served
+
+
+@pytest.mark.parametrize(
+    ("str_rows", "str_asset"),
+    [(_NOV_PAIR, "NVIDIA CORP DRN ED"), (_DEC_PAIR, "PETROBRAS   PN  ED  N2")],
+)
+@pytest.mark.usefixtures("_patch_download")
+def test_a_row_repeated_under_two_codes_warns_once(
+    monkeypatch: pytest.MonkeyPatch, *, str_rows: str, str_asset: str
+) -> None:
+    """One warning names the asset; both rows come back as served.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to swap the served rows.
+    str_rows : str
+        The two real rows.
+    str_asset : str
+        The asset the warning must name.
+    """
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows=str_rows)
     assert len(list_warnings) == 1
+
+
+@pytest.mark.parametrize(
+    ("str_rows", "str_asset"),
+    [(_NOV_PAIR, "NVIDIA CORP DRN ED"), (_DEC_PAIR, "PETROBRAS   PN  ED  N2")],
+)
+@pytest.mark.usefixtures("_patch_download")
+def test_the_warning_names_the_repeated_asset(
+    monkeypatch: pytest.MonkeyPatch, *, str_rows: str, str_asset: str
+) -> None:
+    """One warning names the asset; both rows come back as served.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to swap the served rows.
+    str_rows : str
+        The two real rows.
+    str_asset : str
+        The asset the warning must name.
+    """
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows=str_rows)
     assert str_asset in list_warnings[0]
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_one_asset_in_two_maturities_keeps_both_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Different terms are different trades."""
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows=_TWO_MATURITIES)
+    assert len(df_out) == 2
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_one_asset_in_two_maturities_repeats_the_symbol(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Different terms are different trades."""
+    df_out, list_warnings = _read_logging(monkeypatch, str_rows=_TWO_MATURITIES)
+    assert not df_out["TCKR_SYMB"].is_unique
 
 
 @pytest.mark.usefixtures("_patch_download")
 def test_one_asset_in_two_maturities_does_not_warn(monkeypatch: pytest.MonkeyPatch) -> None:
     """Different terms are different trades."""
     df_out, list_warnings = _read_logging(monkeypatch, str_rows=_TWO_MATURITIES)
-
-    assert len(df_out) == 2
-    assert not df_out["TCKR_SYMB"].is_unique
     assert list_warnings == []
 
 

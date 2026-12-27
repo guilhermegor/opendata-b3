@@ -58,32 +58,86 @@ def test_build_url_without_date_raises() -> None:
         DerivativesMarketConsiderationFactorsReader().build_url()
 
 
-def test_read_types_columns_and_handles_both_record_widths(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_read_returns_every_fixture_row(monkeypatch: pytest.MonkeyPatch) -> None:
     """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
     _serve(monkeypatch, list_lines=_LINES)
-
     df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
-
     assert len(df_out) == 4
+
+
+def test_read_keeps_the_signed_weights_to_seven_places(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert df_out["INFERIDO_FATOR_PONDERACAO"].tolist() == [
         Decimal("0.8928600"),
         Decimal("0.8055000"),
         Decimal("-0.1752000"),
         Decimal("1.0000000"),
     ]
+
+
+def test_read_keeps_the_strike_to_three_places(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert df_out["INFERIDO_PRECO_EXERCICIO"].tolist()[1] == Decimal("5100.000")
+
+
+def test_read_returns_the_types(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert df_out["INFERIDO_TIPO"].tolist() == ["N", "CEN", "VEN", "N"]
+
+
+def test_read_aligns_the_fpr_code_of_the_narrow_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert df_out["INFERIDO_CODIGO_FPR"].tolist()[3] == "MBRFO2H26"
+
+
+def test_read_aligns_the_instrument_code_of_the_narrow_row(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert df_out["INFERIDO_CODIGO_INSTRUMENTO"].tolist()[3] == "MBRFOH26"
+
+
+def test_read_keeps_the_inferido_data_vencimento_value_of_row_3(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert df_out["INFERIDO_DATA_VENCIMENTO"].iloc[3] == date(2026, 3, 20)
+
+
+def test_read_keeps_the_inferido_data_base_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert df_out["INFERIDO_DATA_BASE"].iloc[0] == date(2026, 2, 6)
+
+
+def test_read_returns_field_48(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert df_out["INFERIDO_CAMPO_48"].tolist() == ["02"] * 4
+
+
+def test_read_publishes_no_undocumented_column(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Signed Decimals with 7 places, strike with 3, and the 86-character row aligned."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2026, 2, 5)).read()
     assert not any(str_col.startswith("UNDOC") for str_col in df_out.columns)
 
 
-def test_read_zero_maturity_date_is_null(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_leaves_inferido_data_vencimento_all_null(monkeypatch: pytest.MonkeyPatch) -> None:
     """The ``00000000`` maturity of the 2017-2020 ``OZ1`` records reads as null."""
     _serve(
         monkeypatch,
@@ -91,10 +145,21 @@ def test_read_zero_maturity_date_is_null(monkeypatch: pytest.MonkeyPatch) -> Non
             "20200604OZ15000500000000OZ10005               N02000000000000000+0000000000010000000"
         ],
     )
-
     df_out = DerivativesMarketConsiderationFactorsReader(date(2020, 6, 3)).read()
-
     assert df_out["INFERIDO_DATA_VENCIMENTO"].isna().all()
+
+
+def test_read_keeps_the_inferido_codigo_fpr_value_of_row_0(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The ``00000000`` maturity of the 2017-2020 ``OZ1`` records reads as null."""
+    _serve(
+        monkeypatch,
+        list_lines=[
+            "20200604OZ15000500000000OZ10005               N02000000000000000+0000000000010000000"
+        ],
+    )
+    df_out = DerivativesMarketConsiderationFactorsReader(date(2020, 6, 3)).read()
     assert df_out["INFERIDO_CODIGO_FPR"].iloc[0] == "OZ150005"
 
 

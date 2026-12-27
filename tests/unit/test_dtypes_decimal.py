@@ -15,21 +15,29 @@ import pytest
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 
 
-def test_text_becomes_an_exact_decimal() -> None:
+def test_read_keeps_the_vlm_value_of_row_0() -> None:
     """A numeric string is converted without passing through a binary float.
 
     ``float("1984223115.42")`` is ``1984223115.4200000762939453125``; the assertion below is
     exact equality precisely because that near-miss is the whole failure mode.
     """
     df_in = pd.DataFrame({"VLM": ["1984223115.42", "0.01"]})
-
     df_out = apply_dtypes(df_in, list_decimal_cols=["VLM"])
-
     assert df_out["VLM"].iloc[0] == Decimal("1984223115.42")
+
+
+def test_read_keeps_the_vlm_value_of_row_1() -> None:
+    """A numeric string is converted without passing through a binary float.
+
+    ``float("1984223115.42")`` is ``1984223115.4200000762939453125``; the assertion below is
+    exact equality precisely because that near-miss is the whole failure mode.
+    """
+    df_in = pd.DataFrame({"VLM": ["1984223115.42", "0.01"]})
+    df_out = apply_dtypes(df_in, list_decimal_cols=["VLM"])
     assert df_out["VLM"].iloc[1] == Decimal("0.01")
 
 
-def test_the_source_scale_is_preserved_not_chosen() -> None:
+def test_read_keeps_the_price_text_of_row_0() -> None:
     """Trailing zeros survive: the source's own scale is the scale, unrounded and unpadded.
 
     No precision is *decided* at ingestion. ``1.50`` stays two-decimal and ``1.5000`` stays
@@ -37,11 +45,31 @@ def test_the_source_scale_is_preserved_not_chosen() -> None:
     quantising it here would discard evidence a warehouse may need.
     """
     df_in = pd.DataFrame({"PRICE": ["1.50", "1.5000", "2"]})
-
     df_out = apply_dtypes(df_in, list_decimal_cols=["PRICE"])
-
     assert str(df_out["PRICE"].iloc[0]) == "1.50"
+
+
+def test_read_keeps_the_price_text_of_row_1() -> None:
+    """Trailing zeros survive: the source's own scale is the scale, unrounded and unpadded.
+
+    No precision is *decided* at ingestion. ``1.50`` stays two-decimal and ``1.5000`` stays
+    four, because how many decimals a value carries is information the source published —
+    quantising it here would discard evidence a warehouse may need.
+    """
+    df_in = pd.DataFrame({"PRICE": ["1.50", "1.5000", "2"]})
+    df_out = apply_dtypes(df_in, list_decimal_cols=["PRICE"])
     assert str(df_out["PRICE"].iloc[1]) == "1.5000"
+
+
+def test_read_keeps_the_price_text_of_row_2() -> None:
+    """Trailing zeros survive: the source's own scale is the scale, unrounded and unpadded.
+
+    No precision is *decided* at ingestion. ``1.50`` stays two-decimal and ``1.5000`` stays
+    four, because how many decimals a value carries is information the source published —
+    quantising it here would discard evidence a warehouse may need.
+    """
+    df_in = pd.DataFrame({"PRICE": ["1.50", "1.5000", "2"]})
+    df_out = apply_dtypes(df_in, list_decimal_cols=["PRICE"])
     assert str(df_out["PRICE"].iloc[2]) == "2"
 
 
@@ -52,11 +80,16 @@ def test_decimals_sum_exactly() -> None:
     are individually invisible and collectively a reconciliation failure.
     """
     df_in = pd.DataFrame({"VLM": ["0.10", "0.20", "0.30"]})
-
     df_out = apply_dtypes(df_in, list_decimal_cols=["VLM"])
-
     assert sum(df_out["VLM"]) == Decimal("0.60")
-    # Pinned for contrast — the same arithmetic in binary floats misses 0.60 entirely.
+
+
+def test_binary_floats_do_not_sum_exactly() -> None:
+    """Aggregating stays exact — this is what the warehouse does to these columns.
+
+    Summed as floats, ``0.01`` five hundred thousand times drifts off ``5000.00``; the errors
+    are individually invisible and collectively a reconciliation failure.
+    """
     assert 0.10 + 0.20 + 0.30 != 0.60
 
 

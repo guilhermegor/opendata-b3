@@ -12,6 +12,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import opendata_b3
@@ -76,11 +77,21 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_the_derivatives_operation_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiDerivativesSummaryTradesReader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's DerivativesOperation2 table for the requested session."""
     str_url = BdiDerivativesSummaryTradesReader(_DATE).build_url(1)
-
     assert "/DerivativesOperation2/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL names B3's DerivativesOperation2 table for the requested session."""
+    str_url = BdiDerivativesSummaryTradesReader(_DATE).build_url(1)
     assert "/2026-12-10/2026-12-10/" in str_url
 
 
@@ -89,31 +100,39 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesSummaryTradesReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_each_row_once_keyed_by_order() -> None:
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Four rows, four distinct ORDER_COL values; the ticker is empty on totals."""
-    df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
-
     assert len(df_out) == 4
+
+
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
+    """Four rows, four distinct ORDER_COL values; the ticker is empty on totals."""
     assert not df_out.duplicated(["ORDER_COL"]).any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize("str_col", BDI_DERIVATIVES_SUMMARY_TRADES.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries the ten source columns, the eleventh unnamed value dropped."""
-    df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_DERIVATIVES_SUMMARY_TRADES.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """The frame carries the ten source columns, the eleventh unnamed value dropped."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_order_col_as_int64(df_out: pd.DataFrame) -> None:
+    """The frame carries the ten source columns, the eleventh unnamed value dropped."""
     assert str(df_out["ORDER_COL"].dtype) == "Int64"
+
+
+def test_read_types_nmbr_trades_day_as_int64(df_out: pd.DataFrame) -> None:
+    """The frame carries the ten source columns, the eleventh unnamed value dropped."""
     assert str(df_out["NMBR_TRADES_DAY"].dtype) == "Int64"
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_SUMMARY_TRADES.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
@@ -121,46 +140,72 @@ def test_every_source_column_is_explicitly_typed() -> None:
         | set(BdiDerivativesSummaryTradesReader.list_date_cols or ())
         | set(BdiDerivativesSummaryTradesReader.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_volumes_are_exact_decimals() -> None:
+def test_read_keeps_the_total_vlm_rs_value_of_row_0(df_out: pd.DataFrame) -> None:
     """Total volumes equal the source's printed digits as Decimal."""
-    df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
-
     assert df_out["TOTAL_VLM_RS"].iloc[0] == Decimal("645629554")
+
+
+def test_read_keeps_the_total_vlm_us_value_of_row_3(df_out: pd.DataFrame) -> None:
+    """Total volumes equal the source's printed digits as Decimal."""
     assert df_out["TOTAL_VLM_US"].iloc[3] == Decimal("1160339819116")
+
+
+def test_read_returns_total_vlm_rs_as_decimals(df_out: pd.DataFrame) -> None:
+    """Total volumes equal the source's printed digits as Decimal."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["TOTAL_VLM_RS"])
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_derivatives_summary_trades").all()
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
     assert daily_bulletin.BdiDerivativesSummaryTradesReader is BdiDerivativesSummaryTradesReader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert "BdiDerivativesSummaryTradesReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert not hasattr(opendata_b3, "BdiDerivativesSummaryTradesReader")
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_decimals_come_from_source_text_not_a_float_round_trip(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_read_keeps_the_total_vlm_rs_text_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["X","C","M","D","T",1,2,10.50,0.123456789012345678,1,null]]',
     )
     df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
-
     assert str(df_out["TOTAL_VLM_RS"].iloc[0]) == "10.50"
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_total_vlm_rs_exponent_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["X","C","M","D","T",1,2,10.50,0.123456789012345678,1,null]]',
+    )
+    df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
     assert df_out["TOTAL_VLM_RS"].iloc[0].as_tuple().exponent == -2
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_total_vlm_us_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["X","C","M","D","T",1,2,10.50,0.123456789012345678,1,null]]',
+    )
+    df_out = BdiDerivativesSummaryTradesReader(_DATE).read()
     assert df_out["TOTAL_VLM_US"].iloc[0] == Decimal("0.123456789012345678")

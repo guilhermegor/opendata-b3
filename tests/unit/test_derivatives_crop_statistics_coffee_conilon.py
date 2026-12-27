@@ -13,6 +13,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import opendata_b3
@@ -73,46 +74,72 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch(monkeypatch, str_rows=_LIVE_ROWS)
 
 
-def test_reader_targets_the_cnl_harvest_coffe_approv_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's CNLHarvestCoffeApprov table for the requested session."""
     str_url = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).build_url(1)
-
     assert "/CNLHarvestCoffeApprov/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL names B3's CNLHarvestCoffeApprov table for the requested session."""
+    str_url = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
+
+
+def test_pagination_is_declared_on_the_reader() -> None:
+    """The one-page pagination mode is declared on the class itself."""
+    assert "int_max_pages" in vars(BdiDerivativesCropStatisticsCoffeeConilonReader)
 
 
 def test_reader_is_declared_single_page() -> None:
     """The one-page pagination mode is declared on the class itself."""
-    assert "int_max_pages" in vars(BdiDerivativesCropStatisticsCoffeeConilonReader)
     assert BdiDerivativesCropStatisticsCoffeeConilonReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_each_row_once() -> None:
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """One row, one crop, no duplicated sort key."""
-    df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
-
     assert len(df_out) == 1
+
+
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
+    """One row, one crop, no duplicated sort key."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize("str_col", BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries the eight source columns, the ninth unnamed value dropped."""
-    df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """The frame carries the eight source columns, the ninth unnamed value dropped."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_tota_as_int64(df_out: pd.DataFrame) -> None:
+    """The frame carries the eight source columns, the ninth unnamed value dropped."""
     assert str(df_out["TOTA"].dtype) == "Int64"
+
+
+def test_read_keeps_the_tota_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The frame carries the eight source columns, the ninth unnamed value dropped."""
     assert df_out["TOTA"].iloc[0] == 20
+
+
+def test_read_keeps_the_des_agio_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The frame carries the eight source columns, the ninth unnamed value dropped."""
     assert df_out["DES_AGIO"].iloc[0] == 20
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_CONILON.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
@@ -120,45 +147,53 @@ def test_every_source_column_is_explicitly_typed() -> None:
         | set(BdiDerivativesCropStatisticsCoffeeConilonReader.list_date_cols)
         | set(BdiDerivativesCropStatisticsCoffeeConilonReader.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_share_is_a_decimal() -> None:
+def test_read_keeps_the_perce_value_of_row_0(df_out: pd.DataFrame) -> None:
     """The live share is an exact Decimal."""
-    df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
-
     assert df_out["PERCE"].iloc[0] == Decimal("100")
+
+
+def test_read_returns_perce_as_decimals(df_out: pd.DataFrame) -> None:
+    """The live share is an exact Decimal."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PERCE"])
 
 
-def test_share_keeps_the_source_text_including_trailing_zero(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_share_keeps_its_value(monkeypatch: pytest.MonkeyPatch) -> None:
     """``33.30`` keeps exponent -2; a float round-trip would give ``33.3`` (exponent -1)."""
     _patch(monkeypatch, str_rows=_TRAILING_ZERO_ROWS)
-
     df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
-
     cls_share = df_out["PERCE"].iloc[0]
     assert cls_share == Decimal("33.30")
+
+
+def test_share_keeps_its_trailing_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``33.30`` keeps exponent -2; a float round-trip would give ``33.3`` (exponent -1)."""
+    _patch(monkeypatch, str_rows=_TRAILING_ZERO_ROWS)
+    df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
+    cls_share = df_out["PERCE"].iloc[0]
     assert cls_share.as_tuple().exponent == -2
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiDerivativesCropStatisticsCoffeeConilonReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_derivatives_crop_statistics_coffee_conilon").all()
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
     assert (
         daily_bulletin.BdiDerivativesCropStatisticsCoffeeConilonReader
         is BdiDerivativesCropStatisticsCoffeeConilonReader
     )
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert "BdiDerivativesCropStatisticsCoffeeConilonReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert not hasattr(opendata_b3, "BdiDerivativesCropStatisticsCoffeeConilonReader")

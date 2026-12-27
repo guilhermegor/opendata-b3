@@ -15,6 +15,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import opendata_b3
@@ -87,94 +88,141 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
     return _set_rows
 
 
-def test_reader_targets_the_distrion_coffe_location_endpoint() -> None:
+@pytest.fixture
+def df_out(serve: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return _READER(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's DistrionCoffeLocation table for the requested session."""
     str_url = _READER(_DATE).build_url(1)
-
     assert "/DistrionCoffeLocation/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL names B3's DistrionCoffeLocation table for the requested session."""
+    str_url = _READER(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
+
+
+def test_pagination_is_declared_on_the_reader() -> None:
+    """Page 2 repeats page 1, so the pagination is declared, not inherited."""
+    assert "int_max_pages" in vars(_READER)
 
 
 def test_reader_is_declared_single_page() -> None:
     """Page 2 repeats page 1, so the pagination is declared, not inherited."""
-    assert "int_max_pages" in vars(_READER)
     assert _READER.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("serve")
-def test_read_returns_each_row_once_despite_the_echoing_endpoint() -> None:
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Two rows, two distinct locations — the echoed pages are never requested."""
-    df_out = _READER(_DATE).read()
-
     assert len(df_out) == 2
+
+
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
+    """Two rows, two distinct locations — the echoed pages are never requested."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-@pytest.mark.usefixtures("serve")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize(
+    "str_col", BDI_DERIVATIVES_PRODUCTION_BATCH_FORMATION_45_COFFEE.output_columns
+)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries the eight source columns, the ninth unnamed value dropped."""
-    df_out = _READER(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_DERIVATIVES_PRODUCTION_BATCH_FORMATION_45_COFFEE.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """The frame carries the eight source columns, the ninth unnamed value dropped."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_keeps_an_accented_location_name(df_out: pd.DataFrame) -> None:
+    """The frame carries the eight source columns, the ninth unnamed value dropped."""
     assert df_out["TCKR_SYMB"].iloc[1].endswith("ABC ARMAZÉM BRA")
+
+
+def test_read_types_base_as_int64(df_out: pd.DataFrame) -> None:
+    """The frame carries the eight source columns, the ninth unnamed value dropped."""
     assert str(df_out["BASE"].dtype) == "Int64"
+
+
+def test_read_keeps_the_des_agio_value_of_row_1(df_out: pd.DataFrame) -> None:
+    """The frame carries the eight source columns, the ninth unnamed value dropped."""
     assert df_out["DES_AGIO"].iloc[1] == 75
 
 
-@pytest.mark.usefixtures("serve")
-def test_all_null_batch_quant_is_kept_not_dropped() -> None:
+def test_read_keeps_the_batch_quant_column(df_out: pd.DataFrame) -> None:
     """The source column is null on every row; it stays, typed, rather than being dropped."""
-    df_out = _READER(_DATE).read()
-
     assert "BATCH_QUANT" in df_out.columns
+
+
+def test_read_types_batch_quant_as_int64(df_out: pd.DataFrame) -> None:
+    """The source column is null on every row; it stays, typed, rather than being dropped."""
     assert str(df_out["BATCH_QUANT"].dtype) == "Int64"
+
+
+def test_read_leaves_batch_quant_all_null(df_out: pd.DataFrame) -> None:
+    """The source column is null on every row; it stays, typed, rather than being dropped."""
     assert df_out["BATCH_QUANT"].isna().all()
 
 
-@pytest.mark.usefixtures("serve")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
-    df_out = _READER(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_PRODUCTION_BATCH_FORMATION_45_COFFEE.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
         set(_READER.dict_dtypes) | set(_READER.list_date_cols) | set(_READER.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("serve")
-def test_share_keeps_the_source_text_exactly() -> None:
+def test_read_keeps_the_perce_value_of_row_0(df_out: pd.DataFrame) -> None:
     """The share equals the source's printed digits, noise included — never re-rounded."""
-    df_out = _READER(_DATE).read()
-
     assert df_out["PERCE"].iloc[0] == Decimal("4")
+
+
+def test_read_keeps_the_perce_value_of_row_1(df_out: pd.DataFrame) -> None:
+    """The share equals the source's printed digits, noise included — never re-rounded."""
     assert df_out["PERCE"].iloc[1] == Decimal("14.000000000000002")
+
+
+def test_read_returns_perce_as_decimals(df_out: pd.DataFrame) -> None:
+    """The share equals the source's printed digits, noise included — never re-rounded."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PERCE"])
 
 
-def test_share_trailing_zero_proves_text_not_float(serve: Callable) -> None:
+def test_share_keeps_its_value(serve: Callable) -> None:
     """``7.10`` keeps its exponent: a float round-trip would collapse it to ``7.1``."""
     serve(_TRAILING_ZERO_ROWS)
     cls_share = _READER(_DATE).read()["PERCE"].iloc[0]
-
     assert cls_share == Decimal("7.10")
+
+
+def test_share_keeps_its_trailing_zero(serve: Callable) -> None:
+    """``7.10`` keeps its exponent: a float round-trip would collapse it to ``7.1``."""
+    serve(_TRAILING_ZERO_ROWS)
+    cls_share = _READER(_DATE).read()["PERCE"].iloc[0]
     assert cls_share.as_tuple().exponent == -2
 
 
-@pytest.mark.usefixtures("serve")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = _READER(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_derivatives_production_batch_formation_45_coffee").all()
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
     assert daily_bulletin.BdiDerivativesProductionBatchFormation45CoffeeReader is _READER
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert "BdiDerivativesProductionBatchFormation45CoffeeReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert not hasattr(opendata_b3, "BdiDerivativesProductionBatchFormation45CoffeeReader")

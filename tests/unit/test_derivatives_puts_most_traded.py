@@ -13,6 +13,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import opendata_b3
@@ -63,11 +64,21 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_the_options_selling_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiDerivativesPutsMostTradedReader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's OptionsSelling table for the requested session."""
     str_url = BdiDerivativesPutsMostTradedReader(_DATE).build_url(1)
-
     assert "/OptionsSelling/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL names B3's OptionsSelling table for the requested session."""
+    str_url = BdiDerivativesPutsMostTradedReader(_DATE).build_url(1)
     assert "/2026-12-10/2026-12-10/" in str_url
 
 
@@ -76,31 +87,39 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesPutsMostTradedReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_each_row_once_despite_the_echoing_endpoint() -> None:
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Five rows, five distinct tickers — the echoed pages are never requested."""
-    df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
-
     assert len(df_out) == 5
+
+
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
+    """Five rows, five distinct tickers — the echoed pages are never requested."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize("str_col", BDI_DERIVATIVES_PUTS_MOST_TRADED.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries the five source columns, the sixth unnamed value dropped."""
-    df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_DERIVATIVES_PUTS_MOST_TRADED.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """The frame carries the five source columns, the sixth unnamed value dropped."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_keeps_the_due_date_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The frame carries the five source columns, the sixth unnamed value dropped."""
     assert df_out["DUE_DATE"].iloc[0] == date(2026, 12, 11)
+
+
+def test_read_returns_a_plain_date_not_a_timestamp(df_out: pd.DataFrame) -> None:
+    """The frame carries the five source columns, the sixth unnamed value dropped."""
     assert type(df_out["DUE_DATE"].iloc[0]) is date
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_PUTS_MOST_TRADED.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
@@ -108,49 +127,91 @@ def test_every_source_column_is_explicitly_typed() -> None:
         | set(BdiDerivativesPutsMostTradedReader.list_date_cols)
         | set(BdiDerivativesPutsMostTradedReader.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_numbers_keep_the_source_text_exactly() -> None:
+def test_exercise_price_is_exact(df_out: pd.DataFrame) -> None:
     """Strike, volume and share equal the source's printed digits — no binary-float noise."""
-    df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
     sr_first = df_out.iloc[1]
-
     assert sr_first["EXER_PRIC"] == Decimal("67.39")
+
+
+def test_traded_volume_is_exact(df_out: pd.DataFrame) -> None:
+    """Strike, volume and share equal the source's printed digits — no binary-float noise."""
+    sr_first = df_out.iloc[1]
     assert sr_first["VLM_TRADED_DAY"] == Decimal("39405.451")
+
+
+def test_share_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
+    """Strike, volume and share equal the source's printed digits — no binary-float noise."""
+    sr_first = df_out.iloc[1]
     assert sr_first["PART"] == Decimal("3.4569239687598867")
+
+
+def test_read_returns_part_as_decimals(df_out: pd.DataFrame) -> None:
+    """Strike, volume and share equal the source's printed digits — no binary-float noise."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PART"])
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_derivatives_puts_most_traded").all()
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the macro-section; the flat root export does not exist."""
     assert daily_bulletin.BdiDerivativesPutsMostTradedReader is BdiDerivativesPutsMostTradedReader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert "BdiDerivativesPutsMostTradedReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert not hasattr(opendata_b3, "BdiDerivativesPutsMostTradedReader")
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_decimals_come_from_source_text_not_a_float_round_trip(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_read_keeps_the_exer_pric_text_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
     """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
     )
     df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
-
     assert str(df_out["EXER_PRIC"].iloc[0]) == "64.50"
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_exer_pric_exponent_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
+    )
+    df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
     assert df_out["EXER_PRIC"].iloc[0].as_tuple().exponent == -2
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_vlm_traded_day_exponent_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
+    )
+    df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
     assert df_out["VLM_TRADED_DAY"].iloc[0].as_tuple().exponent == -2
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_part_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+    monkeypatch.setattr(
+        f"{__name__}._RAW_ROWS",
+        '[["XXXXA100","2026-12-18T20:59:59",64.50,1.10,0.123456789012345678,null]]',
+    )
+    df_out = BdiDerivativesPutsMostTradedReader(_DATE).read()
     assert df_out["PART"].iloc[0] == Decimal("0.123456789012345678")

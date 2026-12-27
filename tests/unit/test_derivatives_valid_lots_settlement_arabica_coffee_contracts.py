@@ -105,88 +105,135 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_download(monkeypatch, str_raw_rows=_RAW_ROWS)
 
 
-def test_reader_targets_the_arabica_endpoint_unsorted_and_paginated() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return Reader(_DATE).read()
+
+
+def test_url_targets_the_endpoint_page() -> None:
     """The URL names ``ValidLotsSettle``, carries no ``?sort=`` and reads to the empty page."""
     str_url = Reader(_DATE).build_url(1)
-
     assert str_url.endswith("/ValidLotsSettle/2026-12-10/2026-12-10/1/1000")
+
+
+def test_reader_is_declared_unsorted() -> None:
+    """The URL names ``ValidLotsSettle``, carries no ``?sort=`` and reads to the empty page."""
     assert Reader.str_sort is None
+
+
+def test_reader_is_declared_paginated() -> None:
+    """The URL names ``ValidLotsSettle``, carries no ``?sort=`` and reads to the empty page."""
     assert Reader.int_max_pages is None
 
 
-def test_read_stops_at_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_returns_every_fixture_row(monkeypatch: pytest.MonkeyPatch) -> None:
     """A one-page session costs two requests: the page, then the empty page that ends it."""
     list_urls: list[str] = []
     _install_download(monkeypatch, str_raw_rows=_RAW_ROWS, list_urls=list_urls)
-
     df_out = Reader(_DATE).read()
-
     assert len(df_out) == 6
+
+
+def test_read_requests_two_pages_then_stops(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A one-page session costs two requests: the page, then the empty page that ends it."""
+    list_urls: list[str] = []
+    _install_download(monkeypatch, str_raw_rows=_RAW_ROWS, list_urls=list_urls)
+    Reader(_DATE).read()
     assert [str_url.rsplit("/", 2)[1] for str_url in list_urls] == ["1", "2"]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_one_row_per_tier() -> None:
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
     """The tier label is unique per row; the expiration code alone is not."""
-    df_out = Reader(_DATE).read()
-
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
+
+
+def test_read_returns_a_single_expiration_code(df_out: pd.DataFrame) -> None:
+    """The tier label is unique per row; the expiration code alone is not."""
     assert set(df_out["TCKR"]) == {"Z26"}
+
+
+def test_read_keeps_the_tckr_symb_value_of_row_1(df_out: pd.DataFrame) -> None:
+    """The tier label is unique per row; the expiration code alone is not."""
     assert df_out["TCKR_SYMB"].iloc[1] == "Z26  - Vértice 0.5"
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> None:
     """The nine source columns arrive typed as declared, in the source order."""
-    df_out = Reader(_DATE).read()
-    tuple_counts = ("AGIO", "BASE", "DES_AGIO", "NON_STANDARD", "TOTAL")
-
     assert list(df_out.columns[:9]) == list(CONTRACT.tuple_required)
+
+
+def test_read_types_the_lot_counts_as_int64(df_out: pd.DataFrame) -> None:
+    """The nine source columns arrive typed as declared, in the source order."""
+    tuple_counts = ("AGIO", "BASE", "DES_AGIO", "NON_STANDARD", "TOTAL")
     assert [df_out[str_col].dtype.name for str_col in tuple_counts] == ["Int64"] * 5
+
+
+def test_read_keeps_the_base_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The nine source columns arrive typed as declared, in the source order."""
     assert df_out["BASE"].iloc[0] == 165
+
+
+def test_read_keeps_the_total_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The nine source columns arrive typed as declared, in the source order."""
     assert df_out["TOTAL"].iloc[0] == 516
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_total_is_the_sum_of_the_lot_categories() -> None:
+def test_total_is_the_sum_of_the_lot_categories(df_out: pd.DataFrame) -> None:
     """``TOTAL`` is ``AGIO + BASE + DES_AGIO + NON_STANDARD`` on every live row."""
-    df_out = Reader(_DATE).read()
     ser_sum = df_out["AGIO"] + df_out["BASE"] + df_out["DES_AGIO"] + df_out["NON_STANDARD"]
-
     assert (ser_sum == df_out["TOTAL"]).all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_percentages_are_exact_decimals() -> None:
+def test_percentages_are_exact(df_out: pd.DataFrame) -> None:
     """Percentages equal the source's printed digits as Decimal, never a binary float."""
-    df_out = Reader(_DATE).read()
-
     assert df_out["PERCE"].tolist()[:3] == [Decimal("96.09"), Decimal("0.56"), Decimal("0.19")]
+
+
+def test_discount_percentages_are_exact(df_out: pd.DataFrame) -> None:
+    """Percentages equal the source's printed digits as Decimal, never a binary float."""
     assert df_out["PERCE_DESAGIO"].tolist()[:3] == [Decimal("0"), Decimal("0.5"), Decimal("10")]
+
+
+def test_read_returns_perce_as_decimals(df_out: pd.DataFrame) -> None:
+    """Percentages equal the source's printed digits as Decimal, never a binary float."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PERCE"])
 
 
-def test_decimals_keep_a_trailing_zero_through_the_exponent(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_read_keeps_the_perce_text_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
     """``96.10`` stays ``96.10`` (exponent -2); a float round-trip would print ``96.1``."""
     _install_download(
         monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
     )
-
     df_out = Reader(_DATE).read()
-
     assert str(df_out["PERCE"].iloc[0]) == "96.10"
+
+
+def test_read_keeps_the_perce_exponent_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``96.10`` stays ``96.10`` (exponent -2); a float round-trip would print ``96.1``."""
+    _install_download(
+        monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
+    )
+    df_out = Reader(_DATE).read()
     assert df_out["PERCE"].iloc[0].as_tuple().exponent == -2
+
+
+def test_read_keeps_the_perce_desagio_exponent_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``96.10`` stays ``96.10`` (exponent -2); a float round-trip would print ``96.1``."""
+    _install_download(
+        monkeypatch, str_raw_rows='[["Z26","Z26  - V\\u00E9rtice 0.0",0,1,1,0,2,96.10,0.50,null]]'
+    )
+    df_out = Reader(_DATE).read()
     assert df_out["PERCE_DESAGIO"].iloc[0].as_tuple().exponent == -2
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
+def test_the_unnamed_null_tail_is_not_published(df_out: pd.DataFrame) -> None:
     """The tenth position is dropped: it is always null, and no column names it."""
-    df_out = Reader(_DATE).read()
-
     assert not [str_col for str_col in df_out.columns if str_col.startswith("Unnamed")]
+
+
+def test_the_contract_ends_at_the_last_named_column(df_out: pd.DataFrame) -> None:
+    """The tenth position is dropped: it is always null, and no column names it."""
     assert CONTRACT.tuple_required[-1] == "PERCE_DESAGIO"
 
 
@@ -200,61 +247,92 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
         Reader(_DATE).read()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_field_names_are_kept_as_the_source_sends_them() -> None:
+def test_reader_declares_no_field_renames(df_out: pd.DataFrame) -> None:
     """No rename: every column traces straight back to the payload's field name."""
-    df_out = Reader(_DATE).read()
-
     assert Reader.dict_field_renames is None
+
+
+def test_read_keeps_the_source_field_names(df_out: pd.DataFrame) -> None:
+    """No rename: every column traces straight back to the payload's field name."""
     assert {"AGIO", "BASE", "DES_AGIO", "NON_STANDARD", "PERCE"} <= set(df_out.columns)
+
+
+def test_read_publishes_no_inferred_column(df_out: pd.DataFrame) -> None:
+    """No rename: every column traces straight back to the payload's field name."""
     assert not [str_col for str_col in df_out.columns if str_col.startswith("INFERIDO_")]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
-    df_out = Reader(_DATE).read()
     set_provenance = set(CONTRACT.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = set(Reader.dict_dtypes) | set(Reader.list_decimal_cols)
-
     assert set_source_cols == set_declared
+
+
+def test_reader_declares_no_date_columns(df_out: pd.DataFrame) -> None:
+    """No source column reaches the frame with a pandas-inferred dtype."""
     assert Reader.list_date_cols is None
 
 
-def test_a_session_without_data_is_an_empty_contract_frame(
+def test_a_session_without_data_is_a_frame(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A holiday (2026-11-20) or weekend (2026-12-06) returns no rows; the contract still holds."""
+    _install_download(monkeypatch, str_raw_rows="[]")
+    df_out = Reader(date(2026, 11, 20)).read()
+    assert isinstance(df_out, pd.DataFrame)
+
+
+def test_a_session_without_data_has_no_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A holiday (2026-11-20) or weekend (2026-12-06) returns no rows; the contract still holds."""
+    _install_download(monkeypatch, str_raw_rows="[]")
+    df_out = Reader(date(2026, 11, 20)).read()
+    assert df_out.empty
+
+
+def test_a_session_without_data_keeps_the_contract_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday (2026-11-20) or weekend (2026-12-06) returns no rows; the contract still holds."""
     _install_download(monkeypatch, str_raw_rows="[]")
-
     df_out = Reader(date(2026, 11, 20)).read()
-
-    assert isinstance(df_out, pd.DataFrame)
-    assert df_out.empty
     assert list(df_out.columns[:9]) == list(CONTRACT.tuple_required)
 
 
 def test_the_contract_is_full_column() -> None:
     """A column B3 adds is reported as drift."""
     assert CONTRACT.bool_full_column is True
+
+
+def test_the_contract_requires_every_source_column() -> None:
+    """A column B3 adds is reported as drift."""
     assert len(CONTRACT.tuple_required) == len(_COLUMNS)
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key and the first page URL."""
-    df_out = Reader(_DATE).read()
-
     assert (
         df_out["source_key"] == "bdi_derivatives_valid_lots_settlement_arabica_coffee_contracts"
     ).all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Provenance carries this dataset's key and the first page URL."""
     assert df_out["url"].iloc[0].endswith("/ValidLotsSettle/2026-12-10/2026-12-10/1/1000")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the section; the package root exports no readers."""
     str_name = "BdiDerivativesValidLotsSettlementArabicaCoffeeContractsReader"
     assert getattr(daily_bulletin, str_name) is Reader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the section; the package root exports no readers."""
+    str_name = "BdiDerivativesValidLotsSettlementArabicaCoffeeContractsReader"
     assert str_name in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the section; the package root exports no readers."""
+    str_name = "BdiDerivativesValidLotsSettlementArabicaCoffeeContractsReader"
     assert not hasattr(opendata_b3, str_name)

@@ -42,7 +42,7 @@ import json
 from operator import methodcaller
 from pathlib import Path
 import re
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import pandas as pd
 
@@ -153,12 +153,12 @@ def _br_decimal_text(value: object) -> str | None:
 
 
 @type_checker
-def _require_same_total(dict_payload: _Payload, *, int_page: int, int_total_records: int) -> None:
+def _require_same_total(dict_payload: object, *, int_page: int, int_total_records: int) -> None:
     """Refuse a record total that changes between pages.
 
     Parameters
     ----------
-    dict_payload : _Payload
+    dict_payload : object
         The page.
     int_page : int
         Its number.
@@ -170,14 +170,12 @@ def _require_same_total(dict_payload: _Payload, *, int_page: int, int_total_reco
     ValueError
         If the total differs.
     """
-    if int(dict_payload["page"]["totalRecords"]) != int_total_records:
+    if int(cast("_Payload", dict_payload)["page"]["totalRecords"]) != int_total_records:
         raise ValueError(f"{_SOURCE_KEY}: totalRecords changed on page {int_page}")
 
 
 @type_checker
-def _require_page_rows(
-    list_rows: object, *, int_page: int, int_total_pages: int
-) -> None:
+def _require_page_rows(list_rows: object, *, int_page: int, int_total_pages: int) -> None:
     """Refuse an empty page.
 
     Parameters
@@ -316,7 +314,7 @@ class HistoricalSigmaReader(IngestionReader):
         with raw_workspace(self.path_raw) as path_dir:
             list_rows, list_pages = self._read_all_pages(fn_download, path_dir=path_dir)
             return stamp_provenance(
-                self._to_frame(list_rows),
+                self._to_frame(cast("list[dict[str, object]]", list_rows)),
                 str_url=self.build_url(1),
                 cls_contract=HISTORICAL_SIGMA,
                 str_content_hash=hash_artifacts(list_pages),
@@ -325,7 +323,7 @@ class HistoricalSigmaReader(IngestionReader):
 
     def _read_all_pages(
         self, fn_download: http_downloader.DownloadFn, *, path_dir: Path
-    ) -> tuple[list[dict[str, object]], list[Path]]:
+    ) -> tuple[list[object], list[Path]]:
         """Download every page the first one declares and check the totals.
 
         Parameters
@@ -341,11 +339,11 @@ class HistoricalSigmaReader(IngestionReader):
             Rows and page files.
         """
         list_pages: list[Path] = []
-        list_rows: list[dict[str, object]] = []
+        list_rows: list[object] = []
         fn_fetch = partial(
             self._fetch_page, fn_download=fn_download, path_dir=path_dir, list_pages=list_pages
         )
-        dict_first = fn_fetch(1)
+        dict_first = cast("_Payload", fn_fetch(1))
         int_total_pages = int(dict_first["page"]["totalPages"])
         int_total_records = int(dict_first["page"]["totalRecords"])
         iter_payloads = itertools.chain([dict_first], map(fn_fetch, range(2, int_total_pages + 1)))
@@ -353,7 +351,7 @@ class HistoricalSigmaReader(IngestionReader):
             _require_same_total(
                 dict_payload, int_page=int_page, int_total_records=int_total_records
             )
-            list_page_rows = dict_payload["results"]
+            list_page_rows = cast("_Payload", dict_payload)["results"]
             _require_page_rows(list_page_rows, int_page=int_page, int_total_pages=int_total_pages)
             list_rows.extend(list_page_rows)
             self._cls_logger.log_message(
@@ -371,7 +369,7 @@ class HistoricalSigmaReader(IngestionReader):
         fn_download: http_downloader.DownloadFn,
         path_dir: Path,
         list_pages: list[Path],
-    ) -> _Payload:
+    ) -> object:
         """Download and parse one page.
 
         Parameters
@@ -387,7 +385,7 @@ class HistoricalSigmaReader(IngestionReader):
 
         Returns
         -------
-        _Payload
+        object
             The parsed payload.
         """
         path_page = fn_download(

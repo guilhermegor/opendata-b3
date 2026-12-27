@@ -34,7 +34,7 @@ import itertools
 import json
 from operator import methodcaller
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import pandas as pd
 
@@ -253,7 +253,10 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
             list_rows, list_pages, dict_header = self._read_all_pages(
                 fn_download, path_dir=path_dir
             )
-            df_typed = self._to_frame(list_rows, dict_header=dict_header)
+            df_typed = self._to_frame(
+                cast("list[dict[str, object]]", list_rows),
+                dict_header=cast("dict[str, object]", dict_header),
+            )
             return stamp_provenance(
                 df_typed,
                 str_url=self.build_url(1),
@@ -264,7 +267,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
 
     def _read_all_pages(
         self, fn_download: http_downloader.DownloadFn, *, path_dir: Path
-    ) -> tuple[list[dict[str, object]], list[Path], dict[str, object]]:
+    ) -> tuple[list[object], list[Path], object]:
         """Download every page the first one declares and check the total.
 
         Parameters
@@ -280,17 +283,17 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
             Rows, page files and the header block.
         """
         list_pages: list[Path] = []
-        list_rows: list[dict[str, object]] = []
+        list_rows: list[object] = []
         fn_fetch = partial(
             self._fetch_page, fn_download=fn_download, path_dir=path_dir, list_pages=list_pages
         )
-        dict_first = fn_fetch(1)
+        dict_first = cast("_Payload", fn_fetch(1))
         dict_header = dict_first["header"]
         int_total_pages = int(dict_first["page"]["totalPages"])
         int_total_records = int(dict_first["page"]["totalRecords"])
         iter_payloads = itertools.chain([dict_first], map(fn_fetch, range(2, int_total_pages + 1)))
         for int_page, dict_payload in enumerate(iter_payloads, start=1):
-            list_page_rows = dict_payload["results"]
+            list_page_rows = cast("_Payload", dict_payload)["results"]
             self._require_page_rows(
                 list_page_rows, int_page=int_page, int_total_pages=int_total_pages
             )
@@ -310,7 +313,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         fn_download: http_downloader.DownloadFn,
         path_dir: Path,
         list_pages: list[Path],
-    ) -> _Payload:
+    ) -> object:
         """Download and parse one page.
 
         Parameters
@@ -326,7 +329,7 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
 
         Returns
         -------
-        _Payload
+        object
             The parsed payload.
         """
         path_page = fn_download(
@@ -438,12 +441,12 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
             list_decimal_cols=_DECIMAL_COLS,
         )
 
-    def _require_known_fields(self, dict_row: dict[str, object]) -> None:
+    def _require_known_fields(self, dict_row: object) -> None:
         """Refuse a row with an undeclared field.
 
         Parameters
         ----------
-        dict_row : dict of {str: object}
+        dict_row : object
             One row.
 
         Raises
@@ -451,6 +454,6 @@ class _BaseTheoreticalPortfolioReader(IngestionReader):
         ValueError
             If it has one.
         """
-        set_unknown = set(dict_row) - _ROW_FIELDS
+        set_unknown = set(cast("dict[str, object]", dict_row)) - _ROW_FIELDS
         if set_unknown:
             raise ValueError(f"{self.str_source_key}: unknown row field(s) {sorted(set_unknown)}")

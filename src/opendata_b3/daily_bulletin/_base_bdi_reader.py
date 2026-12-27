@@ -100,7 +100,7 @@ from datetime import date
 from decimal import Decimal
 import json
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import pandas as pd
 
@@ -717,12 +717,12 @@ class _BaseBdiReader(IngestionReader):
             return self._frame_from_node(dict_table)
         return self._frame_from_tree(dict_table)
 
-    def _frame_from_tree(self, dict_table: _Table) -> pd.DataFrame:
+    def _frame_from_tree(self, dict_table: object) -> pd.DataFrame:
         """Stack the leaf tables of a tree, each with the labels that lead to it.
 
         Parameters
         ----------
-        dict_table : _Table
+        dict_table : object
             The root table.
 
         Returns
@@ -730,7 +730,7 @@ class _BaseBdiReader(IngestionReader):
         pandas.DataFrame
             The stacked rows.
         """
-        list_leaves = self._list_leaves(dict_table)
+        list_leaves = self._list_leaves(cast("_Table", dict_table))
         self._require_same_headers(list_leaves)
         return _concat_non_empty(
             [self._frame_from_leaf(dict_leaf, tuple_path=path) for path, dict_leaf in list_leaves]
@@ -759,12 +759,12 @@ class _BaseBdiReader(IngestionReader):
                 f"{self.str_source_key}: children send different headers: {sorted(set_headers)}"
             )
 
-    def _frame_from_leaf(self, dict_leaf: _Table, *, tuple_path: tuple[str, ...]) -> pd.DataFrame:
+    def _frame_from_leaf(self, dict_leaf: object, *, tuple_path: tuple[str, ...]) -> pd.DataFrame:
         """Build one leaf's frame, with a column per tree level in front.
 
         Parameters
         ----------
-        dict_leaf : _Table
+        dict_leaf : object
             The leaf table.
         tuple_path : tuple of str
             The labels leading to it.
@@ -774,7 +774,7 @@ class _BaseBdiReader(IngestionReader):
         pandas.DataFrame
             The rows; an empty leaf gets no label column.
         """
-        df_leaf = self._frame_from_node(dict_leaf)
+        df_leaf = self._frame_from_node(cast("_Table", dict_leaf))
         if df_leaf.empty:
             return df_leaf
         self._insert_labels(df_leaf, tuple_path=tuple_path)
@@ -833,30 +833,28 @@ class _BaseBdiReader(IngestionReader):
         ]
 
     def _require_leaf(
-        self, dict_node: _Table, *, tuple_path: tuple[str, ...], list_children: list[_Table]
+        self, dict_node: object, *, tuple_path: tuple[str, ...], list_children: object
     ) -> None:
         """Refuse a node at leaf depth that has children or no values list.
 
         Parameters
         ----------
-        dict_node : _Table
+        dict_node : object
             The node.
         tuple_path : tuple of str
             The labels leading to it.
-        list_children : list[_Table]
+        list_children : object
             Its children.
         """
         self._require_no_children(list_children, tuple_path=tuple_path)
         self._require_values(dict_node, tuple_path=tuple_path)
 
-    def _require_no_children(
-        self, list_children: list[_Table], *, tuple_path: tuple[str, ...]
-    ) -> None:
+    def _require_no_children(self, list_children: object, *, tuple_path: tuple[str, ...]) -> None:
         """Refuse an undeclared tree level.
 
         Parameters
         ----------
-        list_children : list[_Table]
+        list_children : object
             The leaf's children.
         tuple_path : tuple of str
             The labels leading to it.
@@ -869,12 +867,12 @@ class _BaseBdiReader(IngestionReader):
         if list_children:
             raise ValueError(f"{self.str_source_key}: {tuple_path} has undeclared children")
 
-    def _require_values(self, dict_node: _Table, *, tuple_path: tuple[str, ...]) -> None:
+    def _require_values(self, dict_node: object, *, tuple_path: tuple[str, ...]) -> None:
         """Refuse a leaf without a values list.
 
         Parameters
         ----------
-        dict_node : _Table
+        dict_node : object
             The leaf.
         tuple_path : tuple of str
             The labels leading to it.
@@ -884,11 +882,11 @@ class _BaseBdiReader(IngestionReader):
         ValueError
             If it has none.
         """
-        if "values" not in dict_node:
+        if "values" not in cast("_Table", dict_node):
             raise ValueError(f"{self.str_source_key}: {tuple_path} has no values list")
 
     def _child_names(
-        self, dict_node: _Table, *, tuple_path: tuple[str, ...], list_children: list[_Table]
+        self, dict_node: object, *, tuple_path: tuple[str, ...], list_children: object
     ) -> list[str]:
         """Return the labels of an inner node's children, after checking the node.
 
@@ -897,11 +895,11 @@ class _BaseBdiReader(IngestionReader):
 
         Parameters
         ----------
-        dict_node : _Table
+        dict_node : object
             The node.
         tuple_path : tuple of str
             The labels leading to it.
-        list_children : list[_Table]
+        list_children : object
             Its children.
 
         Returns
@@ -912,18 +910,19 @@ class _BaseBdiReader(IngestionReader):
         self._require_no_rows(dict_node, tuple_path=tuple_path)
         self._require_children(list_children, tuple_path=tuple_path)
         list_names = [
-            (dict_child.get("friendlyName") or "").strip() for dict_child in list_children
+            (dict_child.get("friendlyName") or "").strip()
+            for dict_child in cast("list[_Table]", list_children)
         ]
         self._require_named(list_names)
         self._require_distinct(list_names)
         return list_names
 
-    def _require_no_rows(self, dict_node: _Table, *, tuple_path: tuple[str, ...]) -> None:
+    def _require_no_rows(self, dict_node: object, *, tuple_path: tuple[str, ...]) -> None:
         """Refuse rows above the leaf level.
 
         Parameters
         ----------
-        dict_node : _Table
+        dict_node : object
             The inner node.
         tuple_path : tuple of str
             The labels leading to it.
@@ -933,19 +932,17 @@ class _BaseBdiReader(IngestionReader):
         ValueError
             If it has rows.
         """
-        if dict_node.get("values"):
+        if cast("_Table", dict_node).get("values"):
             raise ValueError(
                 f"{self.str_source_key}: {tuple_path or 'the root'} has rows above the leaf level"
             )
 
-    def _require_children(
-        self, list_children: list[_Table], *, tuple_path: tuple[str, ...]
-    ) -> None:
+    def _require_children(self, list_children: object, *, tuple_path: tuple[str, ...]) -> None:
         """Refuse an inner node without children.
 
         Parameters
         ----------
-        list_children : list[_Table]
+        list_children : object
             The node's children.
         tuple_path : tuple of str
             The labels leading to it.
@@ -1017,7 +1014,7 @@ class _BaseBdiReader(IngestionReader):
         list_values: list[object] = dict_table.get("values") or []
         if not list_values:
             return pd.DataFrame()
-        self._require_room(len(list_values))
+        self._require_room(list_values)
 
         dict_renames = self.dict_field_renames or {}
         list_fields: list[str] = [
@@ -1035,23 +1032,24 @@ class _BaseBdiReader(IngestionReader):
             dtype=object,
         )
 
-    def _require_room(self, int_rows: int) -> None:
+    def _require_room(self, list_values: object) -> None:
         """Refuse a full single page, as the table may go on.
 
         The page size applies to each table of the payload, so each leaf is checked on its own.
 
         Parameters
         ----------
-        int_rows : int
-            Rows in one table.
+        list_values : object
+            The rows of one table, as parsed.
 
         Raises
         ------
         ValueError
             If the only page asked for is full.
         """
-        if self.int_max_pages == 1 and int_rows >= self.int_page_size:
+        list_rows = cast("list[object]", list_values)
+        if self.int_max_pages == 1 and len(list_rows) >= self.int_page_size:
             raise ValueError(
-                f"{self.str_source_key}: the single page is full ({int_rows} rows); "
+                f"{self.str_source_key}: the single page is full ({len(list_rows)} rows); "
                 "the table may have more pages and the data would be cut off"
             )

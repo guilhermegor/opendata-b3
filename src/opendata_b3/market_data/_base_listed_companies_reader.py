@@ -25,8 +25,9 @@ from datetime import datetime
 from functools import partial
 import itertools
 import json
+from operator import itemgetter
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import pandas as pd
 
@@ -201,10 +202,11 @@ class _BaseListedCompaniesReader(IngestionReader):
             str_tag=str_tag,
             list_pages=list_pages,
         )
-        str_first_url, dict_first = fn_fetch(1)
+        str_first_url, obj_first = fn_fetch(1)
+        dict_first = cast("_Payload", obj_first)
         int_total_pages, int_total_records = self._read_totals(dict_first["page"])
         iter_payloads = itertools.chain(
-            [dict_first], (fn_fetch(n)[1] for n in range(2, int_total_pages + 1))
+            [dict_first], (cast("_Payload", fn_fetch(n)[1]) for n in range(2, int_total_pages + 1))
         )
         for int_page, dict_payload in enumerate(iter_payloads, start=1):
             self._require_page_rows(
@@ -230,7 +232,7 @@ class _BaseListedCompaniesReader(IngestionReader):
         dict_extra: dict[str, object],
         str_tag: str,
         list_pages: list[Path],
-    ) -> tuple[str, _Payload]:
+    ) -> tuple[str, object]:
         """Download and parse one page. Pages count from 1: page 0 only echoes page 1.
 
         Parameters
@@ -250,7 +252,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
         Returns
         -------
-        tuple[str, _Payload]
+        tuple[str, object]
             The URL asked for and the parsed payload.
         """
         str_url = self.build_url(
@@ -262,12 +264,12 @@ class _BaseListedCompaniesReader(IngestionReader):
         list_pages.append(path_page)
         return str_url, json.loads(path_page.read_text(encoding="utf-8"))
 
-    def _read_totals(self, dict_page: _PageBlock) -> tuple[int, int]:
+    def _read_totals(self, dict_page: object) -> tuple[int, int]:
         """Return the page and record totals the first page declares.
 
         Parameters
         ----------
-        dict_page : _PageBlock
+        dict_page : object
             The ``page`` block.
 
         Returns
@@ -280,16 +282,17 @@ class _BaseListedCompaniesReader(IngestionReader):
         ValueError
             If the source refused the page size.
         """
-        if dict_page["totalRecords"] is None:
+        dict_block = cast("_PageBlock", dict_page)
+        if dict_block["totalRecords"] is None:
             raise ValueError(
                 f"{self.str_source_key}: the source refused pageSize="
                 f"{self.int_page_size} (empty results, null totalRecords)"
             )
-        return int(dict_page["totalPages"]), int(dict_page["totalRecords"])
+        return int(dict_block["totalPages"]), int(dict_block["totalRecords"])
 
     def _require_page_rows(
         self,
-        dict_payload: _Payload,
+        dict_payload: object,
         *,
         int_page: int,
         int_total_pages: int,
@@ -299,7 +302,7 @@ class _BaseListedCompaniesReader(IngestionReader):
 
         Parameters
         ----------
-        dict_payload : _Payload
+        dict_payload : object
             The page.
         int_page : int
             Its number.
@@ -313,7 +316,8 @@ class _BaseListedCompaniesReader(IngestionReader):
         ValueError
             If the page has no rows although the source declares some.
         """
-        if int_total_records and not dict_payload["results"]:
+        itemgetter("page")(cast("_Payload", dict_payload))
+        if int_total_records and not cast("_Payload", dict_payload)["results"]:
             raise ValueError(
                 f"{self.str_source_key}: page {int_page} of {int_total_pages} is empty"
             )
@@ -355,16 +359,16 @@ class _BaseListedCompaniesReader(IngestionReader):
         for dict_row in list_rows:
             self._check_row_fields(dict_row)
 
-    def _check_row_fields(self, dict_row: dict[str, object]) -> None:
+    def _check_row_fields(self, dict_row: object) -> None:
         """Refuse a row that lost a field or gained one.
 
         Parameters
         ----------
-        dict_row : dict of {str: object}
+        dict_row : object
             One row.
         """
-        self._require_no_missing(self.set_fields - set(dict_row))
-        self._require_no_unknown(set(dict_row) - self.set_fields)
+        self._require_no_missing(self.set_fields - set(cast("dict[str, object]", dict_row)))
+        self._require_no_unknown(set(cast("dict[str, object]", dict_row)) - self.set_fields)
 
     def _require_no_missing(self, set_missing: AbstractSet[str]) -> None:
         """Refuse a vanished field.

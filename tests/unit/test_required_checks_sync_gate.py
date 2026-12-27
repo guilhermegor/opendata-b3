@@ -105,12 +105,23 @@ def test_a_producer_that_every_new_pr_reaches_is_accepted(
         (_ON_EVERY_PR, "startsWith(github.event_name, 'pull_request_review')"),
         (_ON_EVERY_PR, "github.event_name == 'issue_comment' && (x || y)"),
         ("workflow_run: {workflows: [nightly]}", "always()"),
+        ("workflow_run: {workflows: [gate], branches: [main]}", "always()"),
+        ("workflow_run: {workflows: [gate], branches-ignore: [wip/**]}", "always()"),
         (
             "workflow_run: {workflows: [gate]}",
             "startsWith(github.event.workflow_run.event, 'pull_request_review')",
         ),
     ],
-    ids=["closed-only", "path-filter", "review-job", "comment-job", "other-relay", "review-relay"],
+    ids=[
+        "closed-only",
+        "path-filter",
+        "review-job",
+        "comment-job",
+        "other-relay",
+        "branch-relay",
+        "branch-ignore-relay",
+        "review-relay",
+    ],
 )
 def test_a_producer_that_a_new_pr_does_not_reach_is_refused(
     tmp_path: Path, *, str_on: str, str_if: str

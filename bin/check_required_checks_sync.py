@@ -867,10 +867,12 @@ def new_pr_contexts(dict_wf: dict, *, dict_events_by_name: dict) -> list:
     Returns
     -------
     list
-        One mapping of context field to value per way in, directly or through a relay.
+        One mapping of context field to value per way in, directly or through a relay. A relay
+        with a branch filter is no way in: it matches the PR's own branch, which can be any.
     """
     dict_relay = event_configs(dict_wf.get("on", dict_wf.get(True))).get("workflow_run") or {}
-    list_sources = dict_relay.get("workflows") or []
+    bool_filtered = any(k in dict_relay for k in FILTERS)
+    list_sources = [] if bool_filtered else dict_relay.get("workflows") or []
     list_sources = [list_sources] if isinstance(list_sources, str) else list_sources
     return [{"github.event_name": s} for s in new_pr_events(dict_wf)] + [
         {"github.event_name": "workflow_run", "github.event.workflow_run.event": str_event}

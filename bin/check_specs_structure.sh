@@ -47,7 +47,7 @@ check_tasks_markers() {
             run = substr($0, RSTART, RLENGTH); gsub(/[[:space:]]/, "", run)
             fence = 1; fchar = substr(run, 1, 1); flen = length(run); fline = NR; next
         }
-        match($0, /^[[:space:]]*([-*+]|[0-9]+[.)]) \[[^]]*\]/) {
+        match($0, /^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\[[^]]*\]/) {
             mark = substr($0, RSTART, RLENGTH); sub(/^[^[]*\[/, "", mark); sub(/\]$/, "", mark)
             rest = substr($0, RLENGTH + 1)
             if (mark != " " && mark != "~" && mark != "x") print NR ": " $0
@@ -75,7 +75,13 @@ fi
 for entry in "$SPECS_DIR"/*; do
 	name="$(basename "$entry")"
 	case "$name" in
-	CLAUDE.md | AGENTS.md | features | backlog | _lessons) ;;
+	CLAUDE.md | AGENTS.md) ;;
+	features | backlog | _lessons)
+		[ -d "$entry" ] || {
+			echo "ERROR: .specs/$name is not a directory" >&2
+			errors=$((errors + 1))
+		}
+		;;
 	*)
 		echo "ERROR: unexpected top-level entry .specs/$name (only CLAUDE.md, AGENTS.md, features/, backlog/, _lessons/ are allowed)" >&2
 		errors=$((errors + 1))
@@ -112,7 +118,7 @@ if [ -d "$SPECS_DIR/features" ]; then
 				"(pr.md alone is not a feature)" >&2
 			errors=$((errors + 1))
 		fi
-		for member in "$entry"/[pP][rR].md "$entry"/[pP][rR][-_0-9]*.md; do
+		for member in "$entry"/[pP][rR].md "$entry"/[pP][rR][!a-zA-Z]*.md; do
 			if [ ! -f "$member" ]; then
 				echo "ERROR: .specs/features/$name/$(basename "$member") is not a file" >&2
 				errors=$((errors + 1))

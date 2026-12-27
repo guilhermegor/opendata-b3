@@ -9,7 +9,7 @@ Branch: `refactor/320-source-column-names`.
 - [x] `search_trading_session`: leitores de texto, lista de instrumentos negociáveis,
       `list_factors` e metadados do layout
 - [x] `market_files`: série de atualização da pesquisa por pregão
-- [x] Seis leitores do BDI: nomes mantidos, identificador da B3 ao lado da coluna nas páginas
+- [x] Leitores do BDI: nomes mantidos, identificador da B3 ao lado da coluna nas páginas
 - [x] Mesmos quadros nas _fixtures_, antes e depois, a menos dos nomes
 - [ ] Carteiras teóricas (chaves do JSON): depois do #412
 

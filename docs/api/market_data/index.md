@@ -20,6 +20,8 @@ listados da B3 (`sistemaswebb3-listados.b3.com.br`). Hoje ela traz as **carteira
 - **[Empresas listadas](b3_listed_companies.md)** — `B3ListedCompaniesReader`.
 - **[Classificação setorial](b3_industry_classification.md)** — `B3IndustryClassificationReader`.
 - **[Proventos em dinheiro](b3_listed_cash_dividends.md)** — `B3ListedCashDividendsReader`.
+- **[Resumo mensal de negociação](b3_monthly_trading_summary.md)** — `B3MonthlyTradingSummaryReader`
+  (página do portal legado `bvmf.bmfbovespa.com.br`).
 
 As três carteiras compartilham a mesma base e a mesma forma de resposta; só o código do índice muda.
 

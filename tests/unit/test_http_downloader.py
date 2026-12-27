@@ -8,8 +8,10 @@ opener, so the request shape is pinned without touching the network.
 
 from __future__ import annotations
 
+from http.client import HTTPMessage, HTTPResponse
 from pathlib import Path
-from urllib.error import URLError
+from unittest.mock import Mock
+from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 import pytest
@@ -93,6 +95,30 @@ def test_download_file_sends_no_content_type_when_the_caller_declares_none(
     )
 
     assert _capture_request[0].get_header("Content-type") is None
+
+
+def test_download_file_sends_the_user_agent_the_caller_declares(
+    _capture_request: list[Request], tmp_path: Path
+) -> None:
+    """A declared User-Agent is sent; some B3 hosts refuse urllib's default."""
+    http_downloader.download_file(
+        "https://example.com/x", tmp_path / "out", str_user_agent="opendata-b3/1.0"
+    )
+
+    assert _capture_request[0].get_header("User-agent") == "opendata-b3/1.0"
+
+
+def test_redirect_of_a_real_response_raises_an_http_error() -> None:
+    """The handler gets an ``HTTPResponse``; the refusal stays an ``OSError``."""
+    with pytest.raises(HTTPError, match="redirect blocked"):
+        http_downloader._NoRedirectHandler().redirect_request(
+            Request("https://example.com/x"),
+            Mock(spec=HTTPResponse),
+            302,
+            "Found",
+            HTTPMessage(),
+            "https://example.com/y",
+        )
 
 
 def test_download_file_writes_the_response_body(

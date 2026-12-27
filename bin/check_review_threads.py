@@ -1296,9 +1296,9 @@ def reviewer_declared_completion(
         return False
     str_body = _newest_roster_body(list_notices, set_roster=set_roster)
     bool_states_head = _notice_states_head(str_body, str_head_oid=str_head_oid)
-    if bool_states_head is False:
-        return False
-    if bool_states_head is None and _notice_names_other_head(str_raw, str_head_oid=str_head_oid):
+    if bool_states_head is False or (
+        bool_states_head is None and _notice_names_other_head(str_raw, str_head_oid=str_head_oid)
+    ):
         return False
     # A refusal prints the range it would have read, so neither path below may accept one.
     if classify_reviewer_notice(str_raw) != NOTICE_OK:

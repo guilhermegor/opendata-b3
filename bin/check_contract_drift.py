@@ -185,7 +185,11 @@ def collect_drift(int_timeout_s: int = 60) -> list[str] | None:
     if frozenset_layout is None:
         print("layout asset unavailable — skipping this run (not drift)", file=sys.stderr)
         return None
-    return layout_drift(INSTRUMENTS_FILE.str_name, frozenset_mapped=mapped_columns(), frozenset_layout=frozenset_layout)
+    return layout_drift(
+        INSTRUMENTS_FILE.str_name,
+        frozenset_mapped=mapped_columns(),
+        frozenset_layout=frozenset_layout,
+    )
 
 
 # ---------------------------------------------------------------------------------------------
@@ -324,7 +328,11 @@ def upsert_issue(str_api: str, *, list_problems: list[str]) -> None:
     dict_existing = search_tracker(str_api)
     if dict_existing is not None:
         int_number = dict_existing["number"]
-        _api("PATCH", str_url=f"{str_api}/issues/{int_number}", dict_body={"body": str_body, "state": "open"})
+        _api(
+            "PATCH",
+            str_url=f"{str_api}/issues/{int_number}",
+            dict_body={"body": str_body, "state": "open"},
+        )
         print(f"updated drift issue #{int_number}", file=sys.stderr)
         return
     _api(

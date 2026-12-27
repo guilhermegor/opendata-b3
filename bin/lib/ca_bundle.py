@@ -55,7 +55,7 @@ def collect_sources(str_corporate: str, *, path_out: pathlib.Path) -> list:
 
     for str_var in TUPLE_CA_ENV_VARS:
         str_existing = os.environ.get(str_var, "")
-        if str_existing and pathlib.Path(str_existing) not in (path_out, path_corporate):
+        if str_existing and pathlib.Path(str_existing) not in {path_out, path_corporate}:
             list_sources.append(str_existing)
 
     try:

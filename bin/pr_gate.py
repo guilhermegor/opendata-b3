@@ -32,13 +32,14 @@ auto-merges precisely the changes that most need human eyes. See `RISK_PATHS`.
 escape hatch. Making a maintainer label every routine PR (Dependabot's weekly bumps included)
 defeats the point of the automation.
 
-Everything above the `main()` boundary is a **pure function** so the whole classifier is unit-tested
-offline with no network. Only `main()` touches the API.
+Everything above the `main()` boundary is a **pure function** so the whole classifier is
+unit-tested offline with no network. Only `main()` and its helpers touch the API.
 """
 
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -76,7 +77,8 @@ RISK_PATHS = {
 # does `other`.
 AUTO_MERGEABLE = frozenset({"deps"})
 
-# Size buckets by changed lines. Used for LABELLING and for one narrow veto (see is_auto_mergeable).
+# Size buckets by changed lines. Used for LABELLING and for one narrow veto (see
+# is_auto_mergeable).
 SIZE_BUCKETS = (("XS", 10), ("S", 50), ("M", 200), ("L", 500))
 SIZE_XL = "XL"
 
@@ -332,7 +334,9 @@ def render_comment(
         # A failing axis must NAME its checks — "1 check(s) failing" tells the reader nothing, and
         # the whole point of the sticky comment is learning WHY without opening another tab.
         str_detail = ", ".join(f"`{n}`" for n in dict_failing.get(str_axis, [])) or "—"
-        list_rows.append(f"| {str_axis} | {dict_icon.get(str_state, '?')} {str_state} | {str_detail} |")
+        list_rows.append(
+            f"| {str_axis} | {dict_icon.get(str_state, '?')} {str_state} | {str_detail} |"
+        )
 
     str_verdict = (
         "🟢 **Eligible for auto-merge** (dependency update) — GitHub will merge once every "
@@ -349,7 +353,7 @@ def render_comment(
     )
 
 
-def _api(str_method: str, *, str_url: str, dict_payload=None):
+def _api(str_method: str, *, str_url: str, dict_payload: dict | None = None) -> object:
     """Call the GitHub REST API with the workflow token.
 
     Parameters
@@ -390,7 +394,7 @@ def _api(str_method: str, *, str_url: str, dict_payload=None):
         return None
 
 
-def _graphql(str_query: str, *, dict_vars: dict):
+def _graphql(str_query: str, *, dict_vars: dict) -> object:
     """Call the GraphQL API (native auto-merge has no REST equivalent).
 
     Parameters
@@ -412,13 +416,15 @@ def _graphql(str_query: str, *, dict_vars: dict):
         Parsed JSON, or ``None`` on a transport error. GraphQL-level errors are printed as
         workflow warnings and left in the returned body for the caller to inspect.
     """
-    dict_resp = _api("POST", str_url=f"{API}/graphql", dict_payload={"query": str_query, "variables": dict_vars})
+    dict_resp = _api(
+        "POST", str_url=f"{API}/graphql", dict_payload={"query": str_query, "variables": dict_vars}
+    )
     for dict_err in (dict_resp or {}).get("errors") or []:
         print(f"::warning::GraphQL error: {dict_err.get('message', dict_err)}")
     return dict_resp
 
 
-def graphql_succeeded(dict_resp) -> bool:
+def graphql_succeeded(dict_resp: object) -> bool:
     """Return whether a GraphQL response carries no errors.
 
     Parameters
@@ -497,7 +503,7 @@ def collect_axes(
             r.get("name")
             for r in list_mine
             if r.get("status") == "completed"
-            and r.get("conclusion") not in ("success", "neutral", "skipped")
+            and r.get("conclusion") not in {"success", "neutral", "skipped"}
         ]
         if list_failed:
             dict_axes[str_axis] = "failure"
@@ -534,57 +540,64 @@ def upsert_comment(str_repo: str, *, int_pr: int, str_body: str) -> None:
                 dict_payload={"body": str_body},
             )
             return
-    _api("POST", str_url=f"{API}/repos/{str_repo}/issues/{int_pr}/comments", dict_payload={"body": str_body})
+    _api(
+        "POST",
+        str_url=f"{API}/repos/{str_repo}/issues/{int_pr}/comments",
+        dict_payload={"body": str_body},
+    )
 
 
-def main() -> int:
-    """Run the gate for one PR: classify, label, comment, and arm auto-merge when eligible.
+def _arm_auto_merge(dict_pr: dict, *, bool_eligible: bool) -> bool:
+    """Ask GitHub to merge an eligible PR once its required checks pass.
+
+    Parameters
+    ----------
+    dict_pr : dict
+        The PR as the REST API returns it.
+    bool_eligible : bool
+        Whether the PR may merge by itself.
 
     Returns
     -------
-    int
-        Always 0 — the gate reports; the RULESET decides whether a PR may merge. A gate that
-        fails the run would just be a second, redundant blocking signal.
+    bool
+        Whether auto-merge is now enabled.
     """
-    import time
-
-    str_repo = os.environ["GITHUB_REPOSITORY"]
-    int_pr = int(os.environ["PR_NUMBER"])
-    int_max_polls = int(os.environ.get("GATE_MAX_POLLS", "26"))
-    int_poll_seconds = int(os.environ.get("GATE_POLL_SECONDS", "30"))
-
-    dict_pr = _api("GET", str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}") or {}
-    str_head_sha = (dict_pr.get("head") or {}).get("sha", "")
-    int_changed = int(dict_pr.get("additions", 0)) + int(dict_pr.get("deletions", 0))
-    list_labels = [lbl["name"] for lbl in dict_pr.get("labels", [])]
-
-    list_files = _api("GET", str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}/files?per_page=100") or []
-    list_paths = [f["filename"] for f in list_files]
-
-    str_risk = classify_risk(list_paths)
-    str_size = classify_size(int_changed)
-    bool_lock_only = is_lockfile_only(list_paths)
-    bool_eligible = is_auto_mergeable(str_risk, str_size=str_size, list_labels=list_labels, bool_lockfile_only=bool_lock_only)
-
     # Arm auto-merge ONCE up front — it is independent of the poll below, because GitHub gates the
     # real merge on the ruleset's required checks, not on anything this script observes.
-    bool_armed = False
-    if bool_eligible:
-        dict_am = _graphql(
-            "mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:SQUASH}){clientMutationId}}",
-            dict_vars={"id": dict_pr.get("node_id")},
-        )
-        # Report the OUTCOME, not the attempt. Discarding this is what let "eligible" and
-        # "auto-merge actually enabled" silently diverge on every PR.
-        bool_armed = graphql_succeeded(dict_am)
-        if bool_armed:
-            print("auto-merge: enabled")
-        else:
-            # Not necessarily an error: GitHub refuses to arm a PR that is ALREADY mergeable.
-            # The fallback after the poll loop completes those, so an eligible green PR is never
-            # left waiting on a human.
-            print("::warning::auto-merge could not be armed — see any GraphQL error above")
+    if not bool_eligible:
+        return False
+    dict_am = _graphql(
+        "mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:SQUASH}){clientMutationId}}",
+        dict_vars={"id": dict_pr.get("node_id")},
+    )
+    # Report the OUTCOME, not the attempt. Discarding this is what let "eligible" and
+    # "auto-merge actually enabled" silently diverge on every PR.
+    bool_armed = graphql_succeeded(dict_am)
+    if bool_armed:
+        print("auto-merge: enabled")
+    else:
+        # Not necessarily an error: GitHub refuses to arm a PR that is ALREADY mergeable.
+        # The fallback after the poll loop completes those, so an eligible green PR is never
+        # left waiting on a human.
+        print("::warning::auto-merge could not be armed — see any GraphQL error above")
+    return bool_armed
 
+
+def _poll_axes(str_repo: str, *, str_head_sha: str) -> tuple[dict, dict]:
+    """Read the head's check runs until every axis is terminal or the polls run out.
+
+    Parameters
+    ----------
+    str_repo : str
+        ``owner/name``.
+    str_head_sha : str
+        The PR head.
+
+    Returns
+    -------
+    tuple of (dict, dict)
+        The state of each axis and the names of its failing checks.
+    """
     dict_axis_rules = {
         "tests": ("Run Automated Tests",),
         "lint": ("Ruff", "mypy", "lint"),
@@ -595,14 +608,21 @@ def main() -> int:
     # waiting for one hangs the axis forever. A completed umbrella is proof none is coming.
     dict_absence_sentinels = {"code scanning": ("CodeQL",)}
 
+    int_max_polls = int(os.environ.get("GATE_MAX_POLLS", "26"))
+    int_poll_seconds = int(os.environ.get("GATE_POLL_SECONDS", "30"))
     dict_axes, dict_failing = {}, {}
     for int_attempt in range(int_max_polls):
         list_runs = (
-            _api("GET", str_url=f"{API}/repos/{str_repo}/commits/{str_head_sha}/check-runs?per_page=100")
+            _api(
+                "GET",
+                str_url=f"{API}/repos/{str_repo}/commits/{str_head_sha}/check-runs?per_page=100",
+            )
             or {}
         ).get("check_runs", [])
         dict_axes, dict_failing = collect_axes(
-            list_runs, dict_axis_rules=dict_axis_rules, dict_absence_sentinels=dict_absence_sentinels
+            list_runs,
+            dict_axis_rules=dict_axis_rules,
+            dict_absence_sentinels=dict_absence_sentinels,
         )
         # Stop ONLY when every axis is terminal — never on `gate_state() != "pending"`, which
         # would freeze the comment on the first transient red while other checks still run.
@@ -610,27 +630,68 @@ def main() -> int:
             break
         if int_attempt < int_max_polls - 1:
             time.sleep(int_poll_seconds)
+    return dict_axes, dict_failing
 
-    list_desired = [f"risk:{str_risk}", f"size:{str_size}", f"gate:{gate_state(dict_axes)}"]
+
+def _sync_labels(str_repo: str, *, int_pr: int, list_labels: list, list_desired: list) -> None:
+    """Add the gate's labels and remove the stale ones.
+
+    Parameters
+    ----------
+    str_repo : str
+        ``owner/name``.
+    int_pr : int
+        PR number.
+    list_labels : list
+        The PR's labels before this run.
+    list_desired : list
+        The labels this run stands for.
+    """
     _api(
         "POST",
         str_url=f"{API}/repos/{str_repo}/issues/{int_pr}/labels",
         dict_payload={"labels": list_desired},
     )
     for str_stale in list_labels:
-        if str_stale.split(":")[0] in ("risk", "size", "gate") and str_stale not in list_desired:
+        if str_stale.split(":")[0] in {"risk", "size", "gate"} and str_stale not in list_desired:
             _api("DELETE", str_url=f"{API}/repos/{str_repo}/issues/{int_pr}/labels/{str_stale}")
 
-    upsert_comment(
-        str_repo, int_pr=int_pr, str_body=render_comment(str_risk, str_size=str_size, dict_axes=dict_axes, bool_eligible=bool_eligible, dict_failing=dict_failing)
-    )
+
+def _complete_merge(
+    str_repo: str, *, int_pr: int, bool_eligible: bool, bool_armed: bool, str_gate_state: str
+) -> None:
+    """Merge an eligible PR that auto-merge could not arm because nothing was pending.
+
+    Parameters
+    ----------
+    str_repo : str
+        ``owner/name``.
+    int_pr : int
+        PR number.
+    bool_eligible : bool
+        Whether the PR may merge by itself.
+    bool_armed : bool
+        Whether auto-merge is already enabled.
+    str_gate_state : str
+        The combined state of the axes.
+    """
     # Finish the job when auto-merge could not be armed because there was nothing to wait for.
     # Re-read the PR: mergeable_state is computed asynchronously and is "unknown" right after a
     # push, so the value fetched at the top of this run is not trustworthy here.
-    if should_complete_merge(bool_eligible, bool_armed=bool_armed, str_gate_state=gate_state(dict_axes), str_mergeable_state="clean"):
+    if should_complete_merge(
+        bool_eligible,
+        bool_armed=bool_armed,
+        str_gate_state=str_gate_state,
+        str_mergeable_state="clean",
+    ):
         dict_fresh = _api("GET", str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}") or {}
         str_mergeable = dict_fresh.get("mergeable_state") or "unknown"
-        if should_complete_merge(bool_eligible, bool_armed=bool_armed, str_gate_state=gate_state(dict_axes), str_mergeable_state=str_mergeable):
+        if should_complete_merge(
+            bool_eligible,
+            bool_armed=bool_armed,
+            str_gate_state=str_gate_state,
+            str_mergeable_state=str_mergeable,
+        ):
             dict_merged = _api(
                 "PUT",
                 str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}/merge",
@@ -643,7 +704,63 @@ def main() -> int:
         else:
             print(f"merge: not completed — GitHub reports mergeable_state={str_mergeable}")
 
-    print(f"risk={str_risk} size={str_size} eligible={bool_eligible} state={gate_state(dict_axes)}")
+
+def main() -> int:
+    """Run the gate for one PR: classify, label, comment, and arm auto-merge when eligible.
+
+    Returns
+    -------
+    int
+        Always 0 — the gate reports; the RULESET decides whether a PR may merge. A gate that
+        fails the run would just be a second, redundant blocking signal.
+    """
+    str_repo = os.environ["GITHUB_REPOSITORY"]
+    int_pr = int(os.environ["PR_NUMBER"])
+
+    dict_pr = _api("GET", str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}") or {}
+    str_head_sha = (dict_pr.get("head") or {}).get("sha", "")
+    int_changed = int(dict_pr.get("additions", 0)) + int(dict_pr.get("deletions", 0))
+    list_labels = [lbl["name"] for lbl in dict_pr.get("labels", [])]
+
+    list_files = (
+        _api("GET", str_url=f"{API}/repos/{str_repo}/pulls/{int_pr}/files?per_page=100") or []
+    )
+    list_paths = [f["filename"] for f in list_files]
+
+    str_risk = classify_risk(list_paths)
+    str_size = classify_size(int_changed)
+    bool_eligible = is_auto_mergeable(
+        str_risk,
+        str_size=str_size,
+        list_labels=list_labels,
+        bool_lockfile_only=is_lockfile_only(list_paths),
+    )
+
+    bool_armed = _arm_auto_merge(dict_pr, bool_eligible=bool_eligible)
+    dict_axes, dict_failing = _poll_axes(str_repo, str_head_sha=str_head_sha)
+    list_desired = [f"risk:{str_risk}", f"size:{str_size}", f"gate:{gate_state(dict_axes)}"]
+    _sync_labels(str_repo, int_pr=int_pr, list_labels=list_labels, list_desired=list_desired)
+    upsert_comment(
+        str_repo,
+        int_pr=int_pr,
+        str_body=render_comment(
+            str_risk,
+            str_size=str_size,
+            dict_axes=dict_axes,
+            bool_eligible=bool_eligible,
+            dict_failing=dict_failing,
+        ),
+    )
+    _complete_merge(
+        str_repo,
+        int_pr=int_pr,
+        bool_eligible=bool_eligible,
+        bool_armed=bool_armed,
+        str_gate_state=gate_state(dict_axes),
+    )
+    print(
+        f"risk={str_risk} size={str_size} eligible={bool_eligible} state={gate_state(dict_axes)}"
+    )
     return 0
 
 

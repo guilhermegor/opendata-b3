@@ -21,7 +21,7 @@ from opendata_b3._internal.config.contracts.search_trading_session.maximum_theor
     MAXIMUM_THEORETICAL_MARGIN,
 )
 from opendata_b3._internal.utils.typing import type_checker
-from opendata_b3._internal.utils.zip_extractor import extract_all, find_member
+from opendata_b3._internal.utils.zip_extractor import extract_all_nested, find_member
 from opendata_b3.search_trading_session._base_pregao_reader import (
     PREGAO_DOWNLOAD_BASE,
     _BasePregaoReader,
@@ -213,9 +213,7 @@ class MaximumTheoreticalMarginReader(_BasePregaoReader):
             The flat, headered CSV.
         """
         path_dir = path_download.parent / f"{path_download.name}_extracted"
-        list_paths = extract_all(path_download, path_dest_dir=path_dir)
-        for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
-            list_paths += extract_all(path_inner, path_dest_dir=path_dir / path_inner.stem)
+        list_paths = extract_all_nested(path_download, path_dest_dir=path_dir)
         path_src = find_member(list_paths, str_name=_MEMBER)
         path_flat = path_src.with_name("flat.csv")
         _flatten(path_src, path_out=path_flat, str_sep=self.str_csv_sep)

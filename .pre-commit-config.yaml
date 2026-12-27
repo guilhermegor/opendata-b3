@@ -188,6 +188,20 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: specs-structure
+        name: .specs/ structure guard
+        entry: bash bin/check_specs_structure.sh --root .
+        language: system
+        files: ^\.specs/|^bin/check_specs_structure\.sh$
+        pass_filenames: false
+
+      - id: required-checks-sync
+        name: required checks are all unconditional PR jobs
+        entry: bash bin/poetry_exec.sh run python bin/check_required_checks_sync.py --required-list bin/required-checks.txt
+        language: system
+        files: ^(\.github/workflows/.*\.ya?ml|bin/required-checks\.txt|bin/check_required_checks_sync\.py)$
+        pass_filenames: false
+
       - id: mypy
         name: mypy (static type check)
         # Run from src/ so it is the single package base (bare config.x/utils.x imports
@@ -412,6 +426,5 @@ repos:
         name: check urls in docstrings
         entry: bash bin/test_urls_docstrings.sh
         language: system
-        types:
-          - file
+        files: \.py$
         verbose: true

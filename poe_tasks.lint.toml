@@ -36,6 +36,14 @@ help = "Fail a text-mode subprocess call that does not name its encoding (bluepr
 cmd = "python bin/check_fixture_scope.py"
 help = "Proxy: flag a non-function-scope test fixture with no written reason (blueprintx#442)"
 
+[tool.poe.tasks.check_specs_structure]
+cmd = "bash bin/check_specs_structure.sh --root ."
+help = "Check the .specs/ layout"
+
+[tool.poe.tasks.check_required_checks_sync]
+cmd = "python bin/check_required_checks_sync.py --required-list bin/required-checks.txt"
+help = "Fail when a required check is emitted by no unconditional PR job"
+
 [tool.poe.tasks.check_secrets]
 cmd = "bash bin/check_secrets.sh"
 help = "Secret scan via gitleaks — no API key, no account (blueprintx#305)"

@@ -90,4 +90,22 @@ bash bin/lint_yaml.sh
 print_status info "github actions"
 bash bin/lint_actions.sh
 
+print_status info "docs drift"
+$POETRY run python bin/check_docs_drift.py
+
+print_status info "docs gap"
+$POETRY run python bin/check_docs_gap.py --root .
+
+print_status info "dynamic version stub"
+$POETRY run python bin/check_dynamic_version_stub.py
+
+print_status info "template residue"
+$POETRY run python bin/check_template_residue.py
+
+print_status info ".specs structure"
+bash bin/check_specs_structure.sh --root .
+
+print_status info "required checks"
+$POETRY run python bin/check_required_checks_sync.py --required-list bin/required-checks.txt
+
 print_status success "lint OK — every gate passed"

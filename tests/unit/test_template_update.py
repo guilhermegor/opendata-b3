@@ -5,13 +5,17 @@ moving on) and a project stamped with the base commit, then runs the updater aga
 The checkout's scaffold lib is a stand-in speaking the ``--list-copies`` contract.
 """
 
+from collections.abc import Iterator
+import contextlib
 import importlib.util
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 from types import ModuleType
+from unittest import mock
 
 import pytest
 
@@ -20,6 +24,7 @@ _BIN = Path(__file__).resolve().parents[2] / "bin"
 _COMMON = "templates/python-common"
 _TIER = "mvc-service-native-db"
 _LIB = "bin/lib/scaffold_python_templates.sh"
+_STR_LOCK = ".git/template-update-merges-lock"
 
 
 def _load(str_name: str) -> ModuleType:
@@ -994,6 +999,106 @@ def test_an_interrupted_update_is_not_resumed_over_a_resolution(
     assert (path_project / "a.txt").read_text(encoding="utf-8") == "resolved\n"
 
 
+def test_resuming_an_interrupted_update_reports_a_failure(
+    interrupted_update: tuple[Path, Path],
+) -> None:
+    """The refusal is an error status, not a quiet success."""
+    path_project, path_bx = interrupted_update
+
+    assert _update(path_project, "--apply", path_bx=path_bx) == 1
+
+
+@pytest.fixture
+def locked_project(tmp_path: Path) -> Iterator[tuple[Path, Path]]:
+    """Yield a project where another update holds the lock.
+
+    Yields
+    ------
+    tuple of (pathlib.Path, pathlib.Path)
+            The project root and the checkout root.
+    """
+    path_project, path_bx, _ = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
+    )
+    with contextlib.closing(sqlite3.connect(path_project / _STR_LOCK, timeout=0)) as cls_lock:
+        cls_lock.execute("BEGIN EXCLUSIVE")
+        yield path_project, path_bx
+
+
+def _lock_is_free(path_project: Path) -> bool:
+    """Return whether an update could take the lock now.
+
+    Parameters
+    ----------
+    path_project : pathlib.Path
+        The project root.
+
+    Returns
+    -------
+    bool
+        ``False`` when a connection holds it.
+    """
+    with contextlib.closing(sqlite3.connect(path_project / _STR_LOCK, timeout=0)) as cls_lock:
+        return updater._take_lock(cls_lock)
+
+
+def test_a_second_update_at_the_same_time_is_refused(locked_project: tuple[Path, Path]) -> None:
+    """Two updates in one worktree would write the same files and share one record."""
+    path_project, path_bx = locked_project
+
+    assert _update(path_project, "--apply", path_bx=path_bx) == 1
+
+
+def test_a_refused_second_update_writes_nothing(locked_project: tuple[Path, Path]) -> None:
+    """The files stay as the running update left them."""
+    path_project, path_bx = locked_project
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "base\n"
+
+
+def test_a_refused_second_update_leaves_the_lock(locked_project: tuple[Path, Path]) -> None:
+    """Only the update that took the lock may release it."""
+    path_project, path_bx = locked_project
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert not _lock_is_free(path_project)
+
+
+def test_a_finished_update_releases_the_lock(tmp_path: Path) -> None:
+    """The next update can run."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
+    )
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert _lock_is_free(path_project)
+
+
+def test_the_lock_file_of_an_earlier_run_does_not_block(tmp_path: Path) -> None:
+    """Only a live process holds the lock, so nobody has to delete the file of a killed one."""
+    path_project, path_bx, _ = _scenario(
+        tmp_path, dict_base=_BASE, dict_ours=_BASE, dict_theirs={"a.txt": "new\n"}
+    )
+    (path_project / _STR_LOCK).touch()
+
+    assert _update(path_project, "--apply", path_bx=path_bx) == 0
+
+
+def test_a_lock_that_fails_for_another_reason_is_not_reported_as_held() -> None:
+    """A disk error is not another update."""
+    cls_error = sqlite3.OperationalError("disk I/O error")
+    cls_error.sqlite_errorname = "SQLITE_IOERR"
+    cls_lock = mock.Mock(spec=sqlite3.Connection)
+    cls_lock.execute.side_effect = cls_error
+
+    with pytest.raises(sqlite3.OperationalError, match="disk I/O"):
+        updater._take_lock(cls_lock)
+
+
 def test_an_interrupted_update_keeps_the_stamp(interrupted_update: tuple[Path, Path]) -> None:
     """A run that does not know what was written never claims the update is complete."""
     path_project, path_bx = interrupted_update
@@ -1210,3 +1315,92 @@ def test_removed_files_follow_the_real_package(
     )
 
     assert dict_removed == {"src/mypkg/old.py": []}
+
+
+def _fail_discovery(_path_project: Path) -> str:
+    """Return the skip message of a template checkout that cannot list its copies.
+
+    Parameters
+    ----------
+    _path_project : pathlib.Path
+        The project root, unused.
+
+    Returns
+    -------
+    str
+        The message.
+    """
+    return "SKIPPED: no copies"
+
+
+def _advance_stamp(path_project: Path) -> None:
+    """Stamp a commit that the checkout does not know, as another update would.
+
+    Parameters
+    ----------
+    path_project : pathlib.Path
+        The project root.
+    """
+    path_stamp = path_project / drift._PROVENANCE_FILENAME
+    str_stamp = path_stamp.read_text(encoding="utf-8")
+    path_stamp.write_text(
+        str_stamp.replace(drift.read_commit(path_project), "f" * 40), encoding="utf-8"
+    )
+
+
+@pytest.fixture(params=[_fail_discovery, _advance_stamp], ids=["discovery-fails", "stamp-moves"])
+def base_lost_before_the_lock(
+    remapped_project: tuple[Path, Path],
+    *,
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[Path, Path, list[str]]:
+    """Lose the merge base between an apply's first check and its lock.
+
+    Returns
+    -------
+    tuple of (pathlib.Path, pathlib.Path, list of str)
+            The project root, the checkout root and, once the base is lost, the stamp then.
+    """
+    path_project, path_bx = remapped_project
+    fn_managed_sources = drift.managed_sources
+    fn_attempts_file = updater._attempts_file
+    list_stamp: list[str] = []
+
+    def _lose_then_locate(path_root: Path, *, str_branch: str) -> Path:
+        str_skip = request.param(path_root)
+        list_stamp.append(drift.read_commit(path_root))
+        monkeypatch.setattr(updater, "_attempts_file", fn_attempts_file)
+        monkeypatch.setattr(
+            drift,
+            "managed_sources",
+            lambda *tuple_args, **dict_kwargs: (
+                ("", {}, str_skip) if str_skip else fn_managed_sources(*tuple_args, **dict_kwargs)
+            ),
+        )
+        return fn_attempts_file(path_root, str_branch=str_branch)
+
+    monkeypatch.setattr(updater, "_attempts_file", _lose_then_locate)
+    return path_project, path_bx, list_stamp
+
+
+def test_an_apply_whose_base_is_lost_before_the_lock_writes_nothing(
+    base_lost_before_the_lock: tuple[Path, Path, list[str]],
+) -> None:
+    """The template edit that the new package needs is still pending afterwards."""
+    path_project, path_bx, _ = base_lost_before_the_lock
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert (path_project / "src/two/mod.py").read_text(encoding="utf-8") == "mine\n"
+
+
+def test_an_apply_whose_base_is_lost_before_the_lock_keeps_the_stamp(
+    base_lost_before_the_lock: tuple[Path, Path, list[str]],
+) -> None:
+    """An update that did not run is not recorded as done."""
+    path_project, path_bx, list_stamp = base_lost_before_the_lock
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert [drift.read_commit(path_project)] == list_stamp

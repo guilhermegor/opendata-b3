@@ -25,9 +25,8 @@ here means changing the gate and its guidance together, not editing this file al
 
 ## Rules
 
-These rules are guidance in this repository: the `bin/check_specs_structure.sh` checker
-and its `specs-structure` pre-commit hook have not been backported yet, so nothing
-enforces them until they are.
+`bin/check_specs_structure.sh --root .` enforces these rules, in the `specs-structure`
+pre-commit hook and in CI.
 
 - Nothing lives directly under `.specs/` besides `AGENTS.md`, `CLAUDE.md`, `features/`, `backlog/` and
   `_lessons/`. A stray top-level note fails by name.
@@ -39,7 +38,8 @@ enforces them until they are.
 - A `features/<name>/` directory holds at least one of `design.md`, `plan.md` or `tasks.md`.
 - `pr.md` is the PR body; several PRs use `pr-<N>-<kebab-slug>.md`, where `<N>` is an
   ordinal inside the feature, not the PR number (the body exists before the number does).
-  Both are recognized but never sufficient on their own. Any other `pr...md` name fails.
+  Both are recognized but never sufficient on their own. Any other name with `pr` and then a
+  character that is not a letter fails (`pr_draft.md`, `pr.old.md`); `pricing.md` is no PR body.
 - `tasks.md` task lines use `- [ ]` (to-do), `- [~] <type>/<name>` (in progress on that
   branch) or `- [x]` (done). `[~]` carries a branch, never an agent id. A marker is a claim,
   not evidence; the gate cannot check that the branch exists (advisory).

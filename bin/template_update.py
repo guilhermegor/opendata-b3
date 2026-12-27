@@ -19,9 +19,11 @@ ships are listed, with their successor, in both modes and never deleted. Rationa
 """
 
 import argparse
+import contextlib
 import os
 import pathlib
 import re
+import sqlite3
 import shutil
 import subprocess
 import sys
@@ -639,19 +641,105 @@ def main(list_argv: list) -> int:
             0 for a dry run, a self-skip or a clean apply; 1 when ``--apply`` could not finish.
     """
     path_root, path_blueprintx, bool_apply = _parse_args(list_argv)
+    if not bool_apply:
+        return _update(path_root, path_blueprintx=path_blueprintx, bool_apply=False)
+    if _find_base(path_root, path_blueprintx=path_blueprintx) is None:
+        return 0
+    path_lock = _attempts_file(path_root, str_branch="lock")
+    with contextlib.closing(sqlite3.connect(path_lock, timeout=0)) as cls_lock:
+        if not _take_lock(cls_lock):
+            print(f"ERROR: another update is running in {path_root}; nothing was changed.")
+            return 1
+        return _update(path_root, path_blueprintx=path_blueprintx, bool_apply=True)
+
+
+def _take_lock(cls_lock: sqlite3.Connection) -> bool:
+    """Take the exclusive lock of an empty SQLite file, held until the connection closes.
+
+    SQLite locks through the operating system on Linux, macOS and Windows, so the lock of a
+    killed run ends with its process and nobody has to delete a file.
+
+    Parameters
+    ----------
+    cls_lock : sqlite3.Connection
+        A connection to the lock file that does not wait.
+
+    Returns
+    -------
+    bool
+            ``False`` when another process holds it.
+
+    Raises
+    ------
+    sqlite3.OperationalError
+        When the lock fails for a reason other than a holder.
+    """
+    try:
+        cls_lock.execute("BEGIN EXCLUSIVE")
+    except sqlite3.OperationalError as cls_error:
+        if not cls_error.sqlite_errorname.startswith("SQLITE_BUSY"):
+            raise
+        return False
+    return True
+
+
+def _find_base(
+    path_root: pathlib.Path, *, path_blueprintx: pathlib.Path | None
+) -> tuple[str, dict[str, str], str] | None:
+    """Resolve what an update starts from, or print why there is nothing to start from.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+    path_blueprintx : pathlib.Path or None
+        Root of a BlueprintX checkout, or ``None`` when none was given.
+
+    Returns
+    -------
+    tuple[str, dict[str, str], str] or None
+            The tier, the managed files and their sources, and the stamped commit, which the
+            checkout knows; ``None`` after printing the reason for the skip.
+    """
     str_tier, dict_sources, str_skip = drift.managed_sources(
         path_root, path_blueprintx=path_blueprintx
     )
     if str_skip is not None:
         print(str_skip)
-        return 0
+        return None
     str_commit = drift.read_commit(path_root)
     if str_commit is None or not drift.commit_known(path_blueprintx, str_commit=str_commit):
         print(
             f"SKIPPED update: the stamped blueprintx_commit ({str_commit}) is missing or not in "
             f"{path_blueprintx}, so there is no merge base. Nothing was changed."
         )
+        return None
+    return str_tier, dict_sources, str_commit
+
+
+def _update(
+    path_root: pathlib.Path, *, path_blueprintx: pathlib.Path | None, bool_apply: bool
+) -> int:
+    """Plan the update and print it; with ``bool_apply``, perform it.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+    path_blueprintx : pathlib.Path or None
+        Root of a BlueprintX checkout, or ``None`` when none was given.
+    bool_apply : bool
+        Write the plan. The caller holds the lock, from before the plan to after the stamp.
+
+    Returns
+    -------
+    int
+            0 for a dry run, a self-skip or a clean apply; 1 when the apply could not finish.
+    """
+    tuple_base = _find_base(path_root, path_blueprintx=path_blueprintx)
+    if tuple_base is None:
         return 0
+    str_tier, dict_sources, str_commit = tuple_base
     list_unmapped = drift.unmapped_relpaths(
         path_root, path_blueprintx=path_blueprintx, str_tier=str_tier
     )

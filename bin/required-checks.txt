@@ -5,3 +5,8 @@ Classify and gate this PR
 
 Assertion weakening gate
 Gate integrity gate
+lint
+build
+Run Automated Tests (ubuntu-latest)
+Run Automated Tests (windows-latest)
+Run Automated Tests (macos-latest)

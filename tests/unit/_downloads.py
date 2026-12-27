@@ -247,7 +247,7 @@ def zip_bytes(dict_members: dict[str, bytes | str]) -> bytes:
 
     Parameters
     ----------
-    dict_members : dict of str to bytes or str
+    dict_members : dict[str, bytes | str]
         Member name to content, in archive order.
 
     Returns

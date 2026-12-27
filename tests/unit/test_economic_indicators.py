@@ -141,8 +141,8 @@ def test_read_returns_the_typed_rpt_dt_of_the_first_row(df_out: pd.DataFrame) ->
     assert df_out["RPT_DT"].iloc[0] == date(2026, 12, 4)
 
 
-def test_read_returns_decimals_in_indx_val(df_out: pd.DataFrame) -> None:
-    """Read returns decimals in indx val."""
+def test_read_returns_decimals_in_index_value(df_out: pd.DataFrame) -> None:
+    """Read returns decimals in index value."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["INDX_VAL"])
 
 
@@ -163,24 +163,24 @@ def test_asset_code_is_not_published_as_a_ticker_with_the_asst_values(
     assert df_out["ASST"].tolist()[:2] == ["ARB", "ARB"]
 
 
-def test_values_are_exact_not_approximate_with_indx_val_of_the_first_row(
+def test_values_are_exact_not_approximate_with_index_value_of_the_first_row(
     df_out: pd.DataFrame,
 ) -> None:
-    """Values are exact not approximate with indx val of the first row."""
+    """Values are exact not approximate with index value of the first row."""
     assert df_out["INDX_VAL"].iloc[0] == Decimal("0.0035105")
 
 
-def test_values_are_exact_not_approximate_with_indx_val_of_the_second_row(
+def test_values_are_exact_not_approximate_with_index_value_of_the_second_row(
     df_out: pd.DataFrame,
 ) -> None:
-    """Values are exact not approximate with indx val of the second row."""
+    """Values are exact not approximate with index value of the second row."""
     assert df_out["INDX_VAL"].iloc[1] == Decimal("1621")
 
 
-def test_values_are_exact_not_approximate_with_indx_val_of_the_third_row(
+def test_values_are_exact_not_approximate_with_index_value_of_the_third_row(
     df_out: pd.DataFrame,
 ) -> None:
-    """Values are exact not approximate with indx val of the third row."""
+    """Values are exact not approximate with index value of the third row."""
     assert df_out["INDX_VAL"].iloc[2] == Decimal("1619.0835")
 
 
@@ -214,10 +214,10 @@ def test_source_irregularities_are_kept_as_sent_with_2_rows(
     assert len(df_bgi) == 2
 
 
-def test_source_irregularities_are_kept_as_sent_with_indx_val(
+def test_source_irregularities_are_kept_as_sent_with_index_value(
     arranged_source_irregularities_are_kept_as_sent: tuple,
 ) -> None:
-    """Source irregularities are kept as sent with indx val."""
+    """Source irregularities are kept as sent with index value."""
     _, df_bgi = arranged_source_irregularities_are_kept_as_sent
 
     assert len(set(df_bgi["INDX_VAL"])) == 1

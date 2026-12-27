@@ -98,7 +98,7 @@ def df_out_margin_scenarios_rescale_amounts_and_strip(
     return DerivativesMarketMarginScenariosReader(_SESSION).read()
 
 
-def test_margin_scenarios_rescale_amounts_and_strip_names_with_the_data_values(
+def test_margin_sscenarios_rescale_amounts_and_strip_names_with_the_data_values(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
     """Margin scenarios rescale amounts and strip names with the data values."""
@@ -107,7 +107,7 @@ def test_margin_scenarios_rescale_amounts_and_strip_names_with_the_data_values(
     assert df_out["DATA"].unique().tolist() == [_SESSION]
 
 
-def test_margin_scenarios_rescale_amounts_and_strip_with_the_nome_do_fpr_values(
+def test_margin_sscenarios_rescale_amounts_and_strip_with_the_nome_do_fpr_values(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
     """Margin scenarios rescale amounts and strip with the nome do fpr values."""
@@ -116,7 +116,7 @@ def test_margin_scenarios_rescale_amounts_and_strip_with_the_nome_do_fpr_values(
     assert df_out["NOME_DO_FPR"].tolist() == ["BLBT39", "ABEV3"]
 
 
-def test_margin_scenarios_rescale_amounts_and_strip_names_with_the_valor_values(
+def test_margin_sscenarios_rescale_amounts_and_strip_names_with_the_valor_values(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
     """Margin scenarios rescale amounts and strip names with the valor values."""
@@ -125,16 +125,16 @@ def test_margin_scenarios_rescale_amounts_and_strip_names_with_the_valor_values(
     assert df_out["VALOR"].tolist() == [Decimal("38.6700"), Decimal("-1.2345")]
 
 
-def test_margin_scenarios_rescale_amounts_with_the_fator_cenario_opcao_com_values(
+def test_margin_scenarios_rescale_amounts_with_the_option_sscenario_factor_com_values(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
-    """Margin scenarios rescale amounts with the fator cenario opcao com values."""
+    """Margin scenarios rescale amounts with the option scenario factor com values."""
     df_out = df_out_margin_scenarios_rescale_amounts_and_strip
 
     assert df_out["FATOR_CENARIO_OPCAO_COM_AJUSTE"].tolist() == [Decimal("0.0000")] * 2
 
 
-def test_margin_scenarios_rescale_with_the_vertice_codigo_da_distribuicao_values(
+def test_margin_sscenarios_rescale_with_the_vertice_codigo_da_distribuicao_values(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
     """Margin scenarios rescale with the vertice codigo da distribuicao values."""
@@ -143,16 +143,16 @@ def test_margin_scenarios_rescale_with_the_vertice_codigo_da_distribuicao_values
     assert df_out["VERTICE_CODIGO_DA_DISTRIBUICAO"].tolist() == [109, 21]
 
 
-def test_margin_scenarios_rescale_amounts_and_strip_with_the_id_do_cenario_values(
+def test_margin_scenarios_rescale_amounts_and_strip_with_the_id_do_scenario_values(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
-    """Margin scenarios rescale amounts and strip with the id do cenario values."""
+    """Margin scenarios rescale amounts and strip with the id do scenario values."""
     df_out = df_out_margin_scenarios_rescale_amounts_and_strip
 
     assert df_out["ID_DO_CENARIO"].tolist() == [9998, 10000]
 
 
-def test_margin_scenarios_rescale_amounts_and_strip_with_the_tipo_de_choque_values(
+def test_margin_sscenarios_rescale_amounts_and_strip_with_the_tipo_de_choque_values(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
     """Margin scenarios rescale amounts and strip with the tipo de choque values."""
@@ -161,14 +161,14 @@ def test_margin_scenarios_rescale_amounts_and_strip_with_the_tipo_de_choque_valu
     assert df_out["TIPO_DE_CHOQUE"].tolist() == ["M", "A"]
 
 
-def test_margin_scenarios_url_names_the_session() -> None:
+def test_margin_sscenarios_url_names_the_session() -> None:
     """The URL names CN<yymmdd>."""
     str_url = DerivativesMarketMarginScenariosReader(_SESSION).build_url()
 
     assert str_url.endswith("filelist=CN261207.zip")
 
 
-def test_margin_scenarios_malformed_amount_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_margin_sscenarios_malformed_amount_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     """A non-integer amount fails loudly."""
     str_bad = _CN.replace("+00000000000386700", "+0000000000038.700")
     _patch(monkeypatch, bytes_zip=_nested({"CENLIQWEB.txt": str_bad}))

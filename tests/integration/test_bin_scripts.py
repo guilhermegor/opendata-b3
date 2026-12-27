@@ -5102,28 +5102,28 @@ def arranged_unparseable_dependency_never_reaches_the_success(tmp_path: Path) ->
     return cls_result, str_output
 
 
-def test_unparseable_dependency_never_reaches_the_success_message_exit_code(
+def test_unparsable_dependency_never_reaches_the_success_message_exit_code(
     arranged_unparseable_dependency_never_reaches_the_success: tuple,
 ) -> None:
-    """Unparseable dependency never reaches the success message exit code."""
+    """Unparsable dependency never reaches the success message exit code."""
     cls_result, _ = arranged_unparseable_dependency_never_reaches_the_success
 
     assert cls_result.returncode != 0
 
 
-def test_unparseable_dependency_never_reporting_unsupported_dependency_type_for_pip(
+def test_unparsable_dependency_never_reporting_unsupported_dependency_type_for_pip(
     arranged_unparseable_dependency_never_reaches_the_success: tuple,
 ) -> None:
-    """Unparseable dependency never reporting unsupported dependency type for pip."""
+    """Unparsable dependency never reporting unsupported dependency type for pip."""
     _, str_output = arranged_unparseable_dependency_never_reaches_the_success
 
     assert "Unsupported dependency type for pip fallback: broken -> git" in str_output
 
 
-def test_unparseable_dependency_never_not_reporting_installed_with_pip_fallback(
+def test_unparsable_dependency_never_not_reporting_installed_with_pip_fallback(
     arranged_unparseable_dependency_never_reaches_the_success: tuple,
 ) -> None:
-    """Unparseable dependency never not reporting installed with pip fallback."""
+    """Unparsable dependency never not reporting installed with pip fallback."""
     _, str_output = arranged_unparseable_dependency_never_reaches_the_success
 
     assert "installed with pip fallback" not in str_output

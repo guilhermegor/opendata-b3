@@ -60,7 +60,7 @@ def _limits_book(dict_sheets: dict[str, list[list[object]]]) -> bytes:
 
     Parameters
     ----------
-    dict_sheets : dict of str to list of list of object
+    dict_sheets : dict[str, list[list[object]]]
         Sheet name to data rows.
 
     Returns

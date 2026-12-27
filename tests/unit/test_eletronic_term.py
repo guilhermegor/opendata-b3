@@ -358,8 +358,8 @@ def test_the_contract_is_full_column_with_full_column_set() -> None:
     assert BDI_ELETRONIC_TERM.bool_full_column is True
 
 
-def test_the_contract_is_full_column_counting_bdi_eletronic_term_tuple() -> None:
-    """The contract is full column counting bdi eletronic term tuple."""
+def test_the_contract_is_full_column_counting_contract_tuple() -> None:
+    """The contract is full column counting contract tuple."""
     assert len(BDI_ELETRONIC_TERM.tuple_required) == len(_COLUMNS)
 
 

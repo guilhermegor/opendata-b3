@@ -92,7 +92,7 @@ def df_out_read_day0_returns_only_first_scenario(ranges: list[str]) -> pd.DataFr
     return SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
 
 
-def test_read_day0_returns_only_first_scenario_day0_as_decimal_with_2_rows(
+def test_read_day0_returns_only_first_sscenario_day0_as_decimal_with_2_rows(
     df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
 ) -> None:
     """Read day0 returns only first scenario day0 as decimal with 2 rows."""
@@ -101,7 +101,7 @@ def test_read_day0_returns_only_first_scenario_day0_as_decimal_with_2_rows(
     assert len(df_out) == 2
 
 
-def test_read_day0_returns_only_first_scenario_day0_as_with_dia_do_holding_period(
+def test_read_day0_returns_only_first_sscenario_day0_as_with_dia_do_holding_period(
     df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
 ) -> None:
     """Read day0 returns only first scenario day0 as with dia do holding period."""
@@ -110,7 +110,7 @@ def test_read_day0_returns_only_first_scenario_day0_as_with_dia_do_holding_perio
     assert set(df_out["DIA_DO_HOLDING_PERIOD"]) == {0}
 
 
-def test_read_day0_returns_only_first_scenario_with_valor_em_phi1_of_the_first_row(
+def test_read_day0_returns_only_first_sscenario_with_valor_em_phi1_of_the_first_row(
     df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
 ) -> None:
     """Read day0 returns only first scenario with valor em phi1 of the first row."""
@@ -128,7 +128,7 @@ def test_read_day0_returns_only_first_with_delta_preco_de_exercicio_of_the_secon
     assert df_out["DELTA_PRECO_DE_EXERCICIO"].iloc[1] == Decimal("0.50")
 
 
-def test_read_day0_returns_only_first_scenario_day0_as_with_data_of_the_first_row(
+def test_read_day0_returns_only_first_sscenario_day0_as_with_data_of_the_first_row(
     df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
 ) -> None:
     """Read day0 returns only first scenario day0 as with data of the first row."""
@@ -137,7 +137,7 @@ def test_read_day0_returns_only_first_scenario_day0_as_with_data_of_the_first_ro
     assert df_out["DATA"].iloc[0] == date(2026, 12, 7)
 
 
-def test_read_day0_returns_only_first_scenario_day0_as_decimal_with_the_url(
+def test_read_day0_returns_only_first_sscenario_day0_as_decimal_with_the_url(
     df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
 ) -> None:
     """Read day0 returns only first scenario day0 as decimal with the url."""
@@ -175,7 +175,7 @@ def list_frames_iter_scenarios_streams_every_row_in(ranges: list[str]) -> list:
     return list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([20], rows_per_chunk=3))
 
 
-def test_iter_scenarios_streams_every_row_in_chunks_checking_len_f_for_f_in(
+def test_iter_sscenarios_streams_every_row_in_chunks_checking_len_f_for_f_in(
     list_frames_iter_scenarios_streams_every_row_in: list,
 ) -> None:
     """Iter scenarios streams every row in chunks checking len f for f in."""
@@ -184,7 +184,7 @@ def test_iter_scenarios_streams_every_row_in_chunks_checking_len_f_for_f_in(
     assert [len(f) for f in list_frames] == [3, 3, 2]
 
 
-def test_iter_scenarios_streams_every_row_in_chunks_checking_sum_len_f_for_f(
+def test_iter_sscenarios_streams_every_row_in_chunks_checking_sum_len_f_for_f(
     list_frames_iter_scenarios_streams_every_row_in: list,
 ) -> None:
     """Iter scenarios streams every row in chunks checking sum len f for f."""
@@ -211,7 +211,7 @@ def df_out_iter_scenarios_filters_days(ranges: list[str]) -> pd.DataFrame:
     return list_frames[0]
 
 
-def test_iter_scenarios_filters_days_with_dia_do_holding_period(
+def test_iter_sscenarios_filters_days_with_dia_do_holding_period(
     df_out_iter_scenarios_filters_days: pd.DataFrame,
 ) -> None:
     """Iter scenarios filters days with dia do holding period."""
@@ -220,10 +220,10 @@ def test_iter_scenarios_filters_days_with_dia_do_holding_period(
     assert set(df_out["DIA_DO_HOLDING_PERIOD"]) == {1}
 
 
-def test_iter_scenarios_filters_days_with_id_do_cenario(
+def test_iter_scenarios_filters_days_with_id_do_scenario(
     df_out_iter_scenarios_filters_days: pd.DataFrame,
 ) -> None:
-    """Iter scenarios filters days with id do cenario."""
+    """Iter scenarios filters days with scenario id."""
     df_out = df_out_iter_scenarios_filters_days
 
     assert set(df_out["ID_DO_CENARIO"]) == {1, 2}
@@ -379,7 +379,7 @@ def _record_and_time_out(_str_url: str, *, dict_seen: dict[str, object], **kwarg
     ----------
     _str_url : str
         Requested URL.
-    dict_seen : dict of str to object
+    dict_seen : dict[str, object]
         Receives the keyword arguments.
     **kwargs : object
         Keyword arguments of the download seam.
@@ -486,17 +486,17 @@ def df_all(list_frames: list) -> pd.DataFrame:
     return pd.concat(list_frames, ignore_index=True)
 
 
-def test_iter_scenarios_yields_six_chunks(list_frames: list) -> None:
+def test_iter_sscenarios_yields_six_chunks(list_frames: list) -> None:
     """Two factors of eight rows each yield six chunks."""
     assert len(list_frames) == 6
 
 
-def test_iter_scenarios_stamps_every_chunk_with_the_url(df_all: pd.DataFrame) -> None:
+def test_iter_sscenarios_stamps_every_chunk_with_the_url(df_all: pd.DataFrame) -> None:
     """Every streamed chunk carries the url."""
     assert set(df_all["url"]) == {SurfaceScenariosReader(date(2026, 12, 7)).build_url()}
 
 
-def test_iter_scenarios_stamps_every_chunk_with_its_member(df_all: pd.DataFrame) -> None:
+def test_iter_sscenarios_stamps_every_chunk_with_its_member(df_all: pd.DataFrame) -> None:
     """Every streamed chunk names its member."""
     assert set(df_all["member"]) == {
         "SCENARIO_SURFACE_P0000_FPR_10.txt",
@@ -504,40 +504,40 @@ def test_iter_scenarios_stamps_every_chunk_with_its_member(df_all: pd.DataFrame)
     }
 
 
-def test_iter_scenarios_member_matches_the_factor(df_all: pd.DataFrame) -> None:
+def test_iter_sscenarios_member_matches_the_factor(df_all: pd.DataFrame) -> None:
     """The member of a row is the file of its factor."""
     series_fpr = df_all["member"].str.extract(r"_FPR_(\d+)")[0].astype(int)
 
     assert (series_fpr == df_all["ID_DO_FPR"]).all()
 
 
-def test_iter_scenarios_has_no_content_hash(df_all: pd.DataFrame) -> None:
+def test_iter_sscenarios_has_no_content_hash(df_all: pd.DataFrame) -> None:
     """A streamed chunk has no content hash."""
     assert df_all["content_hash"].isna().all()
 
 
-def test_iter_scenarios_collection_time_has_a_zone(df_all: pd.DataFrame) -> None:
+def test_iter_sscenarios_collection_time_has_a_zone(df_all: pd.DataFrame) -> None:
     """The collection time is zone-aware."""
     assert df_all["updated_at"].dt.tz is not None
 
 
 @pytest.mark.parametrize("str_col", ["updated_at", "ingestion_run_id"])
-def test_iter_scenarios_chunks_share_the_run(df_all: pd.DataFrame, *, str_col: str) -> None:
+def test_iter_sscenarios_chunks_share_the_run(df_all: pd.DataFrame, *, str_col: str) -> None:
     """All chunks of one run share time and run id."""
     assert len(set(df_all[str_col])) == 1
 
 
-def test_iter_scenarios_stamps_the_provenance_columns(df_all: pd.DataFrame) -> None:
+def test_iter_sscenarios_stamps_the_provenance_columns(df_all: pd.DataFrame) -> None:
     """Source key and package version are stamped."""
     assert {"source_key", "package_version"} <= set(df_all.columns)
 
 
-def test_iter_scenarios_keeps_the_contract_columns(df_all: pd.DataFrame) -> None:
+def test_iter_sscenarios_keeps_the_contract_columns(df_all: pd.DataFrame) -> None:
     """The source columns come first, in contract order."""
     assert list(df_all.columns[:11]) == list(mod.SURFACE_SCENARIOS.tuple_required)
 
 
-def test_iter_scenarios_runs_differ_between_calls(ranges: list[str]) -> None:
+def test_iter_sscenarios_runs_differ_between_calls(ranges: list[str]) -> None:
     """Two calls are two ingestion runs."""
     reader = SurfaceScenariosReader(date(2026, 12, 7))
     str_a = next(reader.iter_scenarios([10]))["ingestion_run_id"].iloc[0]

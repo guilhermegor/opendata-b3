@@ -185,28 +185,28 @@ def test_reader_types_weights_as_decimal_and_counts_as_int_with_reductor(
     assert row["REDUCTOR"] == Decimal("387524523.57429261")
 
 
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_theorical_qty(
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_theoretical_qty(
     arranged_reader_types_weights_as_decimal_and: tuple,
 ) -> None:
-    """Reader types weights as decimal and counts as int with theorical qty."""
+    """Reader types weights as decimal and counts as int with theoretical qty."""
     _, row = arranged_reader_types_weights_as_decimal_and
 
     assert row["THEORICAL_QTY"] == 478975645
 
 
-def test_reader_types_weights_as_decimal_and_counts_as_int_typing_theorical_qty(
+def test_reader_types_weights_as_decimal_and_counts_as_int_typing_theoretical_qty(
     arranged_reader_types_weights_as_decimal_and: tuple,
 ) -> None:
-    """Reader types weights as decimal and counts as int typing theorical qty."""
+    """Reader types weights as decimal and counts as int typing theoretical qty."""
     df_out, _ = arranged_reader_types_weights_as_decimal_and
 
     assert str(df_out["THEORICAL_QTY"].dtype) == "Int64"
 
 
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_header_theorical_qty(
+def test_reader_types_weights_as_decimal_and_counts_as_int_with_header_theoretical_qty(
     arranged_reader_types_weights_as_decimal_and: tuple,
 ) -> None:
-    """Reader types weights as decimal and counts as int with header theorical qty."""
+    """Reader types weights as decimal and counts as int with header theoretical qty."""
     _, row = arranged_reader_types_weights_as_decimal_and
 
     assert row["HEADER_THEORICAL_QTY"] == 107227765143

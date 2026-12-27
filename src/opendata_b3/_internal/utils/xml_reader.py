@@ -47,9 +47,8 @@ import pandas as pd
 
 from opendata_b3._internal.utils.dtypes import apply_dtypes
 from opendata_b3._internal.utils.tabular_reader import (
-    ContractError,
     FileContract,
-    find_contract_problems,
+    require_contract,
 )
 from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
@@ -825,9 +824,7 @@ def read_xml(
     )
     df_raw = pd.DataFrame(list_rows, columns=list_cols, dtype="object")
 
-    list_problems = find_contract_problems(df_raw, cls_contract=cls_contract)
-    if list_problems:
-        raise ContractError(list_problems)
+    require_contract(df_raw, cls_contract=cls_contract)
     return apply_dtypes(
         df_raw,
         dict_dtypes=dict_dtypes,

@@ -377,6 +377,27 @@ def find_contract_problems(df_input: pd.DataFrame, *, cls_contract: FileContract
 
 
 @type_checker
+def require_contract(df_input: pd.DataFrame, *, cls_contract: FileContract) -> None:
+    """Refuse a frame that violates its contract.
+
+    Parameters
+    ----------
+    df_input : pandas.DataFrame
+        The frame.
+    cls_contract : FileContract
+        The contract.
+
+    Raises
+    ------
+    ContractError
+        With every problem :func:`find_contract_problems` reports.
+    """
+    list_problems = find_contract_problems(df_input, cls_contract=cls_contract)
+    if list_problems:
+        raise ContractError(list_problems)
+
+
+@type_checker
 def list_workbook_sheets(path_file: Path) -> list[str]:
     """Return every sheet name of an ``.xlsx`` workbook, chart sheets included.
 

@@ -21,8 +21,6 @@ References
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
-import json
 from pathlib import Path
 import re
 
@@ -31,11 +29,38 @@ import pandas as pd
 from opendata_b3._internal.config.contracts.daily_bulletin.shares_inves_volum import (  # noqa: E501
     BDI_SHARES_INVES_VOLUM,
 )
-from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
+from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader, _read_table_text
 
 
 # The date the accumulated figures run up to, as the table's text states it.
 _RE_REFERENCE = re.compile(r"até o dia (\d{2})/(\d{2})/(\d{4})")
+
+
+@type_checker
+def _parse_reference_date(str_text: str) -> date:
+    """Return the reference date a table text states.
+
+    Parameters
+    ----------
+    str_text : str
+        The table's texts.
+
+    Returns
+    -------
+    datetime.date
+        The date.
+
+    Raises
+    ------
+    ValueError
+        If the text states none.
+    """
+    cls_match = _RE_REFERENCE.search(str_text)
+    if cls_match is None:
+        raise ValueError(f"no reference date in the table text: {str_text!r}")
+    str_day, str_month, str_year = cls_match.groups()
+    return date(int(str_year), int(str_month), int(str_day))
 
 
 class BdiSharesInvesVolumReader(_BaseBdiReader):
@@ -104,13 +129,5 @@ class BdiSharesInvesVolumReader(_BaseBdiReader):
         df_page = super()._frame_from_payload(path_page)
         if df_page.empty:
             return df_page
-        dict_payload = json.loads(path_page.read_text(encoding="utf-8"), parse_float=Decimal)
-        str_text = " ".join(
-            str(dict_text.get("textPt")) for dict_text in dict_payload["table"].get("texts") or []
-        )
-        cls_match = _RE_REFERENCE.search(str_text)
-        if cls_match is None:
-            raise ValueError(f"no reference date in the table text: {str_text!r}")
-        str_day, str_month, str_year = cls_match.groups()
-        df_page["REFERENCE_DATE"] = date(int(str_year), int(str_month), int(str_day))
+        df_page["REFERENCE_DATE"] = _parse_reference_date(_read_table_text(path_page))
         return df_page

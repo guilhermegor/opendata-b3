@@ -48,7 +48,29 @@ class _BaseBdiIndexesReader(_BaseBdiReader):
         """
         if len(tuple_path) < len(self.tuple_child_cols):
             return super()._list_leaves(dict_node, tuple_path=tuple_path)
+        dict_leaf = self._pick_leaf(dict_node, tuple_path=tuple_path)
+        return super()._list_leaves(dict_leaf, tuple_path=tuple_path)
 
+    def _pick_leaf(self, dict_node: _Table, *, tuple_path: tuple[str, ...]) -> _Table:
+        """Return this reader's table among the three an index carries.
+
+        Parameters
+        ----------
+        dict_node : dict
+            The index's node.
+        tuple_path : tuple of str
+            The labels leading to it.
+
+        Returns
+        -------
+        dict
+            The table labelled ``str_leaf_label``.
+
+        Raises
+        ------
+        ValueError
+            If the node has rows, or does not hold exactly the three known tables.
+        """
         list_children = dict_node.get("children") or []
         list_labels = [(dict_c.get("friendlyName") or "").strip() for dict_c in list_children]
         if dict_node.get("values") or sorted(list_labels) != sorted(
@@ -58,5 +80,4 @@ class _BaseBdiIndexesReader(_BaseBdiReader):
                 f"{self.str_source_key}: {tuple_path} does not hold exactly the three known "
                 f"tables: {list_labels}"
             )
-        dict_leaf = list_children[list_labels.index(self.str_leaf_label)]
-        return super()._list_leaves(dict_leaf, tuple_path=tuple_path)
+        return list_children[list_labels.index(self.str_leaf_label)]

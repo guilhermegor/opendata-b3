@@ -367,7 +367,7 @@ def _require_single_type(list_referenced: list[str]) -> None:
 
 
 @type_checker
-def _convert_columns(
+def convert_columns(
     df_typed: pd.DataFrame,
     *,
     list_cols: list[str],
@@ -454,11 +454,11 @@ def apply_dtypes(
 
     df_typed = df_input.copy()
     df_typed = df_typed.astype(_resolve_text_dtypes(dict_dtypes)) if dict_dtypes else df_typed
-    _convert_columns(
+    convert_columns(
         df_typed, list_cols=list_datetime_cols, fn_convert=partial(pd.to_datetime, errors="raise")
     )
-    _convert_columns(df_typed, list_cols=list_date_cols, fn_convert=_to_date_series)
-    _convert_columns(
+    convert_columns(df_typed, list_cols=list_date_cols, fn_convert=_to_date_series)
+    convert_columns(
         df_typed, list_cols=list_decimal_cols, fn_convert=lambda series: series.map(_to_decimal)
     )
     return df_typed

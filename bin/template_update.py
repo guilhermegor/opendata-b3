@@ -313,7 +313,8 @@ def _changed_files(path_root: pathlib.Path) -> list[str]:
         check=True,
         env=_git_env(),
     )
-    return [k for k in cls_run.stdout.split("\0") if k and (path_root / k).is_file()]
+    list_changed = cls_run.stdout.split("\0")
+    return [str_rel for str_rel in list_changed if str_rel and (path_root / str_rel).is_file()]
 
 
 def _attempts_file(path_root: pathlib.Path, *, str_branch: str) -> pathlib.Path:
@@ -416,7 +417,7 @@ def _blocked(
         return [k for k, v in dict_plan.items() if v[0] in _BLOCKING]
     set_errors = {k for k, v in dict_plan.items() if v[0] == "error"}
     set_merged = {k for k, v in dict_plan.items() if v[0] in _MERGE_ACTIONS}
-    set_present = {k for k in set_recorded if (path_root / k).is_file()}
+    set_present = {str_rel for str_rel in set_recorded if (path_root / str_rel).is_file()}
     set_written = set_merged | set_present | set(_changed_files(path_root))
     return sorted(set_errors | {k for k in set_written if _has_markers(path_root / k)})
 
@@ -514,6 +515,10 @@ def _apply(
     wrote is never rewritten, a merge that is new to the plan (the package mapping changed) is
     written, and a file counts as resolved once it holds no conflict markers.
 
+    A marker in the git directory stands from before the branch is created until every file and
+    the merge record are written. A run that finds it on the update branch was preceded by one
+    that stopped half way, so it refuses: what was written is unknown.
+
     Parameters
     ----------
     path_root : pathlib.Path
@@ -537,12 +542,24 @@ def _apply(
         print(f"ERROR: cannot read HEAD of {path_blueprintx}; nothing was changed.")
         return 1
     str_branch = f"{_BRANCH_PREFIX}{str_short}"
+    path_attempts = _attempts_file(path_root, str_branch=str_branch)
+    path_writing = path_attempts.with_name(f"{path_attempts.name}.writing")
+    bool_interrupted = path_writing.exists()
+    if bool_interrupted and _current_branch(path_root) == str_branch:
+        print(
+            f"ERROR: an earlier run stopped while writing on {str_branch}, so what it wrote is "
+            f"unknown. Save your work, delete the branch and run this again; nothing was changed."
+        )
+        return 1
+    path_writing.touch()
     bool_resume = _enter_branch(path_root, str_branch=str_branch)
     if bool_resume is None:
+        if not bool_interrupted:
+            path_writing.unlink()
         return 1
-    path_attempts = _attempts_file(path_root, str_branch=str_branch)
     set_attempted = _attempted_merges(path_attempts) if bool_resume else set()
     if set_attempted is None:
+        path_writing.unlink()
         print(
             f"ERROR: there is no record of the merges already written on {str_branch}, so they "
             f"cannot be told from your own edits. Delete the branch and run this again; nothing "
@@ -555,6 +572,7 @@ def _apply(
         path_root, path_blueprintx=path_blueprintx, dict_plan=dict_write, dict_sources=dict_sources
     )
     _record_merges(path_attempts, set_merges=set_attempted | set_merges)
+    path_writing.unlink()
     list_blocked = _blocked(
         path_root, dict_plan=dict_plan, bool_resume=bool_resume, set_recorded=set_attempted
     )

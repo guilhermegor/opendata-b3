@@ -18,6 +18,9 @@ the reader already types every one of these ten columns (via ``list_date_cols`` 
 ``dict_dtypes`` / ``list_decimal_cols``), so ``apply_dtypes`` already fails on a *missing*
 column; pinning them here upgrades that to a clean :class:`ContractError`. A column B3 adds
 flows through to the frame, untyped, and nothing reports it.
+
+No CNPJ column: this dataset keys on ticker symbols / ISINs,
+not legal entities.
 """
 
 from __future__ import annotations
@@ -25,9 +28,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column: this dataset keys on ticker
-# symbols / ISINs, not legal entities.
 BDI_BTB_LENDING_OPEN_POSITIONS = FileContract(
     "BDI BTB Lending Open Positions",
     "bdi_btb_lending_open_positions",

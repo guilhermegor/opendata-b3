@@ -18,6 +18,8 @@ after-hours table lacks ``ADJSTD_QT_TAX``, ``PRVS_ADJSTD_QT`` and ``REF_PRIC``.
 Both are **full-column** contracts: ``tuple_required`` pins the source's complete header, in the
 source's order. A missing column raises ``ContractError`` on read; a column B3 adds flows through
 to the frame, untyped, and nothing reports it.
+
+No CNPJ column.
 """
 
 from __future__ import annotations
@@ -25,8 +27,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column.
 BDI_CONSOLIDATED_TRADES_DERIVATIVES = FileContract(
     "BDI Consolidated Trades Derivatives",
     "bdi_consolidated_trades_derivatives",

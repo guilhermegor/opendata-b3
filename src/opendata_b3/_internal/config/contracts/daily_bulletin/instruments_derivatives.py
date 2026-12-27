@@ -25,6 +25,9 @@ This is a **full-column** contract: ``tuple_required`` pins the source's complet
 order, with ``bool_full_column=True``: a missing column raises ``ContractError`` on read, while a
 column B3 adds still flows through to the frame. No job reports an added column yet: the
 weekly contract-drift job compares only the BVBG.028 instruments layout, not the BDI tables.
+
+No CNPJ column: the table identifies instruments, not legal
+entities.
 """
 
 from __future__ import annotations
@@ -32,9 +35,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column: the table identifies instruments,
-# not legal entities.
 BDI_INSTRUMENTS_DERIVATIVES = FileContract(
     "BDI Instruments Derivatives",
     "bdi_instruments_derivatives",

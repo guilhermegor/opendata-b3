@@ -19,8 +19,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, RPT_DT first,
-# then the source order), tuple_cnpj_cols, bool_full_column.
 BDI_OPEN_POSITIONS_EQUITIES = FileContract(
     "BDI Open Positions Equities",
     "bdi_open_positions_equities",

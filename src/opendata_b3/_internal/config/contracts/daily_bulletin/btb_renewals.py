@@ -17,6 +17,9 @@ lender column groups of B3's table: they carry no data and are ``null`` on every
 This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
 with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
 flows through to the frame, untyped, and nothing reports it.
+
+No CNPJ column: participants are identified by B3 participant code and
+name, not by a legal-entity number.
 """
 
 from __future__ import annotations
@@ -24,9 +27,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column: participants are identified by
-# B3 participant code and name, not by a legal-entity number.
 BDI_BTB_RENEWALS = FileContract(
     "BDI BTB Renewals",
     "bdi_btb_renewals",

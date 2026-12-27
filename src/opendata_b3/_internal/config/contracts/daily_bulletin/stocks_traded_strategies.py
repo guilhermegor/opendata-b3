@@ -6,6 +6,8 @@ codes in ``UPPER_SNAKE_CASE``. ``SPREAD`` is the header that groups ``MAXI`` and
 is null on every row measured.
 
 This is a **full-column** contract.
+
+No CNPJ column in this dataset.
 """
 
 from __future__ import annotations
@@ -13,8 +15,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column in this dataset.
 BDI_STOCKS_TRADED_STRATEGIES = FileContract(
     "BDI Stocks Traded Strategies",
     "bdi_stocks_traded_strategies",

@@ -672,8 +672,8 @@ def _overload_spellings(tree: ast.AST) -> set[str]:
     Returns
     -------
     set[str]
-        E.g. ``{"overload", "t.overload"}``; empty when the module imports it in no form, so a
-        decorator that only shares the name exempts nothing.
+        E.g. ``{"overload", "t.overload"}``; empty when the module imports it in no form or
+        binds the imported name again, so a decorator that only shares the name exempts nothing.
     """
     set_modules = {"typing", "typing_extensions"}
     set_names: set[str] = set()
@@ -684,7 +684,13 @@ def _overload_spellings(tree: ast.AST) -> set[str]:
             set_names |= {
                 f"{a.asname or a.name}.overload" for a in node.names if a.name in set_modules
             }
-    return set_names
+    set_rebound = {
+        getattr(node, "id", getattr(node, "name", None))
+        for node in ast.walk(tree)
+        if isinstance(node, (*_FUNC_TYPES, ast.ClassDef))
+        or (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store))
+    }
+    return {str_name for str_name in set_names if str_name.split(".")[0] not in set_rebound}
 
 
 def _strict_applies(node: ast.AST, *, nested: set[int], overloads: set[str]) -> bool:

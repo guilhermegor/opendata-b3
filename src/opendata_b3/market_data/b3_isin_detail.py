@@ -147,7 +147,7 @@ def _flatten(dict_source: dict[str, object], *, str_prefix: str = "") -> dict[st
         if isinstance(value, dict):
             dict_flat.update(_flatten(value, str_prefix=f"{str_col}_"))
         else:
-            dict_flat[str_col] = None if value == "" else value
+            dict_flat[str_col] = None if isinstance(value, str) and not value else value
     return dict_flat
 
 

@@ -175,7 +175,7 @@ def require_filled(df_sheet: pd.DataFrame, *, tuple_columns: tuple[str, ...]) ->
         If a cell is missing or empty.
     """
     for str_col in tuple_columns:
-        if (df_sheet[str_col].fillna("") == "").any():
+        if df_sheet[str_col].fillna("").eq("").any():
             raise ContractError([f"{str_col} is blank on at least one row"])
 
 

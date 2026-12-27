@@ -103,7 +103,9 @@ def test_env_reason_is_blank_when_unset(monkeypatch: pytest.MonkeyPatch) -> None
     """No ``GATE_CHANGE_OK`` set means no local justification."""
     _local_shell(monkeypatch)
     monkeypatch.delenv("GATE_CHANGE_OK", raising=False)
-    assert gate.env_reason() == ""
+    str_actual = gate.env_reason()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_env_reason_returns_the_stripped_value(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -117,7 +119,9 @@ def test_env_reason_rejects_whitespace_only(monkeypatch: pytest.MonkeyPatch) -> 
     """⚠️ A blank reason must NOT satisfy the hatch — same rule as `# complexity-ok: <reason>`."""
     _local_shell(monkeypatch)
     monkeypatch.setenv("GATE_CHANGE_OK", "   ")
-    assert gate.env_reason() == ""
+    str_actual = gate.env_reason()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_justification_reason_prefers_env_without_calling_git(
@@ -215,7 +219,9 @@ def test_env_reason_is_ignored_under_ci(
     _local_shell(monkeypatch)
     monkeypatch.setenv("GATE_CHANGE_OK", "set by a workflow env: line, not by a reviewer")
     monkeypatch.setenv(str_marker, "true")
-    assert gate.env_reason() == ""
+    str_actual = gate.env_reason()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_report_rejects_a_ci_set_gate_change_ok(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -845,7 +851,9 @@ def test_gate_env_note_is_empty_with_a_terminal(monkeypatch: pytest.MonkeyPatch)
     """With a terminal the hint is empty, so the message keeps its current text."""
     monkeypatch.setattr(gate_env, "has_terminal", lambda: True)
 
-    assert gate_env.no_terminal_note() == ""
+    str_actual = gate_env.no_terminal_note()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_report_says_interactive_terminal_only_when_no_terminal(
@@ -2423,7 +2431,9 @@ def test_local_run_ignores_a_bare_trailer_in_history(
     _stage(path_branch, str_name="tests/unit/test_a.py", str_text="X = 1\n")
     _commit_staged(path_branch, str_message=_STR_TRAILER)
 
-    assert gate.justification_reason(_git_in(path_branch, "rev-parse", "main")) == ""
+    str_actual = gate.justification_reason(_git_in(path_branch, "rev-parse", "main"))
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_workflow_job_number_and_string_matrix_values_differ() -> None:

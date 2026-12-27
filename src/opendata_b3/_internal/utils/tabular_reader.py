@@ -529,7 +529,7 @@ def _read_raw(
     # An empty sheet name means "the first worksheet, whatever it is named" — external files
     # arrive with locale-dependent default sheet names such as Planilha1 or Sheet1, so read the
     # first sheet by position rather than guessing its name.
-    sheet_excel: str | int = 0 if str_sheet == "" else str_sheet
+    sheet_excel: str | int = str_sheet or 0
     return pd.read_excel(
         path_file,
         sheet_name=sheet_excel,

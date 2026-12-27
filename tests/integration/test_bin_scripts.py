@@ -136,7 +136,9 @@ def test_an_unknown_status_is_named_on_stderr_not_printed_as_plain_output() -> N
     """
     cls_result = _print_status("warn")
 
-    assert cls_result.stdout == ""
+    str_actual = cls_result.stdout
+    assert isinstance(str_actual, str)
+    assert not str_actual
     assert "unknown status 'warn'" in cls_result.stderr
     assert "probe message" in cls_result.stderr
 
@@ -184,7 +186,9 @@ def test_poetry_exec_no_args_exits_with_usage_error() -> None:
 
     assert cls_result.returncode == 2
     assert "Usage" in cls_result.stderr
-    assert cls_result.stdout == ""
+    str_actual = cls_result.stdout
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_poetry_exec_version_keeps_stdout_clean() -> None:
@@ -196,7 +200,7 @@ def test_poetry_exec_version_keeps_stdout_clean() -> None:
     )
 
     str_version = cls_result.stdout.strip()
-    assert str_version != ""
+    assert str_version
     assert "\n" not in str_version
     assert "Detected OS" not in cls_result.stdout
 
@@ -3404,7 +3408,9 @@ def test_merge_rejected_first_checkpoint_leaves_no_checkpoints_file(tmp_path: Pa
 
     assert cls_result.returncode != 0
     assert "Checkpoint commit failed" in cls_result.stdout + cls_result.stderr
-    assert cls_status.stdout == ""
+    str_actual = cls_status.stdout
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 @pytest.mark.skipif(os.name == "nt", reason="asserts POSIX paths")

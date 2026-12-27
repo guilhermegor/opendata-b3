@@ -246,7 +246,9 @@ def test_default_branch_refuses_to_fall_back_from_an_unresolvable_base_ref(
 ) -> None:
     """A known PR base that was not fetched must not be swapped for another branch."""
     monkeypatch.setenv("GITHUB_BASE_REF", "does-not-exist")
-    assert ledger.default_branch() == ""
+    str_actual = ledger.default_branch()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_main_unresolvable_pull_request_base_fails(
@@ -289,7 +291,9 @@ def test_main_unresolvable_base_names_a_local_remedy(
 
 def test_fixture_repos_ignore_the_host_global_git_config(path_ci: Path) -> None:
     """A developer's global ``core.hooksPath`` or templates must not reach the fixture repos."""
-    assert _git_in(path_ci, "config", "--global", "--list") == ""
+    str_actual = _git_in(path_ci, "config", "--global", "--list")
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_main_on_the_default_branch_is_still_a_no_op(path_ci: Path) -> None:

@@ -2942,7 +2942,7 @@ def _base_roster_text(str_repo_full: str, *, str_base: str) -> str | None:
                 f"repos/{str_repo_full}/contents/{str_path}?ref={str_ref}",
             ]
         )
-        if str_text != "":
+        if str_text is None or str_text:
             return str_text
     return None
 

@@ -398,7 +398,9 @@ def test_env_reason_rejects_whitespace_only(monkeypatch: pytest.MonkeyPatch) -> 
     """A blank reason must not satisfy the hatch."""
     monkeypatch.setenv("TEST_CHANGE_OK", "   ")
 
-    assert gate.env_reason() == ""
+    str_actual = gate.env_reason()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 @pytest.mark.parametrize("str_marker", ["CI", "GITHUB_ACTIONS"])
@@ -409,7 +411,9 @@ def test_env_reason_is_ignored_under_ci(
     monkeypatch.setenv("TEST_CHANGE_OK", "set by a workflow")
     monkeypatch.setenv(str_marker, "true")
 
-    assert gate.env_reason() == ""
+    str_actual = gate.env_reason()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 @pytest.mark.parametrize("str_value", ["false", "0", "no", "FALSE", ""])
@@ -429,7 +433,9 @@ def test_a_falsy_github_actions_value_is_still_ci(
     monkeypatch.setenv("GITHUB_ACTIONS", str_value)
     monkeypatch.setenv("TEST_CHANGE_OK", "a reason")
 
-    assert gate.env_reason() == ""
+    str_actual = gate.env_reason()
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_the_env_reason_wins_over_a_trailer(monkeypatch: pytest.MonkeyPatch) -> None:

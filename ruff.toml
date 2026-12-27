@@ -91,7 +91,6 @@ select = [
     "PLR1702",
 ]
 ignore = [
-    "PLC1901",
     "S404",
     # E701 (multiple statements on one line) is deliberately NOT ignored. It is
     # tempting to add it here to allow `if cond: break`, but that would be dead

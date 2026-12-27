@@ -190,13 +190,13 @@ class _BasePregaoTerminatedTextReader(_BasePregaoReader):
         int_cols = len(self.list_columns)
         list_fields = str_line.split(sep)
         if len(list_fields) > int_cols + 1 or (
-            len(list_fields) == int_cols + 1 and list_fields[-1] != ""
+            len(list_fields) == int_cols + 1 and list_fields[-1]
         ):
             raise ValueError(
                 f"{self.str_member} line {int_line}: value after the last documented "
                 f"field ({len(list_fields)} parts, layout has {int_cols} fields)"
             )
-        if list_fields[-1] != "":
+        if list_fields[-1]:
             raise ValueError(f"{self.str_member} line {int_line}: no {sep!r} terminator")
         list_fields.pop()
         if len(list_fields) < int_cols:

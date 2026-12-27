@@ -258,7 +258,9 @@ def test_marker_for_recognizes_typescript_suffixes() -> None:
 
 def test_marker_for_rejects_an_unsupported_extension() -> None:
     """A binary or otherwise unlisted extension is not budgeted at all."""
-    assert gate.marker_for(Path("image.png")) == ""
+    str_actual = gate.marker_for(Path("image.png"))
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def test_marker_for_recognizes_python_files() -> None:

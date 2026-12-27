@@ -267,7 +267,9 @@ def test_a_failed_head_read_yields_no_review_head(monkeypatch: pytest.MonkeyPatc
     """Without a valid old head the update reports the empty head, so no review is queued."""
     monkeypatch.setattr(cls_module, "_pull", mock.Mock(side_effect=ConnectionResetError("x")))
     monkeypatch.setattr(cls_module, "_call", mock.Mock(return_value=None))
-    assert cls_module._update_one("o/r", int_num=1, str_token="", bool_track_head=True) == ""
+    str_actual = cls_module._update_one("o/r", int_num=1, str_token="", bool_track_head=True)
+    assert isinstance(str_actual, str)
+    assert not str_actual
 
 
 def _record_update(list_events: list[str], *args: object, int_num: int, **kwargs: object) -> str:

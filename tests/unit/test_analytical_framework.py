@@ -10,6 +10,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import opendata_b3
@@ -87,45 +88,70 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_download(monkeypatch, list_rows=_ROWS)
 
 
-def test_reader_targets_the_endpoint_in_one_page() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiAnalyticalFrameworkReader(_DATE).read()
+
+
+def test_url_targets_the_endpoint_page() -> None:
     """A single, unsorted page, so the URL has no ``?sort=``."""
     str_url = BdiAnalyticalFrameworkReader(_DATE).build_url(1)
-
     assert str_url.endswith("/AnalyticalFramework2/2026-12-07/2026-12-07/1/1000")
+
+
+def test_reader_is_declared_single_page() -> None:
+    """A single, unsorted page, so the URL has no ``?sort=``."""
     assert BdiAnalyticalFrameworkReader.int_max_pages == 1
+
+
+def test_reader_is_declared_unsorted() -> None:
+    """A single, unsorted page, so the URL has no ``?sort=``."""
     assert BdiAnalyticalFrameworkReader.str_sort is None
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """The source columns arrive typed as declared, in the source order."""
-    df_out = BdiAnalyticalFrameworkReader(_DATE).read()
-    int_n = len(BDI_ANALYTICAL_FRAMEWORK.tuple_required)
-
     assert len(df_out) == 3
+
+
+def test_read_puts_the_contract_columns_first_in_order(df_out: pd.DataFrame) -> None:
+    """The source columns arrive typed as declared, in the source order."""
+    int_n = len(BDI_ANALYTICAL_FRAMEWORK.tuple_required)
     assert list(df_out.columns[:int_n]) == list(BDI_ANALYTICAL_FRAMEWORK.tuple_required)
-    for str_col in BdiAnalyticalFrameworkReader.list_decimal_cols:
-        assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_values_are_exact_and_the_first_row_is_untouched() -> None:
+@pytest.mark.parametrize("str_col", BdiAnalyticalFrameworkReader.list_decimal_cols)
+def test_read_returns_decimal_columns_as_decimals(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """The source columns arrive typed as declared, in the source order."""
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
+
+
+def test_read_keeps_the_date_ref_value_of_row_0(df_out: pd.DataFrame) -> None:
     """Decimals equal the source text, never a binary float."""
-    df_out = BdiAnalyticalFrameworkReader(_DATE).read()
-
     assert df_out["DATE_REF"].iloc[0] == _DATE
+
+
+def test_read_keeps_the_tckr_symb_text_of_row_0(df_out: pd.DataFrame) -> None:
+    """Decimals equal the source text, never a binary float."""
     assert (
         str(df_out["TCKR_SYMB"].iloc[0])
         == "Opções sobre Futuro de D11 - opção sobre futuro - compra"
     )
+
+
+def test_read_keeps_the_ref_value_text_of_row_0(df_out: pd.DataFrame) -> None:
+    """Decimals equal the source text, never a binary float."""
     assert str(df_out["REF_VALUE"].iloc[0]) == "0.07"
+
+
+def test_read_keeps_the_ref_value_value_of_row_2(df_out: pd.DataFrame) -> None:
+    """Decimals equal the source text, never a binary float."""
     assert df_out["REF_VALUE"].iloc[2] == Decimal("229.93717")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiAnalyticalFrameworkReader(_DATE).read()
     set_provenance = set(BDI_ANALYTICAL_FRAMEWORK.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
@@ -133,35 +159,47 @@ def test_every_source_column_is_explicitly_typed() -> None:
         | set(BdiAnalyticalFrameworkReader.list_date_cols or ())
         | set(BdiAnalyticalFrameworkReader.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared
 
 
-def test_a_session_without_data_is_an_empty_contract_frame(
+def test_a_session_without_data_has_no_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A holiday or weekend returns no rows, and the read still honours the contract."""
+    _install_download(monkeypatch, list_rows=[])
+    df_out = BdiAnalyticalFrameworkReader(date(2026, 11, 20)).read()
+    assert df_out.empty
+
+
+def test_a_session_without_data_keeps_the_contract_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday or weekend returns no rows, and the read still honours the contract."""
     _install_download(monkeypatch, list_rows=[])
-
     df_out = BdiAnalyticalFrameworkReader(date(2026, 11, 20)).read()
-
-    assert df_out.empty
     assert list(df_out.columns[: len(BDI_ANALYTICAL_FRAMEWORK.tuple_required)]) == list(
         BDI_ANALYTICAL_FRAMEWORK.tuple_required
     )
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key and the page URL."""
-    df_out = BdiAnalyticalFrameworkReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_analytical_framework").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Provenance carries this dataset's key and the page URL."""
     assert df_out["url"].iloc[0].endswith("/AnalyticalFramework2/2026-12-07/2026-12-07/1/1000")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the section; the package root exports no readers."""
     assert daily_bulletin.BdiAnalyticalFrameworkReader is BdiAnalyticalFrameworkReader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the section; the package root exports no readers."""
     assert "BdiAnalyticalFrameworkReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the section; the package root exports no readers."""
     assert not hasattr(opendata_b3, "BdiAnalyticalFrameworkReader")

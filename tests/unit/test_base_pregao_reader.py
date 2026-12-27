@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils.http_downloader import url_filename
@@ -65,24 +66,44 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_run_returns_typed_contract_validated_frame() -> None:
-    """read() yields the source columns typed as declared, plus provenance columns."""
-    df_out = _SampleReader().read()
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return _SampleReader().read()
 
+
+def test_run_returns_the_contract_columns(df_out: pd.DataFrame) -> None:
+    """read() yields the source columns typed as declared, plus provenance columns."""
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
+
+
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
+    """read() yields the source columns typed as declared, plus provenance columns."""
     assert len(df_out) == 2
+
+
+def test_read_types_code_as_string(df_out: pd.DataFrame) -> None:
+    """read() yields the source columns typed as declared, plus provenance columns."""
     assert str(df_out["code"].dtype) == "string"
+
+
+def test_read_types_amount_as_float64(df_out: pd.DataFrame) -> None:
+    """read() yields the source columns typed as declared, plus provenance columns."""
     assert str(df_out["amount"].dtype) == "float64"
+
+
+def test_run_returns_the_amounts(df_out: pd.DataFrame) -> None:
+    """read() yields the source columns typed as declared, plus provenance columns."""
     assert df_out["amount"].tolist() == [1.50, 2.25]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_run_stamps_source_url_provenance() -> None:
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
     """Every stamped row carries the exact source URL read() fetched from."""
-    df_out = _SampleReader().read()
-
     assert (df_out["url"] == _FAKE_URL).all()
+
+
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Every stamped row carries the exact source URL read() fetched from."""
     assert df_out["source_key"].iloc[0] == _CONTRACT.str_source_key
 
 
@@ -154,7 +175,7 @@ def test_base_contract_type_is_filecontract() -> None:
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_raw_downloads_of_other_files_and_sessions_are_kept_apart(tmp_path: Path) -> None:
+def test_raw_downloads_stay_under_the_raw_folder(tmp_path: Path) -> None:
     """Two file codes and two sessions keep their files; a hostile name stays inside."""
     path_raw = tmp_path / "raw"
     for str_name in (
@@ -172,8 +193,28 @@ def test_raw_downloads_of_other_files_and_sessions_are_kept_apart(tmp_path: Path
                 return f"https://example.com/download?filelist={self.str_filelist}"
 
         _QueryReader(path_raw=path_raw).read()
-
     assert [path.name for path in tmp_path.iterdir()] == ["raw"]
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_raw_downloads_have_one_name_per_file_and_session(tmp_path: Path) -> None:
+    """Two file codes and two sessions keep their files; a hostile name stays inside."""
+    path_raw = tmp_path / "raw"
+    for str_name in (
+        "LD261222.csv",
+        "LA261222.csv",
+        "LD261223.csv",
+        "LD261223.csv",
+        "../../x.csv",
+    ):
+
+        class _QueryReader(_SampleReader):
+            str_filelist = str_name
+
+            def build_url(self) -> str:
+                return f"https://example.com/download?filelist={self.str_filelist}"
+
+        _QueryReader(path_raw=path_raw).read()
     assert sorted(path.name for path in path_raw.iterdir()) == [
         "download_LA261222.csv",
         "download_LD261222.csv",

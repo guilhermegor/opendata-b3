@@ -394,13 +394,29 @@ def test_env_reason_returns_the_stripped_value(monkeypatch: pytest.MonkeyPatch) 
     assert gate.env_reason() == "fixing the pinned truncation value"
 
 
+def test_env_reason_rejects_whitespace_only_as_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A blank reason must not satisfy the hatch."""
+    monkeypatch.setenv("TEST_CHANGE_OK", "   ")
+    str_actual = gate.env_reason()
+    assert isinstance(str_actual, str)
+
+
 def test_env_reason_rejects_whitespace_only(monkeypatch: pytest.MonkeyPatch) -> None:
     """A blank reason must not satisfy the hatch."""
     monkeypatch.setenv("TEST_CHANGE_OK", "   ")
+    str_actual = gate.env_reason()
+    assert not str_actual
 
+
+@pytest.mark.parametrize("str_marker", ["CI", "GITHUB_ACTIONS"])
+def test_env_reason_is_ignored_under_ci_as_text(
+    monkeypatch: pytest.MonkeyPatch, *, str_marker: str
+) -> None:
+    """A workflow ``env:`` line cannot stand in for a justification a reviewer can read."""
+    monkeypatch.setenv("TEST_CHANGE_OK", "set by a workflow")
+    monkeypatch.setenv(str_marker, "true")
     str_actual = gate.env_reason()
     assert isinstance(str_actual, str)
-    assert not str_actual
 
 
 @pytest.mark.parametrize("str_marker", ["CI", "GITHUB_ACTIONS"])
@@ -410,9 +426,7 @@ def test_env_reason_is_ignored_under_ci(
     """A workflow ``env:`` line cannot stand in for a justification a reviewer can read."""
     monkeypatch.setenv("TEST_CHANGE_OK", "set by a workflow")
     monkeypatch.setenv(str_marker, "true")
-
     str_actual = gate.env_reason()
-    assert isinstance(str_actual, str)
     assert not str_actual
 
 
@@ -426,15 +440,24 @@ def test_a_falsy_ci_value_is_not_ci(monkeypatch: pytest.MonkeyPatch, *, str_valu
 
 
 @pytest.mark.parametrize("str_value", ["false", "0", ""])
+def test_a_falsy_github_actions_value_is_still_ci_as_text(
+    monkeypatch: pytest.MonkeyPatch, *, str_value: str
+) -> None:
+    """Presence alone means CI: a runner never sets ``GITHUB_ACTIONS`` falsy."""
+    monkeypatch.setenv("GITHUB_ACTIONS", str_value)
+    monkeypatch.setenv("TEST_CHANGE_OK", "a reason")
+    str_actual = gate.env_reason()
+    assert isinstance(str_actual, str)
+
+
+@pytest.mark.parametrize("str_value", ["false", "0", ""])
 def test_a_falsy_github_actions_value_is_still_ci(
     monkeypatch: pytest.MonkeyPatch, *, str_value: str
 ) -> None:
     """Presence alone means CI: a runner never sets ``GITHUB_ACTIONS`` falsy."""
     monkeypatch.setenv("GITHUB_ACTIONS", str_value)
     monkeypatch.setenv("TEST_CHANGE_OK", "a reason")
-
     str_actual = gate.env_reason()
-    assert isinstance(str_actual, str)
     assert not str_actual
 
 

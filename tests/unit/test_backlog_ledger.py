@@ -301,6 +301,30 @@ def test_a_missing_event_file_exempts_nobody(
     assert ledger.is_bot_author(ledger.pr_author_login()) is False
 
 
+def test_a_missing_event_file_resolves_to_no_author_at_all_as_text(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The MECHANISM behind the test above: the resolver returns "", never the actor.
+
+    Split from its sibling rather than dropped (blueprintx#544). The two are genuinely
+    different claims — "nobody is exempted" is the behaviour, and "the resolver returns the
+    empty string" is why. Keeping only the first would let a resolver that returned some
+    other non-bot login pass while the real defect (falling back to ``GITHUB_ACTOR``) went
+    unnamed.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest throwaway dir; the payload path deliberately points at nothing.
+    monkeypatch : pytest.MonkeyPatch
+        Used to set the GitHub Actions environment variables.
+    """
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "does_not_exist.json"))
+    monkeypatch.setenv("GITHUB_ACTOR", "dependabot[bot]")
+    str_actual = ledger.pr_author_login()
+    assert isinstance(str_actual, str)
+
+
 def test_a_missing_event_file_resolves_to_no_author_at_all(
     tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -321,9 +345,7 @@ def test_a_missing_event_file_resolves_to_no_author_at_all(
     """
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "does_not_exist.json"))
     monkeypatch.setenv("GITHUB_ACTOR", "dependabot[bot]")
-
     str_actual = ledger.pr_author_login()
-    assert isinstance(str_actual, str)
     assert not str_actual
 
 

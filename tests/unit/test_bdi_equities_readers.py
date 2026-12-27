@@ -209,16 +209,22 @@ def _install_download(
 
 
 @pytest.mark.parametrize("str_table", list(_CASES))
-def test_read_returns_the_contract_columns_in_order(
+def test_read_returns_every_served_row(monkeypatch: pytest.MonkeyPatch, *, str_table: str) -> None:
+    """The source columns arrive under the contract's names, in the contract's order."""
+    cls_reader, cls_contract, list_cols, list_rows = _CASES[str_table]
+    _install_download(monkeypatch, list_cols=list_cols, list_rows=list_rows)
+    df_out = cls_reader(_DATE).read()
+    assert len(df_out) == len(list_rows)
+
+
+@pytest.mark.parametrize("str_table", list(_CASES))
+def test_read_puts_the_contract_columns_first_in_order(
     monkeypatch: pytest.MonkeyPatch, *, str_table: str
 ) -> None:
     """The source columns arrive under the contract's names, in the contract's order."""
     cls_reader, cls_contract, list_cols, list_rows = _CASES[str_table]
     _install_download(monkeypatch, list_cols=list_cols, list_rows=list_rows)
-
     df_out = cls_reader(_DATE).read()
-
-    assert len(df_out) == len(list_rows)
     assert list(df_out.columns[: len(cls_contract.tuple_required)]) == list(
         cls_contract.tuple_required
     )
@@ -247,137 +253,312 @@ def test_every_source_column_is_explicitly_typed(
 
 
 @pytest.mark.parametrize("str_table", list(_CASES))
-def test_a_session_without_data_is_an_empty_contract_frame(
+def test_a_session_without_data_has_no_rows(
     monkeypatch: pytest.MonkeyPatch, *, str_table: str
 ) -> None:
     """A holiday, weekend or non-publication day returns no rows and still honours the contract."""
     cls_reader, cls_contract, list_cols, _ = _CASES[str_table]
     _install_download(monkeypatch, list_cols=list_cols, list_rows=[])
-
     df_out = cls_reader(date(2026, 12, 4)).read()
-
     assert df_out.empty
+
+
+@pytest.mark.parametrize("str_table", list(_CASES))
+def test_a_session_without_data_keeps_the_contract_columns(
+    monkeypatch: pytest.MonkeyPatch, *, str_table: str
+) -> None:
+    """A holiday, weekend or non-publication day returns no rows and still honours the contract."""
+    cls_reader, cls_contract, list_cols, _ = _CASES[str_table]
+    _install_download(monkeypatch, list_cols=list_cols, list_rows=[])
+    df_out = cls_reader(date(2026, 12, 4)).read()
     assert list(df_out.columns[: len(cls_contract.tuple_required)]) == list(
         cls_contract.tuple_required
     )
 
 
 @pytest.mark.parametrize("str_table", list(_CASES))
-def test_read_stamps_this_readers_source_key_and_endpoint(
+def test_reader_names_its_endpoint(monkeypatch: pytest.MonkeyPatch, *, str_table: str) -> None:
+    """Provenance carries this dataset's key and the first page URL of its endpoint."""
+    cls_reader, cls_contract, list_cols, list_rows = _CASES[str_table]
+    _install_download(monkeypatch, list_cols=list_cols, list_rows=list_rows)
+    cls_reader(_DATE).read()
+    assert cls_reader.str_endpoint == str_table
+
+
+@pytest.mark.parametrize("str_table", list(_CASES))
+def test_read_stamps_this_readers_source_key(
     monkeypatch: pytest.MonkeyPatch, *, str_table: str
 ) -> None:
     """Provenance carries this dataset's key and the first page URL of its endpoint."""
     cls_reader, cls_contract, list_cols, list_rows = _CASES[str_table]
     _install_download(monkeypatch, list_cols=list_cols, list_rows=list_rows)
-
     df_out = cls_reader(_DATE).read()
-
-    assert cls_reader.str_endpoint == str_table
     assert (df_out["source_key"] == cls_contract.str_source_key).all()
+
+
+@pytest.mark.parametrize("str_table", list(_CASES))
+def test_read_stamps_the_page_url(monkeypatch: pytest.MonkeyPatch, *, str_table: str) -> None:
+    """Provenance carries this dataset's key and the first page URL of its endpoint."""
+    cls_reader, cls_contract, list_cols, list_rows = _CASES[str_table]
+    _install_download(monkeypatch, list_cols=list_cols, list_rows=list_rows)
+    df_out = cls_reader(_DATE).read()
     assert f"/{str_table}/2026-12-07/2026-12-07/1/1000" in df_out["url"].iloc[0]
 
 
 @pytest.mark.parametrize("str_table", list(_CASES))
-def test_reader_is_exported_from_its_section_and_not_from_the_root(str_table: str) -> None:
+def test_reader_is_the_section_export(str_table: str) -> None:
     """A consumer imports from the section; the package root exports no readers."""
     cls_reader = _CASES[str_table][0]
     assert getattr(daily_bulletin, cls_reader.__name__) is cls_reader
+
+
+@pytest.mark.parametrize("str_table", list(_CASES))
+def test_reader_is_listed_in_the_section_all(str_table: str) -> None:
+    """A consumer imports from the section; the package root exports no readers."""
+    cls_reader = _CASES[str_table][0]
     assert cls_reader.__name__ in daily_bulletin.__all__
+
+
+@pytest.mark.parametrize("str_table", list(_CASES))
+def test_reader_is_not_exported_from_the_root(str_table: str) -> None:
+    """A consumer imports from the section; the package root exports no readers."""
+    cls_reader = _CASES[str_table][0]
     assert not hasattr(opendata_b3, cls_reader.__name__)
 
 
-def test_single_page_readers_are_unsorted_and_paginated_ones_are_sorted() -> None:
+@pytest.mark.parametrize(
+    "cls_reader", [BdiSaleOffReader, BdiTdaReader, BdiDebenturesBusinessReader]
+)
+def test_single_page_reader_is_declared(cls_reader: object) -> None:
     """Page counts are declared from observed behaviour, never from the URL shape."""
-    for cls_reader in (BdiSaleOffReader, BdiTdaReader, BdiDebenturesBusinessReader):
-        assert cls_reader.int_max_pages == 1
-        assert cls_reader.str_sort is None
+    assert cls_reader.int_max_pages == 1
+
+
+@pytest.mark.parametrize(
+    "cls_reader", [BdiSaleOffReader, BdiTdaReader, BdiDebenturesBusinessReader]
+)
+def test_single_page_reader_is_unsorted(cls_reader: object) -> None:
+    """Page counts are declared from observed behaviour, never from the URL shape."""
+    assert cls_reader.str_sort is None
+
+
+def test_open_positions_is_declared_paginated() -> None:
+    """Page counts are declared from observed behaviour, never from the URL shape."""
     assert BdiOpenPositionsEquitiesReader.int_max_pages is None
+
+
+def test_open_positions_page_url_carries_the_sort() -> None:
+    """Page counts are declared from observed behaviour, never from the URL shape."""
     assert (
         BdiOpenPositionsEquitiesReader(_DATE)
         .build_url(2)
         .endswith("/OpenPositionsEquities/2026-12-07/2026-12-07/2/1000?sort=TckrSymb")
     )
+
+
+def test_trade_reader_is_declared_paginated() -> None:
+    """Page counts are declared from observed behaviour, never from the URL shape."""
     assert BdiTradeReader.int_max_pages is None
+
+
+def test_trade_page_url_carries_the_sort() -> None:
+    """Page counts are declared from observed behaviour, never from the URL shape."""
     assert BdiTradeReader(_DATE).build_url(1).endswith("/1/1000?sort=TradeCode,IdSer")
 
 
-def test_sale_off_keeps_the_source_column_names(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_sale_off_does_not_rename_the_instrument_column(monkeypatch: pytest.MonkeyPatch) -> None:
     """``TckrSymb`` and ``RefDt`` keep the source's own names, as ``TCKR_SYMB`` and ``REF_DT``."""
     _install_download(monkeypatch, list_cols=_SALE_OFF_COLS, list_rows=_SALE_OFF_ROWS)
-
     df_out = BdiSaleOffReader(_DATE).read()
-
     assert "INSTRUMENT_TYPE" not in df_out.columns
+
+
+def test_sale_off_returns_the_symbols(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``TckrSymb`` and ``RefDt`` keep the source's own names, as ``TCKR_SYMB`` and ``REF_DT``."""
+    _install_download(monkeypatch, list_cols=_SALE_OFF_COLS, list_rows=_SALE_OFF_ROWS)
+    df_out = BdiSaleOffReader(_DATE).read()
     assert df_out["TCKR_SYMB"].tolist() == ["CDCA", "LF"]
+
+
+def test_read_keeps_the_ref_dt_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``TckrSymb`` and ``RefDt`` keep the source's own names, as ``TCKR_SYMB`` and ``REF_DT``."""
+    _install_download(monkeypatch, list_cols=_SALE_OFF_COLS, list_rows=_SALE_OFF_ROWS)
+    df_out = BdiSaleOffReader(_DATE).read()
     assert df_out["REF_DT"].iloc[0] == date(2026, 12, 7)
+
+
+def test_read_keeps_the_volume_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``TckrSymb`` and ``RefDt`` keep the source's own names, as ``TCKR_SYMB`` and ``REF_DT``."""
+    _install_download(monkeypatch, list_cols=_SALE_OFF_COLS, list_rows=_SALE_OFF_ROWS)
+    df_out = BdiSaleOffReader(_DATE).read()
     assert df_out["VOLUME"].iloc[0] == Decimal("236022.54")
+
+
+def test_read_keeps_the_quantity_value_of_row_1(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``TckrSymb`` and ``RefDt`` keep the source's own names, as ``TCKR_SYMB`` and ``REF_DT``."""
+    _install_download(monkeypatch, list_cols=_SALE_OFF_COLS, list_rows=_SALE_OFF_ROWS)
+    df_out = BdiSaleOffReader(_DATE).read()
     assert df_out["QUANTITY"].iloc[1] == Decimal("27384")
 
 
-def test_tda_keeps_the_source_name_and_an_exact_nominal_value(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_tda_returns_the_symbols(monkeypatch: pytest.MonkeyPatch) -> None:
     """``TckrSymb`` stays ``TCKR_SYMB`` and ``106.45`` stays exact."""
     _install_download(monkeypatch, list_cols=_TDA_COLS, list_rows=_TDA_ROWS)
-
     df_out = BdiTdaReader(_DATE).read()
-
     assert df_out["TCKR_SYMB"].tolist() == ["TDA2", "TDAM"]
+
+
+def test_tda_keeps_the_nominal_values_exact(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``TckrSymb`` stays ``TCKR_SYMB`` and ``106.45`` stays exact."""
+    _install_download(monkeypatch, list_cols=_TDA_COLS, list_rows=_TDA_ROWS)
+    df_out = BdiTdaReader(_DATE).read()
     assert df_out["NOMINAL_VALUE"].tolist() == [Decimal("106.45"), Decimal("208.15")]
+
+
+def test_read_keeps_the_rpt_dt_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``TckrSymb`` stays ``TCKR_SYMB`` and ``106.45`` stays exact."""
+    _install_download(monkeypatch, list_cols=_TDA_COLS, list_rows=_TDA_ROWS)
+    df_out = BdiTdaReader(_DATE).read()
     assert df_out["RPT_DT"].iloc[0] == _DATE
 
 
-def test_debentures_business_counts_are_integers_and_prices_exact(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_read_types_quant_as_int64(monkeypatch: pytest.MonkeyPatch) -> None:
     """``QUANT`` and ``NEG`` are ``Int64``; prices and volume are exact decimals."""
     _install_download(monkeypatch, list_cols=_DEB_COLS, list_rows=_DEB_ROWS)
-
     df_out = BdiDebenturesBusinessReader(_DATE).read()
-
     assert str(df_out["QUANT"].dtype) == "Int64"
+
+
+def test_read_types_neg_as_int64(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``QUANT`` and ``NEG`` are ``Int64``; prices and volume are exact decimals."""
+    _install_download(monkeypatch, list_cols=_DEB_COLS, list_rows=_DEB_ROWS)
+    df_out = BdiDebenturesBusinessReader(_DATE).read()
     assert str(df_out["NEG"].dtype) == "Int64"
+
+
+def test_read_keeps_the_maximum_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``QUANT`` and ``NEG`` are ``Int64``; prices and volume are exact decimals."""
+    _install_download(monkeypatch, list_cols=_DEB_COLS, list_rows=_DEB_ROWS)
+    df_out = BdiDebenturesBusinessReader(_DATE).read()
     assert df_out["MAXIMUM"].iloc[0] == Decimal("139.71")
+
+
+def test_read_keeps_the_volume_value_of_row_1(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``QUANT`` and ``NEG`` are ``Int64``; prices and volume are exact decimals."""
+    _install_download(monkeypatch, list_cols=_DEB_COLS, list_rows=_DEB_ROWS)
+    df_out = BdiDebenturesBusinessReader(_DATE).read()
     assert df_out["VOLUME"].iloc[1] == Decimal("23356920.95")
 
 
-def test_open_positions_stamps_the_session_date_first(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_open_positions_puts_the_session_date_first(monkeypatch: pytest.MonkeyPatch) -> None:
     """The API sends no date: ``RPT_DT`` is the requested session, the glossary's first column."""
     _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
-
     df_out = BdiOpenPositionsEquitiesReader(_DATE).read()
-
     assert df_out.columns[0] == "RPT_DT"
+
+
+def test_open_positions_stamps_the_session_date_on_every_row(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The API sends no date: ``RPT_DT`` is the requested session, the glossary's first column."""
+    _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
+    df_out = BdiOpenPositionsEquitiesReader(_DATE).read()
     assert (df_out["RPT_DT"] == _DATE).all()
 
 
-def test_open_positions_keeps_counts_null_and_negative(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_open_positions_keeps_a_negative_variation(monkeypatch: pytest.MonkeyPatch) -> None:
     """A future has no option fields (``NA``, never ``0``); a variation may be negative."""
     _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
-
     df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
-
     assert df_out.loc["BGIF27", "VARTN_OPN_INTRST"] == -70
+
+
+def test_open_positions_keeps_a_covered_quantity_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A future has no option fields (``NA``, never ``0``); a variation may be negative."""
+    _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
+    df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
     assert pd.isna(df_out.loc["BGIF27", "CVRD_QTY"])
+
+
+def test_open_positions_keeps_the_locked_quantity(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A future has no option fields (``NA``, never ``0``); a variation may be negative."""
+    _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
+    df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
     assert df_out.loc["BGIF27", "LOCKED_QTY"] == 7
+
+
+def test_open_positions_keeps_the_total_positions(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A future has no option fields (``NA``, never ``0``); a variation may be negative."""
+    _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
+    df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
     assert df_out.loc["PETRA100", "TTL_POS"] == 700
+
+
+def test_open_positions_keeps_a_missing_open_interest(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A future has no option fields (``NA``, never ``0``); a variation may be negative."""
+    _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
+    df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
     assert pd.isna(df_out.loc["PETRA100", "OPN_INTRST"])
+
+
+def test_read_leaves_fwd_pric_all_null(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A future has no option fields (``NA``, never ``0``); a variation may be negative."""
+    _install_download(monkeypatch, list_cols=_OPEN_COLS, list_rows=_OPEN_ROWS)
+    df_out = BdiOpenPositionsEquitiesReader(_DATE).read().set_index("TCKR_SYMB")
     assert df_out["FWD_PRIC"].isna().all()
 
 
-def test_trade_keeps_the_text_time_code_and_exact_price(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_trade_keeps_the_time_as_text(monkeypatch: pytest.MonkeyPatch) -> None:
     """Time and code stay text, price keeps six decimals, null rate and ISIN stay ``NA``."""
     _install_download(monkeypatch, list_cols=_TRADE_COLS, list_rows=_TRADE_ROWS)
-
     df_out = BdiTradeReader(_DATE).read()
-
     assert df_out["TRADE_TIME"].tolist() == ["12:37:25", "09:01:02"]
+
+
+def test_read_keeps_the_trade_code_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Time and code stay text, price keeps six decimals, null rate and ISIN stay ``NA``."""
+    _install_download(monkeypatch, list_cols=_TRADE_COLS, list_rows=_TRADE_ROWS)
+    df_out = BdiTradeReader(_DATE).read()
     assert df_out["TRADE_CODE"].iloc[0] == "#1012138842"
+
+
+def test_read_keeps_the_price_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Time and code stay text, price keeps six decimals, null rate and ISIN stay ``NA``."""
+    _install_download(monkeypatch, list_cols=_TRADE_COLS, list_rows=_TRADE_ROWS)
+    df_out = BdiTradeReader(_DATE).read()
     assert df_out["PRICE"].iloc[0] == Decimal("1132.535506")
+
+
+def test_read_keeps_the_rate_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Time and code stay text, price keeps six decimals, null rate and ISIN stay ``NA``."""
+    _install_download(monkeypatch, list_cols=_TRADE_COLS, list_rows=_TRADE_ROWS)
+    df_out = BdiTradeReader(_DATE).read()
     assert df_out["RATE"].iloc[0] == Decimal("8.0468")
+
+
+def test_trade_keeps_a_missing_rate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Time and code stay text, price keeps six decimals, null rate and ISIN stay ``NA``."""
+    _install_download(monkeypatch, list_cols=_TRADE_COLS, list_rows=_TRADE_ROWS)
+    df_out = BdiTradeReader(_DATE).read()
     assert pd.isna(df_out["RATE"].iloc[1])
+
+
+def test_trade_keeps_a_missing_isin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Time and code stay text, price keeps six decimals, null rate and ISIN stay ``NA``."""
+    _install_download(monkeypatch, list_cols=_TRADE_COLS, list_rows=_TRADE_ROWS)
+    df_out = BdiTradeReader(_DATE).read()
     assert pd.isna(df_out["ISIN"].iloc[1])
+
+
+def test_trade_returns_the_series_ids(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Time and code stay text, price keeps six decimals, null rate and ISIN stay ``NA``."""
+    _install_download(monkeypatch, list_cols=_TRADE_COLS, list_rows=_TRADE_ROWS)
+    df_out = BdiTradeReader(_DATE).read()
     assert df_out["ID_SER"].tolist() == [369012875, 369012876]
+
+
+def test_read_keeps_the_settlement_dt_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Time and code stay text, price keeps six decimals, null rate and ISIN stay ``NA``."""
+    _install_download(monkeypatch, list_cols=_TRADE_COLS, list_rows=_TRADE_ROWS)
+    df_out = BdiTradeReader(_DATE).read()
     assert df_out["SETTLEMENT_DT"].iloc[0] == _DATE

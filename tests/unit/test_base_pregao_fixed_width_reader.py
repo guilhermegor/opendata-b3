@@ -92,25 +92,45 @@ def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_artifact: bytes) -> None:
     monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
 
 
-def test_read_slices_by_position_and_keeps_padding(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_orders_columns_by_the_layout(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fields come out by the declared positions; the sign column is not emitted."""
     _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
     df_out = _Reader().read()
-
     assert list(df_out.columns[:3]) == ["CODE", "RATE", "LABEL"]
+
+
+def test_read_keeps_leading_zeros_in_codes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fields come out by the declared positions; the sign column is not emitted."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
+    df_out = _Reader().read()
     assert df_out["CODE"].tolist() == ["001", "002", "003"]
+
+
+def test_read_slices_each_label_by_position(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fields come out by the declared positions; the sign column is not emitted."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
+    df_out = _Reader().read()
     assert df_out["LABEL"].tolist() == ["LFT", "IPCA É", "ZERO"]
 
 
-def test_read_folds_sign_and_implied_decimals_into_exact_decimal(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_read_folds_the_sign_into_the_rate(monkeypatch: pytest.MonkeyPatch) -> None:
     """Rates are Decimal with the implied places and the sign applied; zero keeps its places."""
     _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
     list_rates = _Reader().read()["RATE"].tolist()
-
     assert list_rates == [Decimal("71.600"), Decimal("-0.050"), Decimal("0.000")]
+
+
+def test_read_returns_rates_as_decimals(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rates are Decimal with the implied places and the sign applied; zero keeps its places."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
+    list_rates = _Reader().read()["RATE"].tolist()
     assert all(isinstance(rate, Decimal) for rate in list_rates)
+
+
+def test_read_keeps_the_implied_decimal_places(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rates are Decimal with the implied places and the sign applied; zero keeps its places."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
+    list_rates = _Reader().read()["RATE"].tolist()
     assert [str(rate) for rate in list_rates] == ["71.600", "-0.050", "0.000"]
 
 
@@ -166,12 +186,17 @@ def test_read_rejects_line_longer_than_layout(monkeypatch: pytest.MonkeyPatch) -
         _Reader().read()
 
 
-def test_read_splits_lines_only_on_newline(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_control_character_does_not_split_the_line(monkeypatch: pytest.MonkeyPatch) -> None:
     """Latin-1 x85 inside a field is data; it must not end the record."""
     _patch(monkeypatch, bytes_artifact=_build_ex(["001+0071600A\x85B   ", "002-0000050IPCA  "]))
     df_out = _Reader().read()
-
     assert len(df_out) == 2
+
+
+def test_read_keeps_the_control_character_in_the_label(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Latin-1 x85 inside a field is data; it must not end the record."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(["001+0071600A\x85B   ", "002-0000050IPCA  "]))
+    df_out = _Reader().read()
     assert df_out["LABEL"].tolist()[0] == "A\x85B"
 
 

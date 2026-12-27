@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 from datetime import date
 from decimal import Decimal
 import json
@@ -149,12 +150,23 @@ def test_read_answer_for_another_isin_raises(monkeypatch: pytest.MonkeyPatch) ->
     "isins",
     ["BRPETRACNPR6", [], ["BRPETRACNPR"], ["BRPETRACNPR5"], ["brpetracnpr6"]],
 )
-def test_init_invalid_isins_raise_before_any_request(
+def test_init_invalid_isins_raise(monkeypatch: pytest.MonkeyPatch, *, isins: object) -> None:
+    """A bare string, an empty list, a wrong length, check digit or case are refused."""
+    _install(monkeypatch, dict_answers=_ANSWERS)
+    with pytest.raises(ValueError, match="(?i)isin"):
+        B3IsinDetailReader(isins)
+
+
+@pytest.mark.parametrize(
+    "isins",
+    ["BRPETRACNPR6", [], ["BRPETRACNPR"], ["BRPETRACNPR5"], ["brpetracnpr6"]],
+)
+def test_init_invalid_isins_send_no_request(
     monkeypatch: pytest.MonkeyPatch, *, isins: object
 ) -> None:
     """A bare string, an empty list, a wrong length, check digit or case are refused."""
     list_requested = _install(monkeypatch, dict_answers=_ANSWERS)
-    with pytest.raises(ValueError, match="(?i)isin"):
+    with contextlib.suppress(ValueError):
         B3IsinDetailReader(isins)
     assert list_requested == []
 

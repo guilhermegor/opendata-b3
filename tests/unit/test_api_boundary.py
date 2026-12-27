@@ -351,7 +351,7 @@ def test_no_section_export_leaks_back_into_the_root(str_section: str) -> None:
         )
 
 
-def test_the_root_exports_no_readers_at_all() -> None:
+def test_the_root_all_is_only_the_version() -> None:
     """The package root carries ``__version__`` and nothing else.
 
     The per-section test above only catches a *known* section leaking back. This catches the
@@ -359,10 +359,28 @@ def test_the_root_exports_no_readers_at_all() -> None:
     in :data:`_SECTIONS`.
     """
     cls_pkg = __import__(_PKG)
-
     assert frozenset(cls_pkg.__all__) == frozenset({"__version__"})
+
+
+def test_the_root_all_lists_no_reader() -> None:
+    """The package root carries ``__version__`` and nothing else.
+
+    The per-section test above only catches a *known* section leaking back. This catches the
+    root growing any reader-shaped export at all — including from a macro-section not yet listed
+    in :data:`_SECTIONS`.
+    """
+    cls_pkg = __import__(_PKG)
     assert not [str_name for str_name in cls_pkg.__all__ if str_name.endswith("Reader")]
-    # Version discovery must survive dropping the readers, so assert the attribute still resolves.
+
+
+def test_the_root_version_is_a_string() -> None:
+    """The package root carries ``__version__`` and nothing else.
+
+    The per-section test above only catches a *known* section leaking back. This catches the
+    root growing any reader-shaped export at all — including from a macro-section not yet listed
+    in :data:`_SECTIONS`.
+    """
+    cls_pkg = __import__(_PKG)
     assert isinstance(cls_pkg.__version__, str)
 
 
@@ -475,6 +493,42 @@ def test_published_docs_never_teach_the_private_import_path(path_doc: Path) -> N
 # --------------------------
 # Gate 4 — importing the package pulls no optional heavy dependency
 # --------------------------
+def test_importing_the_package_succeeds() -> None:
+    """``import <pkg>`` loads no headless browser and no PDF engine.
+
+    Run in a **subprocess** deliberately: an in-process ``sys.modules`` check would be
+    satisfied by the module merely not being installed, so the gate would pass today and rot
+    the moment ``scraping`` lands in the dev environment. A clean interpreter asserts the real
+    property — that the import graph does not reach them — regardless of what is installed.
+
+    ``PYTHONPATH`` is seeded from the parent's ``sys.path`` because this project uses a src
+    layout and pytest injects ``src`` via ``pythonpath`` in ``pytest.ini``. A bare subprocess
+    inherits none of that, so without this it resolves the package only when it happens to be
+    pip-installed into the environment — which is true on a dev machine and **not** guaranteed
+    on a CI runner whose cached venv skipped the project install. Inheriting the parent's
+    resolution path keeps the gate measuring the import *graph*, never the install *method*;
+    ``sys.modules`` still starts empty in the child, which is the property under test.
+    """
+    str_code = (
+        f"import {_PKG}, sys; "
+        f"print(','.join(sorted(m for m in {_HEAVY_MODULES!r} if m in sys.modules)))"
+    )
+    dict_env = {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join(str_p for str_p in sys.path if str_p),
+    }
+    cls_proc = subprocess.run(  # noqa: S603 - fixed argv, no shell, no user input
+        [sys.executable, "-c", str_code],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        cwd=_REPO_ROOT,
+        env=dict_env,
+    )
+    assert cls_proc.returncode == 0, f"importing {_PKG} failed:\n{cls_proc.stderr}"
+
+
 def test_importing_the_package_pulls_no_optional_heavy_dependency() -> None:
     """``import <pkg>`` loads no headless browser and no PDF engine.
 
@@ -508,8 +562,6 @@ def test_importing_the_package_pulls_no_optional_heavy_dependency() -> None:
         cwd=_REPO_ROOT,
         env=dict_env,
     )
-
-    assert cls_proc.returncode == 0, f"importing {_PKG} failed:\n{cls_proc.stderr}"
     str_leaked = cls_proc.stdout.strip()
     assert not str_leaked, (
         f"importing {_PKG} pulled optional heavy dependencies: {str_leaked} — "

@@ -99,11 +99,11 @@ def test_init_blank_trading_names_fail_loudly() -> None:
         B3ListedCashDividendsReader([])
 
 
-def test_init_bare_string_and_blank_names_fail_loudly() -> None:
+@pytest.mark.parametrize("bad", ["PETROBRAS", ["  "]])
+def test_init_bare_string_and_blank_names_fail_loudly(bad: object) -> None:
     """A bare string and a blank name are rejected, not iterated or sent."""
-    for bad in ("PETROBRAS", ["  "]):
-        with pytest.raises(ValueError, match="trading_names"):
-            B3ListedCashDividendsReader(bad)
+    with pytest.raises(ValueError, match="trading_names"):
+        B3ListedCashDividendsReader(bad)
 
 
 def test_raw_pages_of_two_companies_are_kept_apart(
@@ -113,11 +113,19 @@ def test_raw_pages_of_two_companies_are_kept_apart(
     _install(monkeypatch, dict_rows={"PETROBRAS": 1, "KLABIN S/A": 1})
     for str_name in ("PETROBRAS", "KLABIN S/A", "PETROBRAS"):
         B3ListedCashDividendsReader([str_name], path_raw=tmp_path).read()
-
     assert sorted(path.name for path in tmp_path.iterdir()) == [
         "b3_listed_cash_dividends_KLABIN%20S%2FA_page_0001.json",
         "b3_listed_cash_dividends_PETROBRAS_page_0001.json",
     ]
+
+
+def test_a_repeated_name_still_returns_every_row(
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
+) -> None:
+    """A name listed twice is fetched twice; the second response does not replace the first."""
+    _install(monkeypatch, dict_rows={"PETROBRAS": 1})
+    df_out = B3ListedCashDividendsReader(["PETROBRAS", "PETROBRAS"], path_raw=tmp_path).read()
+    assert len(df_out) == 2
 
 
 def test_raw_pages_of_a_repeated_name_are_all_kept(
@@ -125,9 +133,7 @@ def test_raw_pages_of_a_repeated_name_are_all_kept(
 ) -> None:
     """A name listed twice is fetched twice; the second response does not replace the first."""
     _install(monkeypatch, dict_rows={"PETROBRAS": 1})
-    df_out = B3ListedCashDividendsReader(["PETROBRAS", "PETROBRAS"], path_raw=tmp_path).read()
-
-    assert len(df_out) == 2
+    B3ListedCashDividendsReader(["PETROBRAS", "PETROBRAS"], path_raw=tmp_path).read()
     assert sorted(path.name for path in tmp_path.iterdir()) == [
         "b3_listed_cash_dividends_PETROBRAS+1_page_0001.json",
         "b3_listed_cash_dividends_PETROBRAS_page_0001.json",

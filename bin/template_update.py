@@ -31,6 +31,7 @@ import check_template_drift as drift
 
 
 _MAX_CONFLICTS = 127
+_BRANCH_PREFIX = "chore/template-update-"
 _BLOCKING = frozenset({"conflict", "error"})
 _LABELS = {
     "add": "➕ add:",
@@ -365,7 +366,30 @@ def _attempted_merges(path_attempts: pathlib.Path) -> set[str] | None:
     return set(path_attempts.read_text(encoding="utf-8").splitlines())
 
 
-def _blocked(path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool) -> list[str]:
+def _record_merges(path_attempts: pathlib.Path, *, set_merges: set[str]) -> None:
+    """Replace the merge record in one step, so an interrupted write keeps the old one.
+
+    Parameters
+    ----------
+    path_attempts : pathlib.Path
+        The result of :func:`_attempts_file`.
+    set_merges : set[str]
+        Every merge written on the branch so far.
+
+    Returns
+    -------
+    None
+    """
+    path_new = path_attempts.with_name(f"{path_attempts.name}.new")
+    path_new.write_text(
+        "".join(f"{str_rel}\n" for str_rel in sorted(set_merges)), encoding="utf-8"
+    )
+    path_new.replace(path_attempts)
+
+
+def _blocked(
+    path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool, set_recorded: set[str]
+) -> list[str]:
     """List the files that still need a human.
 
     Parameters
@@ -377,20 +401,47 @@ def _blocked(path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool) -> 
         Maps ``str`` to ``(str, bytes or None)``.
     bool_resume : bool
         Whether this run continues an earlier one on the same branch.
+    set_recorded : set[str]
+        The merges earlier runs wrote on this branch.
 
     Returns
     -------
     list of str
             On a fresh run, every conflict or error. On a resumed run, every error and every
-            merged, conflicted or changed file that still holds markers. Changed files count
-            even outside the plan, since the package mapping may have moved in between.
+            merged, recorded or changed file that still holds markers. Recorded and changed
+            files count even outside the plan, since the package mapping may have moved in
+            between; git does not list a recorded file that was never tracked.
     """
     if not bool_resume:
         return [k for k, v in dict_plan.items() if v[0] in _BLOCKING]
     set_errors = {k for k, v in dict_plan.items() if v[0] == "error"}
     set_merged = {k for k, v in dict_plan.items() if v[0] in _MERGE_ACTIONS}
-    set_written = set_merged | set(_changed_files(path_root))
+    set_present = {k for k in set_recorded if (path_root / k).is_file()}
+    set_written = set_merged | set_present | set(_changed_files(path_root))
     return sorted(set_errors | {k for k in set_written if _has_markers(path_root / k)})
+
+
+def _current_branch(path_root: pathlib.Path) -> str:
+    """Return the branch checked out in the project.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+
+    Returns
+    -------
+    str
+            The branch name, empty on a detached HEAD or when git cannot answer.
+    """
+    cls_run = subprocess.run(  # noqa: S603
+        ["git", "-C", str(path_root), "branch", "--show-current"],  # noqa: S607
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+        env=_git_env(),
+    )
+    return cls_run.stdout.strip()
 
 
 def _enter_branch(path_root: pathlib.Path, *, str_branch: str) -> bool | None:
@@ -409,18 +460,10 @@ def _enter_branch(path_root: pathlib.Path, *, str_branch: str) -> bool | None:
             ``True`` when resuming on an existing checkout of the branch, ``False`` when it
             was just created, ``None`` (after printing why) when neither is possible.
     """
-    list_vcs = ["git", "-C", str(path_root)]
-    cls_now = subprocess.run(  # noqa: S603
-        [*list_vcs, "branch", "--show-current"],
-        capture_output=True,
-        encoding="utf-8",
-        check=False,
-        env=_git_env(),
-    )
-    if cls_now.stdout.strip() == str_branch:
+    if _current_branch(path_root) == str_branch:
         return True
     cls_switch = subprocess.run(  # noqa: S603
-        [*list_vcs, "switch", "-c", str_branch],
+        ["git", "-C", str(path_root), "switch", "-c", str_branch],  # noqa: S607
         capture_output=True,
         encoding="utf-8",
         check=False,
@@ -493,7 +536,7 @@ def _apply(
     if str_short is None or str_full is None:
         print(f"ERROR: cannot read HEAD of {path_blueprintx}; nothing was changed.")
         return 1
-    str_branch = f"chore/template-update-{str_short}"
+    str_branch = f"{_BRANCH_PREFIX}{str_short}"
     bool_resume = _enter_branch(path_root, str_branch=str_branch)
     if bool_resume is None:
         return 1
@@ -511,10 +554,10 @@ def _apply(
     _write_plan(
         path_root, path_blueprintx=path_blueprintx, dict_plan=dict_write, dict_sources=dict_sources
     )
-    path_attempts.write_text(
-        "".join(f"{str_rel}\n" for str_rel in sorted(set_attempted | set_merges)), encoding="utf-8"
+    _record_merges(path_attempts, set_merges=set_attempted | set_merges)
+    list_blocked = _blocked(
+        path_root, dict_plan=dict_plan, bool_resume=bool_resume, set_recorded=set_attempted
     )
-    list_blocked = _blocked(path_root, dict_plan=dict_plan, bool_resume=bool_resume)
     if list_blocked:
         print(
             f"\nApplied on branch {str_branch}, but {len(list_blocked)} file(s) need a human; "
@@ -604,7 +647,10 @@ def main(list_argv: list) -> int:
     drift._report_removed(
         path_root, path_blueprintx_root=path_blueprintx, str_tier=str_tier, dict_now=dict_sources
     )
-    if not dict_plan:
+    bool_resuming = _current_branch(path_root) == (
+        f"{_BRANCH_PREFIX}{_head(path_blueprintx, bool_short=True)}"
+    )
+    if not dict_plan and not (bool_apply and bool_resuming):
         print("Template files are up to date.")
         return 0
     if not bool_apply:

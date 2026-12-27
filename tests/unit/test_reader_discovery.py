@@ -120,7 +120,7 @@ def _tree(path_root: Path) -> Path:
         "intro\n<!-- readers:sec:start -->\n<!-- readers:sec:end -->\nend\n", encoding="utf-8"
     )
     (path_root / "mkdocs.yml").write_text(
-        "nav:\n  - Sec:\n          # readers:sec:start\n          # readers:sec:end\n",
+        "nav:\n  - Sec:\n          - One: api/sec/one.md\n",
         encoding="utf-8",
     )
     return path_root
@@ -270,7 +270,39 @@ def test_a_section_without_a_marked_region_is_an_error(tmp_path: Path) -> None:
 def test_a_nested_start_marker_is_an_error() -> None:
     """A second start marker inside an open region is rejected, not silently swallowed."""
     mod_gen = _load_generator()
-    str_text = "# readers:a:start\n# readers:b:start\n# readers:b:end\n"
+    str_text = "<!-- readers:a:start -->\n<!-- readers:b:start -->\n<!-- readers:b:end -->\n"
 
     with pytest.raises(ValueError, match="inside open"):
-        mod_gen.rewrite(str_text, pattern_marker=mod_gen._MKDOCS_MARKER, fn_render=lambda s: [])
+        mod_gen.rewrite(str_text, pattern_marker=mod_gen._README_MARKER, fn_render=lambda s: [])
+
+
+def test_the_entries_of_a_section_in_two_blocks_are_an_error(tmp_path: Path) -> None:
+    """A section split in two blocks has no one place to write, so nothing is guessed."""
+    mod_gen = _load_generator()
+    path_root = _tree(tmp_path)
+    (path_root / "mkdocs.yml").write_text(
+        "nav:\n  - Sec:\n          - One: api/sec/one.md\n  - Other: faq.md\n"
+        "          - One: api/sec/one.md\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="separate blocks"):
+        mod_gen.generate(path_root)
+
+
+def test_a_hand_written_overview_entry_survives_regeneration(tmp_path: Path) -> None:
+    """The ``index.md`` entry of a section is not part of the generated block."""
+    mod_gen = _load_generator()
+    path_root = _tree(tmp_path)
+    (path_root / "mkdocs.yml").write_text(
+        "nav:\n  - Sec:\n          - Visão geral: api/sec/index.md\n"
+        "          - Stale: api/sec/gone.md\n",
+        encoding="utf-8",
+    )
+
+    _sync(mod_gen, path_root=path_root)
+
+    assert (path_root / "mkdocs.yml").read_text(encoding="utf-8") == (
+        "nav:\n  - Sec:\n          - Visão geral: api/sec/index.md\n"
+        "          - One: api/sec/one.md\n"
+    )

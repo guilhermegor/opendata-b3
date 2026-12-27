@@ -59,7 +59,9 @@ classes diferentes**. Medido em `MT261224`, dia de manutenção 2:
   descreve no [Manual de Administração de Risco](https://www.b3.com.br/data/files/38/C7/92/BC/3508F910FC0436F9AC094EA8/Manual%20de%20Administracao%20de%20Risco%20da%20Camara%20B3.pdf)
   (06/07/2026, seção 5.3).
 - `CODIGO_DE_NEGOCIACAO` **se repete**: em `MT261221`, `PETR4` é dois instrumentos, um só com as
-  colunas de margem e outro só com as de garantia. A chave é `IDENTIFICACAO_DO_INSTRUMENTO`.
+  colunas de margem e outro só com as de garantia. O instrumento é identificado por
+  `IDENTIFICACAO_DO_INSTRUMENTO`; como há uma linha por dia de manutenção, a chave da linha inclui
+  também `HOLDING_DAY` (e `DATA`, ao juntar sessões).
 - `PRECO_DE_REFERENCIA` pode ser 0, como em `BRL`.
 
 ### Diferenças entre o documento e o arquivo real

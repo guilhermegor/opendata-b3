@@ -2,7 +2,7 @@
 
 A seção `opendata_b3.market_data` lê conjuntos de dados servidos pelos _proxies_ do sistema de
 listados da B3 (`sistemaswebb3-listados.b3.com.br`). Hoje ela traz as **carteiras teóricas** dos
-índices Ibovespa, IBrA e IBrX 50 e o **cadastro de companhias listadas** (empresas, classificação setorial e proventos em dinheiro).
+índices Ibovespa, IBrA e IBrX 50, o **cadastro de companhias listadas** (empresas, classificação setorial e proventos em dinheiro) e o **detalhe de um título pelo ISIN**.
 
 > **Veja também:** [Visão geral da API](../index.md) · [Uso](../../usage.md) · [Exemplos](../../examples.md)
 
@@ -20,6 +20,7 @@ listados da B3 (`sistemaswebb3-listados.b3.com.br`). Hoje ela traz as **carteira
 - **[Empresas listadas](b3_listed_companies.md)** — `B3ListedCompaniesReader`.
 - **[Classificação setorial](b3_industry_classification.md)** — `B3IndustryClassificationReader`.
 - **[Proventos em dinheiro](b3_listed_cash_dividends.md)** — `B3ListedCashDividendsReader`.
+- **[Detalhe de ISIN](b3_isin_detail.md)** — `B3IsinDetailReader`.
 - **[Resumo mensal de negociação](b3_monthly_trading_summary.md)** — `B3MonthlyTradingSummaryReader`
   (página do portal legado `bvmf.bmfbovespa.com.br`).
 
@@ -53,6 +54,7 @@ Estes _readers_ não têm data. Os nomes dos arquivos:
 | Empresas listadas | `b3_listed_companies_page_0001.json` |
 | Proventos em dinheiro | `b3_listed_cash_dividends_<nome de pregão>_page_0001.json` |
 | Classificação setorial | `industry_classification.json` |
+| Detalhe de ISIN | `b3_isin_detail_<ISIN>.json` |
 
 No nome de pregão, espaço, barra e outros caracteres especiais são codificados: `KLABIN S/A` vira
 `KLABIN%20S%2FA`.

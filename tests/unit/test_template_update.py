@@ -904,12 +904,31 @@ def test_a_resolution_that_restores_the_original_text_is_accepted(tmp_path: Path
     _update(path_project, "--apply", path_bx=path_bx)
 
     assert drift.read_commit(path_project) == str_head
+    assert (path_project / "a.txt").read_text(encoding="utf-8") == "mine\n"
+
+
+def test_a_later_update_leaves_the_earlier_branch_resumable(tmp_path: Path) -> None:
+    """Each update branch keeps its own record, so a second update does not erase the first."""
+    path_project, path_bx, str_head = _conflict_then_resolve(tmp_path)
+    str_first = _git(path_project, "branch", "--show-current")
+    _commit_all(path_project, str_message="first update")
+    _git(path_project, "switch", "-q", "-")
+    _write(path_bx / _COMMON, str_rel="a.txt", str_text="newer\n")
+    _commit_all(path_bx, str_message="template moves again")
+    _update(path_project, "--apply", path_bx=path_bx)
+    _commit_all(path_project, str_message="second update")
+    _git(path_project, "switch", "-q", str_first)
+    _git(path_bx, "checkout", "-q", str_head)
+
+    _update(path_project, "--apply", path_bx=path_bx)
+
+    assert drift.read_commit(path_project) == str_head
 
 
 def test_resuming_without_a_record_of_the_merges_is_refused(tmp_path: Path) -> None:
     """Without the record a hand-made resolution could be overwritten, so nothing runs."""
     path_project, path_bx, _ = _conflict_then_resolve(tmp_path)
-    (path_project / ".git/template-update-merges").unlink()
+    next((path_project / ".git").glob("template-update-merges-*")).unlink()
 
     _update(path_project, "--apply", path_bx=path_bx)
 

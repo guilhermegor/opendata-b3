@@ -4,6 +4,11 @@ The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's *
 are checked offline against rows copied from a **live** response (session 2026-12-10),
 irregularities kept: each row is one position **wider** than the nine-column header (the extra
 one always ``null``), and the tier label carries a double space (``Z26  - Vértice 0.5``).
+
+``_COLUMNS``: Header exactly as the API sends it, hidden TckrSymb and NonStandard included.
+
+``_RAW_ROWS``: The 2026-12-10 session, as raw JSON text; each row is ten positions against nine
+columns.
 """
 
 from __future__ import annotations
@@ -26,7 +31,6 @@ from opendata_b3.daily_bulletin import (
 
 
 _DATE = date(2026, 12, 10)
-# Header exactly as the API sends it, hidden TckrSymb and NonStandard included.
 _COLUMNS = [
     "Tckr",
     "TckrSymb",
@@ -38,7 +42,6 @@ _COLUMNS = [
     "Perce",
     "PerceDesagio",
 ]
-# The 2026-12-10 session, as raw JSON text; each row is ten positions against nine columns.
 _RAW_ROWS = (
     '[["Z26","Z26  - V\\u00E9rtice 0.0",0,165,351,0,516,96.09,0,null],'
     '["Z26","Z26  - V\\u00E9rtice 0.5",0,0,3,0,3,0.56,0.5,null],'

@@ -3,6 +3,8 @@
 The fixture rows are excerpts of **live** responses (queried 2026-12-07), irregularities kept:
 every row carries one unnamed trailing ``null`` position, as the live payload does, except
 ``DebenturesBusiness``.
+
+``_CASES``: name -> (reader, contract, columns, rows, source key, endpoint)
 """
 
 from __future__ import annotations
@@ -151,7 +153,6 @@ _TRADE_ROWS = [
      "#1012138898", None, _D, "Cancelado", 369012876, None],
 ]  # fmt: skip
 
-# name -> (reader, contract, columns, rows, source key, endpoint)
 _CASES = {
     "SaleOff": (BdiSaleOffReader, BDI_SALE_OFF, _SALE_OFF_COLS, _SALE_OFF_ROWS),
     "TDA": (BdiTdaReader, BDI_TDA, _TDA_COLS, _TDA_ROWS),
@@ -228,8 +229,24 @@ def test_every_source_column_is_explicitly_typed(
     )
 
     assert set_source == set_declared
-    for str_col in cls_reader.list_decimal_cols or ():
-        assert all(isinstance(dec, Decimal) for dec in df_out[str_col].dropna()), str_col
+
+
+@pytest.mark.parametrize(
+    ("str_table", "str_col"),
+    [
+        (str_table, str_col)
+        for str_table, (cls_reader, *_) in _CASES.items()
+        for str_col in cls_reader.list_decimal_cols or ()
+    ],
+)
+def test_read_returns_decimal_columns_as_decimals(
+    monkeypatch: pytest.MonkeyPatch, *, str_table: str, str_col: str
+) -> None:
+    """A declared decimal column holds only ``Decimal`` values."""
+    cls_reader, _, list_cols, list_rows = _CASES[str_table]
+    _install_download(monkeypatch, list_cols=list_cols, list_rows=list_rows)
+    df_out = cls_reader(_DATE).read()
+    assert all(isinstance(dec, Decimal) for dec in df_out[str_col].dropna())
 
 
 @pytest.mark.parametrize("str_table", list(_CASES))

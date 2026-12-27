@@ -102,7 +102,7 @@ def test_the_first_finding_names_the_omitted_table() -> None:
     list_out = catalog_divergence(
         frozenset({"Zeta", "Alfa"}), frozenset_catalogued=frozenset({"Beta", "Alfa"})
     )
-    assert "Zeta" in list_out[0]  # additions first, then removals
+    assert "Zeta" in list_out[0]
 
 
 def test_the_second_finding_names_the_dropped_table() -> None:

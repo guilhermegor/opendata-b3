@@ -14,10 +14,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import page_number, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -26,6 +26,49 @@ from opendata_b3.daily_bulletin import BdiBtbLendingOpenPositionsReader
 
 
 _DATE = date(2025, 1, 2)
+
+_PAYLOAD = {
+    "table": {
+        "columns": [
+            {"name": "RptDt"},
+            {"name": "DtRef"},
+            {"name": "TckrSymb"},
+            {"name": "ISIN"},
+            {"name": "Company"},
+            {"name": "Type"},
+            {"name": "Market"},
+            {"name": "StockBalance"},
+            {"name": "AvgPric"},
+            {"name": "Balance"},
+        ],
+        "values": [
+            [
+                "2025-01-02T00:00:00",
+                "2025-01-02T00:00:00",
+                "PETR4",
+                "BRPETRACNPR6",
+                "PETROBRAS",
+                "PN",
+                "Registro",
+                1_250_000,
+                38.4712,
+                48_089_000.55,
+            ],
+            [
+                "2025-01-02T00:00:00",
+                "2025-01-02T00:00:00",
+                "VALE3",
+                "BRVALEACNOR0",
+                "VALE",
+                "ON",
+                "Neg. Eletrônica D+1",
+                980_000,
+                61.1900,
+                59_966_200.10,
+            ],
+        ],
+    }
+}
 
 
 @pytest.fixture
@@ -37,67 +80,12 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    dict_payload = {
-        "table": {
-            "columns": [
-                {"name": "RptDt"},
-                {"name": "DtRef"},
-                {"name": "TckrSymb"},
-                {"name": "ISIN"},
-                {"name": "Company"},
-                {"name": "Type"},
-                {"name": "Market"},
-                {"name": "StockBalance"},
-                {"name": "AvgPric"},
-                {"name": "Balance"},
-            ],
-            "values": [
-                [
-                    "2025-01-02T00:00:00",
-                    "2025-01-02T00:00:00",
-                    "PETR4",
-                    "BRPETRACNPR6",
-                    "PETROBRAS",
-                    "PN",
-                    "Registro",
-                    1_250_000,
-                    38.4712,
-                    48_089_000.55,
-                ],
-                [
-                    "2025-01-02T00:00:00",
-                    "2025-01-02T00:00:00",
-                    "VALE3",
-                    "BRVALEACNOR0",
-                    "VALE",
-                    "ON",
-                    "Neg. Eletrônica D+1",
-                    980_000,
-                    61.1900,
-                    59_966_200.10,
-                ],
-            ],
-        }
-    }
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        dict_page = {"table": {**dict_payload["table"], "values": []}}
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(
-            json.dumps(dict_payload if int_page == 1 else dict_page).encode("utf-8")
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    dict_empty = {"table": {**_PAYLOAD["table"], "values": []}}
+    serve(
+        monkeypatch,
+        fn_body=lambda str_url: json.dumps(
+            _PAYLOAD if page_number(str_url) == 1 else dict_empty
+        ).encode("utf-8"),
     )
 
 

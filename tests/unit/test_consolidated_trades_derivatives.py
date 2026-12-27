@@ -211,17 +211,16 @@ def test_after_hours_read_has_no_reference_price() -> None:
     assert "REF_PRIC" not in df_out.columns
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+@pytest.mark.parametrize(
+    "cls_reader",
+    [BdiConsolidatedTradesDerivativesReader, BdiConsolidatedTradesDerivativesAfterReader],
+)
+def test_every_source_column_is_explicitly_typed(cls_reader: type) -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
-    for cls_reader in (
-        BdiConsolidatedTradesDerivativesReader,
-        BdiConsolidatedTradesDerivativesAfterReader,
-    ):
-        set_declared = (
-            set(cls_reader.dict_dtypes)
-            | set(cls_reader.list_date_cols)
-            | set(cls_reader.list_decimal_cols)
-        )
+    set_declared = (
+        set(cls_reader.dict_dtypes)
+        | set(cls_reader.list_date_cols)
+        | set(cls_reader.list_decimal_cols)
+    )
 
-        assert set(cls_reader.cls_contract.tuple_required) == set_declared
+    assert set(cls_reader.cls_contract.tuple_required) == set_declared

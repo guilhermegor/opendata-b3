@@ -4,6 +4,10 @@ The fixture rows are copied from **live** ``CNLValidLotsSettle`` responses (quer
 irregularities kept: each row is one position **wider** than the eight-column header (the extra
 one always ``null``), the tier label carries a double space (``F27  - Vértice 0.0``), and three
 field names disagree with their own labels.
+
+``_COLUMNS``: Header exactly as the API sends it, hidden TckrSymb included.
+
+``_ROWS``: The 2026-12-09 session; the row is nine positions wide against eight columns.
 """
 
 from __future__ import annotations
@@ -24,9 +28,7 @@ from opendata_b3.daily_bulletin import BdiCnlValidLotsSettleReader
 
 
 _DATE = date(2026, 12, 9)
-# Header exactly as the API sends it, hidden TckrSymb included.
 _COLUMNS = ["Tckr", "TckrSymb", "Agio", "Base", "DesAgio", "Total", "Perce", "PerceDesagio"]
-# The 2026-12-09 session; the row is nine positions wide against eight columns.
 _ROWS = [["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, None]]
 
 
@@ -279,7 +281,7 @@ def test_read_keeps_the_non_standard_value_of_row_0(monkeypatch: pytest.MonkeyPa
         monkeypatch, list_rows=[["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 5]]
     )
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-    assert df_out["NON_STANDARD"].iloc[0] == 5  # undeclared: passes through as sent
+    assert df_out["NON_STANDARD"].iloc[0] == 5
 
 
 def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:

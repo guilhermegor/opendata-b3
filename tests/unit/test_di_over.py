@@ -3,6 +3,9 @@
 The fixture rows are excerpts of **live** ``DIover`` responses (queried 2026-12-07), irregularities
 kept: the first column of ``TckrSymb`` is really the number of operations, whole numbers arrive
 where decimals are usual (``0`` factor in 1986), and the volume carries cents in 2020.
+
+``_COLUMNS``: Header exactly as the API sends it: the count is published under the field code
+TckrSymb.
 """
 
 from __future__ import annotations
@@ -22,13 +25,11 @@ from opendata_b3.daily_bulletin import BdiDiOverReader
 
 
 _DATE = date(2026, 12, 4)
-# Header exactly as the API sends it: the count is published under the field code TckrSymb.
 _COLUMNS = ["RptDt", "TckrSymb", "FinancialVolume", "Average", "DailyFactor", "SelicRate"]
 _ROWS = [
     ["2026-12-04T00:00:00", 4, 2997574, 13.65, 1.00050788, 13.65],
     ["2020-01-02T00:00:00", 9, 3545440.05, 4.4, 1.00017089, 4.4],
     ["1986-03-06T00:00:00", 0, 35, 24.52, 0, 0],
-    # Real missing value: the volume is null on 2025-12-08..11, the rest of the row is intact.
     ["2025-12-08T00:00:00", 2, None, 14.9, 1.00055131, 14.9],
 ]
 

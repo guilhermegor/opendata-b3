@@ -1,6 +1,8 @@
 """Unit tests for the BDI COE registration reader (``COERegistration``).
 
 The fixture rows are excerpts of **live** responses (queried 2026-12-08), irregularities kept.
+
+``_COLUMNS``: Header exactly as the API sends it.
 """
 
 from __future__ import annotations
@@ -20,7 +22,6 @@ from opendata_b3.daily_bulletin import BdiCoeRegistrationReader
 
 
 _DATE = date(2026, 12, 7)
-# Header exactly as the API sends it.
 _COLUMNS = ["TckrSymb", "TradQty", "FinancialVol"]
 _ROWS = [
     ["COE", 498, 75985086],

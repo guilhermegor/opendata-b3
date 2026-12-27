@@ -13,6 +13,7 @@ issue. "Exercised in the weekly job" is not coverage — nobody reads a green sc
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 from pathlib import Path
 
@@ -47,7 +48,7 @@ def test_no_drift_when_mapped_equals_layout() -> None:
 def test_a_mapped_column_missing_from_the_layout_is_one_finding() -> None:
     """A column the reader maps but B3's layout no longer declares is drift (silent null risk)."""
     set_mapped = frozenset({"TCKR_SYMB", "ISIN"})
-    set_layout = frozenset({"TCKR_SYMB"})  # ISIN gone from B3
+    set_layout = frozenset({"TCKR_SYMB"})
     list_problems = drift.layout_drift(
         "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
     )
@@ -57,7 +58,7 @@ def test_a_mapped_column_missing_from_the_layout_is_one_finding() -> None:
 def test_a_mapped_column_missing_from_the_layout_is_named() -> None:
     """A column the reader maps but B3's layout no longer declares is drift (silent null risk)."""
     set_mapped = frozenset({"TCKR_SYMB", "ISIN"})
-    set_layout = frozenset({"TCKR_SYMB"})  # ISIN gone from B3
+    set_layout = frozenset({"TCKR_SYMB"})
     list_problems = drift.layout_drift(
         "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
     )
@@ -67,7 +68,7 @@ def test_a_mapped_column_missing_from_the_layout_is_named() -> None:
 def test_an_unmapped_layout_column_is_one_finding() -> None:
     """A field B3 added to the layout that the reader does not map is drift (a missing mapping)."""
     set_mapped = frozenset({"TCKR_SYMB"})
-    set_layout = frozenset({"TCKR_SYMB", "NEW_FIELD"})  # B3 added a field
+    set_layout = frozenset({"TCKR_SYMB", "NEW_FIELD"})
     list_problems = drift.layout_drift(
         "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
     )
@@ -77,7 +78,7 @@ def test_an_unmapped_layout_column_is_one_finding() -> None:
 def test_an_unmapped_layout_column_is_named() -> None:
     """A field B3 added to the layout that the reader does not map is drift (a missing mapping)."""
     set_mapped = frozenset({"TCKR_SYMB"})
-    set_layout = frozenset({"TCKR_SYMB", "NEW_FIELD"})  # B3 added a field
+    set_layout = frozenset({"TCKR_SYMB", "NEW_FIELD"})
     list_problems = drift.layout_drift(
         "Instruments", frozenset_mapped=set_mapped, frozenset_layout=set_layout
     )
@@ -338,48 +339,61 @@ def test_a_missing_token_is_reported(
     assert "reporting to stdout only" in capsys.readouterr().err
 
 
-def test_a_tracker_on_a_later_page_is_patched_not_posted(monkeypatch: pytest.MonkeyPatch) -> None:
+def _paged_api(
+    str_method: str,
+    *,
+    str_url: str,
+    list_calls: list[tuple[str, str]],
+    dict_body: dict | None = None,  # noqa: ARG001
+) -> object:
+    list_calls.append((str_method, str_url))
+    list_page_one = [{"number": i, "state": "open", "body": "outra"} for i in range(100)]
+    str_body = f"{drift._ISSUE_MARKER}\nold"
+    list_page_two = [{"number": 999, "state": "closed", "body": str_body}]
+    list_page = list_page_two if "page=2" in str_url else list_page_one
+    return {"GET": list_page}.get(str_method)
+
+
+@pytest.fixture
+def list_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+    """Return the API calls of one upsert with the tracker on the second page."""
+    list_out: list[tuple[str, str]] = []
+    monkeypatch.setattr(drift, "_api", functools.partial(_paged_api, list_calls=list_out))
+    drift.upsert_issue("https://api.github.com/repos/o/r", list_problems=["derivou"])
+    return list_out
+
+
+def test_a_tracker_on_a_later_page_is_patched_not_posted(
+    list_calls: list[tuple[str, str]],
+) -> None:
     """The lookup walks pages, so a tracker past the first 100 issues is updated, not duplicated.
 
     A single ``per_page=100`` request only ever sees page one. Once the label carries more issues
     than that, the tracker becomes invisible and every weekly run opens a new one — the same
     duplicate failure as searching ``state=open`` only, reached by a different route.
     """
-    list_page_one = [{"number": i, "state": "open", "body": "outra"} for i in range(100)]
-    list_page_two = [{"number": 999, "state": "closed", "body": f"{drift._ISSUE_MARKER}\nold"}]
-    list_calls: list[tuple[str, str]] = []
-
-    def _fake_api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
-        list_calls.append((str_method, str_url))
-        if str_method != "GET":
-            return None
-        return list_page_two if "page=2" in str_url else list_page_one
-
-    monkeypatch.setattr(drift, "_api", _fake_api)
-    drift.upsert_issue("https://api.github.com/repos/o/r", list_problems=["derivou"])
     assert [m for m, _ in list_calls] == ["GET", "GET", "PATCH"], "must PATCH, never POST"
 
 
-def test_the_patched_tracker_is_the_later_one(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_patched_tracker_is_the_later_one(list_calls: list[tuple[str, str]]) -> None:
     """The lookup walks pages, so a tracker past the first 100 issues is updated, not duplicated.
 
     A single ``per_page=100`` request only ever sees page one. Once the label carries more issues
     than that, the tracker becomes invisible and every weekly run opens a new one — the same
     duplicate failure as searching ``state=open`` only, reached by a different route.
     """
-    list_page_one = [{"number": i, "state": "open", "body": "outra"} for i in range(100)]
-    list_page_two = [{"number": 999, "state": "closed", "body": f"{drift._ISSUE_MARKER}\nold"}]
-    list_calls: list[tuple[str, str]] = []
-
-    def _fake_api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
-        list_calls.append((str_method, str_url))
-        if str_method != "GET":
-            return None
-        return list_page_two if "page=2" in str_url else list_page_one
-
-    monkeypatch.setattr(drift, "_api", _fake_api)
-    drift.upsert_issue("https://api.github.com/repos/o/r", list_problems=["derivou"])
     assert list_calls[-1][1].endswith("/issues/999")
+
+
+def _short_page(
+    str_method: str,  # noqa: ARG001
+    *,
+    str_url: str,
+    list_calls: list[str],
+    dict_body: dict | None = None,  # noqa: ARG001
+) -> object:
+    list_calls.append(str_url)
+    return [{"number": 1, "state": "open", "body": "sem marcador"}]
 
 
 def test_a_search_without_a_tracker_finds_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -389,12 +403,7 @@ def test_a_search_without_a_tracker_finds_nothing(monkeypatch: pytest.MonkeyPatc
     learn what the short page already said.
     """
     list_calls: list[str] = []
-
-    def _fake_api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
-        list_calls.append(str_url)
-        return [{"number": 1, "state": "open", "body": "sem marcador"}]
-
-    monkeypatch.setattr(drift, "_api", _fake_api)
+    monkeypatch.setattr(drift, "_api", functools.partial(_short_page, list_calls=list_calls))
     assert drift.search_tracker("https://api.github.com/repos/o/r") is None
 
 
@@ -405,11 +414,6 @@ def test_the_page_walk_stops_on_a_short_page(monkeypatch: pytest.MonkeyPatch) ->
     learn what the short page already said.
     """
     list_calls: list[str] = []
-
-    def _fake_api(str_method: str, *, str_url: str, dict_body: dict | None = None) -> object:  # noqa: ARG001
-        list_calls.append(str_url)
-        return [{"number": 1, "state": "open", "body": "sem marcador"}]
-
-    monkeypatch.setattr(drift, "_api", _fake_api)
+    monkeypatch.setattr(drift, "_api", functools.partial(_short_page, list_calls=list_calls))
     drift.search_tracker("https://api.github.com/repos/o/r")
     assert len(list_calls) == 1

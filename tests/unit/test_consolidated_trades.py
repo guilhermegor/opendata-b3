@@ -250,33 +250,30 @@ def test_subclass_missing_attributes_fails_at_definition() -> None:
             str_source_key = "x"
 
 
-def test_token_responses_of_other_sessions_and_tables_are_kept_apart(
-    dict_state: dict[str, object], *, tmp_path: Path
-) -> None:
-    """Two sessions and two files in one directory keep every request JSON and CSV."""
-    for cls_reader, int_day in (
-        (BdiConsolidatedTradesReader, 7),
-        (BdiConsolidatedTradesReader, 7),
-        (BdiConsolidatedTradesReader, 8),
-        (BdiConsolidatedTradesAfterMktReader, 7),
-    ):
+@pytest.fixture
+def path_kept(dict_state: dict[str, object], *, tmp_path: Path) -> Path:
+    """Return one directory holding the raw files of two sessions and two tables."""
+    _ = [
         cls_reader(date(2026, 12, int_day), path_raw=tmp_path).read()
-    assert sorted(path.name for path in tmp_path.glob("*.json")) == [
+        for cls_reader, int_day in (
+            (BdiConsolidatedTradesReader, 7),
+            (BdiConsolidatedTradesReader, 7),
+            (BdiConsolidatedTradesReader, 8),
+            (BdiConsolidatedTradesAfterMktReader, 7),
+        )
+    ]
+    return tmp_path
+
+
+def test_token_responses_of_other_sessions_and_tables_are_kept_apart(path_kept: Path) -> None:
+    """Two sessions and two files in one directory keep every request JSON and CSV."""
+    assert sorted(path.name for path in path_kept.glob("*.json")) == [
         "bdi_consolidated_trades_2026-12-07_request.json",
         "bdi_consolidated_trades_2026-12-08_request.json",
         "bdi_consolidated_trades_after_mkt_2026-12-07_request.json",
     ]
 
 
-def test_downloads_of_other_sessions_and_tables_are_kept_apart(
-    dict_state: dict[str, object], *, tmp_path: Path
-) -> None:
+def test_downloads_of_other_sessions_and_tables_are_kept_apart(path_kept: Path) -> None:
     """Two sessions and two files in one directory keep every request JSON and CSV."""
-    for cls_reader, int_day in (
-        (BdiConsolidatedTradesReader, 7),
-        (BdiConsolidatedTradesReader, 7),
-        (BdiConsolidatedTradesReader, 8),
-        (BdiConsolidatedTradesAfterMktReader, 7),
-    ):
-        cls_reader(date(2026, 12, int_day), path_raw=tmp_path).read()
-    assert len([p for p in tmp_path.glob("*.csv") if "_table" not in p.name]) == 3
+    assert len([p for p in path_kept.glob("*.csv") if "_table" not in p.name]) == 3

@@ -356,7 +356,7 @@ def test_correct_maximum_is_null_for_missing_zero_or_negative_inputs(
 def test_read_leaves_maximum_all_null(monkeypatch: pytest.MonkeyPatch) -> None:
     """End to end: a non-closing row and a row sent without maximum get a null ``MAXIMUM``."""
     list_open = list(_ROW_RIGHT_CRI)
-    list_open[_COLUMNS.index("Average")] = 900  # average above the maximum: does not close
+    list_open[_COLUMNS.index("Average")] = 900
     list_missing = list(_ROW_RIGHT_CFF)
     list_missing[_COLUMNS.index("Maximum")] = None
     monkeypatch.setitem(_PAGES, 1, [list_open, list_missing])
@@ -369,7 +369,7 @@ def test_read_leaves_maximum_all_null(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_read_keeps_the_maximum_raw_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
     """End to end: a non-closing row and a row sent without maximum get a null ``MAXIMUM``."""
     list_open = list(_ROW_RIGHT_CRI)
-    list_open[_COLUMNS.index("Average")] = 900  # average above the maximum: does not close
+    list_open[_COLUMNS.index("Average")] = 900
     list_missing = list(_ROW_RIGHT_CFF)
     list_missing[_COLUMNS.index("Maximum")] = None
     monkeypatch.setitem(_PAGES, 1, [list_open, list_missing])
@@ -384,7 +384,7 @@ def test_the_raw_maximum_stays_missing_when_the_source_sends_none(
 ) -> None:
     """End to end: a non-closing row and a row sent without maximum get a null ``MAXIMUM``."""
     list_open = list(_ROW_RIGHT_CRI)
-    list_open[_COLUMNS.index("Average")] = 900  # average above the maximum: does not close
+    list_open[_COLUMNS.index("Average")] = 900
     list_missing = list(_ROW_RIGHT_CFF)
     list_missing[_COLUMNS.index("Maximum")] = None
     monkeypatch.setitem(_PAGES, 1, [list_open, list_missing])

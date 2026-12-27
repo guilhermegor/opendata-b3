@@ -16,6 +16,10 @@ bare DNS/address resolution neither exfiltrates data nor triggers a rate-limit
 ban (the connection does), and offline SSRF/address classification legitimately
 resolves an address to decide whether to connect at all. ``create_connection``
 resolves *and* connects, so the hostname path is still caught there.
+
+``_str_name``: A commit from a linked worktree exports GIT_DIR to its hooks. Inherited by a test
+that runs `git init` elsewhere, it re-initialises the REAL repository and sets `core.bare = true`
+there.
 """
 
 from __future__ import annotations
@@ -27,8 +31,6 @@ from typing import NoReturn
 import pytest
 
 
-# A commit from a linked worktree exports GIT_DIR to its hooks. Inherited by a test that runs
-# `git init` elsewhere, it re-initialises the REAL repository and sets `core.bare = true` there.
 for _str_name in [k for k in os.environ if k.startswith("GIT_")]:
     del os.environ[_str_name]
 
@@ -112,7 +114,7 @@ def block_network(request: pytest.FixtureRequest, *, monkeypatch: pytest.MonkeyP
     monkeypatch : pytest.MonkeyPatch
         Pytest's patcher; restores the real primitives at teardown.
     """
-    if request.node.get_closest_marker("allow_network") is not None:
-        return
-    monkeypatch.setattr(socket, "socket", _BlockedSocket)
-    monkeypatch.setattr(socket, "create_connection", _blocked)
+    bool_allowed = request.node.get_closest_marker("allow_network") is not None
+    monkeypatch.setattr(socket, "socket", socket.socket if bool_allowed else _BlockedSocket)
+    fn_connect = socket.create_connection if bool_allowed else _blocked
+    monkeypatch.setattr(socket, "create_connection", fn_connect)

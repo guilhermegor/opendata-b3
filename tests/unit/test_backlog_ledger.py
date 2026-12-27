@@ -985,7 +985,6 @@ def path_mid_merge(tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch) -> Path:
     pathlib.Path
         The repository, left mid-merge.
     """
-    # A pull-request run exports it, and the throwaway repo has no origin/<base>.
     monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
     _git_in(tmp_path, "init", "-q", "--initial-branch=main")
     _git_in(tmp_path, "config", "user.email", "t@example.com")

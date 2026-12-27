@@ -61,14 +61,18 @@ def _parse(str_line: str) -> list[str]:
 @pytest.mark.parametrize(
     "str_line",
     [
-        _LINES[0][:-1],  # wrong width
-        _LINES[0][:71] + "0x" + _FILLER,  # non-numeric decimals
-        _LINES[0][:71] + "99" + _FILLER,  # decimals beyond the 24 value digits
-        _LINES[0][:46] + "*" + _LINES[0][47:],  # bad sign
+        _LINES[0][:-1],
+        _LINES[0][:71] + "0x" + _FILLER,
+        _LINES[0][:71] + "99" + _FILLER,
+        _LINES[0][:46] + "*" + _LINES[0][47:],
     ],
 )
 def test_parse_line_rejects_malformed_record(str_line: str) -> None:
-    """Width, decimal-count and sign violations raise instead of corrupting the value."""
+    """Width, decimal-count and sign violations raise instead of corrupting the value.
+
+    The cases, in order: a wrong width, non-numeric decimals, decimals beyond the 24 value digits
+    and a bad sign.
+    """
     with pytest.raises(ValueError, match=r"^line 1: "):
         _parse(str_line)
 

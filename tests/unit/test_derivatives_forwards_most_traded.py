@@ -4,6 +4,12 @@ The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's *
 are checked — endpoint, contract, dtypes, pagination mode — offline, against the rows of a live
 response (session 2026-12-09). The excerpt keeps the source's irregularities: each row carries an
 eighth value with no column, the names are padded with spaces and the share has 16 digits.
+
+``_NOV_PAIR``: Verbatim rows of the session 2026-11-30: one trade, two COD values.
+
+``_DEC_PAIR``: Verbatim rows of the session 2026-12-07: one trade, two COD values.
+
+``_TWO_MATURITIES``: Verbatim rows of the session 2026-12-08: one asset, two maturities.
 """
 
 from __future__ import annotations
@@ -35,19 +41,16 @@ _RAW_ROWS = (
     "39.929929915641054,null]]"
 )
 
-# Verbatim rows of the session 2026-11-30: one trade, two COD values.
 _NOV_PAIR = (
     '[["NVIDIA CORP DRN ED","DRN '
     'ED",91,18.01,114100,2054.9410000000003,5.2417884008089155,null],'
     '["NVIDIA CORP DRN ED","DRN",91,18.01,114100,2054.9410000000003,5.254050131282181,null]]'
 )
-# Verbatim rows of the session 2026-12-07: one trade, two COD values.
 _DEC_PAIR = (
     '[["PETROBRAS   PN  ED  N2","PN  ED  '
     'N2",16,42.91,125500,5385.205,2.699678318808133,null],'
     '["PETROBRAS   PN  ED  N2","PN      N2",16,42.91,125500,5385.205,2.699794471423268,null]]'
 )
-# Verbatim rows of the session 2026-12-08: one asset, two maturities.
 _TWO_MATURITIES = (
     '[["VALE        ON      NM","ON      NM",64,59.86,43000,2573.98,1.147009240093041,null],'
     '["VALE        ON      NM","ON      NM",20,58.98,43000,2536.14,1.1470092400930414,null]]'

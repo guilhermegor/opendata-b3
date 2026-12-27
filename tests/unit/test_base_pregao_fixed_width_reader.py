@@ -3,6 +3,10 @@
 The fixture is built here from text lines: an inner ZIP behind a DOS ``MZ`` stub (what B3's
 self-extracting member is), wrapped in the outer ZIP B3 serves. Nothing binary is committed and
 nothing is executed.
+
+``_FIELDS``: Layout: CODE 1-3, sign 4, RATE 5-11 (3 implied decimals), LABEL 12-17.
+
+``_LINES``: Real-shape rows: zero-padded code, negative rate, accent (latin-1) in the label.
 """
 
 from __future__ import annotations
@@ -21,9 +25,7 @@ from opendata_b3.search_trading_session._base_pregao_fixed_width_reader import (
 
 
 _CONTRACT = FileContract("Sample FW", "sample_fw", ("CODE", "RATE", "LABEL"), ())
-# Layout: CODE 1-3, sign 4, RATE 5-11 (3 implied decimals), LABEL 12-17.
 _FIELDS = (("CODE", 1, 3), ("SIGN", 4, 4), ("RATE", 5, 11), ("LABEL", 12, 17))
-# Real-shape rows: zero-padded code, negative rate, accent (latin-1) in the label.
 _LINES = ["001+0071600LFT   ", "002-0000050IPCA É", "003+0000000ZERO  "]
 
 
@@ -150,6 +152,10 @@ def test_read_rejects_non_numeric_rate(monkeypatch: pytest.MonkeyPatch) -> None:
         _Reader().read()
 
 
+def _no_url() -> str:
+    return ""
+
+
 def test_subclass_with_undeclared_sign_column_fails_at_definition() -> None:
     """A sign column missing from ``tuple_fields`` is caught when the class is defined."""
     with pytest.raises(ValueError, match="undeclared"):
@@ -162,16 +168,7 @@ def test_subclass_with_undeclared_sign_column_fails_at_definition() -> None:
             dict_implied_decimals = {"RATE": 3}
             dict_signs = {"RATE": "NOPE"}
 
-            @staticmethod
-            def build_url() -> str:
-                """Return a URL.
-
-                Returns
-                -------
-                str
-                    The URL.
-                """
-                return "x"
+            build_url = staticmethod(_no_url)
 
 
 def test_read_rejects_line_longer_than_layout(monkeypatch: pytest.MonkeyPatch) -> None:

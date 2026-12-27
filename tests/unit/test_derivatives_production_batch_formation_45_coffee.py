@@ -5,6 +5,9 @@ are checked — endpoint, contract, dtypes, pagination mode — offline, against
 response (session 2026-12-09). The excerpt keeps the source's irregularities: each row carries a
 ninth value with no column, ``BatchQuant`` is null on every row, and the share carries the
 binary-float noise B3 prints (``14.000000000000002``).
+
+``_TRAILING_ZERO_ROWS``: The trailing zero (and so the exponent) survives only if the text is never
+a float.
 """
 
 from __future__ import annotations
@@ -42,7 +45,6 @@ _LIVE_ROWS = (
     '[["MG - GUAXUPE - 30028 - COOP. REG. DE C",0,21,3,0,24,4,null,null],'
     '["SP - FRANCA - 30049 - ABC ARMAZ\\u00c9M BRA",0,0,75,0,75,14.000000000000002,null,null]]'
 )
-# The trailing zero (and so the exponent) survives only if the text is never a float.
 _TRAILING_ZERO_ROWS = '[["MG - X - 1 - Y",0,1,2,0,3,7.10,null,null]]'
 
 

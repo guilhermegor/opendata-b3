@@ -7,7 +7,8 @@ tests make it mechanical, so the boundary survives contributors, sessions, and m
 
 1. :func:`test_public_surface_matches_the_frozen_snapshot` — widening the API is a deliberate
    one-line diff in this file, never an accident.
-2. :func:`test_internal_never_imports_the_public_layer` — dependencies point inward only.
+2. :func:`test_internal_never_imports_from_the_public_layer` and its siblings — dependencies
+   point inward only.
 3. :func:`test_published_docs_never_teach_the_private_import_path` — the leak that actually
    creates de-facto public API is documentation, not code.
 4. :func:`test_importing_the_package_pulls_no_optional_heavy_dependency` — importing the
@@ -17,6 +18,23 @@ Everything here is derived (the package name, the module list, the published-doc
 than hand-listed, so the file ports to a sibling package unchanged and cannot silently stop
 covering anything. The one deliberate exception is :data:`_PUBLIC_SURFACE` — a snapshot is only
 a gate *because* it is hand-maintained.
+
+``_PUBLIC_SURFACE``: The frozen public API of the package ROOT. Adding a name here is the
+deliberate act of publishing it — and the only way this test goes green again after an export
+changes. A name may legitimately be *promoted* out of `_internal` by re-exporting it from the
+package `__init__` (opendata-cvm does exactly this with `RetryPolicy`); what this snapshot forbids
+is that happening by accident. Readers are deliberately ABSENT: since 0.2.0 (#163) they are
+importable only from their own macro-section, so the root holds `__version__` alone.
+
+``_SECTIONS``: The public macro-sections. A section appearing is a deliberate one-line diff here
+(it is a new public import path), but the readers *inside* a section are not listed: a reader is
+public because its module exists and defines a `*Reader` class (#378), so adding one edits no list.
+What the gate still forbids is anything else becoming public — see `_discovered_readers`.
+
+``_HEAVY_MODULES``: Optional-extra modules that must never be imported at package-import time. The
+`Reader` port is plain HTTP + tabular parsing; a source genuinely needing a browser or a PDF engine
+gets a separate base behind the `scraping` / `pdf` extras, imported lazily inside the method that
+needs it — never at module scope.
 """
 
 from __future__ import annotations
@@ -24,6 +42,7 @@ from __future__ import annotations
 import ast
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -63,20 +82,8 @@ _PKG = _package_name()
 _PKG_DIR = _SRC / _PKG
 _INTERNAL_DIR = _PKG_DIR / "_internal"
 
-# The frozen public API of the package ROOT. Adding a name here is the deliberate act of
-# publishing it — and the only way this test goes green again after an export changes. A name may
-# legitimately be *promoted* out of `_internal` by re-exporting it from the package `__init__`
-# (opendata-cvm does exactly this with `RetryPolicy`); what this snapshot forbids is that happening
-# by accident.
-#
-# Readers are deliberately ABSENT: since 0.2.0 (#163) they are importable only from their own
-# macro-section, so the root holds `__version__` alone.
 _PUBLIC_SURFACE: frozenset[str] = frozenset({"__version__"})
 
-# The public macro-sections. A section appearing is a deliberate one-line diff here (it is a new
-# public import path), but the readers *inside* a section are not listed: a reader is public
-# because its module exists and defines a `*Reader` class (#378), so adding one edits no list.
-# What the gate still forbids is anything else becoming public — see `_discovered_readers`.
 _SECTIONS: frozenset[str] = frozenset(
     {
         "daily_bulletin",
@@ -88,10 +95,6 @@ _SECTIONS: frozenset[str] = frozenset(
     }
 )
 
-# Optional-extra modules that must never be imported at package-import time. The `Reader` port
-# is plain HTTP + tabular parsing; a source genuinely needing a browser or a PDF engine gets a
-# separate base behind the `scraping` / `pdf` extras, imported lazily inside the method that
-# needs it — never at module scope.
 _HEAVY_MODULES: tuple[str, ...] = (
     "playwright",
     "selenium",
@@ -135,14 +138,13 @@ def _readers_in_dir(path_dir: Path) -> frozenset[str]:
     frozenset of str
         Names of top-level classes ending in ``Reader`` and not underscore-prefixed.
     """
-    set_names: set[str] = set()
-    for path_module in path_dir.glob("*.py"):
-        if path_module.name.startswith("_"):
-            continue
-        for cls_node in ast.parse(path_module.read_text(encoding="utf-8")).body:
-            if isinstance(cls_node, ast.ClassDef) and cls_node.name.endswith("Reader"):
-                set_names.add(cls_node.name)
-    return frozenset(set_names)
+    return frozenset(
+        cls_node.name
+        for path_module in path_dir.glob("*.py")
+        if not path_module.name.startswith("_")
+        for cls_node in ast.parse(path_module.read_text(encoding="utf-8")).body
+        if isinstance(cls_node, ast.ClassDef) and cls_node.name.endswith("Reader")
+    )
 
 
 def _discovered_readers(str_section: str) -> frozenset[str]:
@@ -206,21 +208,15 @@ def _exclude_doc_patterns() -> set[str]:
     set of str
         The declared patterns (e.g. ``{"backlog/", "superpowers/", "CLAUDE.md"}``).
     """
-    set_patterns: set[str] = set()
-    bool_in_block = False
-    for str_line in _MKDOCS.read_text(encoding="utf-8").splitlines():
-        if str_line.startswith("exclude_docs:"):
-            bool_in_block = True
-            continue
-        if not bool_in_block:
-            continue
-        # The literal block ends at the first line that is neither blank nor indented.
-        if str_line.strip() and not str_line.startswith((" ", "\t")):
-            break
-        str_pattern = str_line.strip()
-        if str_pattern and not str_pattern.startswith("#"):
-            set_patterns.add(str_pattern)
-    return set_patterns
+    str_config = _MKDOCS.read_text(encoding="utf-8") + "\n"
+    str_block = "".join(
+        re.findall(r"^exclude_docs:.*\n((?:(?:[ \t]+.*|[ \t]*)\n)*)", str_config, re.M)
+    )
+    return {
+        str_line.strip()
+        for str_line in str_block.splitlines()
+        if str_line.strip() and not str_line.strip().startswith("#")
+    }
 
 
 def _is_excluded(path_rel: Path, *, set_patterns: set[str]) -> bool:
@@ -242,17 +238,13 @@ def _is_excluded(path_rel: Path, *, set_patterns: set[str]) -> bool:
         True when the file is excluded from the built site.
     """
     set_parts = set(path_rel.parts)
-    for str_pattern in set_patterns:
-        if str_pattern.endswith("/") and str_pattern.rstrip("/") in set_parts:
-            return True
-        if str_pattern == path_rel.name or str_pattern == str(path_rel):
-            return True
-    return False
+    return any(
+        (str_pattern.endswith("/") and str_pattern.rstrip("/") in set_parts)
+        or str_pattern in {path_rel.name, str(path_rel)}
+        for str_pattern in set_patterns
+    )
 
 
-# --------------------------
-# Gate 1 — the public surface is a frozen, deliberate snapshot
-# --------------------------
 def test_public_surface_matches_the_frozen_snapshot() -> None:
     """``__all__`` equals the snapshot — widening the API cannot happen by accident.
 
@@ -267,31 +259,27 @@ def test_public_surface_matches_the_frozen_snapshot() -> None:
     )
 
 
-def test_every_exported_name_actually_resolves() -> None:
+@pytest.mark.parametrize("str_name", __import__(_PKG).__all__)
+def test_every_exported_name_actually_resolves(str_name: str) -> None:
     """Every name in ``__all__`` is a real attribute — a stale export is a broken import.
 
     ``from <pkg> import *`` raises ``AttributeError`` on a name listed in ``__all__`` that no
     longer exists, so an export left behind by a rename breaks consumers, not this package.
     """
-    cls_pkg = __import__(_PKG)
-
-    for str_name in cls_pkg.__all__:
-        assert hasattr(cls_pkg, str_name), f"{_PKG}.__all__ lists {str_name!r}, which is absent"
+    assert hasattr(__import__(_PKG), str_name), f"{_PKG}.__all__ lists an absent name"
 
 
-def test_no_exported_name_is_underscore_private() -> None:
+@pytest.mark.parametrize("str_name", __import__(_PKG).__all__)
+def test_no_exported_name_is_underscore_private(str_name: str) -> None:
     """No name in ``__all__`` is underscore-prefixed, except the dunder ``__version__``.
 
     Exporting a ``_``-prefixed name publishes something whose own name says "do not use me" —
     either it is API and should be renamed, or it is not and should not be exported.
     """
-    cls_pkg = __import__(_PKG)
-
-    for str_name in cls_pkg.__all__:
-        bool_dunder = str_name.startswith("__") and str_name.endswith("__")
-        assert bool_dunder or not str_name.startswith("_"), (
-            f"{str_name!r} is private by name but exported; rename it or drop the export"
-        )
+    bool_dunder = str_name.startswith("__") and str_name.endswith("__")
+    assert bool_dunder or not str_name.startswith("_"), (
+        f"{str_name!r} is private by name but exported; rename it or drop the export"
+    )
 
 
 def test_public_sections_match_the_frozen_snapshot() -> None:
@@ -344,11 +332,10 @@ def test_no_section_export_leaks_back_into_the_root(str_section: str) -> None:
     """
     mod_section = __import__(f"{_PKG}.{str_section}", fromlist=["__all__"])
 
-    for str_name in mod_section.__all__:
-        assert str_name not in _PUBLIC_SURFACE, (
-            f"{_PKG}.{str_section} exports {str_name!r} and the root re-exports it too — the flat "
-            "root surface was removed in 0.2.0 (#163); import it from its section instead"
-        )
+    assert not set(mod_section.__all__) & _PUBLIC_SURFACE, (
+        f"{_PKG}.{str_section} and the root export the same reader — the flat root surface was "
+        "removed in 0.2.0 (#163); import it from its section instead"
+    )
 
 
 def test_the_root_all_is_only_the_version() -> None:
@@ -384,21 +371,40 @@ def test_the_root_version_is_a_string() -> None:
     assert isinstance(cls_pkg.__version__, str)
 
 
-# --------------------------
-# Gate 2 — dependencies point inward: _internal never imports the public layer
-# --------------------------
 def test_internal_tree_is_non_empty() -> None:
     """Guard the discovery itself, so the per-module gate can never cover nothing.
 
     Without this, a moved or renamed ``_internal`` directory would make
-    :func:`test_internal_never_imports_the_public_layer` parametrise over an empty list and
+    :func:`test_internal_never_imports_from_the_public_layer` and its siblings parametrise
+    over an empty list and
     pass vacuously — a green gate guarding nothing is worse than no gate.
     """
     assert _internal_modules(), f"no modules found under {_INTERNAL_DIR}"
 
 
+def _import_nodes(path_module: Path) -> list[ast.Import | ast.ImportFrom]:
+    """Return every import statement of a module, at any depth.
+
+    Parameters
+    ----------
+    path_module : pathlib.Path
+        A Python source file.
+
+    Returns
+    -------
+    list of ast.Import or ast.ImportFrom
+        The import nodes.
+    """
+    cls_tree = ast.parse(path_module.read_text(encoding="utf-8"), filename=str(path_module))
+    return [
+        cls_node
+        for cls_node in ast.walk(cls_tree)
+        if isinstance(cls_node, ast.Import | ast.ImportFrom)
+    ]
+
+
 @pytest.mark.parametrize("path_module", _internal_modules(), ids=lambda p: p.name)
-def test_internal_never_imports_the_public_layer(path_module: Path) -> None:
+def test_internal_never_plain_imports_the_public_layer(path_module: Path) -> None:
     """A private module imports only ``_internal`` — never the package's public layer.
 
     Dependencies must point inward. An ``_internal`` helper reaching back up to a public
@@ -406,33 +412,61 @@ def test_internal_never_imports_the_public_layer(path_module: Path) -> None:
     load-bearing for the private one, so the "private" tree can no longer be reasoned about
     or reused on its own.
 
-    Relative imports are rejected outright rather than resolved: enough leading dots escape
-    the private tree just as effectively, and the project mandates absolute imports anyway,
-    so rejecting is both stricter and simpler than resolving each one.
+    Parameters
+    ----------
+    path_module : pathlib.Path
+        A module under ``_internal/``.
+    """
+    list_upward = [
+        f"{path_module.relative_to(_REPO_ROOT)}:{cls_node.lineno} imports {cls_alias.name!r}"
+        for cls_node in _import_nodes(path_module)
+        if isinstance(cls_node, ast.Import)
+        for cls_alias in cls_node.names
+        if _is_upward_import(cls_alias.name)
+    ]
+
+    assert not list_upward, "_internal must not import the public layer"
+
+
+@pytest.mark.parametrize("path_module", _internal_modules(), ids=lambda p: p.name)
+def test_internal_never_uses_a_relative_import(path_module: Path) -> None:
+    """Relative imports are rejected outright rather than resolved.
+
+    Enough leading dots escape the private tree just as effectively, and the project mandates
+    absolute imports anyway, so rejecting is both stricter and simpler than resolving each one.
 
     Parameters
     ----------
     path_module : pathlib.Path
         A module under ``_internal/``.
     """
-    cls_tree = ast.parse(path_module.read_text(encoding="utf-8"), filename=str(path_module))
-    str_where = path_module.relative_to(_REPO_ROOT)
+    list_relative = [
+        f"{path_module.relative_to(_REPO_ROOT)}:{cls_node.lineno}"
+        for cls_node in _import_nodes(path_module)
+        if isinstance(cls_node, ast.ImportFrom) and cls_node.level != 0
+    ]
 
-    for cls_node in ast.walk(cls_tree):
-        if isinstance(cls_node, ast.Import):
-            for cls_alias in cls_node.names:
-                assert not _is_upward_import(cls_alias.name), (
-                    f"{str_where}:{cls_node.lineno} imports {cls_alias.name!r} — "
-                    "_internal must not import the public layer"
-                )
-        elif isinstance(cls_node, ast.ImportFrom):
-            assert cls_node.level == 0, (
-                f"{str_where}:{cls_node.lineno} uses a relative import — use an absolute one"
-            )
-            assert cls_node.module is None or not _is_upward_import(cls_node.module), (
-                f"{str_where}:{cls_node.lineno} imports from {cls_node.module!r} — "
-                "_internal must not import the public layer"
-            )
+    assert not list_relative, "relative import in _internal — use an absolute one"
+
+
+@pytest.mark.parametrize("path_module", _internal_modules(), ids=lambda p: p.name)
+def test_internal_never_imports_from_the_public_layer(path_module: Path) -> None:
+    """A ``from`` import in a private module never names the public layer.
+
+    Parameters
+    ----------
+    path_module : pathlib.Path
+        A module under ``_internal/``.
+    """
+    list_upward = [
+        f"{path_module.relative_to(_REPO_ROOT)}:{cls_node.lineno} imports from {cls_node.module!r}"
+        for cls_node in _import_nodes(path_module)
+        if isinstance(cls_node, ast.ImportFrom)
+        and cls_node.module is not None
+        and _is_upward_import(cls_node.module)
+    ]
+
+    assert not list_upward, "_internal must not import the public layer"
 
 
 def _is_upward_import(str_module: str) -> bool:
@@ -449,14 +483,10 @@ def _is_upward_import(str_module: str) -> bool:
         True for ``<pkg>`` or ``<pkg>.<public>``; False for ``<pkg>._internal…`` and for any
         third-party or stdlib module.
     """
-    if str_module != _PKG and not str_module.startswith(f"{_PKG}."):
-        return False
-    return not str_module.startswith(f"{_PKG}._internal")
+    bool_in_package = str_module == _PKG or str_module.startswith(f"{_PKG}.")
+    return bool_in_package and not str_module.startswith(f"{_PKG}._internal")
 
 
-# --------------------------
-# Gate 3 — published documentation never teaches the private import path
-# --------------------------
 def test_published_docs_set_is_non_empty() -> None:
     """Guard the discovery: the published-docs set must not be empty.
 
@@ -480,19 +510,16 @@ def test_published_docs_never_teach_the_private_import_path(path_doc: Path) -> N
     path_doc : pathlib.Path
         A published Markdown file.
     """
-    str_text = path_doc.read_text(encoding="utf-8")
-    str_where = path_doc.relative_to(_REPO_ROOT)
+    list_lines = path_doc.read_text(encoding="utf-8").splitlines()
+    list_leaks = [
+        f"{path_doc.relative_to(_REPO_ROOT)}:{int_no} {str_line.strip()!r}"
+        for int_no, str_line in enumerate(list_lines, start=1)
+        if f"{_PKG}._internal" in str_line
+    ]
 
-    for int_no, str_line in enumerate(str_text.splitlines(), start=1):
-        assert f"{_PKG}._internal" not in str_line, (
-            f"{str_where}:{int_no} shows the private import path in a PUBLISHED page: "
-            f"{str_line.strip()!r} — document the public API instead"
-        )
+    assert not list_leaks, "a PUBLISHED page shows the private import path"
 
 
-# --------------------------
-# Gate 4 — importing the package pulls no optional heavy dependency
-# --------------------------
 def test_importing_the_package_succeeds() -> None:
     """``import <pkg>`` loads no headless browser and no PDF engine.
 

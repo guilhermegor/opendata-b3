@@ -4,6 +4,9 @@ The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's *
 are checked — endpoint, contract, dtypes, pagination mode — offline, against the one row of a live
 response (session 2026-12-09) plus synthetic rows, named ``MG - X - 1 - Y``. Each row carries a
 ninth value with no column and ``BatchQuant`` is null on every row, as in the source.
+
+``_TRAILING_ZERO_ROWS``: The trailing zero (and so the exponent) survives only if the text is never
+a float.
 """
 
 from __future__ import annotations
@@ -41,7 +44,6 @@ _LIVE_ROWS = (
     '[["ES - LINHARES - 30045 - POLE ARMAZENS G",0,0,20,0,20,100,null,null],'
     '["MG - X - 1 - Y",1,2,3,0,6,50.5,null,null]]'
 )
-# The trailing zero (and so the exponent) survives only if the text is never a float.
 _TRAILING_ZERO_ROWS = '[["MG - X - 1 - Y",0,1,2,0,3,7.10,null,null]]'
 
 

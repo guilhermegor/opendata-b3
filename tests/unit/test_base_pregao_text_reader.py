@@ -141,6 +141,10 @@ def test_malformed_file_raises(monkeypatch: pytest.MonkeyPatch, *, str_text: str
         PrimitiveRiskFactorsReader(date(2026, 12, 4)).read()
 
 
+def _no_url() -> str:
+    return ""
+
+
 def test_subclass_without_layout_attributes_fails() -> None:
     """A reader that forgets the file-specific attributes fails at class creation."""
     with pytest.raises(NotImplementedError):
@@ -150,9 +154,7 @@ def test_subclass_without_layout_attributes_fails() -> None:
             cls_contract = PRIMITIVE_RISK_FACTORS
             dict_dtypes = {}  # noqa: RUF012
 
-            @staticmethod
-            def build_url() -> str:
-                return ""
+            build_url = staticmethod(_no_url)
 
 
 def test_read_keeps_a_leading_quote_and_a_line_separator(monkeypatch: pytest.MonkeyPatch) -> None:

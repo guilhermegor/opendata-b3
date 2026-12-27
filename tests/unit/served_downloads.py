@@ -101,7 +101,7 @@ def serve_bdi(
         Fixture used to replace the download seam.
     list_columns : list of str
         The header names, as the API sends them.
-    dict_pages : dict of int to str
+    dict_pages : dict
         Page number to its ``values`` array as raw JSON text.
     str_other : str, optional
         The ``values`` text of every page not in ``dict_pages``; empty by default.

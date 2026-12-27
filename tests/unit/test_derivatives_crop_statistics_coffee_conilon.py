@@ -4,6 +4,9 @@ The lifecycle itself is covered by ``test_base_bdi_reader``; here the reader's *
 are checked — endpoint, contract, dtypes, pagination mode — offline, against the row of a live
 response (session 2026-12-09). The excerpt keeps the source's irregularity: each row carries a
 ninth value with no column.
+
+``_TRAILING_ZERO_ROWS``: Synthetic: the live share is the integer 100, which cannot tell source
+text from a float round-trip; "33.30" can (a float would print 33.3, exponent -1).
 """
 
 from __future__ import annotations
@@ -24,8 +27,6 @@ from opendata_b3.daily_bulletin import BdiDerivativesCropStatisticsCoffeeConilon
 _DATE = date(2026, 12, 9)
 _COLUMNS = ["TckrSymb", "Tota", "Agio", "Base", "DesAgio", "NonStandard", "Total", "Perce"]
 _LIVE_ROWS = '[["2026/2027",20,0,0,20,0,20,100,null]]'
-# Synthetic: the live share is the integer 100, which cannot tell source text from a float
-# round-trip; "33.30" can (a float would print 33.3, exponent -1).
 _TRAILING_ZERO_ROWS = '[["2026/2027",20,0,0,20,0,20,33.30,null]]'
 
 

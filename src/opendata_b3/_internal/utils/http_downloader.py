@@ -15,14 +15,13 @@ NOT followed (a redirect could hop to an internal target that bypasses the up-fr
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from functools import partial
 from http.client import HTTPMessage, HTTPResponse
 import ipaddress
 from pathlib import Path
 import re
 import socket
-from typing import IO, TYPE_CHECKING
+from typing import IO, TYPE_CHECKING, Protocol, runtime_checkable
 from urllib import error, request
 from urllib.parse import parse_qs, urlsplit
 
@@ -34,12 +33,24 @@ from opendata_b3._internal.utils.retry import RetryPolicy, call_with_backoff
 # DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
 # import (no redefinition); at runtime the try/except picks whichever layout shipped.
 if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import TypeChecker, type_checker
+    from opendata_b3._internal.utils.typing import (
+        ProtocolTypeCheckerMeta,
+        TypeChecker,
+        type_checker,
+    )
 else:
     try:
-        from opendata_b3._internal.utils.typing import TypeChecker, type_checker
+        from opendata_b3._internal.utils.typing import (
+            ProtocolTypeCheckerMeta,
+            TypeChecker,
+            type_checker,
+        )
     except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import TypeChecker, type_checker
+        from opendata_b3._internal.utils.typing import (
+            ProtocolTypeCheckerMeta,
+            TypeChecker,
+            type_checker,
+        )
 
 
 # Some B3 hosts answer 403 to urllib's default ``Python-urllib/x.y``; an honest package
@@ -54,6 +65,49 @@ _ALLOWED_SCHEMES: frozenset[str] = frozenset({"http", "https"})
 # SSRF-blocked host) is NOT retried, so a permanent error still fails fast.
 _DOWNLOAD_MAX_ATTEMPTS: int = 3
 _DOWNLOAD_BASE_WAIT_S: float = 2.0
+
+
+@runtime_checkable
+class DownloadFn(Protocol, metaclass=ProtocolTypeCheckerMeta):
+    """The call shape of :func:`download_file`, for readers that receive the download seam."""
+
+    def __call__(
+        self,
+        str_url: str,
+        path_dest: Path,
+        int_timeout_s: int = ...,
+        bytes_payload: bytes | None = ...,
+        str_content_type: str | None = ...,
+        cls_retry_policy: RetryPolicy | None = ...,
+        str_user_agent: str | None = ...,
+    ) -> Path:
+        """Fetch ``str_url`` into ``path_dest``.
+
+        Parameters
+        ----------
+        str_url : str
+            The URL.
+        path_dest : pathlib.Path
+            Where to write the content.
+        int_timeout_s : int
+            Socket timeout in seconds.
+        bytes_payload : bytes or None
+            Request body.
+        str_content_type : str or None
+            Content type of the body.
+        cls_retry_policy : RetryPolicy or None
+            Retry schedule.
+        str_user_agent : str or None
+            User-Agent header.
+
+        Returns
+        -------
+        pathlib.Path
+            The written path.
+        """
+        ...
+
+
 _DEFAULT_RETRY_POLICY = RetryPolicy(
     int_max_attempts=_DOWNLOAD_MAX_ATTEMPTS,
     float_base_wait_s=_DOWNLOAD_BASE_WAIT_S,
@@ -204,7 +258,7 @@ def download_file(
 
 
 @type_checker
-def downloader_for(cls_retry_policy: RetryPolicy | None) -> Callable[..., Path]:
+def downloader_for(cls_retry_policy: RetryPolicy | None) -> DownloadFn:
     """Return :func:`download_file`, bound to ``cls_retry_policy`` only when one is given.
 
     Without a policy the plain function is returned, so callers (and test doubles of
@@ -217,7 +271,7 @@ def downloader_for(cls_retry_policy: RetryPolicy | None) -> Callable[..., Path]:
 
     Returns
     -------
-    Callable[..., pathlib.Path]
+    DownloadFn
         The download callable to use.
     """
     if cls_retry_policy is None:

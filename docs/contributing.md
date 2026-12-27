@@ -68,6 +68,13 @@ invente um nome.
   mostra o identificador da B3 ao lado dela. Vale para `BdiDiOver`, `BdiEconomicIndicators`,
   `BdiHistoricalExchange`, `BdiStock`, `BdiSharesInvesVolum` e `BdiSharesInvesVolumMonthly`.
 
+## Fontes sem layout e fontes descontinuadas
+
+- **Sem layout público:** o dado não deixa de ser publicado. Procure mais no site da B3; se não
+  houver nada, infira o contrato a partir dos dados e mostre a evidência na página.
+- **Descontinuada depois de publicada aqui:** o _reader_ continua no pacote, com um aviso na página
+  e um _warning_ no log em tempo de execução. O layout histórico é validado contra os dados.
+
 ## Verificando o pacote construído
 
 Antes de abrir um PR de release, confirme que o _wheel_ realmente constrói e importa — isto pega

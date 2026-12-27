@@ -38,6 +38,13 @@ Never translate or invent a name.
   `BdiDiOver`, `BdiEconomicIndicators`, `BdiHistoricalExchange`, `BdiStock`,
   `BdiSharesInvesVolum` and `BdiSharesInvesVolumMonthly`.
 
+## Sources with no layout, and discontinued sources (#320)
+
+- **No public layout**: the data is still published. Search B3's site further; when there is
+  nothing, infer the contract from the data and show the evidence on the page.
+- **Discontinued after it shipped here**: the reader stays in the package, with a notice on its
+  page and a warning in the log at run time. The historical layout is validated against the data.
+
 ## ⛔ FIRST: confirm the layout source WITH THE USER, before writing the file
 
 **Standing user rule (2026-08-01), non-negotiable:** *"always when starting the implementation of a

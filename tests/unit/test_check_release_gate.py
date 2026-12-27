@@ -51,7 +51,7 @@ def test_a_not_applicable_release_passes() -> None:
 
 
 def test_a_not_applicable_release_says_so(capsys: pytest.CaptureFixture[str]) -> None:
-    """stdout says the gate is not applicable."""
+    """The output says the gate is not applicable."""
     gate.main(["--new-version", "0.6.0", "--previous-version", "0.5.10"])
     assert "not applicable" in capsys.readouterr().out
 
@@ -68,7 +68,7 @@ def test_an_open_issue_blocks_the_release(monkeypatch: pytest.MonkeyPatch) -> No
 def test_the_blocking_issue_is_named(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """stderr carries the blocking issue number."""
+    """The error output carries the blocking issue number."""
     monkeypatch.setattr(
         gate, "fetch_page", lambda *_a, **_k: [{"number": 7, "title": "todo", "labels": []}]
     )

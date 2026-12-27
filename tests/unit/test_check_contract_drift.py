@@ -178,7 +178,7 @@ def test_an_unreadable_layout_exits_clean(monkeypatch: pytest.MonkeyPatch) -> No
 def test_an_unreadable_layout_is_announced_as_skipped(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """stdout says the comparison was ``SKIPPED``.
+    """The output says the comparison was ``SKIPPED``.
 
     A B3 outage reports SKIPPED, never "no layout drift detected".
 
@@ -260,7 +260,7 @@ def test_a_github_failure_does_not_redden_the_job(monkeypatch: pytest.MonkeyPatc
 def test_a_github_failure_is_reported(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The failed issue upsert is written to stderr."""
+    """The failed issue upsert is written to the error output."""
     monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
     monkeypatch.setattr(drift, "upsert_issue", _boom)
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
@@ -286,7 +286,7 @@ def test_a_missing_token_does_not_crash(monkeypatch: pytest.MonkeyPatch) -> None
 def test_a_missing_token_is_reported(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """stderr says the run is reporting to stdout only."""
+    """The error output says the run is reporting to stdout only."""
     monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)

@@ -194,7 +194,7 @@ def test_an_unreadable_index_exits_clean(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_an_unreadable_index_is_announced_as_skipped(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """stdout says the comparison was ``SKIPPED``.
+    """The output says the comparison was ``SKIPPED``.
 
     A B3 outage reports SKIPPED, never "catalog agrees".
 
@@ -229,7 +229,7 @@ def test_a_github_failure_does_not_redden_the_job(monkeypatch: pytest.MonkeyPatc
 def test_a_github_failure_is_reported(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The failed issue upsert is written to stderr."""
+    """The failed issue upsert is written to the error output."""
     monkeypatch.setattr(check_bdi_catalog, "collect_divergence", lambda: ["divergiu"])
     monkeypatch.setattr(check_bdi_catalog, "upsert_issue", _boom)
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")

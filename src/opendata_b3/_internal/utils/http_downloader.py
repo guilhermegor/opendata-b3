@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
-from http.client import HTTPMessage
+from http.client import HTTPMessage, HTTPResponse
 import ipaddress
 from pathlib import Path
 import re
@@ -68,7 +68,7 @@ class _NoRedirectHandler(request.HTTPRedirectHandler, metaclass=TypeChecker):
     def redirect_request(
         self,
         req: request.Request,
-        fp: IO[bytes],
+        fp: IO[bytes] | HTTPResponse,
         code: int,
         msg: str,
         headers: HTTPMessage,
@@ -80,8 +80,8 @@ class _NoRedirectHandler(request.HTTPRedirectHandler, metaclass=TypeChecker):
         ----------
         req : urllib.request.Request
             The original request.
-        fp : IO[bytes]
-            The response file object.
+        fp : IO[bytes] or http.client.HTTPResponse
+            The response file object; beartype does not accept the latter as ``IO``.
         code : int
             The 3xx status code.
         msg : str

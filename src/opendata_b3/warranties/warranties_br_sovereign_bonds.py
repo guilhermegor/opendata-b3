@@ -39,6 +39,9 @@ Usage::
     from opendata_b3.warranties import WarrantiesBrSovereignBondsReader
 
     df = WarrantiesBrSovereignBondsReader().read()
+
+``_LINK_TEXT``: The page link's text; the same ZIP serves the national and the international
+bonds.
 """
 
 from __future__ import annotations
@@ -77,7 +80,6 @@ WARRANTIES_PAGE_URL: str = (
 )
 _SOURCE_KEY: str = "warranties_br_sovereign_bonds"
 _SHEET: str = "Títulos Públicos Federais"
-# The page link's text; the same ZIP serves the national and the international bonds.
 _LINK_TEXT: str = "Títulos Nacionais"
 _SOURCE_COLUMNS: tuple[str, ...] = WARRANTIES_BR_SOVEREIGN_BONDS.tuple_required
 _COLUMNS: tuple[str, ...] = (

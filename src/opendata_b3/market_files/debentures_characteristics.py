@@ -27,6 +27,8 @@ Usage::
     from opendata_b3.market_files import DebenturesCharacteristicsReader
 
     df = DebenturesCharacteristicsReader().read()
+
+``_RE_NUMBER``: pt-BR number: dot thousands, comma decimals.
 """
 
 from __future__ import annotations
@@ -68,7 +70,6 @@ _DISTRIBUTION_NAME: str = "opendata-b3"
 _SOURCE_KEY: str = "debentures_characteristics"
 _DECIMAL_COLUMNS: tuple[str, ...] = ("VOLUME_EMISSAO",)
 _DATE_COLUMNS: tuple[str, ...] = ("DATA_DE_EMISSAO", "DATA_DE_VENCIMENTO")
-# pt-BR number: dot thousands, comma decimals.
 _RE_NUMBER: re.Pattern[str] = re.compile(r"\d{1,3}(?:\.\d{3})*(?:,\d+)?")
 _RE_NOT_NAME: re.Pattern[str] = re.compile(r"[^a-z0-9]+")
 _HEADER_AND_ONE_ROW: int = 2

@@ -27,6 +27,10 @@ Usage::
     from opendata_b3.market_files import HistoricalSigmaReader
 
     df = HistoricalSigmaReader().read()
+
+``_RE_BR_NUMBER``: pt-BR number: a dot only groups thousands, the comma is the decimal mark.
+
+``_ROW_COLUMNS``: API row key -> published column (the key in upper-snake).
 """
 
 from __future__ import annotations
@@ -69,11 +73,9 @@ SIGMA_URL_BASE: str = (
 )
 _DISTRIBUTION_NAME: str = "opendata-b3"
 _PAGE_SIZE: int = 120
-# pt-BR number: a dot only groups thousands, the comma is the decimal mark.
 _RE_BR_NUMBER = re.compile(r"-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?")
 _SOURCE_KEY: str = "historical_sigma"
 _WINDOWS_MONTHS: tuple[int, ...] = (1, 3, 6, 12)
-# API row key -> published column (the key in upper-snake).
 _ROW_COLUMNS: dict[str, str] = {
     "code": "CODE",
     "tradingName": "TRADING_NAME",

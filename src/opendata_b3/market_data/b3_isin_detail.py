@@ -40,7 +40,7 @@ _RE_ISIN: re.Pattern[str] = re.compile(r"[A-Z]{2}[A-Z0-9]{9}[0-9]")
 
 _NO_DATE_YEAR: int = 9999
 _COLUMNS: tuple[str, ...] = (
-    *B3_ISIN_DETAIL.tuple_required[:18],  # ISIN, CFI, FISN, EMISSOR_*, SIGLA_*, ESPECIE_*
+    *B3_ISIN_DETAIL.tuple_required[:18],
     "INDEXADOR_CODIGO",
     "INDEXADOR_DESCRICAO",
     "MOEDA",

@@ -18,6 +18,11 @@ take no ``date_ref`` — the portfolio's own date is the ``DATE`` column (``head
 
 Numbers arrive as pt-BR text (``"0,567"``, ``"478.975.645"``). Weights and the reductor become
 exact :class:`decimal.Decimal` (never a binary float); counted quantities become ``Int64``.
+
+``_ROW_FIELDS``: Fields a ``results`` row is known to carry (live, 2026-12-08); any other field
+is drift.
+
+``_ROW_COLUMNS``: API row field -> published column, the key in UPPER_SNAKE.
 """
 
 from __future__ import annotations
@@ -55,11 +60,9 @@ PORTFOLIO_URL_BASE: str = (
 )
 _DISTRIBUTION_NAME: str = "opendata-b3"
 _PAGE_SIZE: int = 120
-# Fields a ``results`` row is known to carry (live, 2026-12-08); any other field is drift.
 _ROW_FIELDS: frozenset[str] = frozenset(
     {"segment", "cod", "asset", "type", "part", "partAcum", "theoricalQty"}
 )
-# API row field -> published column, the key in UPPER_SNAKE.
 _ROW_COLUMNS: dict[str, str] = {
     "cod": "COD",
     "asset": "ASSET",

@@ -7,6 +7,12 @@ readers one-liners and the header check identical. Each pair is ``(column name, 
 Column names are the page's own pt-BR labels in UPPER_SNAKE, accents stripped, the header levels
 joined by ``_``. B3 prints ``Cancelamento de ofertas`` twice (before and after the electronic
 call), so the second occurrence takes the suffix ``_2``.
+
+``CRYPTO_COLUMNS``: Cryptoassets stop at the extended-hours window; every other layout adds
+after-hours (D+1).
+
+``USDOLLAR_INTEREST_COLUMNS``: The dollar-denominated interest-rate table spells its
+regular-trading group with a capital N.
 """
 
 from __future__ import annotations
@@ -70,8 +76,6 @@ def _with_after_hours(str_normal: str) -> tuple[tuple[str, str | None], ...]:
     )
 
 
-# Cryptoassets stop at the extended-hours window; every other layout adds after-hours (D+1).
 CRYPTO_COLUMNS = _through_extended("Negociação normal")
 DERIVATIVES_COLUMNS = _with_after_hours("Negociação normal")
-# The dollar-denominated interest-rate table spells its regular-trading group with a capital N.
 USDOLLAR_INTEREST_COLUMNS = _with_after_hours("Negociação Normal")

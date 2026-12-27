@@ -25,6 +25,12 @@ into the single ``INFERIDO_NOTAS_DE_RODAPE`` column as ``COLUMN:1,2`` entries jo
 Every reader fetches the ``pt_br`` page, so the labels are in the source's language.
 
 The pages print no reference date; the provenance ``updated_at`` is when the page was fetched.
+
+``_NOT_APPLICABLE``: "-" (hyphen), "--" and "–" (en dash) all mean "no such window": the pages
+mix them (the interest rate table has one "--").
+
+``NOTES_COLUMN``: Not a column of the page: derived from its footnote markers, hence the
+INFERIDO_ prefix.
 """
 
 from __future__ import annotations
@@ -65,12 +71,9 @@ _REQUIRED_ATTRS: tuple[str, ...] = (
     "cls_contract",
     "list_columns",
 )
-# "-" (hyphen), "--" and "–" (en dash) all mean "no such window": the pages mix them (the interest
-# rate table has one "--").
 _NOT_APPLICABLE = frozenset({"", "-", "--", "\u2013", "\u2014"})
 _SINGLE_DIGIT_TIME = re.compile(r"^\d:\d{2}$")
 _HEADER_SEPARATOR = " / "
-# Not a column of the page: derived from its footnote markers, hence the INFERIDO_ prefix.
 NOTES_COLUMN = "INFERIDO_NOTAS_DE_RODAPE"
 
 

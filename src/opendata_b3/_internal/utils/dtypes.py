@@ -58,18 +58,33 @@ def _resolve_text_dtypes(dict_dtypes: dict[str, str]) -> dict[str, str]:
 
 @singledispatch
 @type_checker
-def _decimal_from(value: object) -> object:
-    """Convert a value of any other type through its text.
+def _to_decimal(value: object) -> object:
+    """Convert one source value to an exact :class:`~decimal.Decimal`.
+
+    Accepts the two forms a lossless pipeline can deliver — text (``"1984223115.42"``, the
+    usual shape from CSV or from JSON parsed with ``parse_float=Decimal``) and ``int`` — plus
+    ``Decimal`` itself, which passes through untouched. Missing values stay missing.
+
+    A binary ``float`` is **rejected rather than converted**. By the time a float exists the
+    source's exact value is already gone, so converting it would launder a lossy value into a
+    type that advertises exactness — the silent failure this seam exists to prevent. The fix
+    belongs upstream at the parse boundary (``json.loads(..., parse_float=Decimal)``, or
+    reading the column as text), never here.
 
     Parameters
     ----------
     value : object
-        The source value.
+        One cell from a decimal-typed column.
 
     Returns
     -------
     object
-        The ``Decimal``, or ``pd.NA`` for a blank token.
+        A :class:`decimal.Decimal`, or :data:`pandas.NA` for a missing value.
+
+    Raises
+    ------
+    ValueError
+        If ``value`` is a binary ``float`` — precision was already lost upstream.
     """
     str_value = str(value).strip()
     if not str_value or str_value.lower() in {"nan", "none", "<na>"}:
@@ -77,8 +92,8 @@ def _decimal_from(value: object) -> object:
     return Decimal(str_value)
 
 
-@_decimal_from.register(type(None))
-@_decimal_from.register(type(pd.NA))
+@_to_decimal.register(type(None))
+@_to_decimal.register(type(pd.NA))
 @type_checker
 def _decimal_from_missing(value: object) -> object:
     """Keep a missing value missing.
@@ -96,7 +111,7 @@ def _decimal_from_missing(value: object) -> object:
     return pd.NA
 
 
-@_decimal_from.register(Decimal)
+@_to_decimal.register(Decimal)
 @type_checker
 def _decimal_from_decimal(value: Decimal) -> Decimal:
     """Return an exact value unchanged.
@@ -114,7 +129,7 @@ def _decimal_from_decimal(value: Decimal) -> Decimal:
     return value
 
 
-@_decimal_from.register(float)
+@_to_decimal.register(float)
 @type_checker
 def _decimal_from_float(value: float) -> object:
     """Treat NaN as missing and refuse every other float.
@@ -146,7 +161,7 @@ def _decimal_from_float(value: float) -> object:
     )
 
 
-@_decimal_from.register(int)
+@_to_decimal.register(int)
 @type_checker
 def _decimal_from_int(value: int | bool) -> Decimal:
     """Convert an integer exactly.
@@ -166,42 +181,15 @@ def _decimal_from_int(value: int | bool) -> Decimal:
     return Decimal(value)
 
 
-@type_checker
-def _to_decimal(value: object) -> object:
-    """Convert one source value to an exact :class:`~decimal.Decimal`.
-
-    Accepts the two forms a lossless pipeline can deliver — text (``"1984223115.42"``, the
-    usual shape from CSV or from JSON parsed with ``parse_float=Decimal``) and ``int`` — plus
-    ``Decimal`` itself, which passes through untouched. Missing values stay missing.
-
-    A binary ``float`` is **rejected rather than converted**. By the time a float exists the
-    source's exact value is already gone, so converting it would launder a lossy value into a
-    type that advertises exactness — the silent failure this seam exists to prevent. The fix
-    belongs upstream at the parse boundary (``json.loads(..., parse_float=Decimal)``, or
-    reading the column as text), never here.
-
-    Parameters
-    ----------
-    value : object
-        One cell from a decimal-typed column.
-
-    Returns
-    -------
-    object
-        A :class:`decimal.Decimal`, or :data:`pandas.NA` for a missing value.
-
-    Raises
-    ------
-    ValueError
-        If ``value`` is a binary ``float`` — precision was already lost upstream.
-    """
-    return _decimal_from(value)
-
-
 @singledispatch
 @type_checker
-def _date_from(value: object) -> object:
-    """Parse a value of any other type through its text.
+def _parse_date_scalar(value: object) -> object:
+    """Parse one source value to a :class:`datetime.date`, tolerating far-future sentinels.
+
+    Python's :class:`datetime.date` spans years 1–9999, so a source sentinel like B3's
+    ``9999-12-31`` ("perpetual / no end date") parses to a real date here — where pandas'
+    nanosecond ``Timestamp`` (max ~2262) would overflow. Only the out-of-bounds fallback in
+    :func:`_to_date_series` routes through this; the common in-range path stays vectorised pandas.
 
     B3's ISODate is ISO 8601; ``datetime.fromisoformat`` handles both the date-only and the
     date-with-time forms on the project's Python floor, and both convert to a pure date.
@@ -209,12 +197,12 @@ def _date_from(value: object) -> object:
     Parameters
     ----------
     value : object
-        The source value.
+        One cell from a date-typed column (ISO ``YYYY-MM-DD``, optionally with a time component).
 
     Returns
     -------
     object
-        The ``date``, or ``pd.NA`` for a blank token.
+        A :class:`datetime.date`, or :data:`pandas.NA` for a missing value.
     """
     str_value = str(value).strip()
     if not str_value or str_value.lower() in {"nan", "nat", "none", "<na>"}:
@@ -222,8 +210,8 @@ def _date_from(value: object) -> object:
     return datetime.fromisoformat(str_value).date()
 
 
-@_date_from.register(type(None))
-@_date_from.register(type(pd.NA))
+@_parse_date_scalar.register(type(None))
+@_parse_date_scalar.register(type(pd.NA))
 @type_checker
 def _date_from_missing(value: object) -> object:
     """Keep a missing value missing.
@@ -241,7 +229,7 @@ def _date_from_missing(value: object) -> object:
     return pd.NA
 
 
-@_date_from.register(datetime)
+@_parse_date_scalar.register(datetime)
 @type_checker
 def _date_from_datetime(value: datetime) -> date:
     """Drop the time of a datetime.
@@ -259,7 +247,7 @@ def _date_from_datetime(value: datetime) -> date:
     return value.date()
 
 
-@_date_from.register(date)
+@_parse_date_scalar.register(date)
 @type_checker
 def _date_from_date(value: date) -> date:
     """Return a date unchanged.
@@ -275,28 +263,6 @@ def _date_from_date(value: date) -> date:
         The same value.
     """
     return value
-
-
-@type_checker
-def _parse_date_scalar(value: object) -> object:
-    """Parse one source value to a :class:`datetime.date`, tolerating far-future sentinels.
-
-    Python's :class:`datetime.date` spans years 1–9999, so a source sentinel like B3's
-    ``9999-12-31`` ("perpetual / no end date") parses to a real date here — where pandas'
-    nanosecond ``Timestamp`` (max ~2262) would overflow. Only the out-of-bounds fallback in
-    :func:`_to_date_series` routes through this; the common in-range path stays vectorised pandas.
-
-    Parameters
-    ----------
-    value : object
-        One cell from a date-typed column (ISO ``YYYY-MM-DD``, optionally with a time component).
-
-    Returns
-    -------
-    object
-        A :class:`datetime.date`, or :data:`pandas.NA` for a missing value.
-    """
-    return _date_from(value)
 
 
 @type_checker

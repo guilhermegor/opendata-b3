@@ -161,9 +161,16 @@ def test_each_job_is_evaluated_once(monkeypatch: pytest.MonkeyPatch) -> None:
     list_calls = []
     fn_eval = cls_gate.eval_job_if
     monkeypatch.setattr(
-        cls_gate, "eval_job_if", lambda *a, **k: list_calls.append(a) or fn_eval(*a, **k)
+        cls_gate,
+        "eval_job_if",
+        lambda *tuple_args, **dict_kwargs: (
+            list_calls.append(tuple_args) or fn_eval(*tuple_args, **dict_kwargs)
+        ),
     )
-    dict_jobs = {str(i): {"needs": [str(j) for j in range(i)]} for i in range(12)}
+    dict_jobs = {
+        str(int_job): {"needs": [str(int_need) for int_need in range(int_job)]}
+        for int_job in range(12)
+    }
 
     cls_gate.job_states(dict_jobs, dict_context=_DICT_PR)
 

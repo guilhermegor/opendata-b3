@@ -242,7 +242,7 @@ def pr_trigger_unfiltered(dict_on: object) -> bool:
     return "pull_request" in dict_on and event_unfiltered(dict_on["pull_request"])
 
 
-def branches_cover_base(branches: object) -> bool:
+def branches_cover_base(obj_branches: object) -> bool:
     """Whether a `branches:` value always matches a PR into the base (literal, no negation).
 
     Anything but a string or a list of strings, or any `!` entry, stays conditional (the safe
@@ -250,7 +250,7 @@ def branches_cover_base(branches: object) -> bool:
 
     Parameters
     ----------
-    branches : object
+    obj_branches : object
         The event's ``branches:`` value, of any YAML type.
 
     Returns
@@ -258,7 +258,7 @@ def branches_cover_base(branches: object) -> bool:
     bool
         ``True`` only for a string or list naming the base branch with no ``!`` entry.
     """
-    list_branches = [branches] if isinstance(branches, str) else branches
+    list_branches = [obj_branches] if isinstance(obj_branches, str) else obj_branches
     if not isinstance(list_branches, list) or not all(
         isinstance(str_branch, str) for str_branch in list_branches
     ):
@@ -294,12 +294,12 @@ def event_unfiltered(dict_event: dict | None) -> bool:
     return set(list_types) >= PR_TYPES
 
 
-def matrix_text(value: object) -> str:
+def matrix_text(obj_value: object) -> str:
     """Render a matrix value as GitHub renders it (booleans lowercase).
 
     Parameters
     ----------
-    value : object
+    obj_value : object
         One matrix value as YAML loaded it.
 
     Returns
@@ -307,7 +307,7 @@ def matrix_text(value: object) -> str:
     str
         The text GitHub puts in the check name.
     """
-    return str(value).lower() if isinstance(value, bool) else str(value)
+    return str(obj_value).lower() if isinstance(obj_value, bool) else str(obj_value)
 
 
 def expand_name(str_name: str, *, dict_job: dict) -> list:

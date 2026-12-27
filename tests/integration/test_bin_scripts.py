@@ -1054,7 +1054,7 @@ def _run_complexity(
     dict_env.pop("NO_COLOR", None)
     dict_env.update(dict_extra)
 
-    return subprocess.run(  # noqa: S603 - fixed argv
+    cls_run = subprocess.run(  # noqa: S603 - fixed argv
         [
             shutil.which("bash") or "bash",
             str(_bin_script("check_complexity.sh")),
@@ -1066,6 +1066,11 @@ def _run_complexity(
         check=False,
         env=dict_env,
     )
+    _skip_unless(
+        "ruff not resolvable" not in cls_run.stdout + cls_run.stderr,
+        str_reason="ruff not available -- integration guard only",
+    )
+    return cls_run
 
 
 def test_complexity_gate_fails_on_a_function_over_the_ceiling(tmp_path: Path) -> None:
@@ -1753,7 +1758,11 @@ def test_lint_actions_skips_gracefully_when_not_required(tmp_path: Path) -> None
     _write(tmp_path / ".github" / "workflows" / "w.yaml", str_text=_STR_VALID_WORKFLOW)
 
     cls_result = _run_sh_gate(
-        path_script, dict_extra={"PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint")}
+        path_script,
+        dict_extra={
+            "PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint"),
+            "LINT_ACTIONS_REQUIRED": "0",
+        },
     )
 
     assert cls_result.returncode == 0
@@ -1773,7 +1782,11 @@ def test_lint_actions_a_broken_binary_on_path_resolves_as_absent(tmp_path: Path)
     _write(tmp_path / ".github" / "workflows" / "w.yaml", str_text=_STR_VALID_WORKFLOW)
 
     cls_result = _run_sh_gate(
-        path_script, dict_extra={"PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint")}
+        path_script,
+        dict_extra={
+            "PATH": _shadow_tool_and_poetry(tmp_path, str_tool="actionlint"),
+            "LINT_ACTIONS_REQUIRED": "0",
+        },
     )
     str_all = cls_result.stdout + cls_result.stderr
 

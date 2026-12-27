@@ -31,6 +31,7 @@ import check_template_drift as drift
 
 
 _MAX_CONFLICTS = 127
+_BRANCH_PREFIX = "chore/template-update-"
 _BLOCKING = frozenset({"conflict", "error"})
 _LABELS = {
     "add": "➕ add:",
@@ -312,7 +313,8 @@ def _changed_files(path_root: pathlib.Path) -> list[str]:
         check=True,
         env=_git_env(),
     )
-    return [k for k in cls_run.stdout.split("\0") if k and (path_root / k).is_file()]
+    list_changed = cls_run.stdout.split("\0")
+    return [str_rel for str_rel in list_changed if str_rel and (path_root / str_rel).is_file()]
 
 
 def _attempts_file(path_root: pathlib.Path, *, str_branch: str) -> pathlib.Path:
@@ -365,7 +367,30 @@ def _attempted_merges(path_attempts: pathlib.Path) -> set[str] | None:
     return set(path_attempts.read_text(encoding="utf-8").splitlines())
 
 
-def _blocked(path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool) -> list[str]:
+def _record_merges(path_attempts: pathlib.Path, *, set_merges: set[str]) -> None:
+    """Replace the merge record in one step, so an interrupted write keeps the old one.
+
+    Parameters
+    ----------
+    path_attempts : pathlib.Path
+        The result of :func:`_attempts_file`.
+    set_merges : set[str]
+        Every merge written on the branch so far.
+
+    Returns
+    -------
+    None
+    """
+    path_new = path_attempts.with_name(f"{path_attempts.name}.new")
+    path_new.write_text(
+        "".join(f"{str_rel}\n" for str_rel in sorted(set_merges)), encoding="utf-8"
+    )
+    path_new.replace(path_attempts)
+
+
+def _blocked(
+    path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool, set_recorded: set[str]
+) -> list[str]:
     """List the files that still need a human.
 
     Parameters
@@ -377,20 +402,47 @@ def _blocked(path_root: pathlib.Path, *, dict_plan: dict, bool_resume: bool) -> 
         Maps ``str`` to ``(str, bytes or None)``.
     bool_resume : bool
         Whether this run continues an earlier one on the same branch.
+    set_recorded : set[str]
+        The merges earlier runs wrote on this branch.
 
     Returns
     -------
     list of str
             On a fresh run, every conflict or error. On a resumed run, every error and every
-            merged, conflicted or changed file that still holds markers. Changed files count
-            even outside the plan, since the package mapping may have moved in between.
+            merged, recorded or changed file that still holds markers. Recorded and changed
+            files count even outside the plan, since the package mapping may have moved in
+            between; git does not list a recorded file that was never tracked.
     """
     if not bool_resume:
         return [k for k, v in dict_plan.items() if v[0] in _BLOCKING]
     set_errors = {k for k, v in dict_plan.items() if v[0] == "error"}
     set_merged = {k for k, v in dict_plan.items() if v[0] in _MERGE_ACTIONS}
-    set_written = set_merged | set(_changed_files(path_root))
+    set_present = {str_rel for str_rel in set_recorded if (path_root / str_rel).is_file()}
+    set_written = set_merged | set_present | set(_changed_files(path_root))
     return sorted(set_errors | {k for k in set_written if _has_markers(path_root / k)})
+
+
+def _current_branch(path_root: pathlib.Path) -> str:
+    """Return the branch checked out in the project.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+
+    Returns
+    -------
+    str
+            The branch name, empty on a detached HEAD or when git cannot answer.
+    """
+    cls_run = subprocess.run(  # noqa: S603
+        ["git", "-C", str(path_root), "branch", "--show-current"],  # noqa: S607
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+        env=_git_env(),
+    )
+    return cls_run.stdout.strip()
 
 
 def _enter_branch(path_root: pathlib.Path, *, str_branch: str) -> bool | None:
@@ -409,18 +461,10 @@ def _enter_branch(path_root: pathlib.Path, *, str_branch: str) -> bool | None:
             ``True`` when resuming on an existing checkout of the branch, ``False`` when it
             was just created, ``None`` (after printing why) when neither is possible.
     """
-    list_vcs = ["git", "-C", str(path_root)]
-    cls_now = subprocess.run(  # noqa: S603
-        [*list_vcs, "branch", "--show-current"],
-        capture_output=True,
-        encoding="utf-8",
-        check=False,
-        env=_git_env(),
-    )
-    if cls_now.stdout.strip() == str_branch:
+    if _current_branch(path_root) == str_branch:
         return True
     cls_switch = subprocess.run(  # noqa: S603
-        [*list_vcs, "switch", "-c", str_branch],
+        ["git", "-C", str(path_root), "switch", "-c", str_branch],  # noqa: S607
         capture_output=True,
         encoding="utf-8",
         check=False,
@@ -471,6 +515,10 @@ def _apply(
     wrote is never rewritten, a merge that is new to the plan (the package mapping changed) is
     written, and a file counts as resolved once it holds no conflict markers.
 
+    A marker in the git directory stands from before the branch is created until every file and
+    the merge record are written. A run that finds it on the update branch was preceded by one
+    that stopped half way, so it refuses: what was written is unknown.
+
     Parameters
     ----------
     path_root : pathlib.Path
@@ -493,13 +541,25 @@ def _apply(
     if str_short is None or str_full is None:
         print(f"ERROR: cannot read HEAD of {path_blueprintx}; nothing was changed.")
         return 1
-    str_branch = f"chore/template-update-{str_short}"
+    str_branch = f"{_BRANCH_PREFIX}{str_short}"
+    path_attempts = _attempts_file(path_root, str_branch=str_branch)
+    path_writing = path_attempts.with_name(f"{path_attempts.name}.writing")
+    bool_interrupted = path_writing.exists()
+    if bool_interrupted and _current_branch(path_root) == str_branch:
+        print(
+            f"ERROR: an earlier run stopped while writing on {str_branch}, so what it wrote is "
+            f"unknown. Save your work, delete the branch and run this again; nothing was changed."
+        )
+        return 1
+    path_writing.touch()
     bool_resume = _enter_branch(path_root, str_branch=str_branch)
     if bool_resume is None:
+        if not bool_interrupted:
+            path_writing.unlink()
         return 1
-    path_attempts = _attempts_file(path_root, str_branch=str_branch)
     set_attempted = _attempted_merges(path_attempts) if bool_resume else set()
     if set_attempted is None:
+        path_writing.unlink()
         print(
             f"ERROR: there is no record of the merges already written on {str_branch}, so they "
             f"cannot be told from your own edits. Delete the branch and run this again; nothing "
@@ -511,10 +571,11 @@ def _apply(
     _write_plan(
         path_root, path_blueprintx=path_blueprintx, dict_plan=dict_write, dict_sources=dict_sources
     )
-    path_attempts.write_text(
-        "".join(f"{str_rel}\n" for str_rel in sorted(set_attempted | set_merges)), encoding="utf-8"
+    _record_merges(path_attempts, set_merges=set_attempted | set_merges)
+    path_writing.unlink()
+    list_blocked = _blocked(
+        path_root, dict_plan=dict_plan, bool_resume=bool_resume, set_recorded=set_attempted
     )
-    list_blocked = _blocked(path_root, dict_plan=dict_plan, bool_resume=bool_resume)
     if list_blocked:
         print(
             f"\nApplied on branch {str_branch}, but {len(list_blocked)} file(s) need a human; "
@@ -578,9 +639,7 @@ def main(list_argv: list) -> int:
             0 for a dry run, a self-skip or a clean apply; 1 when ``--apply`` could not finish.
     """
     path_root, path_blueprintx, bool_apply = _parse_args(list_argv)
-    str_tier, dict_sources, str_skip = drift.managed_sources(
-        path_root, path_blueprintx=path_blueprintx
-    )
+    str_skip = drift.managed_sources(path_root, path_blueprintx=path_blueprintx)[2]
     if str_skip is not None:
         print(str_skip)
         return 0
@@ -591,6 +650,42 @@ def main(list_argv: list) -> int:
             f"{path_blueprintx}, so there is no merge base. Nothing was changed."
         )
         return 0
+    if not bool_apply:
+        return _update(path_root, path_blueprintx=path_blueprintx, bool_apply=False)
+    path_lock = _attempts_file(path_root, str_branch="lock")
+    try:
+        path_lock.touch(exist_ok=False)
+    except FileExistsError:
+        print(
+            f"ERROR: another update is running in {path_root}, or one was killed. If none is "
+            f"running, delete {path_lock} and run this again; nothing was changed."
+        )
+        return 1
+    try:
+        return _update(path_root, path_blueprintx=path_blueprintx, bool_apply=True)
+    finally:
+        path_lock.unlink()
+
+
+def _update(path_root: pathlib.Path, *, path_blueprintx: pathlib.Path, bool_apply: bool) -> int:
+    """Plan the update and print it; with ``bool_apply``, perform it.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root, with a stamp the checkout knows.
+    path_blueprintx : pathlib.Path
+        Root of a BlueprintX checkout.
+    bool_apply : bool
+        Write the plan. The caller holds the lock, from before the plan to after the stamp.
+
+    Returns
+    -------
+    int
+            0 for a dry run or a clean apply; 1 when the apply could not finish.
+    """
+    str_tier, dict_sources, _ = drift.managed_sources(path_root, path_blueprintx=path_blueprintx)
+    str_commit = drift.read_commit(path_root)
     list_unmapped = drift.unmapped_relpaths(
         path_root, path_blueprintx=path_blueprintx, str_tier=str_tier
     )
@@ -604,7 +699,10 @@ def main(list_argv: list) -> int:
     drift._report_removed(
         path_root, path_blueprintx_root=path_blueprintx, str_tier=str_tier, dict_now=dict_sources
     )
-    if not dict_plan:
+    bool_resuming = _current_branch(path_root) == (
+        f"{_BRANCH_PREFIX}{_head(path_blueprintx, bool_short=True)}"
+    )
+    if not dict_plan and not (bool_apply and bool_resuming):
         print("Template files are up to date.")
         return 0
     if not bool_apply:

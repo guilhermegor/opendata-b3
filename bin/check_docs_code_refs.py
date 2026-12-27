@@ -97,10 +97,11 @@ def first_party_roots(path_src: pathlib.Path) -> set[str]:
 
     Returns
     -------
-    set of str
+    set
         Directory names that are real packages (carry ``__init__.py``) plus top-level
         ``.py`` module stems. Empty when ``src/`` is absent — a legitimate state, not
         an error; see the module docstring.
+        Items: ``str``.
     """
     if not path_src.is_dir():
         return set()
@@ -125,13 +126,14 @@ def in_scope_roots(path_src: pathlib.Path) -> set[str]:
 
     Returns
     -------
-    set of str
+    set
         The real first-party directories under ``src/`` unioned with
         :data:`_TUPLE_KNOWN_LAYER_NAMES` — but only when ``src/`` genuinely exists.
         Empty when it does not: with nothing to resolve against, every candidate would
         fail identically regardless of the static list, which is noise, not a finding
         (the same reasoning `lint_deps.sh`/deptry documents for its own BlueprintX-side
         skip).
+        Items: ``str``.
     """
     if not path_src.is_dir():
         return set()
@@ -171,8 +173,9 @@ def _all_entries(cls_assign: ast.Assign) -> list[str]:
 
     Returns
     -------
-    list of str
+    list
         The listed export names, or an empty list when this assignment is not ``__all__``.
+        Items: ``str``.
     """
     bool_is_all = any(
         isinstance(cls_t, ast.Name) and cls_t.id == "__all__" for cls_t in cls_assign.targets
@@ -187,7 +190,18 @@ def _all_entries(cls_assign: ast.Assign) -> list[str]:
 
 
 def _parse_or_none(path_module: pathlib.Path) -> ast.Module | None:
-    """Parse a module, or return None when it has a syntax error (another gate reports it)."""
+    """Parse a module; a syntax error is left to another gate.
+
+    Parameters
+    ----------
+    path_module : pathlib.Path
+        The module file.
+
+    Returns
+    -------
+    ast.Module or None
+        The parsed tree, or ``None`` on a syntax error.
+    """
     try:
         return ast.parse(path_module.read_text("utf-8"))
     except SyntaxError:
@@ -195,7 +209,18 @@ def _parse_or_none(path_module: pathlib.Path) -> ast.Module | None:
 
 
 def _is_contract_call(cls_value: ast.expr | None) -> bool:
-    """Return whether an assigned value is a ``FileContract(...)`` call."""
+    """Return whether an assigned value is a ``FileContract(...)`` call.
+
+    Parameters
+    ----------
+    cls_value : ast.expr or None
+        The assigned expression.
+
+    Returns
+    -------
+    bool
+        ``True`` for a direct ``FileContract(...)`` call.
+    """
     return (
         isinstance(cls_value, ast.Call)
         and isinstance(cls_value.func, ast.Name)
@@ -218,8 +243,9 @@ def _discovered_names(path_init: pathlib.Path, cls_tree: ast.Module) -> set[str]
 
     Returns
     -------
-    set of str
+    set
         The exported names; empty when the package does not call a discovery helper.
+        Items: ``str``.
     """
     bool_discovers = any(
         isinstance(cls_node, ast.Call)
@@ -269,11 +295,12 @@ def defined_names(path_module: pathlib.Path) -> set[str] | None:
 
     Returns
     -------
-    set of str or None
+    set or None
         Top-level ``def``/``class``/assignment targets, re-exported import names, and any
         ``__all__`` string entries. ``None`` when the file cannot be parsed — a defect for
         a different gate (ruff/the syntax itself) to catch, not this one; the caller must
         then skip level-2 checking rather than report a false symbol mismatch.
+        Items: ``str``.
     """
     try:
         cls_tree = ast.parse(path_module.read_text(encoding="utf-8"), filename=str(path_module))
@@ -335,9 +362,10 @@ def parse_names(str_names: str) -> list[str]:
 
     Returns
     -------
-    list of str
+    list
         Imported names with ``as`` aliases, a trailing comma and any inline comment
         stripped; ``*`` dropped.
+        Items: ``str``.
     """
     str_clean = strip_inline_comment(str_names).strip()
     if str_clean.startswith("("):
@@ -362,10 +390,11 @@ def fenced_python_blocks(path_md: pathlib.Path) -> list[tuple[int, list[str], bo
 
     Returns
     -------
-    list of tuple
+    list
         ``(first_code_lineno, body_lines, exempt)`` per block. ``exempt`` is ``True`` when
         a ``<!-- docs-refs-ok: <reason> -->`` comment sat immediately before the opening
         fence (blank lines tolerated in between).
+        Items: ``tuple``.
     """
     list_lines = path_md.read_text(encoding="utf-8").splitlines()
     list_blocks: list[tuple[int, list[str], bool]] = []
@@ -395,16 +424,18 @@ def import_statements(
 
     Parameters
     ----------
-    list_body : list of str
+    list_body : list
         The block's code lines (fence markers excluded).
+        Items: ``str``.
     int_first_lineno : int
         1-based file line number of ``list_body[0]``.
 
     Returns
     -------
-    list of tuple
+    list
         ``(lineno, module, names)`` per statement. A parenthesised multi-line name group is
         joined onto one string before it is returned.
+        Items: ``tuple``.
     """
     list_found: list[tuple[int, str, str]] = []
     int_i = 0
@@ -440,8 +471,9 @@ def candidate_problem(
         The project's ``src/`` directory.
     str_module : str
         The dotted module path the docs cite.
-    list_names : list of str
+    list_names : list
         The names the docs import from it.
+        Items: ``str``.
 
     Returns
     -------
@@ -480,8 +512,9 @@ def doc_files(path_root: pathlib.Path) -> list[pathlib.Path]:
 
     Returns
     -------
-    list of pathlib.Path
+    list
         Sorted markdown files, empty when the project ships neither.
+        Items: ``pathlib.Path``.
     """
     path_docs = path_root / "docs"
     list_files = sorted(path_docs.rglob("*.md")) if path_docs.is_dir() else []
@@ -502,15 +535,17 @@ def scan_file(
         The markdown file to scan.
     path_src : pathlib.Path
         The project's ``src/`` directory (for resolving in-scope candidates).
-    set_first_party : set of str
+    set_first_party : set
         Real first-party top-level names, from :func:`first_party_roots`.
+        Items: ``str``.
 
     Returns
     -------
-    tuple of (int, int, list of str)
+    tuple
         Raw candidate count (scope filter not applied), in-scope candidate count, and
         findings — each already formatted as ``path:line: message``. See the module
         docstring for why the two counts are tracked separately.
+        Items: ``(int, int, list of str)``.
     """
     int_raw = 0
     int_scoped = 0
@@ -542,8 +577,9 @@ def main(list_argv: list) -> int:
 
     Parameters
     ----------
-    list_argv : list of str
+    list_argv : list
         ``["--root", <dir>]`` to check a tree other than this file's own project, else empty.
+        Items: ``str``.
 
     Returns
     -------

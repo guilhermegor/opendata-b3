@@ -46,8 +46,9 @@ def collect_sources(str_corporate: str, *, path_out: pathlib.Path) -> list:
 
     Returns
     -------
-    list of str
+    list
         Candidate paths; not all of them necessarily exist.
+        Items: ``str``.
     """
     path_corporate = pathlib.Path(str_corporate)
     list_sources = [str_corporate]
@@ -76,8 +77,9 @@ def dedupe_certificates(list_sources: list) -> tuple:
 
     Parameters
     ----------
-    list_sources : list of str
+    list_sources : list
         Candidate paths, corporate certificate at index 0.
+        Items: ``str``.
 
     Returns
     -------

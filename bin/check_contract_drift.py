@@ -369,4 +369,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for cls_stream in (sys.stdout, sys.stderr):
+        if hasattr(cls_stream, "reconfigure"):
+            cls_stream.reconfigure(encoding="utf-8", errors="replace")
     raise SystemExit(main())

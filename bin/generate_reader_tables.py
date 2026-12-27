@@ -67,8 +67,9 @@ def parse_front_matter(str_text: str) -> dict[str, str]:
 
     Returns
     -------
-    dict of str to str
+    dict
         Raw values (no YAML unquoting); empty when the page has no front matter.
+        Items: ``str to str``.
     """
     list_lines = str_text.split("\n")
     if not list_lines or list_lines[0] != "---":
@@ -102,8 +103,9 @@ def load_pages(path_root: Path = _ROOT) -> list[Page]:
 
     Returns
     -------
-    list of Page
+    list
         One entry per page, in directory order.
+        Items: ``Page``.
     """
     list_pages: list[Page] = []
     for path_page in sorted((path_root / _API_DIR).glob("*/*.md")):
@@ -130,15 +132,17 @@ def render_nav(list_pages: list[Page], str_section: str) -> list[str]:
 
     Parameters
     ----------
-    list_pages : list of Page
+    list_pages : list
         Every page.
+        Items: ``Page``.
     str_section : str
         The section directory name.
 
     Returns
     -------
-    list of str
+    list
         One ``- <title>: <path>`` line per page.
+        Items: ``str``.
 
     Raises
     ------
@@ -163,13 +167,15 @@ def _render_group(list_members: list[Page]) -> list[str]:
 
     Parameters
     ----------
-    list_members : list of Page
+    list_members : list
         The group's pages, in README order.
+        Items: ``Page``.
 
     Returns
     -------
-    list of str
+    list
         The lead-in bullet followed by one indented line per member.
+        Items: ``str``.
 
     Raises
     ------
@@ -192,15 +198,17 @@ def render_readme(list_pages: list[Page], str_section: str) -> list[str]:
 
     Parameters
     ----------
-    list_pages : list of Page
+    list_pages : list
         Every page.
+        Items: ``Page``.
     str_section : str
         The section directory name.
 
     Returns
     -------
-    list of str
+    list
         The bullets, in README order, with grouped pages folded into one nested bullet.
+        Items: ``str``.
     """
     list_section = sorted(
         (p for p in list_pages if p.section == str_section and p.readme is not None),
@@ -276,8 +284,9 @@ def _require_regions(
         The file content.
     pattern_marker : re.Pattern
         Matches a start or end marker line.
-    set_sections : set of str
+    set_sections : set
         Sections that have pages to render into this file.
+        Items: ``str``.
     str_name : str
         The file name, for the message.
 
@@ -312,8 +321,9 @@ def generate(path_root: Path = _ROOT) -> dict[Path, str]:
 
     Returns
     -------
-    dict of pathlib.Path to str
+    dict
         ``README.md`` and ``mkdocs.yml`` with their regions regenerated.
+        Items: ``pathlib.Path to str``.
     """
     list_pages = load_pages(path_root)
     path_readme = path_root / "README.md"
@@ -349,8 +359,9 @@ def main(list_argv: list[str] | None = None) -> int:
 
     Parameters
     ----------
-    list_argv : list of str, optional
+    list_argv : list, optional
         Command-line arguments.
+        Items: ``str``.
 
     Returns
     -------

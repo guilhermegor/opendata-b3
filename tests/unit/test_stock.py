@@ -193,39 +193,27 @@ def test_instrument_type_is_not_published_as_a_ticker_without_tckr_symb(
     assert "TCKR_SYMB" not in df_out.columns
 
 
-def test_instrument_type_is_not_published_as_a_with_the_instrument_type_values(
+def test_instrument_type_is_not_published_as_a_instrument_type_is_ccb_cff_cfa_cdawa_cdb(
     df_out: pd.DataFrame,
 ) -> None:
-    """Instrument type is not published as a with the instrument type values."""
+    """Instrument type is not published as a instrument type is ccb cff cfa cdawa cdb."""
     assert df_out["INSTRUMENT_TYPE"].tolist() == ["CCB", "CFF", "CFA", "CDAWA", "CDB"]
 
 
-def test_values_are_exact_not_approximate_with_volume_market_of_the_first_row(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [
+        ("VOLUME_MARKET", 0, Decimal("225622566319.21")),
+        ("QUANTITY_ISSUED", 1, Decimal("84307564541.1")),
+        ("QUANTITY_ISSUED", 0, Decimal("599533663")),
+        ("VOLUME_MARKET", 4, Decimal("2943174365507")),
+    ],
+)
+def test_values_are_exact_not_approximate_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, int_row: int, expected: object
 ) -> None:
-    """Values are exact not approximate with volume market of the first row."""
-    assert df_out["VOLUME_MARKET"].iloc[0] == Decimal("225622566319.21")
-
-
-def test_values_are_exact_not_approximate_with_quantity_issued_of_the_second_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with quantity issued of the second row."""
-    assert df_out["QUANTITY_ISSUED"].iloc[1] == Decimal("84307564541.1")
-
-
-def test_values_are_exact_not_approximate_with_quantity_issued_of_the_first_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with quantity issued of the first row."""
-    assert df_out["QUANTITY_ISSUED"].iloc[0] == Decimal("599533663")
-
-
-def test_values_are_exact_not_approximate_with_volume_market_of_the_fifth_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Values are exact not approximate with volume market of the fifth row."""
-    assert df_out["VOLUME_MARKET"].iloc[4] == Decimal("2943174365507")
+    """Values are exact not approximate reads each expected value."""
+    assert df_out[str_col].iloc[int_row] == expected
 
 
 @pytest.fixture
@@ -245,66 +233,43 @@ def df_out_2(_patch_download: None) -> pd.DataFrame:
     return BdiStockReader(_DATE).read().set_index("INSTRUMENT_TYPE")
 
 
-def test_null_values_stay_missing_and_the_rest_with_missing_quantity_issued_in_cfa(
+@pytest.mark.parametrize(
+    "tuple_cell",
+    [
+        ("CFA", "QUANTITY_ISSUED"),
+        ("CDAWA", "VOLUME_MARKET"),
+        ("CDAWA", "VOLUME_DEPOSITED"),
+        ("CCB", "QUANTITY_INSTRUMENT"),
+    ],
+)
+def test_null_values_stay_missing_and_the_rest_leaves_the_values_missing(
+    df_out_2: pd.DataFrame, *, tuple_cell: tuple
+) -> None:
+    """Null values stay missing and the rest leaves the values missing."""
+    df_out = df_out_2
+    assert pd.isna(df_out.loc[tuple_cell])
+
+
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [
+        (("CFA", "QUANTITY_MARKET"), Decimal("1822778572047.98")),
+        (("CDAWA", "QUANTITY_ISSUED"), Decimal("754")),
+    ],
+)
+def test_null_values_stay_missing_and_the_rest_of_the_reads_each_expected_value(
+    df_out_2: pd.DataFrame, *, tuple_cell: tuple, expected: object
+) -> None:
+    """Null values stay missing and the rest of the reads each expected value."""
+    df_out = df_out_2
+    assert df_out.loc[tuple_cell] == expected
+
+
+def test_null_values_stay_missing_and_the_rest_of_quantity_instrument_for_cdb_is_142242010(
     df_out_2: pd.DataFrame,
 ) -> None:
-    """Null values stay missing and the rest with missing quantity issued in cfa."""
+    """Null values stay missing and the rest of quantity instrument for cdb is 142242010."""
     df_out = df_out_2
-
-    assert pd.isna(df_out.loc["CFA", "QUANTITY_ISSUED"])
-
-
-def test_null_values_stay_missing_and_the_rest_of_the_with_quantity_market_in_cfa(
-    df_out_2: pd.DataFrame,
-) -> None:
-    """Null values stay missing and the rest of the with quantity market in cfa."""
-    df_out = df_out_2
-
-    assert df_out.loc["CFA", "QUANTITY_MARKET"] == Decimal("1822778572047.98")
-
-
-def test_null_values_stay_missing_and_the_rest_with_missing_volume_market_in_cdawa(
-    df_out_2: pd.DataFrame,
-) -> None:
-    """Null values stay missing and the rest with missing volume market in cdawa."""
-    df_out = df_out_2
-
-    assert pd.isna(df_out.loc["CDAWA", "VOLUME_MARKET"])
-
-
-def test_null_values_stay_missing_and_the_with_missing_volume_deposited_in_cdawa(
-    df_out_2: pd.DataFrame,
-) -> None:
-    """Null values stay missing and the with missing volume deposited in cdawa."""
-    df_out = df_out_2
-
-    assert pd.isna(df_out.loc["CDAWA", "VOLUME_DEPOSITED"])
-
-
-def test_null_values_stay_missing_and_the_rest_of_the_with_quantity_issued_in_cdawa(
-    df_out_2: pd.DataFrame,
-) -> None:
-    """Null values stay missing and the rest of the with quantity issued in cdawa."""
-    df_out = df_out_2
-
-    assert df_out.loc["CDAWA", "QUANTITY_ISSUED"] == Decimal("754")
-
-
-def test_null_values_stay_missing_and_the_with_missing_quantity_instrument_in_ccb(
-    df_out_2: pd.DataFrame,
-) -> None:
-    """Null values stay missing and the with missing quantity instrument in ccb."""
-    df_out = df_out_2
-
-    assert pd.isna(df_out.loc["CCB", "QUANTITY_INSTRUMENT"])
-
-
-def test_null_values_stay_missing_and_the_rest_of_with_quantity_instrument_in_cdb(
-    df_out_2: pd.DataFrame,
-) -> None:
-    """Null values stay missing and the rest of with quantity instrument in cdb."""
-    df_out = df_out_2
-
     assert df_out.loc["CDB", "QUANTITY_INSTRUMENT"] == 142242010
 
 

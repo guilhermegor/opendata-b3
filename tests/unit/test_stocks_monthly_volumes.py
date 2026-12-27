@@ -97,12 +97,11 @@ def arranged_read_returns_every_column_declared_and(_patch_download: None) -> tu
     return df_out, set_source, set_declared
 
 
-def test_read_returns_every_column_declared_and_keyed_with_3_rows(
+def test_read_returns_every_column_declared_and_keyed_returns_3_rows(
     arranged_read_returns_every_column_declared_and: tuple,
 ) -> None:
-    """Read returns every column declared and keyed with 3 rows."""
+    """Read returns every column declared and keyed returns 3 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
-
     assert len(df_out) == 3
 
 
@@ -150,22 +149,20 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiStocksMonthlyVolumesReader(_DATE).read()
 
 
-def test_both_date_columns_hold_the_month_with_the_tckr_symb_rpt_dt_values(
-    df_out: pd.DataFrame,
-) -> None:
-    """Both date columns hold the month with the tckr symb rpt dt values."""
+def test_the_ticker_column_holds_the_same_month_as_the_report_date(df_out: pd.DataFrame) -> None:
+    """The ticker column holds the same month as the report date."""
     assert df_out["TCKR_SYMB"].tolist() == df_out["RPT_DT"].tolist()
 
 
-def test_both_date_columns_hold_the_month_with_rpt_dt_of_the_last_row(
+def test_both_date_columns_hold_the_month_rpt_dt_of_the_last_row_is_2026_12_22(
     df_out: pd.DataFrame,
 ) -> None:
-    """Both date columns hold the month with rpt dt of the last row."""
+    """Both date columns hold the month rpt dt of the last row is 2026 12 22."""
     assert df_out["RPT_DT"].iloc[-1] == date(2026, 12, 22)
 
 
-def test_both_date_columns_hold_the_month_with_last_pric_of_the_first_row(
+def test_both_date_columns_hold_the_month_last_pric_of_the_first_row_is_27452_91(
     df_out: pd.DataFrame,
 ) -> None:
-    """Both date columns hold the month with last pric of the first row."""
+    """Both date columns hold the month last pric of the first row is 27452 91."""
     assert df_out["LAST_PRIC"].iloc[0] == Decimal("27452.91")

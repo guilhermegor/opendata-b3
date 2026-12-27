@@ -107,12 +107,11 @@ def arranged_read_returns_every_column_declared_and(_patch_download: None) -> tu
     return df_out, set_source, set_declared
 
 
-def test_read_returns_every_column_declared_and_keyed_with_2_rows(
+def test_read_returns_every_column_declared_and_keyed_returns_2_rows(
     arranged_read_returns_every_column_declared_and: tuple,
 ) -> None:
-    """Read returns every column declared and keyed with 2 rows."""
+    """Read returns every column declared and keyed returns 2 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
-
     assert len(df_out) == 2
 
 

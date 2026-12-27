@@ -177,12 +177,11 @@ def test_the_declared_types_cover_exactly_the_source_columns(
     )
 
 
-def test_every_source_column_is_explicitly_typed_typing_col_order(
+def test_every_source_column_is_explicitly_typed_col_order_is_typed_int64(
     arranged_every_source_column_is_explicitly_typed: tuple,
 ) -> None:
-    """Every source column is explicitly typed typing col order."""
+    """Every source column is explicitly typed col order is typed int64."""
     df_out, _, _ = arranged_every_source_column_is_explicitly_typed
-
     assert str(df_out["COL_ORDER"].dtype) == "Int64"
 
 
@@ -206,28 +205,24 @@ def dict_petr_read_preserves_the_source_values(_patch_download: None) -> dict:
     return df_out[df_out["TCKR_SYMB"] == "PETR4"].iloc[0]
 
 
-def test_read_preserves_the_source_values_with_nmbr_trades_day(
+def test_read_preserves_the_source_values_nmbr_trades_day_is_125430(
     dict_petr_read_preserves_the_source_values: dict,
 ) -> None:
-    """Read preserves the source values with nmbr trades day."""
+    """Read preserves the source values nmbr trades day is 125430."""
     dict_petr = dict_petr_read_preserves_the_source_values
+    assert dict_petr["NMBR_TRADES_DAY"] == 125430
 
-    assert dict_petr["NMBR_TRADES_DAY"] == 125_430
 
-
-def test_read_preserves_the_source_values_with_vlm_traded_day(
+def test_read_preserves_the_source_values_vlm_traded_day_is_1984223115_42(
     dict_petr_read_preserves_the_source_values: dict,
 ) -> None:
-    """Read preserves the source values with vlm traded day."""
+    """Read preserves the source values vlm traded day is 1984223115 42."""
     dict_petr = dict_petr_read_preserves_the_source_values
-
     assert dict_petr["VLM_TRADED_DAY"] == Decimal("1984223115.42")
 
 
-def test_traded_volume_is_exact_not_approximate_with_vlm_traded_day_of_the_first_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Traded volume is exact not approximate with vlm traded day of the first row."""
+def test_read_vlm_traded_day_of_the_first_row_is_1984223115_42(df_out: pd.DataFrame) -> None:
+    """Read vlm traded day of the first row is 1984223115 42."""
     assert df_out["VLM_TRADED_DAY"].iloc[0] == Decimal("1984223115.42")
 
 
@@ -238,8 +233,10 @@ def test_the_traded_volume_of_the_first_row_is_exact(
     assert Decimal(str(df_out["VLM_TRADED_DAY"].iloc[0])) == Decimal("1984223115.42")
 
 
-def test_traded_volume_is_exact_not_approximate_with_vlm_traded_day(df_out: pd.DataFrame) -> None:
-    """Traded volume is exact not approximate with vlm traded day."""
+def test_traded_volume_is_exact_not_approximate_vlm_traded_day_sums_to_3217228025_52(
+    df_out: pd.DataFrame,
+) -> None:
+    """Traded volume is exact not approximate vlm traded day sums to 3217228025 52."""
     assert sum(df_out["VLM_TRADED_DAY"]) == Decimal("3217228025.52")
 
 

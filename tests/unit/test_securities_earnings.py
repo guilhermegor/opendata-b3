@@ -100,12 +100,11 @@ def arranged_read_returns_every_column_declared(_patch_download: None) -> tuple:
     return df_out, set_source, set_declared
 
 
-def test_read_returns_every_column_declared_with_3_rows(
+def test_read_returns_every_column_declared_returns_3_rows(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared with 3 rows."""
+    """Read returns every column declared returns 3 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared
-
     assert len(df_out) == 3
 
 
@@ -154,16 +153,12 @@ def test_the_pair_differs_outside_code_type_and_date(
     assert len(df_pair.drop_duplicates(["CODE", "EARNINGS_TYPE", "DATE_AGE"])) == 1
 
 
-def test_rows_can_differ_only_in_value_with_the_value_values(
+def test_rows_can_differ_only_in_value_value_is_0_24916646887_0_12730184815(
     df_pair_rows_can_differ_only_in_value: pd.DataFrame,
 ) -> None:
-    """Rows can differ only in value with the value values."""
+    """Rows can differ only in value value is 0 24916646887 0 12730184815."""
     df_pair = df_pair_rows_can_differ_only_in_value
-
-    assert df_pair["VALUE"].tolist() == [
-        Decimal("0.24916646887"),
-        Decimal("0.12730184815"),
-    ]
+    assert df_pair["VALUE"].tolist() == [Decimal("0.24916646887"), Decimal("0.12730184815")]
 
 
 @pytest.fixture
@@ -183,22 +178,19 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiSecuritiesEarningsReader(_DATE).read()
 
 
-def test_missing_approval_date_stays_null_with_missing_date_age_of_the_first_row(
+def test_missing_approval_date_stays_null_date_age_of_the_first_row_is_missing(
     df_out: pd.DataFrame,
 ) -> None:
-    """Missing approval date stays null with missing date age of the first row."""
+    """Missing approval date stays null date age of the first row is missing."""
     assert pd.isna(df_out["DATE_AGE"].iloc[0])
 
 
-def test_missing_approval_date_stays_null_with_date_age_of_the_second_row(
-    df_out: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [("DATE_AGE", 1, date(2025, 11, 18)), ("CREDIT_DATE", 0, date(2026, 12, 18))],
+)
+def test_missing_approval_date_stays_null_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, int_row: int, expected: object
 ) -> None:
-    """Missing approval date stays null with date age of the second row."""
-    assert df_out["DATE_AGE"].iloc[1] == date(2025, 11, 18)
-
-
-def test_missing_approval_date_stays_null_with_credit_date_of_the_first_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Missing approval date stays null with credit date of the first row."""
-    assert df_out["CREDIT_DATE"].iloc[0] == date(2026, 12, 18)
+    """Missing approval date stays null reads each expected value."""
+    assert df_out[str_col].iloc[int_row] == expected

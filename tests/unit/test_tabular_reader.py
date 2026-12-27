@@ -60,34 +60,31 @@ def df_out_read_table_literal_na_text_survives(
 @pytest.mark.parametrize(
     ("str_name", "fn_write"), [("t.csv", _write_csv), ("t.xlsx", _write_xlsx)]
 )
-def test_read_table_literal_na_text_survives_and_empty_is_null_with_the_name_values(
+def test_literal_na_texts_survive_the_read(
     df_out_read_table_literal_na_text_survives: pd.DataFrame, *, str_name: str, fn_write: object
 ) -> None:
-    """Read table literal na text survives and empty is null with the name values."""
+    """Literal na texts survive the read."""
     df_out = df_out_read_table_literal_na_text_survives
-
     assert df_out["NAME"].tolist()[: len(_TEXT)] == _TEXT
 
 
 @pytest.mark.parametrize(
     ("str_name", "fn_write"), [("t.csv", _write_csv), ("t.xlsx", _write_xlsx)]
 )
-def test_read_table_literal_na_text_survives_and_empty_is_with_name_of_the_last_row(
+def test_the_empty_cell_is_null(
     df_out_read_table_literal_na_text_survives: pd.DataFrame, *, str_name: str, fn_write: object
 ) -> None:
-    """Read table literal na text survives and empty is with name of the last row."""
+    """The empty cell is null."""
     df_out = df_out_read_table_literal_na_text_survives
-
     assert bool(df_out["NAME"].isna().iloc[-1])
 
 
 @pytest.mark.parametrize(
     ("str_name", "fn_write"), [("t.csv", _write_csv), ("t.xlsx", _write_xlsx)]
 )
-def test_read_table_literal_na_text_survives_and_empty_is_null_with_name(
+def test_only_the_empty_cell_is_null(
     df_out_read_table_literal_na_text_survives: pd.DataFrame, *, str_name: str, fn_write: object
 ) -> None:
-    """Read table literal na text survives and empty is null with name."""
+    """Only the empty cell is null."""
     df_out = df_out_read_table_literal_na_text_survives
-
     assert int(df_out["NAME"].isna().sum()) == 1

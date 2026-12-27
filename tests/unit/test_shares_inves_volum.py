@@ -114,40 +114,21 @@ def test_read_names_columns_after_b3_labels_keeps_the_column_order(
     assert list(df_out.columns[:6]) == list(BDI_SHARES_INVES_VOLUM.tuple_required)
 
 
-def test_read_names_columns_after_b3_labels_with_purchase_vlm_of_the_first_row(
-    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("PURCHASE_VLM", Decimal("130686266")),
+        ("PURCHASE_PARTICIPATION", Decimal("13.69")),
+        ("SALES_VLM", Decimal("121412612")),
+        ("SALES_PARTICIPATION", Decimal("12.72")),
+    ],
+)
+def test_read_names_columns_after_b3_labels_reads_each_expected_value(
+    df_out_read_names_columns_after_b3_labels: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Read names columns after b3 labels with purchase vlm of the first row."""
+    """Read names columns after b3 labels reads each expected value."""
     df_out = df_out_read_names_columns_after_b3_labels
-
-    assert df_out["PURCHASE_VLM"].iloc[0] == Decimal("130686266")
-
-
-def test_read_names_columns_after_b3_with_purchase_participation_of_the_first_row(
-    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
-) -> None:
-    """Read names columns after b3 with purchase participation of the first row."""
-    df_out = df_out_read_names_columns_after_b3_labels
-
-    assert df_out["PURCHASE_PARTICIPATION"].iloc[0] == Decimal("13.69")
-
-
-def test_read_names_columns_after_b3_labels_with_sales_vlm_of_the_first_row(
-    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
-) -> None:
-    """Read names columns after b3 labels with sales vlm of the first row."""
-    df_out = df_out_read_names_columns_after_b3_labels
-
-    assert df_out["SALES_VLM"].iloc[0] == Decimal("121412612")
-
-
-def test_read_names_columns_after_b3_with_sales_participation_of_the_first_row(
-    df_out_read_names_columns_after_b3_labels: pd.DataFrame,
-) -> None:
-    """Read names columns after b3 with sales participation of the first row."""
-    df_out = df_out_read_names_columns_after_b3_labels
-
-    assert df_out["SALES_PARTICIPATION"].iloc[0] == Decimal("12.72")
+    assert df_out[str_col].iloc[0] == expected
 
 
 def test_reference_date_comes_from_the_text(serve: Callable[..., None]) -> None:
@@ -192,21 +173,19 @@ def df_out_a_whole_number_share_is_still(serve: Callable[..., None]) -> pd.DataF
     return BdiSharesInvesVolumReader(date(2026, 12, 2)).read()
 
 
-def test_a_whole_number_share_is_still_with_purchase_participation_of_the_first_row(
+def test_a_whole_number_share_is_still_purchase_participation_of_the_first_row_is_31(
     df_out_a_whole_number_share_is_still: pd.DataFrame,
 ) -> None:
-    """A whole number share is still with purchase participation of the first row."""
+    """A whole number share is still purchase participation of the first row is 31."""
     df_out = df_out_a_whole_number_share_is_still
-
     assert df_out["PURCHASE_PARTICIPATION"].iloc[0] == Decimal("31")
 
 
-def test_a_whole_number_share_is_still_with_decimal_purchase_participation_of_the(
+def test_read_purchase_participation_of_the_first_row_holds_only_decimals(
     df_out_a_whole_number_share_is_still: pd.DataFrame,
 ) -> None:
-    """A whole number share is still with decimal purchase participation of the."""
+    """Read purchase participation of the first row holds only decimals."""
     df_out = df_out_a_whole_number_share_is_still
-
     assert isinstance(df_out["PURCHASE_PARTICIPATION"].iloc[0], Decimal)
 
 

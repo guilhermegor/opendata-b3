@@ -122,12 +122,11 @@ def df_out_both_months_and_all_sheets_with(monkeypatch: pytest.MonkeyPatch) -> p
     return _read(monkeypatch)
 
 
-def test_both_months_and_all_sheets_with_their_labels_keeps_the_column_order(
+def test_both_months_and_all_sheets_columns_are_in_the_expected_order(
     df_out_both_months_and_all_sheets_with: pd.DataFrame,
 ) -> None:
-    """Both months and all sheets with their labels keeps the column order."""
+    """Both months and all sheets columns are in the expected order."""
     df_out = df_out_both_months_and_all_sheets_with
-
     assert list(df_out.columns[:5]) == [
         "CODIGO",
         "ISIN",
@@ -137,56 +136,44 @@ def test_both_months_and_all_sheets_with_their_labels_keeps_the_column_order(
     ]
 
 
-def test_both_months_and_all_sheets_with_their_labels_with_the_mes_referencia_values(
+def test_both_months_and_all_sheets_with_their_labels_mes_referencia_is_date_2026_11_1_3(
     df_out_both_months_and_all_sheets_with: pd.DataFrame,
 ) -> None:
-    """Both months and all sheets with their labels with the mes referencia values."""
+    """Both months and all sheets with their labels mes referencia is date 2026 11 1 3."""
     df_out = df_out_both_months_and_all_sheets_with
-
     assert df_out["MES_REFERENCIA"].tolist() == [date(2026, 11, 1)] * 3 + [date(2026, 12, 1)] * 3
 
 
-def test_both_months_and_all_sheets_with_their_labels_with_the_planilha_values(
+def test_both_months_and_all_sheets_with_their_labels_planilha_is_stocks_adr_deb_2(
     df_out_both_months_and_all_sheets_with: pd.DataFrame,
 ) -> None:
-    """Both months and all sheets with their labels with the planilha values."""
+    """Both months and all sheets with their labels planilha is stocks adr deb 2."""
     df_out = df_out_both_months_and_all_sheets_with
-
     assert df_out["PLANILHA"].tolist() == [_STOCKS, _ADR, _DEB] * 2
 
 
-def test_both_months_and_all_sheets_with_their_labels_with_the_codigo_values(
+def test_both_months_and_all_sheets_with_their_labels_codigo_is_petr4_bz(
     df_out_both_months_and_all_sheets_with: pd.DataFrame,
 ) -> None:
-    """Both months and all sheets with their labels with the codigo values."""
+    """Both months and all sheets with their labels codigo is petr4 bz."""
     df_out = df_out_both_months_and_all_sheets_with
-
     assert df_out["CODIGO"].tolist()[1] == "PETR4 BZ"
 
 
-def test_both_months_and_all_sheets_with_their_labels_typing_limite_quantidade(
+def test_both_months_and_all_sheets_limite_quantidade_is_typed_int64(
     df_out_both_months_and_all_sheets_with: pd.DataFrame,
 ) -> None:
-    """Both months and all sheets with their labels typing limite quantidade."""
+    """Both months and all sheets limite quantidade is typed int64."""
     df_out = df_out_both_months_and_all_sheets_with
-
     assert df_out["LIMITE_QUANTIDADE"].dtype == "int64"
 
 
-def test_both_months_and_all_sheets_with_their_with_the_limite_quantidade_values(
+def test_both_months_and_all_sheets_with_their_limite_quantidade_is_6_values(
     df_out_both_months_and_all_sheets_with: pd.DataFrame,
 ) -> None:
-    """Both months and all sheets with their with the limite quantidade values."""
+    """Both months and all sheets with their limite quantidade is 6 values."""
     df_out = df_out_both_months_and_all_sheets_with
-
-    assert df_out["LIMITE_QUANTIDADE"].tolist() == [
-        209000,
-        21398000,
-        5000,
-        342500,
-        23975000,
-        5000,
-    ]
+    assert df_out["LIMITE_QUANTIDADE"].tolist() == [209000, 21398000, 5000, 342500, 23975000, 5000]
 
 
 @pytest.fixture
@@ -208,12 +195,11 @@ def arranged_latest_month_filter_counts_each_security(monkeypatch: pytest.Monkey
     return df_out, df_latest
 
 
-def test_latest_month_filter_counts_each_security_once_with_codigo(
+def test_both_months_together_repeat_three_codes(
     arranged_latest_month_filter_counts_each_security: tuple,
 ) -> None:
-    """Latest month filter counts each security once with codigo."""
+    """Both months together repeat three codes."""
     df_out, _ = arranged_latest_month_filter_counts_each_security
-
     assert df_out["CODIGO"].duplicated().sum() == 3
 
 
@@ -341,12 +327,11 @@ def list_names_raw_files_carry_the_source_key(
     return [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
 
 
-def test_raw_files_carry_the_source_key_with_3_rows(
+def test_raw_files_carry_the_source_key_names_has_3_items(
     list_names_raw_files_carry_the_source_key: list,
 ) -> None:
-    """Raw files carry the source key with 3 rows."""
+    """Raw files carry the source key names has 3 items."""
     list_names = list_names_raw_files_carry_the_source_key
-
     assert len(list_names) == 3
 
 

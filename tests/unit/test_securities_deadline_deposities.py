@@ -97,12 +97,11 @@ def arranged_read_returns_every_column_declared(_patch_download: None) -> tuple:
     return df_out, set_source, set_declared
 
 
-def test_read_returns_every_column_declared_with_3_rows(
+def test_read_returns_every_column_declared_returns_3_rows(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared with 3 rows."""
+    """Read returns every column declared returns 3 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared
-
     assert len(df_out) == 3
 
 
@@ -159,19 +158,17 @@ def df_pair_one_code_and_event_can_carry(_patch_download: None) -> pd.DataFrame:
     return df_out[df_out["CODE"] == "BRRBRRCTF008 210"]
 
 
-def test_one_code_and_event_can_carry_two_names_with_the_earnings_values(
+def test_one_code_and_event_can_carry_two_names_earnings_is_atualizacao_atualizacao(
     df_pair_one_code_and_event_can_carry: pd.DataFrame,
 ) -> None:
-    """One code and event can carry two names with the earnings values."""
+    """One code and event can carry two names earnings is atualizacao atualizacao."""
     df_pair = df_pair_one_code_and_event_can_carry
-
     assert df_pair["EARNINGS"].tolist() == ["ATUALIZACAO", "ATUALIZACAO"]
 
 
-def test_one_code_and_event_can_carry_two_names_with_tckr_symb(
+def test_one_code_and_event_can_carry_two_names_tckr_symb_has_2_distinct_values(
     df_pair_one_code_and_event_can_carry: pd.DataFrame,
 ) -> None:
-    """One code and event can carry two names with tckr symb."""
+    """One code and event can carry two names tckr symb has 2 distinct values."""
     df_pair = df_pair_one_code_and_event_can_carry
-
     assert df_pair["TCKR_SYMB"].nunique() == 2

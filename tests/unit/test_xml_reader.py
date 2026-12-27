@@ -108,40 +108,24 @@ def df_out_read_xml_extracts_rows_resolving_alternative(tmp_path: Path) -> pd.Da
     )
 
 
-def test_read_xml_extracts_rows_resolving_alternative_paths_and_with_ticker_symbol(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("TICKER_SYMBOL", ["PETR4", "DOLF25"]),
+        ("ASSET", ["PETR", "DOL"]),
+        ("ALLOCATION_ROUND_LOT", [100, 5]),
+        ("REPORT_DATE", [date(2025, 1, 2), date(2025, 1, 2)]),
+    ],
+)
+def test_read_xml_extracts_rows_resolving_alternative_paths_and_reads_each_expected_value(
     df_out_read_xml_extracts_rows_resolving_alternative: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
 ) -> None:
-    """Read xml extracts rows resolving alternative paths and with ticker symbol."""
+    """Read xml extracts rows resolving alternative paths and reads each expected value."""
     df_out = df_out_read_xml_extracts_rows_resolving_alternative
-
-    assert list(df_out["TICKER_SYMBOL"]) == ["PETR4", "DOLF25"]
-
-
-def test_read_xml_extracts_rows_resolving_alternative_paths_and_scalar_with_asset(
-    df_out_read_xml_extracts_rows_resolving_alternative: pd.DataFrame,
-) -> None:
-    """Read xml extracts rows resolving alternative paths and scalar with asset."""
-    df_out = df_out_read_xml_extracts_rows_resolving_alternative
-
-    assert list(df_out["ASSET"]) == ["PETR", "DOL"]
-
-
-def test_read_xml_extracts_rows_resolving_alternative_with_allocation_round_lot(
-    df_out_read_xml_extracts_rows_resolving_alternative: pd.DataFrame,
-) -> None:
-    """Read xml extracts rows resolving alternative with allocation round lot."""
-    df_out = df_out_read_xml_extracts_rows_resolving_alternative
-
-    assert list(df_out["ALLOCATION_ROUND_LOT"]) == [100, 5]
-
-
-def test_read_xml_extracts_rows_resolving_alternative_paths_and_with_report_date(
-    df_out_read_xml_extracts_rows_resolving_alternative: pd.DataFrame,
-) -> None:
-    """Read xml extracts rows resolving alternative paths and with report date."""
-    df_out = df_out_read_xml_extracts_rows_resolving_alternative
-
-    assert list(df_out["REPORT_DATE"]) == [date(2025, 1, 2), date(2025, 1, 2)]
+    assert list(df_out[str_col]) == expected
 
 
 def test_read_xml_raises_contract_error_when_a_required_column_never_resolves(
@@ -204,12 +188,11 @@ def df_out_read_xml_keeps_decimal_columns_exact(tmp_path: Path) -> pd.DataFrame:
     )
 
 
-def test_read_xml_keeps_decimal_columns_exact_with_contract_multiplier_in_1(
+def test_read_xml_keeps_decimal_columns_exact_contract_multiplier_for_1_is_50_00025(
     df_out_read_xml_keeps_decimal_columns_exact: pd.DataFrame,
 ) -> None:
-    """Read xml keeps decimal columns exact with contract multiplier in 1."""
+    """Read xml keeps decimal columns exact contract multiplier for 1 is 50 00025."""
     df_out = df_out_read_xml_keeps_decimal_columns_exact
-
     assert df_out.loc[1, "CONTRACT_MULTIPLIER"] == Decimal("50.00025")
 
 
@@ -306,31 +289,16 @@ def df_out_read_xml_row_filter_keeps_only(tmp_path: Path) -> pd.DataFrame:
     )
 
 
-def test_read_xml_row_filter_keeps_only_records_carrying_the_with_ticker_symbol(
-    df_out_read_xml_row_filter_keeps_only: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("TICKER_SYMBOL", ["AAPL34"]), ("ASSET", ["AAPL"]), ("REPORT_DATE", [date(2025, 1, 2)])],
+)
+def test_read_xml_row_filter_keeps_only_records_carrying_the_reads_each_expected_value(
+    df_out_read_xml_row_filter_keeps_only: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Read xml row filter keeps only records carrying the with ticker symbol."""
+    """Read xml row filter keeps only records carrying the reads each expected value."""
     df_out = df_out_read_xml_row_filter_keeps_only
-
-    assert list(df_out["TICKER_SYMBOL"]) == ["AAPL34"]
-
-
-def test_read_xml_row_filter_keeps_only_records_carrying_the_block_with_asset(
-    df_out_read_xml_row_filter_keeps_only: pd.DataFrame,
-) -> None:
-    """Read xml row filter keeps only records carrying the block with asset."""
-    df_out = df_out_read_xml_row_filter_keeps_only
-
-    assert list(df_out["ASSET"]) == ["AAPL"]
-
-
-def test_read_xml_row_filter_keeps_only_records_carrying_the_block_with_report_date(
-    df_out_read_xml_row_filter_keeps_only: pd.DataFrame,
-) -> None:
-    """Read xml row filter keeps only records carrying the block with report date."""
-    df_out = df_out_read_xml_row_filter_keeps_only
-
-    assert list(df_out["REPORT_DATE"]) == [date(2025, 1, 2)]
+    assert list(df_out[str_col]) == expected
 
 
 @pytest.fixture
@@ -367,30 +335,27 @@ def df_out_read_xml_row_filter_applies_before(tmp_path: Path) -> pd.DataFrame:
     )
 
 
-def test_read_xml_row_filter_applies_before_contract_validation_with_one_row(
+def test_read_xml_row_filter_applies_before_contract_validation_returns_1_rows(
     df_out_read_xml_row_filter_applies_before: pd.DataFrame,
 ) -> None:
-    """Read xml row filter applies before contract validation with one row."""
+    """Read xml row filter applies before contract validation returns 1 rows."""
     df_out = df_out_read_xml_row_filter_applies_before
-
     assert len(df_out) == 1
 
 
-def test_read_xml_row_filter_applies_before_contract_validation_with_proportion_in_0(
+def test_read_xml_row_filter_applies_before_contract_validation_proportion_for_0_is_2_5(
     df_out_read_xml_row_filter_applies_before: pd.DataFrame,
 ) -> None:
-    """Read xml row filter applies before contract validation with proportion in 0."""
+    """Read xml row filter applies before contract validation proportion for 0 is 2 5."""
     df_out = df_out_read_xml_row_filter_applies_before
-
     assert df_out.loc[0, "PROPORTION"] == Decimal("2.5")
 
 
-def test_read_xml_row_filter_applies_before_contract_with_present_proportion(
+def test_read_xml_row_filter_applies_before_contract_proportion_has_no_missing_values(
     df_out_read_xml_row_filter_applies_before: pd.DataFrame,
 ) -> None:
-    """Read xml row filter applies before contract with present proportion."""
+    """Read xml row filter applies before contract proportion has no missing values."""
     df_out = df_out_read_xml_row_filter_applies_before
-
     assert not df_out["PROPORTION"].isna().any()
 
 
@@ -429,21 +394,19 @@ def df_out_read_xml_reads_an_attribute_with(tmp_path: Path) -> pd.DataFrame:
     )
 
 
-def test_read_xml_reads_an_attribute_with_an_at_segment_with_proportion_in_0(
+def test_read_xml_reads_an_attribute_with_an_at_segment_proportion_for_0_is_2_5(
     df_out_read_xml_reads_an_attribute_with: pd.DataFrame,
 ) -> None:
-    """Read xml reads an attribute with an at segment with proportion in 0."""
+    """Read xml reads an attribute with an at segment proportion for 0 is 2 5."""
     df_out = df_out_read_xml_reads_an_attribute_with
-
     assert df_out.loc[0, "PROPORTION"] == Decimal("2.5")
 
 
-def test_read_xml_reads_an_attribute_with_an_at_segment_with_proportion_ccy_in_0(
+def test_read_xml_reads_an_attribute_with_an_at_segment_proportion_ccy_for_0_is_usd(
     df_out_read_xml_reads_an_attribute_with: pd.DataFrame,
 ) -> None:
-    """Read xml reads an attribute with an at segment with proportion ccy in 0."""
+    """Read xml reads an attribute with an at segment proportion ccy for 0 is usd."""
     df_out = df_out_read_xml_reads_an_attribute_with
-
     assert df_out.loc[0, "PROPORTION_CCY"] == "USD"
 
 
@@ -529,30 +492,25 @@ def df_out_read_xml_indexed_segment_addresses_the(tmp_path: Path) -> pd.DataFram
     )
 
 
-def test_read_xml_indexed_segment_addresses_the_nth_repeat_with_sd_tp_cd1_in_0(
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"), [((0, "SD_TP_CD1"), "BUYI"), ((0, "SD_TP_CD2"), "SELL")]
+)
+def test_read_xml_indexed_segment_addresses_the_nth_repeat_reads_each_expected_value(
+    df_out_read_xml_indexed_segment_addresses_the: pd.DataFrame,
+    *,
+    tuple_cell: tuple,
+    expected: object,
+) -> None:
+    """Read xml indexed segment addresses the nth repeat reads each expected value."""
+    df_out = df_out_read_xml_indexed_segment_addresses_the
+    assert df_out.loc[tuple_cell] == expected
+
+
+def test_the_two_strategy_legs_read_different_sides(
     df_out_read_xml_indexed_segment_addresses_the: pd.DataFrame,
 ) -> None:
-    """Read xml indexed segment addresses the nth repeat with sd tp cd1 in 0."""
+    """The two strategy legs read different sides."""
     df_out = df_out_read_xml_indexed_segment_addresses_the
-
-    assert df_out.loc[0, "SD_TP_CD1"] == "BUYI"
-
-
-def test_read_xml_indexed_segment_addresses_the_nth_repeat_with_sd_tp_cd2_in_0(
-    df_out_read_xml_indexed_segment_addresses_the: pd.DataFrame,
-) -> None:
-    """Read xml indexed segment addresses the nth repeat with sd tp cd2 in 0."""
-    df_out = df_out_read_xml_indexed_segment_addresses_the
-
-    assert df_out.loc[0, "SD_TP_CD2"] == "SELL"
-
-
-def test_read_xml_indexed_segment_addresses_the_nth_repeat_with_sd_tp_cd1_sd_in_0_0(
-    df_out_read_xml_indexed_segment_addresses_the: pd.DataFrame,
-) -> None:
-    """Read xml indexed segment addresses the nth repeat with sd tp cd1 sd in 0 0."""
-    df_out = df_out_read_xml_indexed_segment_addresses_the
-
     assert df_out.loc[0, "SD_TP_CD1"] != df_out.loc[0, "SD_TP_CD2"]
 
 
@@ -618,21 +576,19 @@ def df_out_read_xml_self_join_resolves_a(tmp_path: Path) -> pd.DataFrame:
     )
 
 
-def test_read_xml_self_join_resolves_a_reference_to_with_undrlyg_tckr_symb1_in_0(
+def test_read_xml_self_join_resolves_a_reference_to_undrlyg_tckr_symb1_for_0_is_ddif38(
     df_out_read_xml_self_join_resolves_a: pd.DataFrame,
 ) -> None:
-    """Read xml self join resolves a reference to with undrlyg tckr symb1 in 0."""
+    """Read xml self join resolves a reference to undrlyg tckr symb1 for 0 is ddif38."""
     df_out = df_out_read_xml_self_join_resolves_a
-
     assert df_out.loc[0, "UNDRLYG_TCKR_SYMB1"] == "DDIF38"
 
 
-def test_read_xml_self_join_resolves_a_with_missing_undrlyg_tckr_symb2_in_0(
+def test_read_xml_self_join_resolves_a_undrlyg_tckr_symb2_for_0_is_missing(
     df_out_read_xml_self_join_resolves_a: pd.DataFrame,
 ) -> None:
-    """Read xml self join resolves a with missing undrlyg tckr symb2 in 0."""
+    """Read xml self join resolves a undrlyg tckr symb2 for 0 is missing."""
     df_out = df_out_read_xml_self_join_resolves_a
-
     assert pd.isna(df_out.loc[0, "UNDRLYG_TCKR_SYMB2"])
 
 

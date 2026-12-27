@@ -99,77 +99,51 @@ def df_out_margin_scenarios_rescale_amounts_and_strip(
     return DerivativesMarketMarginScenariosReader(_SESSION).read()
 
 
-def test_margin_sscenarios_rescale_amounts_and_strip_names_with_the_data_values(
+def test_margin_scenarios_rescale_amounts_and_strip_names_data_is_session(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
     """Margin scenarios rescale amounts and strip names with the data values."""
     df_out = df_out_margin_scenarios_rescale_amounts_and_strip
-
     assert df_out["DATA"].unique().tolist() == [_SESSION]
 
 
-def test_margin_sscenarios_rescale_amounts_and_strip_with_the_nome_do_fpr_values(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("NOME_DO_FPR", ["BLBT39", "ABEV3"]),
+        ("VALOR", [Decimal("38.6700"), Decimal("-1.2345")]),
+        ("VERTICE_CODIGO_DA_DISTRIBUICAO", [109, 21]),
+        ("ID_DO_CENARIO", [9998, 10000]),
+        ("TIPO_DE_CHOQUE", ["M", "A"]),
+    ],
+)
+def test_margin_scenarios_rescale_amounts_and_strip_reads_each_column_as_sent(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
 ) -> None:
     """Margin scenarios rescale amounts and strip with the nome do fpr values."""
     df_out = df_out_margin_scenarios_rescale_amounts_and_strip
+    assert df_out[str_col].tolist() == expected
 
-    assert df_out["NOME_DO_FPR"].tolist() == ["BLBT39", "ABEV3"]
 
-
-def test_margin_sscenarios_rescale_amounts_and_strip_names_with_the_valor_values(
+def test_margin_scenarios_rescale_amounts_option_scenario_factor_com_ajuste_is_decimal_0_0000_2(
     df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
 ) -> None:
-    """Margin scenarios rescale amounts and strip names with the valor values."""
+    """Margin scenarios rescale amounts option scenario factor com ajuste is decimal 0 0000 2."""
     df_out = df_out_margin_scenarios_rescale_amounts_and_strip
-
-    assert df_out["VALOR"].tolist() == [Decimal("38.6700"), Decimal("-1.2345")]
-
-
-def test_margin_scenarios_rescale_amounts_with_the_option_sscenario_factor_com_values(
-    df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
-) -> None:
-    """Margin scenarios rescale amounts with the option scenario factor com values."""
-    df_out = df_out_margin_scenarios_rescale_amounts_and_strip
-
     assert df_out["FATOR_CENARIO_OPCAO_COM_AJUSTE"].tolist() == [Decimal("0.0000")] * 2
 
 
-def test_margin_sscenarios_rescale_with_the_vertice_codigo_da_distribuicao_values(
-    df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
-) -> None:
-    """Margin scenarios rescale with the vertice codigo da distribuicao values."""
-    df_out = df_out_margin_scenarios_rescale_amounts_and_strip
-
-    assert df_out["VERTICE_CODIGO_DA_DISTRIBUICAO"].tolist() == [109, 21]
-
-
-def test_margin_scenarios_rescale_amounts_and_strip_with_the_id_do_scenario_values(
-    df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
-) -> None:
-    """Margin scenarios rescale amounts and strip with the id do scenario values."""
-    df_out = df_out_margin_scenarios_rescale_amounts_and_strip
-
-    assert df_out["ID_DO_CENARIO"].tolist() == [9998, 10000]
-
-
-def test_margin_sscenarios_rescale_amounts_and_strip_with_the_tipo_de_choque_values(
-    df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
-) -> None:
-    """Margin scenarios rescale amounts and strip with the tipo de choque values."""
-    df_out = df_out_margin_scenarios_rescale_amounts_and_strip
-
-    assert df_out["TIPO_DE_CHOQUE"].tolist() == ["M", "A"]
-
-
-def test_margin_sscenarios_url_names_the_session() -> None:
+def test_margin_scenarios_url_names_the_session() -> None:
     """The URL names CN<yymmdd>."""
     str_url = DerivativesMarketMarginScenariosReader(_SESSION).build_url()
 
     assert str_url.endswith("filelist=CN261207.zip")
 
 
-def test_margin_sscenarios_malformed_amount_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_margin_scenarios_malformed_amount_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     """A non-integer amount fails loudly."""
     str_bad = _CN.replace("+00000000000386700", "+0000000000038.700")
     _patch(monkeypatch, bytes_zip=_nested({"CENLIQWEB.txt": str_bad}))
@@ -198,89 +172,60 @@ def df_out_maximum_margin_flattens_one_row_per(monkeypatch: pytest.MonkeyPatch) 
     return MaximumTheoreticalMarginReader(_SESSION).read()
 
 
-def test_maximum_margin_flattens_one_row_per_holding_day_with_3_rows(
+def test_maximum_margin_flattens_one_row_per_holding_day_returns_3_rows(
     df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
 ) -> None:
-    """Maximum margin flattens one row per holding day with 3 rows."""
+    """Maximum margin flattens one row per holding day returns 3 rows."""
     df_out = df_out_maximum_margin_flattens_one_row_per
-
     assert len(df_out) == 3
 
 
-def test_maximum_margin_flattens_one_row_per_holding_day_with_the_data_values(
+def test_maximum_margin_flattens_one_row_per_holding_day_data_is_session(
     df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
 ) -> None:
-    """Maximum margin flattens one row per holding day with the data values."""
+    """Maximum margin flattens one row per holding day data is session."""
     df_out = df_out_maximum_margin_flattens_one_row_per
-
     assert df_out["DATA"].unique().tolist() == [_SESSION]
 
 
-def test_maximum_margin_flattens_one_with_the_identificacao_do_instrumento_values(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("IDENTIFICACAO_DO_INSTRUMENTO", ["10000001", "10000001", "10000002"]),
+        ("HOLDING_DAY", [1, 2, 1]),
+        ("PRECO_DE_REFERENCIA", [Decimal("12.3456"), Decimal("12.3456"), Decimal("0")]),
+        ("CODIGO_DE_NEGOCIACAO", ["PETR4", "PETR4", "BRL"]),
+    ],
+)
+def test_maximum_margin_flattens_one_reads_each_column_as_sent(
+    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Maximum margin flattens one reads each column as sent."""
+    df_out = df_out_maximum_margin_flattens_one_row_per
+    assert df_out[str_col].tolist() == expected
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1", Decimal("1.5")),
+        ("MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1", Decimal("-2.25")),
+    ],
+)
+def test_maximum_margin_flattens_one_reads_each_expected_value(
+    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Maximum margin flattens one reads each expected value."""
+    df_out = df_out_maximum_margin_flattens_one_row_per
+    assert df_out[str_col].iloc[0] == expected
+
+
+def test_maximum_margin_flattens_one_margem_teorica_maxima_comprada_phi1_is_false_true_true(
     df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
 ) -> None:
-    """Maximum margin flattens one with the identificacao do instrumento values."""
+    """Maximum margin flattens one margem teorica maxima comprada phi1 is false true true."""
     df_out = df_out_maximum_margin_flattens_one_row_per
-
-    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist() == ["10000001", "10000001", "10000002"]
-
-
-def test_maximum_margin_flattens_one_row_per_holding_day_with_the_holding_day_values(
-    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
-) -> None:
-    """Maximum margin flattens one row per holding day with the holding day values."""
-    df_out = df_out_maximum_margin_flattens_one_row_per
-
-    assert df_out["HOLDING_DAY"].tolist() == [1, 2, 1]
-
-
-def test_maximum_margin_flattens_one_row_per_with_the_preco_de_referencia_values(
-    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
-) -> None:
-    """Maximum margin flattens one row per with the preco de referencia values."""
-    df_out = df_out_maximum_margin_flattens_one_row_per
-
-    assert df_out["PRECO_DE_REFERENCIA"].tolist() == [
-        Decimal("12.3456"),
-        Decimal("12.3456"),
-        Decimal("0"),
-    ]
-
-
-def test_maximum_margin_flattens_one_with_margem_teorica_maxima_comprada_of_the(
-    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
-) -> None:
-    """Maximum margin flattens one with margem teorica maxima comprada of the."""
-    df_out = df_out_maximum_margin_flattens_one_row_per
-
-    assert df_out["MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1"].iloc[0] == Decimal("1.5")
-
-
-def test_maximum_margin_flattens_one_with_margem_teorica_maxima_vendida_of_the_first(
-    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
-) -> None:
-    """Maximum margin flattens one with margem teorica maxima vendida of the first."""
-    df_out = df_out_maximum_margin_flattens_one_row_per
-
-    assert df_out["MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1"].iloc[0] == Decimal("-2.25")
-
-
-def test_maximum_margin_flattens_one_with_the_margem_teorica_maxima_comprada_values(
-    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
-) -> None:
-    """Maximum margin flattens one with the margem teorica maxima comprada values."""
-    df_out = df_out_maximum_margin_flattens_one_row_per
-
     assert df_out["MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1"].isna().tolist() == [False, True, True]
-
-
-def test_maximum_margin_flattens_one_row_per_with_the_codigo_de_negociacao_values(
-    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
-) -> None:
-    """Maximum margin flattens one row per with the codigo de negociacao values."""
-    df_out = df_out_maximum_margin_flattens_one_row_per
-
-    assert df_out["CODIGO_DE_NEGOCIACAO"].tolist() == ["PETR4", "PETR4", "BRL"]
 
 
 @pytest.mark.parametrize(
@@ -341,58 +286,43 @@ def df_out_indicators_read_latest_snapshot_with_typed(
     return InstrumentsFileIndicatorsReader(_SESSION).read()
 
 
-def test_indicators_read_latest_snapshot_with_typed_counts_with_the_othr_id_values(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("OTHR_ID", ["200000182500", "2"]), ("DCML_PRCSN", [2, 2]), ("ASST", ["FFN", "FFN"])],
+)
+def test_indicators_read_latest_snapshot_with_typed_counts_reads_each_column_as_sent(
+    df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
+) -> None:
+    """Indicators read latest snapshot with typed counts reads each column as sent."""
+    df_out = df_out_indicators_read_latest_snapshot_with_typed
+    assert df_out[str_col].tolist() == expected
+
+
+def test_indicators_read_latest_snapshot_with_typed_counts_rpt_dt_is_session(
     df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
 ) -> None:
-    """Indicators read latest snapshot with typed counts with the othr id values."""
+    """Indicators read latest snapshot with typed counts rpt dt is session."""
     df_out = df_out_indicators_read_latest_snapshot_with_typed
-
-    assert df_out["OTHR_ID"].tolist() == ["200000182500", "2"]
-
-
-def test_indicators_read_latest_snapshot_with_typed_counts_with_the_rpt_dt_values(
-    df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
-) -> None:
-    """Indicators read latest snapshot with typed counts with the rpt dt values."""
-    df_out = df_out_indicators_read_latest_snapshot_with_typed
-
     assert df_out["RPT_DT"].unique().tolist() == [_SESSION]
 
 
-def test_indicators_read_latest_snapshot_with_typed_with_the_dcml_prcsn_values(
+def test_indicators_read_latest_snapshot_mtrty_is_typed_int64(
     df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
 ) -> None:
-    """Indicators read latest snapshot with typed with the dcml prcsn values."""
+    """Indicators read latest snapshot mtrty is typed int64."""
     df_out = df_out_indicators_read_latest_snapshot_with_typed
-
-    assert df_out["DCML_PRCSN"].tolist() == [2, 2]
-
-
-def test_indicators_read_latest_snapshot_with_typed_counts_typing_mtrty(
-    df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
-) -> None:
-    """Indicators read latest snapshot with typed counts typing mtrty."""
-    df_out = df_out_indicators_read_latest_snapshot_with_typed
-
     assert str(df_out["MTRTY"].dtype) == "Int64"
 
 
-def test_indicators_read_latest_snapshot_with_with_ecnc_ind_desc_of_the_first_row(
+def test_indicators_read_latest_snapshot_with_ecnc_ind_desc_of_the_first_row_is_rtrent3aj(
     df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
 ) -> None:
-    """Indicators read latest snapshot with with ecnc ind desc of the first row."""
+    """Indicators read latest snapshot with ecnc ind desc of the first row is rtrent3aj."""
     df_out = df_out_indicators_read_latest_snapshot_with_typed
-
     assert df_out["ECNC_IND_DESC"].iloc[0] == "RTRENT3AJ"
-
-
-def test_indicators_read_latest_snapshot_with_typed_counts_with_the_asst_values(
-    df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
-) -> None:
-    """Indicators read latest snapshot with typed counts with the asst values."""
-    df_out = df_out_indicators_read_latest_snapshot_with_typed
-
-    assert df_out["ASST"].tolist() == ["FFN", "FFN"]
 
 
 def test_indicators_url_names_ii_file() -> None:

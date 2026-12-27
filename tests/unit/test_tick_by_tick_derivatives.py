@@ -163,30 +163,20 @@ def test_chunks_keep_the_requested_sizes_in_order(
     assert [len(df) for df in list_frames] == [4, 2]
 
 
-def test_chunks_share_the_run_and_keep_the_with_ingestion_run_id_of_the_first_row(
+@pytest.mark.parametrize("str_col", ["ingestion_run_id", "updated_at"])
+def test_every_chunk_shares_the_run_stamps(
+    list_frames_chunks_share_the_run_and_keep: list, *, str_col: str
+) -> None:
+    """Every chunk shares the run stamps."""
+    list_frames = list_frames_chunks_share_the_run_and_keep
+    assert len({df[str_col].iloc[0] for df in list_frames}) == 1
+
+
+def test_chunks_share_the_run_and_keep_the_order_ingestion_run_id_is_typed_string(
     list_frames_chunks_share_the_run_and_keep: list,
 ) -> None:
-    """Chunks share the run and keep the with ingestion run id of the first row."""
+    """Chunks share the run and keep the order ingestion run id is typed string."""
     list_frames = list_frames_chunks_share_the_run_and_keep
-
-    assert len({df["ingestion_run_id"].iloc[0] for df in list_frames}) == 1
-
-
-def test_chunks_share_the_run_and_keep_the_order_with_updated_at_of_the_first_row(
-    list_frames_chunks_share_the_run_and_keep: list,
-) -> None:
-    """Chunks share the run and keep the order with updated at of the first row."""
-    list_frames = list_frames_chunks_share_the_run_and_keep
-
-    assert len({df["updated_at"].iloc[0] for df in list_frames}) == 1
-
-
-def test_chunks_share_the_run_and_keep_the_order_typing_ingestion_run_id(
-    list_frames_chunks_share_the_run_and_keep: list,
-) -> None:
-    """Chunks share the run and keep the order typing ingestion run id."""
-    list_frames = list_frames_chunks_share_the_run_and_keep
-
     assert str(list_frames[1]["ingestion_run_id"].dtype) == "string"
 
 

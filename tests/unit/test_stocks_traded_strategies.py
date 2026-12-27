@@ -159,47 +159,42 @@ def test_read_returns_the_typed_nneg_of_the_first_row(
     assert df_out["NNEG"].iloc[0] == 1
 
 
-def test_one_strategy_has_a_buy_and_a_sell_row_with_tckr_symb_of_the_first_row(
+def test_both_rows_of_a_strategy_share_the_ticker(
     df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
 ) -> None:
-    """One strategy has a buy and a sell row with tckr symb of the first row."""
+    """Both rows of a strategy share the ticker."""
     df_out = df_out_read_returns_the_contract_columns_typed
-
     assert df_out["TCKR_SYMB"].iloc[0] == df_out["TCKR_SYMB"].iloc[1]
 
 
-def test_one_strategy_has_a_buy_and_a_sell_row_with_specification_of_the_2_row(
+def test_one_strategy_has_a_buy_and_a_sell_row(
     df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
 ) -> None:
-    """One strategy has a buy and a sell row with specification of the 2 row."""
+    """One strategy has a buy and a sell row."""
     df_out = df_out_read_returns_the_contract_columns_typed
-
     assert set(df_out["SPECIFICATION"].iloc[:2]) == {"COMPRA", "VENDA"}
 
 
-def test_prices_are_exact_decimals_and_can_be_negative_with_maxi_of_the_third_row(
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [("MAXI", 2, Decimal("-3.25")), ("PEXERC", 3, Decimal("2.7"))],
+)
+def test_prices_are_exact_decimals_and_can_be_negative_reads_each_expected_value(
     df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+    *,
+    str_col: str,
+    int_row: int,
+    expected: object,
 ) -> None:
-    """Prices are exact decimals and can be negative with maxi of the third row."""
+    """Prices are exact decimals and can be negative reads each expected value."""
     df_out = df_out_read_returns_the_contract_columns_typed
-
-    assert df_out["MAXI"].iloc[2] == Decimal("-3.25")
-
-
-def test_prices_are_exact_decimals_and_can_be_negative_with_pexerc_of_the_fourth_row(
-    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
-) -> None:
-    """Prices are exact decimals and can be negative with pexerc of the fourth row."""
-    df_out = df_out_read_returns_the_contract_columns_typed
-
-    assert df_out["PEXERC"].iloc[3] == Decimal("2.7")
+    assert df_out[str_col].iloc[int_row] == expected
 
 
 @pytest.mark.parametrize("str_col", ["PEXERC", "MAXI", "MINI", "FINANCIAL_VOL"])
-def test_prices_are_exact_decimals_and_can_be_with_decimal_values_for_each_col(
+def test_prices_are_exact_decimals_and_can_be_each_col_holds_only_decimals(
     df_out_read_returns_the_contract_columns_typed: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Prices are exact decimals and can be with decimal values for each col."""
+    """Prices are exact decimals and can be each col holds only decimals."""
     df_out = df_out_read_returns_the_contract_columns_typed
-
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])

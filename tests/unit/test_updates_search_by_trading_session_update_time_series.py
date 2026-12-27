@@ -55,49 +55,49 @@ def df_out_reads_both_tables_with_datetimes() -> pd.DataFrame:
     return Reader._to_frame(str_html)
 
 
-def test_reads_both_tables_with_datetimes_keeps_the_column_order(
+def test_reads_both_tables_columns_are_in_the_expected_order(
     df_out_reads_both_tables_with_datetimes: pd.DataFrame,
 ) -> None:
-    """Reads both tables with datetimes keeps the column order."""
+    """Reads both tables columns are in the expected order."""
     df_out = df_out_reads_both_tables_with_datetimes
-
     assert list(df_out.columns) == ["INFERIDO_GRUPO", "ARQUIVOS_CLEARING_B3", "ATUALIZACAO"]
 
 
-def test_reads_both_tables_with_datetimes_with_the_inferido_grupo_values(
+def test_reads_both_tables_with_datetimes_inferido_grupo_is_2_values(
     df_out_reads_both_tables_with_datetimes: pd.DataFrame,
 ) -> None:
-    """Reads both tables with datetimes with the inferido grupo values."""
+    """Reads both tables with datetimes inferido grupo is 2 values."""
     df_out = df_out_reads_both_tables_with_datetimes
-
     assert df_out["INFERIDO_GRUPO"].tolist() == ["Arquivos - Clearing B3", "Cenários de risco"]
 
 
-def test_reads_both_tables_with_datetimes_with_the_arquivos_clearing_b3_values(
+def test_both_file_names_are_read_in_order(
     df_out_reads_both_tables_with_datetimes: pd.DataFrame,
 ) -> None:
-    """Reads both tables with datetimes with the arquivos clearing b3 values."""
+    """Both file names are read in order."""
     df_out = df_out_reads_both_tables_with_datetimes
-
     assert df_out["ARQUIVOS_CLEARING_B3"].tolist() == [_ROW_A[0], _ROW_B[0]]
 
 
-def test_reads_both_tables_with_datetimes_with_atualizacao_of_the_first_row(
+@pytest.mark.parametrize(
+    ("int_row", "expected", "expected_2", "expected_3", "expected_4", "expected_5"),
+    [(0, 2026, 12, 9, 18, 27), (1, 2022, 4, 1, 2, 20)],
+)
+def test_reads_both_tables_with_datetimes_reads_each_expected_value(
     df_out_reads_both_tables_with_datetimes: pd.DataFrame,
+    *,
+    int_row: int,
+    expected: object,
+    expected_2: object,
+    expected_3: object,
+    expected_4: object,
+    expected_5: object,
 ) -> None:
-    """Reads both tables with datetimes with atualizacao of the first row."""
+    """Reads both tables with datetimes reads each expected value."""
     df_out = df_out_reads_both_tables_with_datetimes
-
-    assert df_out["ATUALIZACAO"].iloc[0] == datetime.datetime(2026, 12, 9, 18, 27)
-
-
-def test_reads_both_tables_with_datetimes_with_atualizacao_of_the_second_row(
-    df_out_reads_both_tables_with_datetimes: pd.DataFrame,
-) -> None:
-    """Reads both tables with datetimes with atualizacao of the second row."""
-    df_out = df_out_reads_both_tables_with_datetimes
-
-    assert df_out["ATUALIZACAO"].iloc[1] == datetime.datetime(2022, 4, 1, 2, 20)
+    assert df_out["ATUALIZACAO"].iloc[int_row] == datetime.datetime(
+        expected, expected_2, expected_3, expected_4, expected_5
+    )
 
 
 def test_header_drift_raises() -> None:
@@ -249,6 +249,6 @@ def test_read_stamps_provenance(df_stamped: pd.DataFrame) -> None:
     assert {"ARQUIVOS_CLEARING_B3", "ATUALIZACAO", "updated_at"} <= set(df_stamped.columns)
 
 
-def test_read_stamps_every_row_with_the_time(df_stamped: pd.DataFrame) -> None:
+def test_read_stamps_every_row_updated_at_has_a_value(df_stamped: pd.DataFrame) -> None:
     """No row lacks the collection time."""
     assert df_stamped["updated_at"].notna().all()

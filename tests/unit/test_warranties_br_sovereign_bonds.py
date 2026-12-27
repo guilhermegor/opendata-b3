@@ -190,39 +190,26 @@ def test_normalize_cleans_whitespace_and_parses_both_date_keeps_the_column_order
     ]
 
 
-def test_normalize_cleans_whitespace_and_parses_both_date_forms_with_the_id_values(
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("ID", ["200002155430", "10"]), ("SUB_TIPO", ["NTN-B", "LTN"]), ("ATIVO", ["A", "B"])],
+)
+def test_normalize_cleans_whitespace_and_parses_both_date_forms_reads_each_column_as_sent(
+    df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
+) -> None:
+    """Normalize cleans whitespace and parses both date forms reads each column as sent."""
+    df_out = df_out_normalize_cleans_whitespace_and_parses_both
+    assert df_out[str_col].tolist() == expected
+
+
+def test_read_vencimento_is_datetime_date_2027_5_15(
     df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
 ) -> None:
-    """Normalize cleans whitespace and parses both date forms with the id values."""
+    """Read vencimento is datetime date 2027 5 15."""
     df_out = df_out_normalize_cleans_whitespace_and_parses_both
-
-    assert df_out["ID"].tolist() == ["200002155430", "10"]
-
-
-def test_normalize_cleans_whitespace_and_parses_both_date_with_the_sub_tipo_values(
-    df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
-) -> None:
-    """Normalize cleans whitespace and parses both date with the sub tipo values."""
-    df_out = df_out_normalize_cleans_whitespace_and_parses_both
-
-    assert df_out["SUB_TIPO"].tolist() == ["NTN-B", "LTN"]
-
-
-def test_normalize_cleans_whitespace_and_parses_both_date_with_the_ativo_values(
-    df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
-) -> None:
-    """Normalize cleans whitespace and parses both date with the ativo values."""
-    df_out = df_out_normalize_cleans_whitespace_and_parses_both
-
-    assert df_out["ATIVO"].tolist() == ["A", "B"]
-
-
-def test_normalize_cleans_whitespace_and_parses_both_date_with_the_vencimento_values(
-    df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
-) -> None:
-    """Normalize cleans whitespace and parses both date with the vencimento values."""
-    df_out = df_out_normalize_cleans_whitespace_and_parses_both
-
     assert df_out["VENCIMENTO"].tolist() == [
         datetime.date(2027, 5, 15),
         datetime.date(2028, 2, 15),
@@ -258,17 +245,17 @@ def df_out() -> pd.DataFrame:
     return normalize_sheet(_sheet().assign(**{"Preço Unitário": [" 1,5 "]}).astype("string"))
 
 
-def test_normalize_keeps_a_column_b3_adds_as_text_with_the_preco_unitario_values(
+def test_normalize_keeps_a_column_b3_adds_as_text_preco_unitario_is_1_5(
     df_out: pd.DataFrame,
 ) -> None:
-    """Normalize keeps a column b3 adds as text with the preco unitario values."""
+    """Normalize keeps a column b3 adds as text preco unitario is 1 5."""
     assert df_out["PRECO_UNITARIO"].tolist() == ["1,5"]
 
 
-def test_normalize_keeps_a_column_b3_adds_as_text_typing_preco_unitario(
+def test_normalize_keeps_a_column_b3_adds_as_text_preco_unitario_is_typed_string(
     df_out: pd.DataFrame,
 ) -> None:
-    """Normalize keeps a column b3 adds as text typing preco unitario."""
+    """Normalize keeps a column b3 adds as text preco unitario is typed string."""
     assert df_out["PRECO_UNITARIO"].dtype == "string"
 
 
@@ -339,21 +326,19 @@ def test_read_returns_one_row_per_workbook_row(
     assert len(df_out) == len(_ROWS)
 
 
-def test_read_downloads_page_then_zip_and_stamps_provenance_with_the_id_values(
+def test_read_downloads_page_then_zip_and_stamps_provenance_id_is_200002155430(
     arranged_read_downloads_page_then_zip_and: tuple,
 ) -> None:
-    """Read downloads page then zip and stamps provenance with the id values."""
+    """Read downloads page then zip and stamps provenance id is 200002155430."""
     _, df_out = arranged_read_downloads_page_then_zip_and
-
     assert df_out["ID"].tolist()[1] == "200002155430"
 
 
-def test_read_downloads_page_then_zip_and_stamps_with_the_vencimento_values(
+def test_read_downloads_page_then_zip_and_stamps_vencimento_is_datetime_date_2027_5_15(
     arranged_read_downloads_page_then_zip_and: tuple,
 ) -> None:
-    """Read downloads page then zip and stamps with the vencimento values."""
+    """Read downloads page then zip and stamps vencimento is datetime date 2027 5 15."""
     _, df_out = arranged_read_downloads_page_then_zip_and
-
     assert df_out["VENCIMENTO"].tolist()[1] == datetime.date(2027, 5, 15)
 
 
@@ -376,10 +361,8 @@ def test_read_downloads_page_then_zip_and_stamps_provenance_stamps_the_source_ke
 
 
 @pytest.mark.usefixtures("arranged_read_downloads_page_then_zip_and")
-def test_read_downloads_page_then_zip_and_with_tmp_path_warranties_br_sovereign(
-    tmp_path: Path,
-) -> None:
-    """Read downloads page then zip and with tmp path warranties br sovereign."""
+def test_read_keeps_the_downloaded_page(tmp_path: Path) -> None:
+    """Read keeps the downloaded page."""
     assert (tmp_path / "warranties_br_sovereign_bonds_page.html").exists()
 
 

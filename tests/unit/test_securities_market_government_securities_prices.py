@@ -117,57 +117,54 @@ def test_read_returns_one_row_per_line(
     assert len(df_out) == len(_LINES)
 
 
-def test_read_types_every_column_and_keeps_scale_with_the_descricao_do_titulo_values(
+def test_read_types_every_column_and_keeps_scale_descricao_do_titulo_is_ltn_lft_ntn_b_ntn_f(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps scale with the descricao do titulo values."""
+    """Read types every column and keeps scale descricao do titulo is ltn lft ntn b ntn f."""
     df_out = df_out_read_types_every_column_and_keeps
-
     assert df_out["DESCRICAO_DO_TITULO"].tolist() == ["LTN", "LFT", "NTN-B", "NTN-F"]
 
 
-def test_read_types_every_column_and_keeps_scale_with_the_codigo_do_titulo_values(
+def test_read_types_every_column_and_keeps_scale_codigo_do_titulo_is_100000(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps scale with the codigo do titulo values."""
+    """Read types every column and keeps scale codigo do titulo is 100000."""
     df_out = df_out_read_types_every_column_and_keeps
-
     assert df_out["CODIGO_DO_TITULO"].tolist()[0] == "100000"
 
 
-def test_read_types_every_column_and_keeps_scale_with_the_tipo_de_registro_values(
+def test_read_types_every_column_and_keeps_scale_tipo_de_registro_is_02(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps scale with the tipo de registro values."""
+    """Read types every column and keeps scale tipo de registro is 02."""
     df_out = df_out_read_types_every_column_and_keeps
-
     assert df_out["TIPO_DE_REGISTRO"].unique().tolist() == ["02"]
 
 
-def test_read_types_every_column_and_keeps_with_data_de_emissao_do_of_the_first_row(
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [
+        ("DATA_DE_EMISSAO_DO_TITULO", 0, date(2024, 1, 18)),
+        ("DATA_DE_VENCIMENTO_DO_TITULO", 3, date(2037, 1, 1)),
+    ],
+)
+def test_read_types_every_column_and_keeps_reads_each_expected_value(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+    *,
+    str_col: str,
+    int_row: int,
+    expected: object,
+) -> None:
+    """Read types every column and keeps reads each expected value."""
+    df_out = df_out_read_types_every_column_and_keeps
+    assert df_out[str_col].iloc[int_row] == expected
+
+
+def test_read_types_every_column_and_keeps_scale_valor_de_mercado_em_pu_is_20456_01440000(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps with data de emissao do of the first row."""
+    """Read types every column and keeps scale valor de mercado em pu is 20456 01440000."""
     df_out = df_out_read_types_every_column_and_keeps
-
-    assert df_out["DATA_DE_EMISSAO_DO_TITULO"].iloc[0] == date(2024, 1, 18)
-
-
-def test_read_types_every_column_and_with_data_de_vencimento_do_of_the_fourth_row(
-    df_out_read_types_every_column_and_keeps: pd.DataFrame,
-) -> None:
-    """Read types every column and with data de vencimento do of the fourth row."""
-    df_out = df_out_read_types_every_column_and_keeps
-
-    assert df_out["DATA_DE_VENCIMENTO_DO_TITULO"].iloc[3] == date(2037, 1, 1)
-
-
-def test_read_types_every_column_and_keeps_scale_with_the_valor_de_mercado_em_values(
-    df_out_read_types_every_column_and_keeps: pd.DataFrame,
-) -> None:
-    """Read types every column and keeps scale with the valor de mercado em values."""
-    df_out = df_out_read_types_every_column_and_keeps
-
     assert df_out["VALOR_DE_MERCADO_EM_PU"].tolist()[1] == Decimal("20456.01440000")
 
 
@@ -180,12 +177,11 @@ def test_read_keeps_eight_places_of_the_market_value(
     assert df_out["VALOR_DE_MERCADO_EM_PU_PARA_D_MAIS_1"].tolist()[2] == Decimal("140.48560000")
 
 
-def test_read_types_every_column_and_keeps_scale_with_present_value(
+def test_read_types_every_column_and_keeps_scale_columns_has_no_missing_values(
     df_out_read_types_every_column_and_keeps: pd.DataFrame,
 ) -> None:
-    """Read types every column and keeps scale with present value."""
+    """Read types every column and keeps scale columns has no missing values."""
     df_out = df_out_read_types_every_column_and_keeps
-
     assert not df_out[list(df_out.columns[:8])].isna().any().any()
 
 

@@ -129,21 +129,19 @@ def test_ibra_requests_both_pages_in_order(
     assert list_requested == [1, 2]
 
 
-def test_ibra_pages_until_declared_total_is_reached_with_148_rows(
+def test_ibra_pages_until_declared_total_is_reached_returns_148_rows(
     arranged_ibra_pages_until_declared_total_is: tuple,
 ) -> None:
-    """Ibra pages until declared total is reached with 148 rows."""
+    """Ibra pages until declared total is reached returns 148 rows."""
     _, df_out = arranged_ibra_pages_until_declared_total_is
-
     assert len(df_out) == 148
 
 
-def test_ibra_pages_until_declared_total_is_reached_with_inferido_indice(
+def test_every_row_is_stamped_with_the_ibra_index(
     arranged_ibra_pages_until_declared_total_is: tuple,
 ) -> None:
-    """Ibra pages until declared total is reached with inferido indice."""
+    """Every row is stamped with the ibra index."""
     _, df_out = arranged_ibra_pages_until_declared_total_is
-
     assert df_out["INFERIDO_INDICE"].eq("IBRA").all()
 
 
@@ -167,75 +165,54 @@ def arranged_reader_types_weights_as_decimal_and(monkeypatch: pytest.MonkeyPatch
     return df_out, row
 
 
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_part(
-    arranged_reader_types_weights_as_decimal_and: tuple,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("PART", Decimal("0.567")),
+        ("REDUCTOR", Decimal("387524523.57429261")),
+        ("DATE", date(2026, 12, 8)),
+    ],
+)
+def test_reader_types_weights_as_decimal_and_counts_as_int_reads_each_expected_value(
+    arranged_reader_types_weights_as_decimal_and: tuple, *, str_col: str, expected: object
 ) -> None:
-    """Reader types weights as decimal and counts as int with part."""
+    """Reader types weights as decimal and counts as int reads each expected value."""
     _, row = arranged_reader_types_weights_as_decimal_and
+    assert row[str_col] == expected
 
-    assert row["PART"] == Decimal("0.567")
 
-
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_reductor(
-    arranged_reader_types_weights_as_decimal_and: tuple,
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("THEORICAL_QTY", 478975645), ("HEADER_THEORICAL_QTY", 107227765143)]
+)
+def test_reader_types_the_theoretical_quantities_as_int(
+    arranged_reader_types_weights_as_decimal_and: tuple, *, str_col: str, expected: object
 ) -> None:
-    """Reader types weights as decimal and counts as int with reductor."""
+    """The row and header theoretical quantities are read as integers."""
     _, row = arranged_reader_types_weights_as_decimal_and
+    assert row[str_col] == expected
 
-    assert row["REDUCTOR"] == Decimal("387524523.57429261")
 
-
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_theoretical_qty(
+def test_reader_types_weights_as_decimal_and_counts_as_int_theoretical_qty_is_typed_int64(
     arranged_reader_types_weights_as_decimal_and: tuple,
 ) -> None:
-    """Reader types weights as decimal and counts as int with theoretical qty."""
-    _, row = arranged_reader_types_weights_as_decimal_and
-
-    assert row["THEORICAL_QTY"] == 478975645
-
-
-def test_reader_types_weights_as_decimal_and_counts_as_int_typing_theoretical_qty(
-    arranged_reader_types_weights_as_decimal_and: tuple,
-) -> None:
-    """Reader types weights as decimal and counts as int typing theoretical qty."""
+    """Reader types weights as decimal and counts as int theoretical qty is typed int64."""
     df_out, _ = arranged_reader_types_weights_as_decimal_and
-
     assert str(df_out["THEORICAL_QTY"].dtype) == "Int64"
 
 
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_header_theoretical_qty(
+def test_reader_types_weights_as_decimal_and_counts_as_int_type_is_on_nm(
     arranged_reader_types_weights_as_decimal_and: tuple,
 ) -> None:
-    """Reader types weights as decimal and counts as int with header theoretical qty."""
+    """Reader types weights as decimal and counts as int type is on nm."""
     _, row = arranged_reader_types_weights_as_decimal_and
-
-    assert row["HEADER_THEORICAL_QTY"] == 107227765143
-
-
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_date(
-    arranged_reader_types_weights_as_decimal_and: tuple,
-) -> None:
-    """Reader types weights as decimal and counts as int with date."""
-    _, row = arranged_reader_types_weights_as_decimal_and
-
-    assert row["DATE"] == date(2026, 12, 8)
-
-
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_type(
-    arranged_reader_types_weights_as_decimal_and: tuple,
-) -> None:
-    """Reader types weights as decimal and counts as int with type."""
-    _, row = arranged_reader_types_weights_as_decimal_and
-
     assert row["TYPE"] == "ON NM"
 
 
-def test_reader_types_weights_as_decimal_and_counts_as_int_with_part_acum(
+def test_reader_types_weights_as_decimal_and_counts_as_int_part_acum_is_missing(
     arranged_reader_types_weights_as_decimal_and: tuple,
 ) -> None:
-    """Reader types weights as decimal and counts as int with part acum."""
+    """Reader types weights as decimal and counts as int part acum is missing."""
     df_out, _ = arranged_reader_types_weights_as_decimal_and
-
     assert df_out["PART_ACUM"].isna().all()
 
 

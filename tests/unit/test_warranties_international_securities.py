@@ -135,12 +135,11 @@ def test_read_keeps_every_row(
     assert len(df_out) == len(_ROWS)
 
 
-def test_columns_and_every_row_kept_with_codigo_titulo(
+def test_one_repeated_security_code_is_kept(
     df_out_columns_and_every_row_kept: pd.DataFrame,
 ) -> None:
-    """Columns and every row kept with codigo titulo."""
+    """One repeated security code is kept."""
     df_out = df_out_columns_and_every_row_kept
-
     assert df_out["CODIGO_TITULO"].duplicated().sum() == 1
 
 
@@ -153,31 +152,39 @@ def test_columns_and_every_row_kept_stamps_the_source_key(
     assert df_out["source_key"].iloc[0] == "warranties_international_securities"
 
 
-def test_identifiers_are_text_with_leading_zeros_with_the_cusip_values(
+def test_identifiers_are_text_with_leading_zeros_cusip_is_02079k305(
     df_out_columns_and_every_row_kept: pd.DataFrame,
 ) -> None:
-    """Identifiers are text with leading zeros with the cusip values."""
+    """Identifiers are text with leading zeros cusip is 02079k305."""
     df_out = df_out_columns_and_every_row_kept
-
     assert df_out["CUSIP"].tolist()[-1] == "02079K305"
 
 
-def test_identifiers_are_text_with_with_the_identificador_do_instrumento_values(
+def test_identifiers_are_text_with_identificador_do_instrumento_is_219773(
     df_out_columns_and_every_row_kept: pd.DataFrame,
 ) -> None:
-    """Identifiers are text with with the identificador do instrumento values."""
+    """Identifiers are text with identificador do instrumento is 219773."""
     df_out = df_out_columns_and_every_row_kept
-
     assert df_out["IDENTIFICADOR_DO_INSTRUMENTO"].tolist()[0] == "219773"
 
 
-def test_dates_are_cut_to_the_day_and_may_be_past_with_the_data_de_vencimento_values(
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [
+        ("DATA_DE_VENCIMENTO", 4, date(2028, 2, 15)),
+        ("PROXIMO_PAGAMENTO_DE_COUPON", 3, date(2026, 12, 15)),
+    ],
+)
+def test_dates_are_cut_to_the_day_and_may_be_past_reads_each_column_as_sent(
     df_out_columns_and_every_row_kept: pd.DataFrame,
+    *,
+    str_col: str,
+    int_row: int,
+    expected: object,
 ) -> None:
-    """Dates are cut to the day and may be past with the data de vencimento values."""
+    """Dates are cut to the day and may be past reads each column as sent."""
     df_out = df_out_columns_and_every_row_kept
-
-    assert df_out["DATA_DE_VENCIMENTO"].tolist()[4] == date(2028, 2, 15)
+    assert df_out[str_col].tolist()[int_row] == expected
 
 
 def test_a_past_due_date_is_kept(
@@ -187,15 +194,6 @@ def test_a_past_due_date_is_kept(
     df_out = df_out_columns_and_every_row_kept
 
     assert df_out["DATA_DE_VENCIMENTO"].tolist()[0] == date(2026, 12, 22)
-
-
-def test_dates_are_cut_to_the_day_and_with_the_proximo_pagamento_de_coupon_values(
-    df_out_columns_and_every_row_kept: pd.DataFrame,
-) -> None:
-    """Dates are cut to the day and with the proximo pagamento de coupon values."""
-    df_out = df_out_columns_and_every_row_kept
-
-    assert df_out["PROXIMO_PAGAMENTO_DE_COUPON"].tolist()[3] == date(2026, 12, 15)
 
 
 @pytest.fixture
@@ -215,22 +213,13 @@ def df_stocks_adrs_and_us_stocks_have_no(monkeypatch: pytest.MonkeyPatch) -> pd.
     return _read(monkeypatch).iloc[-2:]
 
 
-def test_adrs_and_us_stocks_have_no_maturity_with_data_de_vencimento(
-    df_stocks_adrs_and_us_stocks_have_no: pd.DataFrame,
+@pytest.mark.parametrize("str_col", ["DATA_DE_VENCIMENTO", "PROXIMO_PAGAMENTO_DE_COUPON"])
+def test_adrs_and_us_stocks_have_no_maturity_leaves_the_values_missing(
+    df_stocks_adrs_and_us_stocks_have_no: pd.DataFrame, *, str_col: str
 ) -> None:
-    """Adrs and us stocks have no maturity with data de vencimento."""
+    """Adrs and us stocks have no maturity leaves the values missing."""
     df_stocks = df_stocks_adrs_and_us_stocks_have_no
-
-    assert df_stocks["DATA_DE_VENCIMENTO"].isna().all()
-
-
-def test_adrs_and_us_stocks_have_no_maturity_with_proximo_pagamento_de_coupon(
-    df_stocks_adrs_and_us_stocks_have_no: pd.DataFrame,
-) -> None:
-    """Adrs and us stocks have no maturity with proximo pagamento de coupon."""
-    df_stocks = df_stocks_adrs_and_us_stocks_have_no
-
-    assert df_stocks["PROXIMO_PAGAMENTO_DE_COUPON"].isna().all()
+    assert df_stocks[str_col].isna().all()
 
 
 def test_another_spreadsheet_in_the_zip_is_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -297,12 +286,11 @@ def list_names_raw_files_carry_the_source_key(
     return [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
 
 
-def test_raw_files_carry_the_source_key_with_3_rows(
+def test_raw_files_carry_the_source_key_names_has_3_items(
     list_names_raw_files_carry_the_source_key: list,
 ) -> None:
-    """Raw files carry the source key with 3 rows."""
+    """Raw files carry the source key names has 3 items."""
     list_names = list_names_raw_files_carry_the_source_key
-
     assert len(list_names) == 3
 
 

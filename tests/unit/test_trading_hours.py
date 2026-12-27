@@ -248,43 +248,24 @@ def df_icf_dashes_become_na_and_footnote_markers(monkeypatch: pytest.MonkeyPatch
     return df_out[df_out["CODIGO"] == "FUT ICF"].iloc[0]
 
 
-def test_dashes_become_na_and_footnote_markers_leave_with_negociacao_normal_inicio(
-    df_icf_dashes_become_na_and_footnote_markers: pd.DataFrame,
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("NEGOCIACAO_NORMAL_INICIO", "09:00"),
+        ("NEGOCIACAO_NORMAL_FIM", "16:00"),
+        ("NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_FIM", "18:00"),
+        (
+            "INFERIDO_NOTAS_DE_RODAPE",
+            "NEGOCIACAO_NORMAL_INICIO:1;NEGOCIACAO_NORMAL_FIM:2;NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO:1",
+        ),
+    ],
+)
+def test_dashes_become_na_and_footnote_markers_leave_reads_each_expected_value(
+    df_icf_dashes_become_na_and_footnote_markers: pd.DataFrame, *, str_col: str, expected: object
 ) -> None:
-    """Dashes become na and footnote markers leave with negociacao normal inicio."""
+    """Dashes become na and footnote markers leave reads each expected value."""
     df_icf = df_icf_dashes_become_na_and_footnote_markers
-
-    assert df_icf["NEGOCIACAO_NORMAL_INICIO"] == "09:00"
-
-
-def test_dashes_become_na_and_footnote_markers_leave_the_with_negociacao_normal_fim(
-    df_icf_dashes_become_na_and_footnote_markers: pd.DataFrame,
-) -> None:
-    """Dashes become na and footnote markers leave the with negociacao normal fim."""
-    df_icf = df_icf_dashes_become_na_and_footnote_markers
-
-    assert df_icf["NEGOCIACAO_NORMAL_FIM"] == "16:00"
-
-
-def test_dashes_become_na_and_footnote_markers_with_negociacao_after_hours_pregao(
-    df_icf_dashes_become_na_and_footnote_markers: pd.DataFrame,
-) -> None:
-    """Dashes become na and footnote markers with negociacao after hours pregao."""
-    df_icf = df_icf_dashes_become_na_and_footnote_markers
-
-    assert df_icf["NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_FIM"] == "18:00"
-
-
-def test_dashes_become_na_and_footnote_markers_leave_with_inferido_notas_de_rodape(
-    df_icf_dashes_become_na_and_footnote_markers: pd.DataFrame,
-) -> None:
-    """Dashes become na and footnote markers leave with inferido notas de rodape."""
-    df_icf = df_icf_dashes_become_na_and_footnote_markers
-
-    assert df_icf["INFERIDO_NOTAS_DE_RODAPE"] == (
-        "NEGOCIACAO_NORMAL_INICIO:1;NEGOCIACAO_NORMAL_FIM:2;"
-        "NEGOCIACAO_AFTER_HOURS_PREGAO_D_1_INICIO:1"
-    )
+    assert df_icf[str_col] == expected
 
 
 _INDEX_HOURS_READERS = [TradingHoursPmiFutureReader, TradingHoursStockIndexFuturesReader]
@@ -359,30 +340,27 @@ def arranged_exercise_windows_stay_text(monkeypatch: pytest.MonkeyPatch) -> tupl
     return df_before, df_after
 
 
-def test_exercise_windows_stay_text_with_exercicio_of_the_first_row(
+def test_exercise_windows_stay_text_exercicio_of_the_first_row_is_9_00_s_15_15(
     arranged_exercise_windows_stay_text: tuple,
 ) -> None:
-    """Exercise windows stay text with exercicio of the first row."""
+    """Exercise windows stay text exercicio of the first row is 9 00 s 15 15."""
     df_before, _ = arranged_exercise_windows_stay_text
-
     assert df_before["EXERCICIO"].iloc[0] == "9:00 às 15:15"
 
 
-def test_exercise_windows_stay_text_with_exercicio(
+def test_exercise_windows_stay_text_exercicio_includes_autom_tico(
     arranged_exercise_windows_stay_text: tuple,
 ) -> None:
-    """Exercise windows stay text with exercicio."""
+    """Exercise windows stay text exercicio includes autom tico."""
     _, df_after = arranged_exercise_windows_stay_text
-
     assert "Automático" in set(df_after["EXERCICIO"])
 
 
-def test_exercise_windows_stay_text_with_compra_para_bloqueio_titularidade(
+def test_exercise_windows_stay_text_compra_para_bloqueio_titularidade_is_missing(
     arranged_exercise_windows_stay_text: tuple,
 ) -> None:
-    """Exercise windows stay text with compra para bloqueio titularidade."""
+    """Exercise windows stay text compra para bloqueio titularidade is missing."""
     _, df_after = arranged_exercise_windows_stay_text
-
     assert df_after["COMPRA_PARA_BLOQUEIO_TITULARIDADE"].isna().all()
 
 
@@ -462,8 +440,8 @@ def test_two_footnote_markers_are_extracted(
     assert list_rows[1][2].tuple_notes == ("2", "3")
 
 
-def test_contract_is_full_column_and_ends_in_with_trading_hours_stocks_bool_full() -> None:
-    """Contract is full column and ends in with trading hours stocks bool full."""
+def test_the_stocks_contract_reports_added_columns() -> None:
+    """The stocks contract reports added columns."""
     assert TRADING_HOURS_STOCKS.bool_full_column
 
 

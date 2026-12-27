@@ -103,12 +103,11 @@ def arranged_read_returns_every_column_declared(_patch_download: None) -> tuple:
     return df_out, set_source, set_declared
 
 
-def test_read_returns_every_column_declared_with_7_rows(
+def test_read_returns_every_column_declared_returns_7_rows(
     arranged_read_returns_every_column_declared: tuple,
 ) -> None:
-    """Read returns every column declared with 7 rows."""
+    """Read returns every column declared returns 7 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared
-
     assert len(df_out) == 7
 
 

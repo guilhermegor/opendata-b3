@@ -63,6 +63,8 @@ def test_reads_the_type_2_file(
     assert tuple_read_type_2[0][str_col].tolist() == list_expected
 
 
-def test_the_type_2_file_is_stamped_with_its_source_key(tuple_read_type_2: tuple) -> None:
+def test_the_type_2_file_is_stamped_source_key_of_the_first_row_is_bdi_tick_by_tick_variable(
+    tuple_read_type_2: tuple,
+) -> None:
     """Provenance carries this dataset's key."""
     assert tuple_read_type_2[0]["source_key"].iloc[0] == "bdi_tick_by_tick_variable_income"

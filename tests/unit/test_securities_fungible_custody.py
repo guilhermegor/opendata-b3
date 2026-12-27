@@ -98,12 +98,11 @@ def arranged_read_returns_every_column_declared_and(_patch_download: None) -> tu
     return df_out, set_source, set_declared
 
 
-def test_read_returns_every_column_declared_and_keyed_with_2_rows(
+def test_read_returns_every_column_declared_and_keyed_returns_2_rows(
     arranged_read_returns_every_column_declared_and: tuple,
 ) -> None:
-    """Read returns every column declared and keyed with 2 rows."""
+    """Read returns every column declared and keyed returns 2 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
-
     assert len(df_out) == 2
 
 
@@ -151,15 +150,13 @@ def df_out(_patch_download: None) -> pd.DataFrame:
     return BdiSecuritiesFungibleCustodyReader(_DATE).read()
 
 
-def test_text_dates_become_dates_and_isins_with_sbscrptn_deadline_of_the_first_row(
+def test_text_dates_become_dates_and_isins_sbscrptn_deadline_of_the_first_row_is_2026_12_28(
     df_out: pd.DataFrame,
 ) -> None:
-    """Text dates become dates and isins with sbscrptn deadline of the first row."""
+    """Text dates become dates and isins sbscrptn deadline of the first row is 2026 12 28."""
     assert df_out["SBSCRPTN_DEADLINE"].iloc[0] == date(2026, 12, 28)
 
 
-def test_text_dates_become_dates_and_isins_keep_with_isin_origin_of_the_first_row(
-    df_out: pd.DataFrame,
-) -> None:
-    """Text dates become dates and isins keep with isin origin of the first row."""
+def test_read_isin_origin_of_the_first_row_is_brcplgctf006_127(df_out: pd.DataFrame) -> None:
+    """Read isin origin of the first row is brcplgctf006 127."""
     assert df_out["ISIN_ORIGIN"].iloc[0] == "BRCPLGCTF006 127"

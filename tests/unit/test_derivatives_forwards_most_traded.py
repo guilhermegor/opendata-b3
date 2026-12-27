@@ -11,11 +11,11 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 from unittest.mock import Mock
 
 import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -63,25 +63,9 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {_RAW_ROWS}}}}}',
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve(
+        monkeypatch,
+        fn_body=lambda _str_url: bdi_body(_COLUMNS, str_values=_RAW_ROWS),
     )
 
 

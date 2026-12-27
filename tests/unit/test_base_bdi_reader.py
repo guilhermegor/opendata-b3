@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import page_number, serve
 
 from opendata_b3._internal.utils.retry import LogEmitter
 from opendata_b3._internal.utils.tabular_reader import ContractError, FileContract
@@ -88,23 +89,7 @@ def _patch_pages(monkeypatch: pytest.MonkeyPatch) -> None:
         1: _page([["PETR4", 1.5], ["VALE3", 2.5]]),
         2: _page([["ITUB4", 3.5], ["BBAS3", 4.5]]),
     }
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.rstrip("/").split("/")[-2])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(dict_pages.get(int_page, _page([])))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda str_url: dict_pages.get(page_number(str_url), _page([])))
 
 
 @pytest.fixture
@@ -514,22 +499,9 @@ def _page_wide(list_rows: list[list[object]], *, int_extra: int) -> bytes:
 
 def _patch_bytes(monkeypatch: pytest.MonkeyPatch, *, bytes_page: bytes) -> None:
     """Serve one fixed page for page 1 and an empty page afterwards."""
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,  # noqa: ARG001
-        bytes_payload: bytes | None = None,  # noqa: ARG001
-        str_content_type: str | None = None,  # noqa: ARG001
-    ) -> Path:
-        int_page = int(str_url.rstrip("/").split("/")[-2])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(bytes_page if int_page == 1 else _page([]))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve(
+        monkeypatch,
+        fn_body=lambda str_url: bytes_page if page_number(str_url) == 1 else _page([]),
     )
 
 

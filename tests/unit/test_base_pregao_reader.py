@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.http_downloader import url_filename
 from opendata_b3._internal.utils.tabular_reader import ContractError, FileContract
@@ -55,15 +56,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         Fixture used to replace the download seam at its own module boundary (where
         ``run`` looks it up).
     """
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(_FIXTURE_CSV)
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _str_url: _FIXTURE_CSV)
 
 
 @pytest.fixture

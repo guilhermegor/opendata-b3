@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
 from opendata_b3.search_trading_session._base_pregao_fixed_width_reader import (
@@ -84,12 +84,7 @@ def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_artifact: bytes) -> None:
     bytes_artifact : bytes
         What the "download" contains.
     """
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(bytes_artifact)
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _str_url: bytes_artifact)
 
 
 def test_read_orders_columns_by_the_layout(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.daily_bulletin import (
     BdiConsolidatedTradesAfterMktReader,
@@ -54,18 +55,13 @@ def dict_state(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     dict
         ``urls`` (requested, in order); ``bytes`` (the CSV served) a test may swap.
     """
-    dict_out: dict[str, object] = {"urls": [], "bytes": _csv()}
-
-    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        dict_out["urls"].append(str_url)  # type: ignore[attr-defined]
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        if "requestname" in str_url:
-            path_dest.write_text(_REQUEST_JSON, encoding="utf-8")
-        else:
-            path_dest.write_bytes(dict_out["bytes"])  # type: ignore[arg-type]
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    dict_out: dict[str, object] = {"bytes": _csv()}
+    dict_out["urls"] = serve(
+        monkeypatch,
+        fn_body=lambda str_url: (
+            _REQUEST_JSON.encode("utf-8") if "requestname" in str_url else dict_out["bytes"]
+        ),
+    )
     return dict_out
 
 

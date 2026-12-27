@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from datetime import date
 import io
-from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import PRIMITIVE_RISK_FACTORS
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
@@ -60,13 +60,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     str_text : str
         Content of the ``.txt`` the fake archive carries.
     """
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(_nested_zip(str_text))
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _str_url: _nested_zip(str_text))
 
 
 def test_read_puts_the_contract_columns_first_in_order(monkeypatch: pytest.MonkeyPatch) -> None:

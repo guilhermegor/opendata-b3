@@ -11,10 +11,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -31,11 +31,8 @@ _ROWS = [["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, None]]
 
 
 def _install_download(
-    monkeypatch: pytest.MonkeyPatch,
-    *,
-    list_rows: list[list[object]],
-    list_urls: list[str] | None = None,
-) -> None:
+    monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[object]]
+) -> list[str]:
     """Serve ``list_rows`` as page 1 of the endpoint and an empty page after it.
 
     Parameters
@@ -44,32 +41,13 @@ def _install_download(
         Fixture used to replace the download seam at its own module boundary.
     list_rows : list of list of object
         Positional rows of the single page.
-    list_urls : list of str, optional
-        When given, every requested URL is appended to it.
+
+    Returns
+    -------
+    list of str
+        Every requested URL, in order.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        if list_urls is not None:
-            list_urls.append(str_url)
-        int_page = int(str_url.rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": list_rows if int_page == 1 else [],
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    return serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages={1: json.dumps(list_rows)})
 
 
 @pytest.fixture
@@ -108,16 +86,14 @@ def test_reader_is_declared_paginated() -> None:
 
 def test_read_returns_every_fixture_row(monkeypatch: pytest.MonkeyPatch) -> None:
     """A one-row session costs two requests: the page, then the empty page that ends it."""
-    list_urls: list[str] = []
-    _install_download(monkeypatch, list_rows=_ROWS, list_urls=list_urls)
+    _install_download(monkeypatch, list_rows=_ROWS)
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
     assert len(df_out) == 1
 
 
 def test_read_requests_two_pages_then_stops(monkeypatch: pytest.MonkeyPatch) -> None:
     """A one-row session costs two requests: the page, then the empty page that ends it."""
-    list_urls: list[str] = []
-    _install_download(monkeypatch, list_rows=_ROWS, list_urls=list_urls)
+    list_urls = _install_download(monkeypatch, list_rows=_ROWS)
     BdiCnlValidLotsSettleReader(_DATE).read()
     assert [str_url.rsplit("/", 2)[1] for str_url in list_urls] == ["1", "2"]
 

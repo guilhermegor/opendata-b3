@@ -79,12 +79,12 @@ def test_the_blocking_issue_is_named(
     assert "#7" in capsys.readouterr().err
 
 
+def _boom(*_a: object, **_k: object) -> None:
+    raise gate.GateError("down")
+
+
 def test_main_fails_closed_on_api_error(monkeypatch: pytest.MonkeyPatch) -> None:
     """An unreadable issue list blocks the release."""
-
-    def _boom(*_a: object, **_k: object) -> None:
-        raise gate.GateError("down")
-
     monkeypatch.setattr(gate, "fetch_page", _boom)
     assert gate.main(["--new-version", "1.0.0", "--previous-version", "0.5.10"]) == 1
 

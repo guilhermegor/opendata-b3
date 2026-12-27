@@ -274,6 +274,10 @@ def test_the_catalog_issue_alone_is_not_a_drift_issue() -> None:
     assert drift.find_drift_issue([list_issues[0]]) is None
 
 
+def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
+    raise OSError("GitHub is down")
+
+
 def test_a_github_failure_does_not_redden_the_job(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -282,10 +286,6 @@ def test_a_github_failure_does_not_redden_the_job(
     The job reports by opening an issue rather than by failing, so a hiccup talking to GitHub must
     not turn a scheduled run red.
     """
-
-    def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
-        raise OSError("GitHub is down")
-
     monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
     monkeypatch.setattr(drift, "upsert_issue", _boom)
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
@@ -301,10 +301,6 @@ def test_a_github_failure_is_reported(
     The job reports by opening an issue rather than by failing, so a hiccup talking to GitHub must
     not turn a scheduled run red.
     """
-
-    def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
-        raise OSError("GitHub is down")
-
     monkeypatch.setattr(drift, "collect_drift", lambda: ["derivou"])
     monkeypatch.setattr(drift, "upsert_issue", _boom)
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")

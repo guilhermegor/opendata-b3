@@ -8,11 +8,13 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 from email.message import Message
+import functools
 from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError
 
 import pytest
+from served_downloads import SEAM
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_data import B3MonthlyTradingSummaryReader
@@ -68,17 +70,35 @@ def _page(str_company: str | None = None) -> str:
     )
 
 
+def _write_html(
+    str_url: str,
+    *,
+    path_dest: Path,
+    str_html: str,
+    list_requested: list[tuple[str, str, object]],
+    **kwargs: object,
+) -> Path:
+    list_requested.append((str_url, path_dest.name, kwargs.get("str_user_agent")))
+    path_dest.write_text(str_html, encoding="latin-1")
+    return path_dest
+
+
+def _refuse_with_redirect(str_url: str, *, cls_headers: Message, **_kwargs: object) -> Path:
+    cls_error = HTTPError(str_url, 302, "redirect blocked", cls_headers, BytesIO())
+    cls_error.close()
+    raise OSError("Failed to download") from cls_error
+
+
+def _time_out(str_url: str, **_kwargs: object) -> Path:
+    raise OSError("timed out")
+
+
 def _install(monkeypatch: pytest.MonkeyPatch, *, str_html: str) -> list[tuple[str, str, object]]:
     """Serve ``str_html`` and record each request's URL, file name and User-Agent."""
     list_requested: list[tuple[str, str, object]] = []
 
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        list_requested.append((str_url, path_dest.name, kwargs.get("str_user_agent")))
-        path_dest.write_text(str_html, encoding="latin-1")
-        return path_dest
-
     monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+        SEAM, functools.partial(_write_html, str_html=str_html, list_requested=list_requested)
     )
     return list_requested
 
@@ -159,23 +179,14 @@ def test_read_raises_b3_message_when_redirected_to_the_error_page(
         "FormConsultaExibeErros.asp?strMensagemErro=N%E3o+h%E1+Resumos+para+essa+Empresa%2E"
     )
 
-    def _refuse(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        cls_error = HTTPError(str_url, 302, "redirect blocked", cls_headers, BytesIO())
-        cls_error.close()
-        raise OSError("Failed to download") from cls_error
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _refuse)
+    monkeypatch.setattr(SEAM, functools.partial(_refuse_with_redirect, cls_headers=cls_headers))
     with pytest.raises(ValueError, match="Não há Resumos para essa Empresa"):
         _read("ZZZZ")
 
 
 def test_read_keeps_a_transport_failure_as_oserror(monkeypatch: pytest.MonkeyPatch) -> None:
     """A failure without a redirect stays an OSError."""
-
-    def _fail(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        raise OSError("timed out")
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fail)
+    monkeypatch.setattr(SEAM, _time_out)
     with pytest.raises(OSError, match="timed out"):
         _read()
 

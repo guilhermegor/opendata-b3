@@ -5,10 +5,12 @@ from __future__ import annotations
 import base64
 from datetime import date
 from decimal import Decimal
+import functools
 import json
 from pathlib import Path
 
 import pytest
+from served_downloads import SEAM
 
 from opendata_b3.market_data import B3ListedCashDividendsReader
 
@@ -28,30 +30,34 @@ _ROW = {
 }
 
 
+def _answer(
+    str_url: str,
+    *,
+    path_dest: Path,
+    dict_rows: dict[str, int],
+    list_requested: list[tuple[str, int]],
+    **_kwargs: object,
+) -> Path:
+    dict_req = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))
+    str_name, int_page = dict_req["tradingName"], dict_req["pageNumber"]
+    list_requested.append((str_name, int_page))
+    int_total = dict_rows[str_name]
+    dict_page = {"totalRecords": int_total, "totalPages": int_total}
+    list_results = [_ROW] if int_page <= int_total else []
+    path_dest.write_text(
+        json.dumps({"page": dict_page, "results": list_results}), encoding="utf-8"
+    )
+    return path_dest
+
+
 def _install(
     monkeypatch: pytest.MonkeyPatch, *, dict_rows: dict[str, int]
 ) -> list[tuple[str, int]]:
     """Serve ``dict_rows[name]`` rows per trading name, one row per page."""
     list_requested: list[tuple[str, int]] = []
 
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        dict_req = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))
-        str_name, int_page = dict_req["tradingName"], dict_req["pageNumber"]
-        list_requested.append((str_name, int_page))
-        int_total = dict_rows[str_name]
-        path_dest.write_text(
-            json.dumps(
-                {
-                    "page": {"totalRecords": int_total, "totalPages": int_total},
-                    "results": [_ROW] if int_page <= int_total else [],
-                }
-            ),
-            encoding="utf-8",
-        )
-        return path_dest
-
     monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+        SEAM, functools.partial(_answer, dict_rows=dict_rows, list_requested=list_requested)
     )
     return list_requested
 
@@ -111,8 +117,10 @@ def test_raw_pages_of_two_companies_are_kept_apart(
 ) -> None:
     """Two reads of different companies keep both; a name is made safe for a file."""
     _install(monkeypatch, dict_rows={"PETROBRAS": 1, "KLABIN S/A": 1})
-    for str_name in ("PETROBRAS", "KLABIN S/A", "PETROBRAS"):
+    _ = [
         B3ListedCashDividendsReader([str_name], path_raw=tmp_path).read()
+        for str_name in ("PETROBRAS", "KLABIN S/A", "PETROBRAS")
+    ]
     assert sorted(path.name for path in tmp_path.iterdir()) == [
         "b3_listed_cash_dividends_KLABIN%20S%2FA_page_0001.json",
         "b3_listed_cash_dividends_PETROBRAS_page_0001.json",

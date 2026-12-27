@@ -10,10 +10,10 @@ from datetime import date
 from decimal import Decimal
 import io
 import logging
-from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.retry import LogEmitter
 from opendata_b3.search_trading_session.derivatives_market_consideration_factors import (
@@ -38,11 +38,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("GL260205.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _str_url: buf_outer.getvalue())
 
 
 def test_build_url_uses_two_digit_year_date() -> None:

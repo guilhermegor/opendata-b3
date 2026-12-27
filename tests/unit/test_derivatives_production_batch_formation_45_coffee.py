@@ -12,11 +12,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
-import json
-from pathlib import Path
+import functools
 
 import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -60,32 +60,9 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
     Callable[[str], None]
         Call with the JSON text of ``values``; every page number gets the same body.
     """
-    dict_state = {"rows": _LIVE_ROWS}
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {dict_state["rows"]}}}}}',
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
-
-    def _set_rows(str_rows: str) -> None:
-        dict_state["rows"] = str_rows
-
-    return _set_rows
+    set_rows = functools.partial(serve_bdi, monkeypatch, list_columns=_COLUMNS, dict_pages={})
+    set_rows(str_other=_LIVE_ROWS)
+    return lambda str_rows: set_rows(str_other=str_rows)
 
 
 @pytest.fixture

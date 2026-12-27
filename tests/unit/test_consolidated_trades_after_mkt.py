@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.daily_bulletin import BdiConsolidatedTradesAfterMktReader
 
@@ -31,19 +31,13 @@ _REQUEST_JSON = '{"redirectUrl":"~/download?token=tok","token":"tok"}'
 @pytest.fixture
 def list_urls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Patch the download seam; return the URLs requested, in order."""
-    list_out: list[str] = []
-
-    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        list_out.append(str_url)
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        if "requestname" in str_url:
-            path_dest.write_text(_REQUEST_JSON, encoding="utf-8")
-        else:
-            path_dest.write_text(f"Status do Arquivo: Final\n{_HEADER}\n{_ROWS}", encoding="utf-8")
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
-    return list_out
+    str_table = f"Status do Arquivo: Final\n{_HEADER}\n{_ROWS}"
+    return serve(
+        monkeypatch,
+        fn_body=lambda str_url: (_REQUEST_JSON if "requestname" in str_url else str_table).encode(
+            "utf-8"
+        ),
+    )
 
 
 def test_read_requests_the_after_hours_file(list_urls: list[str]) -> None:

@@ -222,6 +222,10 @@ def test_an_unreadable_index_is_announced_as_skipped(
     assert "SKIPPED" in capsys.readouterr().out
 
 
+def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
+    raise OSError("GitHub is down")
+
+
 def test_a_github_failure_does_not_redden_the_job(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -230,10 +234,6 @@ def test_a_github_failure_does_not_redden_the_job(
     The job's whole contract is to report by opening an issue rather than by failing, so a hiccup
     talking to GitHub must not turn a scheduled run red.
     """
-
-    def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
-        raise OSError("GitHub is down")
-
     monkeypatch.setattr(check_bdi_catalog, "collect_divergence", lambda: ["divergiu"])
     monkeypatch.setattr(check_bdi_catalog, "upsert_issue", _boom)
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
@@ -249,10 +249,6 @@ def test_a_github_failure_is_reported(
     The job's whole contract is to report by opening an issue rather than by failing, so a hiccup
     talking to GitHub must not turn a scheduled run red.
     """
-
-    def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
-        raise OSError("GitHub is down")
-
     monkeypatch.setattr(check_bdi_catalog, "collect_divergence", lambda: ["divergiu"])
     monkeypatch.setattr(check_bdi_catalog, "upsert_issue", _boom)
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")

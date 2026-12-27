@@ -10,9 +10,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
 import pytest
+from served_downloads import bdi_body, page_number, serve
 
 from opendata_b3._internal.config.contracts import (
     BDI_CONSOLIDATED_TRADES_DERIVATIVES,
@@ -51,6 +51,13 @@ _ROWS_AFTER = [
 ]  # fmt: skip
 
 
+def _table_body(str_url: str) -> bytes:
+    bool_after = "DerivativesAfter" in str_url
+    list_cols = _COLS_AFTER if bool_after else _COLS
+    list_rows = (_ROWS_AFTER if bool_after else _ROWS) if page_number(str_url) == 1 else []
+    return bdi_body(list_cols, str_values=json.dumps(list_rows))
+
+
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Serve each reader's excerpt as one page and then an empty one.
@@ -60,27 +67,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        bool_after = "DerivativesAfter" in str_url
-        list_cols = _COLS_AFTER if bool_after else _COLS
-        list_rows = (_ROWS_AFTER if bool_after else _ROWS) if int_page == 1 else []
-        dict_table = {"columns": [{"name": str_col} for str_col in list_cols], "values": list_rows}
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=_table_body)
 
 
 def test_regular_reader_targets_its_endpoint() -> None:

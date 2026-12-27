@@ -432,7 +432,7 @@ def _pick_known_sheet(
     """
     dict_by_lower = {s.casefold(): s for s in list_sheets}
     iter_matches = (dict_by_lower.get(str_known.casefold()) for str_known in tuple_known_names)
-    str_match = next((match for match in iter_matches if match is not None), None)
+    str_match = next((str_item for str_item in iter_matches if str_item is not None), None)
     if str_match is None:
         raise ContractError(
             [

@@ -338,7 +338,9 @@ def _build_request(
     return request.Request(  # noqa: S310
         str_url,
         data=bytes_payload,
-        headers={name: value for name, value in tuple_headers if value is not None},
+        headers={
+            str_name: str_value for str_name, str_value in tuple_headers if str_value is not None
+        },
         method="GET" if bytes_payload is None else "POST",
     )
 

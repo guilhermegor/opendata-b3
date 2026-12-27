@@ -33,6 +33,7 @@ import functools
 import http.client
 import io
 import itertools
+import operator
 import re
 import struct
 from urllib import error, request
@@ -217,6 +218,9 @@ def _get_range(
     str_url: str, *, str_range: str, int_timeout_s: int
 ) -> tuple[int, dict[str, str], bytes]:
     """Request one byte range and return ``(status, headers, body)``, refusing non-206 answers.
+
+    The status is checked before the body is read, so a server that ignores ``Range`` costs one
+    header, not the archive.
 
     Parameters
     ----------
@@ -525,7 +529,7 @@ def list_members(
     str_url : str
         Archive URL (``http``/``https``, public host).
     cls_retry_policy : RetryPolicy, optional
-        Retry schedule for transient failures.
+        Retry schedule for transient failures; ``None`` uses 3 attempts, 2 s exponential.
 
     Returns
     -------
@@ -543,7 +547,7 @@ def list_members(
         _members_in_tail(str_url, int_tail=int_tail, cls_retry_policy=cls_retry_policy)
         for int_tail in _TAIL_SIZES
     )
-    list_found = next((found for found in iter_listings if found is not None), None)
+    list_found = next((list_item for list_item in iter_listings if list_item is not None), None)
     if list_found is None:
         raise RemoteZipError(f"central directory of {str_url!r} not found in the last 1 MB")
     return list_found
@@ -792,11 +796,14 @@ def _skip_local_header(
     bytes
         The compressed data.
     """
-    iter_stripped = (
-        _strip_local_header(bytes_head, str_name=str_name)
-        for bytes_head in itertools.accumulate(iter_blocks)
+    fn_strip = functools.partial(_strip_local_header, str_name=str_name)
+    yield from itertools.islice(
+        filter(
+            functools.partial(operator.is_not, None),
+            map(fn_strip, itertools.accumulate(iter_blocks)),
+        ),
+        1,
     )
-    yield from itertools.islice((data for data in iter_stripped if data is not None), 1)
     yield from iter_blocks
 
 
@@ -912,6 +919,9 @@ def iter_member(
     cls_retry_policy: RetryPolicy | None = None,
 ) -> Generator[bytes, None, None]:
     """Stream one member's decompressed bytes, requesting its blocks only as they are consumed.
+
+    A caller that stops iterating (or closes the generator) makes no further request, so reading
+    just the head of a 100 MB member costs one small request.
 
     Parameters
     ----------

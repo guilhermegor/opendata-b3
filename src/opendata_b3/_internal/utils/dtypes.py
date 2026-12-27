@@ -426,6 +426,8 @@ def apply_dtypes(
     )
     convert_columns(df_typed, list_cols=list_date_cols, fn_convert=_to_date_series)
     convert_columns(
-        df_typed, list_cols=list_decimal_cols, fn_convert=lambda series: series.map(_to_decimal)
+        df_typed,
+        list_cols=list_decimal_cols,
+        fn_convert=lambda series_raw: series_raw.map(_to_decimal),
     )
     return df_typed

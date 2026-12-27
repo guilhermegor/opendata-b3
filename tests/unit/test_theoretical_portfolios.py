@@ -97,13 +97,13 @@ def test_reader_types_weights_as_decimal_and_counts_as_int(
     df_out = IbovTheoreticalPortfolioReader().read()
     row = df_out.iloc[0]
     assert row["PART"] == Decimal("0.567")
-    assert row["REDUTOR"] == Decimal("387524523.57429261")
-    assert row["QTDE_TEORICA"] == 478975645
-    assert str(df_out["QTDE_TEORICA"].dtype) == "Int64"
-    assert row["QUANTIDADE_TEORICA_TOTAL"] == 107227765143
-    assert row["INFERIDO_DATA"] == date(2026, 12, 8)
-    assert row["TIPO"] == "ON NM"
-    assert df_out["INFERIDO_PART_ACUM"].isna().all()
+    assert row["REDUCTOR"] == Decimal("387524523.57429261")
+    assert row["THEORICAL_QTY"] == 478975645
+    assert str(df_out["THEORICAL_QTY"].dtype) == "Int64"
+    assert row["HEADER_THEORICAL_QTY"] == 107227765143
+    assert row["DATE"] == date(2026, 12, 8)
+    assert row["TYPE"] == "ON NM"
+    assert df_out["PART_ACUM"].isna().all()
 
 
 def test_reader_raises_when_rows_differ_from_declared_total(

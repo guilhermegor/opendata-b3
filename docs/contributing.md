@@ -56,7 +56,8 @@ invente um nome.
 
 - **API JSON, XML BVBG e CSV com tags FIX:** o identificador da fonte em `UPPER_SNAKE`
   (`TckrSymb` vira `TCKR_SYMB`, `SecurityIDSource` vira `SECURITY_IDSOURCE`). Num caminho XML vale
-  a abreviação que o layout UP2DATA da B3 dá ao campo.
+  a abreviação que o layout UP2DATA da B3 dá ao campo. Chave JSON que existe no cabeçalho
+  e nas linhas ganha o prefixo `HEADER_` na do cabeçalho (`HEADER_THEORICAL_QTY`).
 - **TXT posicional e página web,** que não têm identificador: `UPPER_SNAKE` do rótulo em português
   do layout ou da página, sem acentos e **com as preposições** (`Limite de Liquidez` vira
   `LIMITE_DE_LIQUIDEZ`). `(+)` e `(-)` viram `MAIS` e `MENOS`; erros de grafia da B3 ficam.
@@ -66,6 +67,13 @@ invente um nome.
   significado (`Sales` traz a participação das compras), a coluna diz o que contém e a página
   mostra o identificador da B3 ao lado dela. Vale para `BdiDiOver`, `BdiEconomicIndicators`,
   `BdiHistoricalExchange`, `BdiStock`, `BdiSharesInvesVolum` e `BdiSharesInvesVolumMonthly`.
+
+## Fontes sem layout e fontes descontinuadas
+
+- **Sem layout público:** o dado não deixa de ser publicado. Procure mais no site da B3; se não
+  houver nada, infira o contrato a partir dos dados e mostre a evidência na página.
+- **Descontinuada depois de publicada aqui:** o _reader_ continua no pacote, com um aviso na página
+  e um _warning_ no log em tempo de execução. O layout histórico é validado contra os dados.
 
 ## Verificando o pacote construído
 

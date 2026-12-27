@@ -5,15 +5,15 @@ proxy itself returns (``results[]`` rows plus the ``header`` totals), captured l
 2026-12-08 for ``IBOV`` (76 assets), ``IBRA`` (148) and ``IBXL`` (50). The three indices share
 one shape, so the three theoretical-portfolio contracts list the same columns.
 
-Names are the source's own: the Portuguese labels of B3's index page, upper-snake, accents
-stripped (``Código`` -> ``CODIGO``, ``Qtde. Teórica`` -> ``QTDE_TEORICA``, ``Part. (%)`` ->
-``PART``). The ``header`` totals ``Quantidade Teórica Total`` and ``Redutor`` travel on every
-row. Fields the page has no label for are ``INFERIDO_``: the portfolio date (``header.date``),
-the index code sent in the request, and the always-null ``partAcum`` / ``segment``.
+Names are the JSON keys in ``UPPER_SNAKE`` (``cod`` -> ``COD``, ``theoricalQty`` ->
+``THEORICAL_QTY``, B3's spelling). The ``header`` values ``date``, ``reductor`` and
+``theoricalQty`` travel on every row; ``theoricalQty`` exists in the header and in the rows, so
+the header one is ``HEADER_THEORICAL_QTY``. ``INFERIDO_INDICE``, the index code sent in the
+request, is in no response, so it keeps the ``INFERIDO_`` prefix.
 
 This is a **subset** contract (``bool_full_column=False``): it requires the columns every row
-carries. ``INFERIDO_SEGMENTO`` and ``INFERIDO_PART_ACUM`` are always null in the live source
-today, so they are typed but not required.
+carries. ``SEGMENT`` and ``PART_ACUM`` are always null in the live source today, so they are
+typed but not required.
 """
 
 from __future__ import annotations
@@ -25,15 +25,15 @@ THEORETICAL_PORTFOLIO_IBOV = FileContract(
     "Ibovespa Theoretical Portfolio",
     "theoretical_portfolio_ibov",
     (
-        "INFERIDO_DATA",
+        "DATE",
         "INFERIDO_INDICE",
-        "CODIGO",
-        "ACAO",
-        "TIPO",
+        "COD",
+        "ASSET",
+        "TYPE",
         "PART",
-        "QTDE_TEORICA",
-        "QUANTIDADE_TEORICA_TOTAL",
-        "REDUTOR",
+        "THEORICAL_QTY",
+        "HEADER_THEORICAL_QTY",
+        "REDUCTOR",
     ),
     (),
 )

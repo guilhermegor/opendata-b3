@@ -11,7 +11,7 @@ Branch: `refactor/320-source-column-names`.
 - [x] `market_files`: série de atualização da pesquisa por pregão
 - [x] Leitores do BDI: nomes mantidos, identificador da B3 ao lado da coluna nas páginas
 - [x] Mesmos quadros nas _fixtures_, antes e depois, a menos dos nomes
-- [ ] Carteiras teóricas (chaves do JSON): depois do #412
+- [x] Carteiras teóricas (chaves do JSON): depois do #412
 
 ## Decisões
 

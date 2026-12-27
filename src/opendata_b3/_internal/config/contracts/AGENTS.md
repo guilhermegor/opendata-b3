@@ -23,7 +23,9 @@ Never translate or invent a name.
 
 - **JSON API, BVBG XML, FIX-tag CSV**: the source identifier in `UPPER_SNAKE`
   (`TckrSymb` → `TCKR_SYMB`, `SecurityIDSource` → `SECURITY_IDSOURCE`), converted mechanically by
-  `pascal_to_upper_snake`. An XML path uses the abbreviation B3's UP2DATA layout gives the field.
+  `pascal_to_upper_snake`. A JSON key present both in the header and in the rows takes
+  `HEADER_` on the header one (`HEADER_THEORICAL_QTY`). An XML path uses the abbreviation
+  B3's UP2DATA layout gives the field.
 - **Positional TXT and web pages**, which have no identifier: `UPPER_SNAKE` of the Portuguese
   label in B3's layout or page, accents stripped, **prepositions kept** (`Limite de Liquidez` →
   `LIMITE_DE_LIQUIDEZ`). `(+)` / `(-)` become `MAIS` / `MENOS`; B3's own typos stay.
@@ -35,6 +37,13 @@ Never translate or invent a name.
   `dict_field_renames`, and the dataset's page shows B3's identifier next to it. It covers
   `BdiDiOver`, `BdiEconomicIndicators`, `BdiHistoricalExchange`, `BdiStock`,
   `BdiSharesInvesVolum` and `BdiSharesInvesVolumMonthly`.
+
+## Sources with no layout, and discontinued sources (#320)
+
+- **No public layout**: the data is still published. Search B3's site further; when there is
+  nothing, infer the contract from the data and show the evidence on the page.
+- **Discontinued after it shipped here**: the reader stays in the package, with a notice on its
+  page and a warning in the log at run time. The historical layout is validated against the data.
 
 ## ⛔ FIRST: confirm the layout source WITH THE USER, before writing the file
 

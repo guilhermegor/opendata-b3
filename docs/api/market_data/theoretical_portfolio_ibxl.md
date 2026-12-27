@@ -27,5 +27,5 @@ a B3 usa para o IBrX 50 é `IBXL`; a semente `stpstone` chama o conjunto de `ibr
 from opendata_b3.market_data import Ibrx50TheoreticalPortfolioReader
 
 df = Ibrx50TheoreticalPortfolioReader().read()
-print(df[["CODIGO", "PART"]].head())
+print(df[["COD", "PART"]].head())
 ```

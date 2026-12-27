@@ -9,9 +9,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
@@ -84,13 +84,7 @@ def _nested(dict_members: dict[str, str]) -> bytes:
 
 def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_zip: bytes) -> None:
     """Make the download seam write ``bytes_zip`` instead of hitting the network."""
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:  # noqa: ARG001
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(bytes_zip)
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve_downloads(monkeypatch, fn_answer=lambda _url: bytes_zip)
 
 
 @pytest.fixture

@@ -22,9 +22,9 @@ from datetime import date
 from decimal import Decimal
 import io
 from pathlib import Path
-import shutil
 import zipfile
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
@@ -41,12 +41,7 @@ _SESSION = date(2026, 7, 29)
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IN.zip`` where the reader expects it."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        shutil.copy(_FIXTURE, path_dest)
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    serve_downloads(monkeypatch, fn_answer=lambda _url: _FIXTURE.read_bytes())
 
 
 @pytest.fixture

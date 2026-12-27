@@ -8,14 +8,13 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-import shutil
 from xml.etree.ElementTree import Element, SubElement  # noqa: S405 - build only
 import zipfile
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
-from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import EquitiesFeePublicInformationReader
 from opendata_b3.search_trading_session.equities_fee_public_information import _flatten_group
 
@@ -25,12 +24,7 @@ _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 def _serve(monkeypatch: pytest.MonkeyPatch, *, path_zip: Path) -> None:
     """Patch the download seam to drop ``path_zip`` where the reader expects the download."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        shutil.copy(path_zip, path_dest)
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    serve_downloads(monkeypatch, fn_answer=lambda _url: path_zip.read_bytes())
 
 
 def _read(monkeypatch: pytest.MonkeyPatch, *, date_ref: date) -> pd.DataFrame:

@@ -11,9 +11,8 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-import json
-from pathlib import Path
 
+from _downloads import page_number, serve_downloads, table_body
 import pandas as pd
 import pytest
 
@@ -51,26 +50,11 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": _PAGES.get(int_page, []),
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve_downloads(
+        monkeypatch,
+        fn_answer=lambda str_url: table_body(
+            _COLUMNS, list_rows=_PAGES.get(page_number(str_url), [])
+        ),
     )
 
 

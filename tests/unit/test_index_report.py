@@ -13,14 +13,13 @@ from decimal import Decimal
 import io
 from pathlib import Path
 import re
-import shutil
 import zipfile
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import INDEX_REPORT
-from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import IndexReportReader
 
 
@@ -31,12 +30,7 @@ _SESSION = date(2026, 12, 4)
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IR.zip`` where the reader expects it."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        shutil.copy(_FIXTURE, path_dest)
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    serve_downloads(monkeypatch, fn_answer=lambda _url: _FIXTURE.read_bytes())
 
 
 def test_build_url_is_date_addressed() -> None:
@@ -261,11 +255,7 @@ def _fixture_without(monkeypatch: pytest.MonkeyPatch, *, tuple_blocks: tuple[str
     with zipfile.ZipFile(buf_outer, "w") as cls_outer:
         cls_outer.writestr("IR261204.zip", buf_inner.getvalue())
 
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
 
 
 @pytest.mark.parametrize(

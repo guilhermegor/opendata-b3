@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import unicodedata
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
@@ -69,15 +70,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, str_html: str) -> None:
     str_html : str
         The page the reader will "download".
     """
-
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(str_html, encoding="utf-8")
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve_downloads(monkeypatch, fn_answer=lambda _url: str_html.encode("utf-8"))
 
 
 def _read(monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, str_fixture: str):  # noqa: ANN202

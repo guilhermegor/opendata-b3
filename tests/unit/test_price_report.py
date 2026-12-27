@@ -22,14 +22,13 @@ from decimal import Decimal
 import io
 from pathlib import Path
 import re
-import shutil
 import zipfile
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
 from opendata_b3._internal.config.contracts import PRICE_REPORT
-from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import PriceReportReader
 
 
@@ -40,12 +39,7 @@ _SESSION = date(2026, 12, 7)
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``PR.zip`` where the reader expects it."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        shutil.copy(_FIXTURE, path_dest)
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    serve_downloads(monkeypatch, fn_answer=lambda _url: _FIXTURE.read_bytes())
 
 
 @pytest.fixture
@@ -309,11 +303,7 @@ def _serve_edited(monkeypatch: pytest.MonkeyPatch, *, fn_edit: Callable[[str], s
     with zipfile.ZipFile(buf_outer, "w") as cls_outer:
         cls_outer.writestr("PR261207.zip", buf_inner.getvalue())
 
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    serve_downloads(monkeypatch, fn_answer=lambda _url: buf_outer.getvalue())
 
 
 def test_a_file_missing_records_it_declares_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:

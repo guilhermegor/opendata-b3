@@ -15,8 +15,8 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+from _downloads import serve_downloads
 import pandas as pd
 import pytest
 
@@ -52,21 +52,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         }
     }
 
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps(dict_payload).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve_downloads(monkeypatch, fn_answer=lambda _url: json.dumps(dict_payload).encode("utf-8"))
 
 
 @pytest.fixture

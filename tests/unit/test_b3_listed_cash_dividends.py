@@ -116,3 +116,17 @@ def test_raw_pages_of_two_companies_are_kept_apart(
         "b3_listed_cash_dividends_KLABIN%20S%2FA_page_0001.json",
         "b3_listed_cash_dividends_PETROBRAS_page_0001.json",
     ]
+
+
+def test_raw_pages_of_a_repeated_name_are_all_kept(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A name listed twice is fetched twice; the second response does not replace the first."""
+    _install(monkeypatch, {"PETROBRAS": 1})
+    df_out = B3ListedCashDividendsReader(["PETROBRAS", "PETROBRAS"], path_raw=tmp_path).read()
+
+    assert len(df_out) == 2
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "b3_listed_cash_dividends_PETROBRAS+1_page_0001.json",
+        "b3_listed_cash_dividends_PETROBRAS_page_0001.json",
+    ]

@@ -18,7 +18,10 @@ import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
-from opendata_b3.warranties import WarrantiesBrSovereignBondsReader
+from opendata_b3.warranties import (
+    WarrantiesBrSovereignBondsReader,
+    WarrantiesInternationalSecuritiesReader,
+)
 from opendata_b3.warranties.warranties_br_sovereign_bonds import (
     WARRANTIES_PAGE_URL,
     find_workbook_zip_url,
@@ -277,9 +280,12 @@ def test_two_readers_sharing_a_zip_name_keep_both_downloads(
     """B3 names the ZIP of two readers alike; page, ZIP and workbooks stay apart."""
     _fake_downloads(monkeypatch)
     WarrantiesBrSovereignBondsReader(path_raw=tmp_path).read()
+    WarrantiesInternationalSecuritiesReader()._download_workbooks(
+        WARRANTIES_PAGE_URL, lambda _: _ZIP_URL, tmp_path, "warranties_international_securities"
+    )
 
     assert sorted(p.name for p in tmp_path.iterdir() if p.name != "book.xlsx") == [
-        "warranties_br_sovereign_bonds_C\u00f3digos de T\u00edtulos.zip",
-        "warranties_br_sovereign_bonds_page.html",
-        "warranties_br_sovereign_bonds_workbook",
+        f"{str_key}_{str_name}"
+        for str_key in ("warranties_br_sovereign_bonds", "warranties_international_securities")
+        for str_name in ("C\u00f3digos de T\u00edtulos.zip", "page.html", "workbook")
     ]

@@ -147,13 +147,16 @@ class B3ListedCashDividendsReader(_BaseListedCompaniesReader):
             list_rows: list[dict[str, object]] = []
             list_pages: list[Path] = []
             str_url = ""
-            for str_name in self.trading_names:
+            for int_idx, str_name in enumerate(self.trading_names):
+                int_repeat = self.trading_names[:int_idx].count(str_name)
                 list_name_rows, list_name_pages, str_name_url = self._read_pages(
                     fn_download,
                     path_dir,
                     {"tradingName": str_name},
                     # quoted: B3 names hold spaces and slashes, invalid in a file name.
-                    f"{self.str_source_key}_{quote(str_name, safe='')}",
+                    # A name listed twice is fetched twice, so its second file gets "+1".
+                    f"{self.str_source_key}_{quote(str_name, safe='')}"
+                    + (f"+{int_repeat}" if int_repeat else ""),
                 )
                 self._check_fields(list_name_rows)
                 list_rows.extend({**row, "tradingName": str_name} for row in list_name_rows)

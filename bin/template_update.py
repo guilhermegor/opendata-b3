@@ -639,19 +639,10 @@ def main(list_argv: list) -> int:
             0 for a dry run, a self-skip or a clean apply; 1 when ``--apply`` could not finish.
     """
     path_root, path_blueprintx, bool_apply = _parse_args(list_argv)
-    str_skip = drift.managed_sources(path_root, path_blueprintx=path_blueprintx)[2]
-    if str_skip is not None:
-        print(str_skip)
-        return 0
-    str_commit = drift.read_commit(path_root)
-    if str_commit is None or not drift.commit_known(path_blueprintx, str_commit=str_commit):
-        print(
-            f"SKIPPED update: the stamped blueprintx_commit ({str_commit}) is missing or not in "
-            f"{path_blueprintx}, so there is no merge base. Nothing was changed."
-        )
-        return 0
     if not bool_apply:
         return _update(path_root, path_blueprintx=path_blueprintx, bool_apply=False)
+    if _find_base(path_root, path_blueprintx=path_blueprintx) is None:
+        return 0
     path_lock = _attempts_file(path_root, str_branch="lock")
     try:
         path_lock.touch(exist_ok=False)
@@ -667,25 +658,63 @@ def main(list_argv: list) -> int:
         path_lock.unlink()
 
 
-def _update(path_root: pathlib.Path, *, path_blueprintx: pathlib.Path, bool_apply: bool) -> int:
+def _find_base(
+    path_root: pathlib.Path, *, path_blueprintx: pathlib.Path | None
+) -> tuple[str, dict[str, str], str] | None:
+    """Resolve what an update starts from, or print why there is nothing to start from.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+    path_blueprintx : pathlib.Path or None
+        Root of a BlueprintX checkout, or ``None`` when none was given.
+
+    Returns
+    -------
+    tuple[str, dict[str, str], str] or None
+            The tier, the managed files and their sources, and the stamped commit, which the
+            checkout knows; ``None`` after printing the reason for the skip.
+    """
+    str_tier, dict_sources, str_skip = drift.managed_sources(
+        path_root, path_blueprintx=path_blueprintx
+    )
+    if str_skip is not None:
+        print(str_skip)
+        return None
+    str_commit = drift.read_commit(path_root)
+    if str_commit is None or not drift.commit_known(path_blueprintx, str_commit=str_commit):
+        print(
+            f"SKIPPED update: the stamped blueprintx_commit ({str_commit}) is missing or not in "
+            f"{path_blueprintx}, so there is no merge base. Nothing was changed."
+        )
+        return None
+    return str_tier, dict_sources, str_commit
+
+
+def _update(
+    path_root: pathlib.Path, *, path_blueprintx: pathlib.Path | None, bool_apply: bool
+) -> int:
     """Plan the update and print it; with ``bool_apply``, perform it.
 
     Parameters
     ----------
     path_root : pathlib.Path
-        The project root, with a stamp the checkout knows.
-    path_blueprintx : pathlib.Path
-        Root of a BlueprintX checkout.
+        The project root.
+    path_blueprintx : pathlib.Path or None
+        Root of a BlueprintX checkout, or ``None`` when none was given.
     bool_apply : bool
         Write the plan. The caller holds the lock, from before the plan to after the stamp.
 
     Returns
     -------
     int
-            0 for a dry run or a clean apply; 1 when the apply could not finish.
+            0 for a dry run, a self-skip or a clean apply; 1 when the apply could not finish.
     """
-    str_tier, dict_sources, _ = drift.managed_sources(path_root, path_blueprintx=path_blueprintx)
-    str_commit = drift.read_commit(path_root)
+    tuple_base = _find_base(path_root, path_blueprintx=path_blueprintx)
+    if tuple_base is None:
+        return 0
+    str_tier, dict_sources, str_commit = tuple_base
     list_unmapped = drift.unmapped_relpaths(
         path_root, path_blueprintx=path_blueprintx, str_tier=str_tier
     )

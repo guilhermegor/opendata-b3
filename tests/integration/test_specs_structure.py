@@ -1,0 +1,116 @@
+"""Integration tests for ``bin/check_specs_structure.sh``, run as a subprocess."""
+
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "bin" / "check_specs_structure.sh"
+_BASH = shutil.which("bash") or "bash"
+
+
+@pytest.fixture
+def path_feature(tmp_path: Path) -> Path:
+    """Return the only feature of a valid ``.specs/`` tree.
+
+    Returns
+    -------
+    pathlib.Path
+        The feature directory, with a design, a tracker and two PR bodies.
+    """
+    path_feature = tmp_path / ".specs" / "features" / "one-thing"
+    path_feature.mkdir(parents=True)
+    (tmp_path / ".specs" / "CLAUDE.md").write_bytes(b"@AGENTS.md\n")
+    (path_feature / "design.md").write_bytes(b"# One thing\n")
+    (path_feature / "tasks.md").write_bytes(b"- [ ] a\n-  [~] feat/b\n1.\t[x] c\n")
+    (path_feature / "pr.md").write_bytes(b"body\n")
+    (path_feature / "pr-1-ready.md").write_bytes(b"body\n")
+    return path_feature
+
+
+def _check(*tuple_args: str) -> subprocess.CompletedProcess:
+    """Run the script and return its status, with both streams in ``stdout``.
+
+    Parameters
+    ----------
+    *tuple_args : str
+        The script's arguments.
+
+    Returns
+    -------
+    subprocess.CompletedProcess
+        The finished run.
+    """
+    return subprocess.run(  # noqa: S603 - fixed argv
+        [_BASH, str(_SCRIPT), *tuple_args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        check=False,
+    )
+
+
+def test_a_valid_tree_passes(path_feature: Path) -> None:
+    """Task markers may follow several spaces or a tab, as Markdown allows."""
+    cls_run = _check("--root", str(path_feature.parents[2]))
+
+    assert (cls_run.returncode, "layout is valid" in cls_run.stdout) == (0, True)
+
+
+def test_a_word_that_starts_with_pr_is_no_pr_body(path_feature: Path) -> None:
+    """A feature may keep a page such as ``pricing.md``."""
+    (path_feature / "pricing.md").write_bytes(b"prices\n")
+
+    assert _check("--root", str(path_feature.parents[2])).returncode == 0
+
+
+@pytest.mark.parametrize("str_name", ["pr.old.md", "pr_draft.md", "pr-1.md", "PR.md"])
+def test_a_malformed_pr_body_name_is_refused(path_feature: Path, *, str_name: str) -> None:
+    """Only ``pr.md`` and ``pr-<N>-<slug>.md`` name a PR body."""
+    (path_feature / "pr.md").unlink()
+    (path_feature / str_name).write_bytes(b"body\n")
+    cls_run = _check("--root", str(path_feature.parents[2]))
+
+    assert (cls_run.returncode, f"{str_name} is not pr.md or" in cls_run.stdout) == (1, True)
+
+
+@pytest.mark.parametrize("str_task", ["- [?] a", "-  [?] a", "-\t[?] a", "-  [~] agent-7"])
+def test_an_invalid_task_marker_is_refused(path_feature: Path, *, str_task: str) -> None:
+    """More space after the list marker does not hide a bad marker."""
+    (path_feature / "tasks.md").write_bytes(f"{str_task}\n".encode())
+    cls_run = _check("--root", str(path_feature.parents[2]))
+
+    assert (cls_run.returncode, "markers are [ ]" in cls_run.stdout) == (1, True)
+
+
+@pytest.mark.parametrize("str_name", ["features", "backlog", "_lessons"])
+def test_a_file_in_place_of_a_directory_is_refused(tmp_path: Path, *, str_name: str) -> None:
+    """The checks of a directory's content would otherwise be skipped."""
+    (tmp_path / ".specs").mkdir()
+    (tmp_path / ".specs" / "CLAUDE.md").write_bytes(b"@AGENTS.md\n")
+    (tmp_path / ".specs" / str_name).write_bytes(b"")
+    cls_run = _check("--root", str(tmp_path))
+
+    assert (cls_run.returncode, f".specs/{str_name} is not a directory" in cls_run.stdout) == (
+        1,
+        True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("tuple_args", "str_diagnostic"),
+    [
+        (("--root",), "--root needs an existing directory (got '')"),
+        (("--root", "no-such-dir"), "--root needs an existing directory (got 'no-such-dir')"),
+        (("extra",), "unexpected argument 'extra'"),
+    ],
+)
+def test_malformed_arguments_are_refused(
+    tuple_args: tuple[str, ...], *, str_diagnostic: str
+) -> None:
+    """A bad command line is an error of its own, and the message names the argument."""
+    cls_run = _check(*tuple_args)
+
+    assert (cls_run.returncode, str_diagnostic in cls_run.stdout) == (2, True)

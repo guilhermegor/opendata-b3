@@ -37,7 +37,7 @@ def test_no_divergence_when_both_sides_agree() -> None:
     )
 
 
-def test_a_table_b3_publishes_and_the_catalog_omits_is_reported() -> None:
+def test_an_omitted_table_is_one_finding() -> None:
     """A newly published table is flagged — this is the gap the audit found 32 of.
 
     Nothing else in the repository can see it: no reader breaks, no test fails, the backlog just
@@ -46,30 +46,70 @@ def test_a_table_b3_publishes_and_the_catalog_omits_is_reported() -> None:
     list_out = catalog_divergence(
         frozenset({"A", "NovaTabela"}), frozenset_catalogued=frozenset({"A"})
     )
-
     assert len(list_out) == 1
+
+
+def test_an_omitted_table_is_named() -> None:
+    """A newly published table is flagged — this is the gap the audit found 32 of.
+
+    Nothing else in the repository can see it: no reader breaks, no test fails, the backlog just
+    quietly does not mention the dataset.
+    """
+    list_out = catalog_divergence(
+        frozenset({"A", "NovaTabela"}), frozenset_catalogued=frozenset({"A"})
+    )
     assert "NovaTabela" in list_out[0]
+
+
+def test_an_omitted_table_is_called_absent() -> None:
+    """A newly published table is flagged — this is the gap the audit found 32 of.
+
+    Nothing else in the repository can see it: no reader breaks, no test fails, the backlog just
+    quietly does not mention the dataset.
+    """
+    list_out = catalog_divergence(
+        frozenset({"A", "NovaTabela"}), frozenset_catalogued=frozenset({"A"})
+    )
     assert "ausente" in list_out[0]
 
 
-def test_a_catalogued_table_b3_dropped_is_reported() -> None:
+def test_a_dropped_table_is_one_finding() -> None:
     """The reverse direction is a real signal too: a retired table, or a reader now reading air."""
     list_out = catalog_divergence(
         frozenset({"A"}), frozenset_catalogued=frozenset({"A", "Aposentada"})
     )
-
     assert len(list_out) == 1
+
+
+def test_a_dropped_table_is_named() -> None:
+    """The reverse direction is a real signal too: a retired table, or a reader now reading air."""
+    list_out = catalog_divergence(
+        frozenset({"A"}), frozenset_catalogued=frozenset({"A", "Aposentada"})
+    )
     assert "Aposentada" in list_out[0]
 
 
-def test_both_directions_are_reported_together_and_sorted() -> None:
+def test_both_directions_are_reported_together() -> None:
     """Every divergence is reported at once, in a stable order, so the issue body stays quiet."""
     list_out = catalog_divergence(
         frozenset({"Zeta", "Alfa"}), frozenset_catalogued=frozenset({"Beta", "Alfa"})
     )
-
     assert len(list_out) == 2
+
+
+def test_the_first_finding_names_the_omitted_table() -> None:
+    """Every divergence is reported at once, in a stable order, so the issue body stays quiet."""
+    list_out = catalog_divergence(
+        frozenset({"Zeta", "Alfa"}), frozenset_catalogued=frozenset({"Beta", "Alfa"})
+    )
     assert "Zeta" in list_out[0]  # additions first, then removals
+
+
+def test_the_second_finding_names_the_dropped_table() -> None:
+    """Every divergence is reported at once, in a stable order, so the issue body stays quiet."""
+    list_out = catalog_divergence(
+        frozenset({"Zeta", "Alfa"}), frozenset_catalogued=frozenset({"Beta", "Alfa"})
+    )
     assert "Beta" in list_out[1]
 
 
@@ -93,11 +133,15 @@ def test_published_tables_raises_on_an_empty_index() -> None:
         published_tables([{"name": "Vazia", "tables": {}}])
 
 
-def test_the_issue_body_carries_the_marker_that_finds_it_again() -> None:
+def test_the_issue_body_carries_the_marker() -> None:
     """The body embeds this job's marker — how the next run updates instead of duplicating."""
     str_body = build_issue_body(["algo divergiu"])
-
     assert "<!-- bdi-catalog-bot -->" in str_body
+
+
+def test_the_issue_body_carries_the_finding() -> None:
+    """The body embeds this job's marker — how the next run updates instead of duplicating."""
+    str_body = build_issue_body(["algo divergiu"])
     assert "algo divergiu" in str_body
 
 
@@ -111,12 +155,23 @@ def test_the_catalog_issue_is_told_apart_from_the_drift_issue() -> None:
         {"number": 1, "state": "open", "body": "<!-- contract-drift-bot -->\nlayout"},
         {"number": 2, "state": "open", "body": "<!-- bdi-catalog-bot -->\ncatalog"},
     ]
-
     assert find_catalog_issue(list_issues)["number"] == 2
+
+
+def test_the_drift_issue_alone_is_not_a_catalog_issue() -> None:
+    """The marker, not the shared label, is what identifies this job's issue.
+
+    Both weekly jobs carry the same ``contract-drift`` label, so matching on the label alone would
+    make each one hijack and overwrite the other's tracking issue.
+    """
+    list_issues = [
+        {"number": 1, "state": "open", "body": "<!-- contract-drift-bot -->\nlayout"},
+        {"number": 2, "state": "open", "body": "<!-- bdi-catalog-bot -->\ncatalog"},
+    ]
     assert find_catalog_issue([list_issues[0]]) is None
 
 
-def test_a_closed_tracker_is_found_so_it_can_be_reopened() -> None:
+def test_a_closed_tracker_is_found() -> None:
     """A closed marked issue is still THE tracker — otherwise each run opens a weekly duplicate.
 
     Searching open issues only would mean that the moment a maintainer closes the tracker while the
@@ -125,12 +180,22 @@ def test_a_closed_tracker_is_found_so_it_can_be_reopened() -> None:
     dict_found = find_catalog_issue(
         [{"number": 7, "state": "closed", "body": "<!-- bdi-catalog-bot -->\nold"}]
     )
-
     assert dict_found is not None
+
+
+def test_the_closed_tracker_found_is_the_marked_one() -> None:
+    """A closed marked issue is still THE tracker — otherwise each run opens a weekly duplicate.
+
+    Searching open issues only would mean that the moment a maintainer closes the tracker while the
+    divergence persists, the job silently stops updating one issue and starts creating new ones.
+    """
+    dict_found = find_catalog_issue(
+        [{"number": 7, "state": "closed", "body": "<!-- bdi-catalog-bot -->\nold"}]
+    )
     assert dict_found["number"] == 7
 
 
-def test_an_unreadable_index_is_a_skip_not_an_agreement(
+def test_an_unreadable_index_exits_clean(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A B3 outage reports SKIPPED, never "catalog agrees".
@@ -140,8 +205,20 @@ def test_an_unreadable_index_is_a_skip_not_an_agreement(
     is the very failure mode this check exists to catch, so the check must not commit it itself.
     """
     monkeypatch.setattr(check_bdi_catalog, "collect_divergence", lambda: None)
-
     assert check_bdi_catalog.main() == 0
+
+
+def test_an_unreadable_index_is_announced_as_skipped(
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A B3 outage reports SKIPPED, never "catalog agrees".
+
+    `None` and `[]` say different things — "I never compared" and "I compared and found nothing" —
+    and collapsing them would print a green line asserting a comparison that never happened. That
+    is the very failure mode this check exists to catch, so the check must not commit it itself.
+    """
+    monkeypatch.setattr(check_bdi_catalog, "collect_divergence", lambda: None)
+    check_bdi_catalog.main()
     assert "SKIPPED" in capsys.readouterr().out
 
 
@@ -161,8 +238,26 @@ def test_a_github_failure_does_not_redden_the_job(
     monkeypatch.setattr(check_bdi_catalog, "upsert_issue", _boom)
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
     monkeypatch.setenv("GITHUB_TOKEN", "x")
-
     assert check_bdi_catalog.main() == 0
+
+
+def test_a_github_failure_is_reported(
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A divergence still exits 0 when GitHub cannot be reached — it is already on stdout.
+
+    The job's whole contract is to report by opening an issue rather than by failing, so a hiccup
+    talking to GitHub must not turn a scheduled run red.
+    """
+
+    def _boom(str_api: str, *, list_problems: list[str]) -> None:  # noqa: ARG001
+        raise OSError("GitHub is down")
+
+    monkeypatch.setattr(check_bdi_catalog, "collect_divergence", lambda: ["divergiu"])
+    monkeypatch.setattr(check_bdi_catalog, "upsert_issue", _boom)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    check_bdi_catalog.main()
     assert "could not report to GitHub" in capsys.readouterr().err
 
 

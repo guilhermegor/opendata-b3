@@ -12,6 +12,7 @@ from datetime import date
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import opendata_b3
@@ -57,46 +58,75 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_reader_targets_the_custody_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiClearingAdrCustodyReader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's Custody table for the requested session."""
     str_url = BdiClearingAdrCustodyReader(_DATE).build_url(1)
-
     assert "/Custody/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL names B3's Custody table for the requested session."""
+    str_url = BdiClearingAdrCustodyReader(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize("str_col", BDI_CLEARING_ADR_CUSTODY.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries exactly the three source columns, typed, plus provenance."""
-    df_out = BdiClearingAdrCustodyReader(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_CLEARING_ADR_CUSTODY.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
+    """The frame carries exactly the three source columns, typed, plus provenance."""
     assert len(df_out) == 3
+
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """The frame carries exactly the three source columns, typed, plus provenance."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_qty_stocks_as_int64(df_out: pd.DataFrame) -> None:
+    """The frame carries exactly the three source columns, typed, plus provenance."""
     assert str(df_out["QTY_STOCKS"].dtype) == "Int64"
+
+
+def test_read_keeps_the_qty_stocks_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The frame carries exactly the three source columns, typed, plus provenance."""
     assert df_out["QTY_STOCKS"].iloc[0] == 902806351
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_share_class_keeps_the_source_padding() -> None:
+def test_read_keeps_the_type_value_of_row_1(df_out: pd.DataFrame) -> None:
     """``TYPE`` is kept exactly as sent, padding included, so no source value is altered."""
-    df_out = BdiClearingAdrCustodyReader(_DATE).read()
-
     assert df_out["TYPE"].iloc[1] == "ON      NM"
+
+
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
+    """``TYPE`` is kept exactly as sent, padding included, so no source value is altered."""
     assert not df_out.duplicated(["TCKR_SYMB", "TYPE"]).any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key."""
-    df_out = BdiClearingAdrCustodyReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_clearing_adr_custody").all()
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the macro-section; the root exports no readers."""
     assert daily_bulletin.BdiClearingAdrCustodyReader is BdiClearingAdrCustodyReader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the macro-section; the root exports no readers."""
     assert "BdiClearingAdrCustodyReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; the root exports no readers."""
     assert not hasattr(opendata_b3, "BdiClearingAdrCustodyReader")

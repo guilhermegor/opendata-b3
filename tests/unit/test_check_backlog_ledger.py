@@ -241,13 +241,21 @@ def test_default_branch_prefers_the_pull_request_base_ref(
     assert ledger.default_branch() == "origin/develop"
 
 
-def test_default_branch_refuses_to_fall_back_from_an_unresolvable_base_ref(
+def test_default_branch_refuses_to_fall_back_from_an_unresolvable_base_ref_as_text(
     path_ci: Path, *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A known PR base that was not fetched must not be swapped for another branch."""
     monkeypatch.setenv("GITHUB_BASE_REF", "does-not-exist")
     str_actual = ledger.default_branch()
     assert isinstance(str_actual, str)
+
+
+def test_default_branch_refuses_to_fall_back_from_an_unresolvable_base_ref(
+    path_ci: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A known PR base that was not fetched must not be swapped for another branch."""
+    monkeypatch.setenv("GITHUB_BASE_REF", "does-not-exist")
+    str_actual = ledger.default_branch()
     assert not str_actual
 
 
@@ -289,10 +297,15 @@ def test_main_unresolvable_base_names_a_local_remedy(
     assert "git fetch origin" in capsys.readouterr().out
 
 
-def test_fixture_repos_ignore_the_host_global_git_config(path_ci: Path) -> None:
+def test_fixture_repos_ignore_the_host_global_git_config_as_text(path_ci: Path) -> None:
     """A developer's global ``core.hooksPath`` or templates must not reach the fixture repos."""
     str_actual = _git_in(path_ci, "config", "--global", "--list")
     assert isinstance(str_actual, str)
+
+
+def test_fixture_repos_ignore_the_host_global_git_config(path_ci: Path) -> None:
+    """A developer's global ``core.hooksPath`` or templates must not reach the fixture repos."""
+    str_actual = _git_in(path_ci, "config", "--global", "--list")
     assert not str_actual
 
 

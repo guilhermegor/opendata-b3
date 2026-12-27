@@ -69,48 +69,104 @@ def dict_state(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     return dict_out
 
 
-def test_read_follows_token_flow(dict_state: dict[str, object]) -> None:
+def test_read_requests_the_token_first(dict_state: dict[str, object]) -> None:
     """The reader requests the name and date, then downloads with the returned token."""
     BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
-
     assert dict_state["urls"][0] == (
         "https://arquivos.b3.com.br/api/download/requestname"
         "?fileName=TradeInformationConsolidatedFile&date=2026-12-07&recaptchaToken="
     )
+
+
+def test_read_downloads_with_the_quoted_token(dict_state: dict[str, object]) -> None:
+    """The reader requests the name and date, then downloads with the returned token."""
+    BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert (
         dict_state["urls"][1] == "https://arquivos.b3.com.br/api/download/?token=abc%2B%2F%3Ddef"
     )
 
 
-def test_read_types_columns_and_keeps_decimals_exact(dict_state: dict[str, object]) -> None:
+def test_read_returns_the_report_date(dict_state: dict[str, object]) -> None:
     """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
     df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
-
     assert df_out.loc[0, "RPT_DT"] == date(2026, 12, 7)
+
+
+def test_read_keeps_the_maximum_price_exact(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[0, "MAX_PRIC"] == Decimal("404.05")
+
+
+def test_read_keeps_the_oscillation_exact(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[0, "OSCN_PCTG"] == Decimal("-0.19")
+
+
+def test_read_keeps_the_financial_volume_exact(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[0, "NTL_FIN_VOL"] == Decimal("1333233")
+
+
+def test_read_types_trad_qty_as_int64(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert str(df_out["TRAD_QTY"].dtype) == "Int64"
+
+
+def test_read_returns_the_trade_quantity(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[0, "TRAD_QTY"] == 7
+
+
+def test_read_keeps_a_missing_trade_quantity(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert pd.isna(df_out.loc[1, "TRAD_QTY"])
+
+
+def test_read_keeps_a_missing_minimum_price(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert pd.isna(df_out.loc[1, "MIN_PRIC"])
+
+
+def test_read_keeps_the_adjusted_quote_exact(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert df_out.loc[1, "ADJSTD_QT"] == Decimal("404.05")
+
+
+def test_read_stamps_a_content_hash(dict_state: dict[str, object]) -> None:
+    """Dates, Decimals and Int64 come out typed; decimal commas become exact values."""
+    df_out = BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
     assert "content_hash" in df_out.columns
 
 
-def test_read_final_status_is_surfaced_without_warning(
+def test_a_final_file_status_is_surfaced(
     dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A Final status is kept on the reader and does not warn."""
     cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
     with caplog.at_level("WARNING"):
         cls_reader.read()
-
     assert cls_reader.str_file_status == "Final"
+
+
+def test_a_final_file_logs_no_warning(
+    dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A Final status is kept on the reader and does not warn."""
+    cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
+    with caplog.at_level("WARNING"):
+        cls_reader.read()
     assert not caplog.records
 
 
-def test_read_non_final_status_warns(
+def test_a_non_final_file_status_is_surfaced(
     dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A non-Final status is surfaced as a warning, not hidden."""
@@ -118,8 +174,17 @@ def test_read_non_final_status_warns(
     cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
     with caplog.at_level("WARNING"):
         cls_reader.read()
-
     assert cls_reader.str_file_status == "Preliminar"
+
+
+def test_a_non_final_file_logs_a_warning(
+    dict_state: dict[str, object], *, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A non-Final status is surfaced as a warning, not hidden."""
+    dict_state["bytes"] = _csv("Status do Arquivo: Preliminar\n")
+    cls_reader = BdiConsolidatedTradesReader(date(2026, 12, 7))
+    with caplog.at_level("WARNING"):
+        cls_reader.read()
     assert any("Preliminar" in str_msg for str_msg in caplog.messages)
 
 
@@ -147,13 +212,19 @@ def test_read_ragged_row_raises(dict_state: dict[str, object]) -> None:
         BdiConsolidatedTradesReader(date(2026, 12, 7)).read()
 
 
-def test_read_keeps_raw_artifacts_when_path_raw_is_set(
+def test_the_token_response_is_kept_in_path_raw(
     dict_state: dict[str, object], *, tmp_path: Path
 ) -> None:
     """path_raw retains the request JSON and the untouched CSV (bronze layer)."""
     BdiConsolidatedTradesReader(date(2026, 12, 7), path_raw=tmp_path).read()
-
     assert (tmp_path / "bdi_consolidated_trades_2026-12-07_request.json").exists()
+
+
+def test_the_downloaded_table_is_kept_as_sent(
+    dict_state: dict[str, object], *, tmp_path: Path
+) -> None:
+    """path_raw retains the request JSON and the untouched CSV (bronze layer)."""
+    BdiConsolidatedTradesReader(date(2026, 12, 7), path_raw=tmp_path).read()
     str_raw = (tmp_path / "TradeInformationConsolidatedFile_20261207.csv").read_text()
     assert str_raw.startswith("Status do Arquivo: Final")
 
@@ -183,7 +254,7 @@ def test_subclass_missing_attributes_fails_at_definition() -> None:
             str_source_key = "x"
 
 
-def test_raw_files_of_other_sessions_and_tables_are_kept_apart(
+def test_token_responses_of_other_sessions_and_tables_are_kept_apart(
     dict_state: dict[str, object], *, tmp_path: Path
 ) -> None:
     """Two sessions and two files in one directory keep every request JSON and CSV."""
@@ -194,10 +265,22 @@ def test_raw_files_of_other_sessions_and_tables_are_kept_apart(
         (BdiConsolidatedTradesAfterMktReader, 7),
     ):
         cls_reader(date(2026, 12, int_day), path_raw=tmp_path).read()
-
     assert sorted(path.name for path in tmp_path.glob("*.json")) == [
         "bdi_consolidated_trades_2026-12-07_request.json",
         "bdi_consolidated_trades_2026-12-08_request.json",
         "bdi_consolidated_trades_after_mkt_2026-12-07_request.json",
     ]
+
+
+def test_downloads_of_other_sessions_and_tables_are_kept_apart(
+    dict_state: dict[str, object], *, tmp_path: Path
+) -> None:
+    """Two sessions and two files in one directory keep every request JSON and CSV."""
+    for cls_reader, int_day in (
+        (BdiConsolidatedTradesReader, 7),
+        (BdiConsolidatedTradesReader, 7),
+        (BdiConsolidatedTradesReader, 8),
+        (BdiConsolidatedTradesAfterMktReader, 7),
+    ):
+        cls_reader(date(2026, 12, int_day), path_raw=tmp_path).read()
     assert len([p for p in tmp_path.glob("*.csv") if "_table" not in p.name]) == 3

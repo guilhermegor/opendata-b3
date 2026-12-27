@@ -84,40 +84,83 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_download(monkeypatch, list_rows=_ROWS)
 
 
-def test_reader_targets_the_conilon_endpoint_unsorted() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiCnlValidLotsSettleReader(_DATE).read()
+
+
+def test_url_targets_the_endpoint_page() -> None:
     """The URL names ``CNLValidLotsSettle`` and carries no ``?sort=``."""
     str_url = BdiCnlValidLotsSettleReader(_DATE).build_url(1)
-
     assert str_url.endswith("/CNLValidLotsSettle/2026-12-09/2026-12-09/1/1000")
+
+
+def test_reader_is_declared_unsorted() -> None:
+    """The URL names ``CNLValidLotsSettle`` and carries no ``?sort=``."""
     assert BdiCnlValidLotsSettleReader.str_sort is None
+
+
+def test_reader_is_declared_paginated() -> None:
+    """The URL names ``CNLValidLotsSettle`` and carries no ``?sort=``."""
     assert BdiCnlValidLotsSettleReader.int_max_pages is None
 
 
-def test_read_stops_at_the_first_empty_page(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_returns_every_fixture_row(monkeypatch: pytest.MonkeyPatch) -> None:
     """A one-row session costs two requests: the page, then the empty page that ends it."""
     list_urls: list[str] = []
     _install_download(monkeypatch, list_rows=_ROWS, list_urls=list_urls)
-
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-
     assert len(df_out) == 1
+
+
+def test_read_requests_two_pages_then_stops(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A one-row session costs two requests: the page, then the empty page that ends it."""
+    list_urls: list[str] = []
+    _install_download(monkeypatch, list_rows=_ROWS, list_urls=list_urls)
+    BdiCnlValidLotsSettleReader(_DATE).read()
     assert [str_url.rsplit("/", 2)[1] for str_url in list_urls] == ["1", "2"]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+def test_read_puts_the_source_columns_first_in_order(df_out: pd.DataFrame) -> None:
     """The eight source columns arrive typed as declared, in the source order."""
-    df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-
     assert list(df_out.columns[:8]) == list(BDI_CNL_VALID_LOTS_SETTLE.tuple_required)
+
+
+def test_read_keeps_the_tckr_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The eight source columns arrive typed as declared, in the source order."""
     assert df_out["TCKR"].iloc[0] == "F27"
+
+
+def test_read_keeps_the_tckr_symb_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The eight source columns arrive typed as declared, in the source order."""
     assert df_out["TCKR_SYMB"].iloc[0] == "F27  - Vértice 0.0"
+
+
+def test_read_types_the_lot_counts_as_int64(df_out: pd.DataFrame) -> None:
+    """The eight source columns arrive typed as declared, in the source order."""
     assert [df_out[str_col].dtype.name for str_col in ("AGIO", "BASE", "DES_AGIO", "TOTAL")] == [
         "Int64"
     ] * 4
+
+
+def test_read_keeps_the_des_agio_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The eight source columns arrive typed as declared, in the source order."""
     assert df_out["DES_AGIO"].iloc[0] == 20
+
+
+def test_read_keeps_the_perce_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The eight source columns arrive typed as declared, in the source order."""
     assert df_out["PERCE"].iloc[0] == Decimal("100")
+
+
+def test_read_keeps_the_perce_desagio_value_of_row_0(df_out: pd.DataFrame) -> None:
+    """The eight source columns arrive typed as declared, in the source order."""
     assert df_out["PERCE_DESAGIO"].iloc[0] == Decimal("0")
+
+
+def test_read_returns_perce_as_decimals(df_out: pd.DataFrame) -> None:
+    """The eight source columns arrive typed as declared, in the source order."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PERCE"])
 
 
@@ -136,18 +179,31 @@ def test_fractional_percentages_stay_exact(monkeypatch: pytest.MonkeyPatch) -> N
             ["Z26", "Z26  - Vértice 4.0", 0, 3, 5, 8, 1.49, 4, None],
         ],
     )
-
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-
     assert df_out["PERCE"].tolist() == [Decimal("0.56"), Decimal("1.49")]
+
+
+def test_fractional_discount_percentages_stay_exact(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fractional percentage equals its source text, never a binary float.
+
+    The Conilon table has only served whole numbers so far, so the counts and percentages are
+    borrowed from two real rows of the Arabica sibling (``ValidLotsSettle``, 2026-12-09). That
+    table has a different, nine-column layout; its ``NonStandard`` value (``0`` on both rows) is
+    dropped here to fit this header. The rows test decimal parsing, not the Arabica layout.
+    """
+    _install_download(
+        monkeypatch,
+        list_rows=[
+            ["Z26", "Z26  - Vértice 0.5", 0, 0, 3, 3, 0.56, 0.5, None],
+            ["Z26", "Z26  - Vértice 4.0", 0, 3, 5, 8, 1.49, 4, None],
+        ],
+    )
+    df_out = BdiCnlValidLotsSettleReader(_DATE).read()
     assert df_out["PERCE_DESAGIO"].tolist() == [Decimal("0.5"), Decimal("4")]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_the_unnamed_null_tail_is_trimmed_not_published() -> None:
+def test_the_unnamed_null_tail_is_trimmed_not_published(df_out: pd.DataFrame) -> None:
     """The ninth position is dropped: it is always null, and no column names it."""
-    df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-
     assert list(df_out.columns) == list(BDI_CNL_VALID_LOTS_SETTLE.tuple_required) + list(
         BDI_CNL_VALID_LOTS_SETTLE.PROVENANCE_COLUMNS
     )
@@ -163,45 +219,61 @@ def test_an_unnamed_value_is_an_error_not_a_silent_drop(monkeypatch: pytest.Monk
         BdiCnlValidLotsSettleReader(_DATE).read()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_field_names_are_kept_as_the_source_sends_them() -> None:
+def test_reader_declares_no_field_renames(df_out: pd.DataFrame) -> None:
     """``Base`` is not renamed to its label ``Ágio+``: columns follow the source's identifiers."""
-    df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-
     assert BdiCnlValidLotsSettleReader.dict_field_renames is None
+
+
+def test_read_keeps_the_source_field_names(df_out: pd.DataFrame) -> None:
+    """``Base`` is not renamed to its label ``Ágio+``: columns follow the source's identifiers."""
     assert {"AGIO", "BASE", "DES_AGIO", "PERCE"} <= set(df_out.columns)
+
+
+def test_read_does_not_publish_a_renamed_premium_column(df_out: pd.DataFrame) -> None:
+    """``Base`` is not renamed to its label ``Ágio+``: columns follow the source's identifiers."""
     assert "AGIO_PLUS" not in df_out.columns
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No source column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiCnlValidLotsSettleReader(_DATE).read()
     set_provenance = set(BDI_CNL_VALID_LOTS_SETTLE.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = set(BdiCnlValidLotsSettleReader.dict_dtypes) | set(
         BdiCnlValidLotsSettleReader.list_decimal_cols
     )
-
     assert set_source_cols == set_declared
 
 
-def test_a_session_without_data_is_an_empty_contract_frame(
+def test_a_session_without_data_is_a_frame(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds."""
+    _install_download(monkeypatch, list_rows=[])
+    df_out = BdiCnlValidLotsSettleReader(date(2026, 11, 20)).read()
+    assert isinstance(df_out, pd.DataFrame)
+
+
+def test_a_session_without_data_has_no_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds."""
+    _install_download(monkeypatch, list_rows=[])
+    df_out = BdiCnlValidLotsSettleReader(date(2026, 11, 20)).read()
+    assert df_out.empty
+
+
+def test_a_session_without_data_keeps_the_contract_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A holiday (2026-11-20) or weekend (2026-12-05) returns no rows; the contract still holds."""
     _install_download(monkeypatch, list_rows=[])
-
     df_out = BdiCnlValidLotsSettleReader(date(2026, 11, 20)).read()
-
-    assert isinstance(df_out, pd.DataFrame)
-    assert df_out.empty
     assert list(df_out.columns[:8]) == list(BDI_CNL_VALID_LOTS_SETTLE.tuple_required)
 
 
 def test_the_contract_is_full_column() -> None:
     """The contract pins the whole header, so the drift job flags a column B3 adds."""
     assert BDI_CNL_VALID_LOTS_SETTLE.bool_full_column is True
+
+
+def test_the_contract_requires_every_source_column() -> None:
+    """The contract pins the whole header, so the drift job flags a column B3 adds."""
     assert len(BDI_CNL_VALID_LOTS_SETTLE.tuple_required) == len(_COLUMNS)
 
 
@@ -214,30 +286,46 @@ def test_a_missing_column_is_a_contract_error(monkeypatch: pytest.MonkeyPatch) -
         BdiCnlValidLotsSettleReader(_DATE).read()
 
 
-def test_an_added_column_flows_through_the_read(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_puts_the_contract_columns_first_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
     """A column B3 adds is kept at read time; flagging it is the drift job's work."""
     monkeypatch.setattr(f"{__name__}._COLUMNS", [*_COLUMNS, "NonStandard"])
     _install_download(
         monkeypatch, list_rows=[["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 5]]
     )
-
     df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-
     assert list(df_out.columns[:9]) == [*BDI_CNL_VALID_LOTS_SETTLE.tuple_required, "NON_STANDARD"]
+
+
+def test_read_keeps_the_non_standard_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A column B3 adds is kept at read time; flagging it is the drift job's work."""
+    monkeypatch.setattr(f"{__name__}._COLUMNS", [*_COLUMNS, "NonStandard"])
+    _install_download(
+        monkeypatch, list_rows=[["F27", "F27  - Vértice 0.0", 0, 0, 20, 20, 100, 0, 5]]
+    )
+    df_out = BdiCnlValidLotsSettleReader(_DATE).read()
     assert df_out["NON_STANDARD"].iloc[0] == 5  # undeclared: passes through as sent
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key and the first page URL."""
-    df_out = BdiCnlValidLotsSettleReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_cnl_valid_lots_settle").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Provenance carries this dataset's key and the first page URL."""
     assert df_out["url"].iloc[0].endswith("/CNLValidLotsSettle/2026-12-09/2026-12-09/1/1000")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
+def test_reader_is_the_section_export() -> None:
     """A consumer imports from the section; the package root exports no readers."""
     assert daily_bulletin.BdiCnlValidLotsSettleReader is BdiCnlValidLotsSettleReader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """A consumer imports from the section; the package root exports no readers."""
     assert "BdiCnlValidLotsSettleReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the section; the package root exports no readers."""
     assert not hasattr(opendata_b3, "BdiCnlValidLotsSettleReader")

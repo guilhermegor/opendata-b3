@@ -113,3 +113,17 @@ def test_reader_raises_when_rows_differ_from_declared_total(
     _install(monkeypatch, 50, int_declared=148)
     with pytest.raises(ValueError, match="totalRecords=148"):
         Ibrx50TheoreticalPortfolioReader().read()
+
+
+def test_raw_pages_of_two_indexes_are_kept_apart(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """IBOV and IBRA in one directory keep their own pages."""
+    _install(monkeypatch, 3)
+    for cls_reader in (IbovTheoreticalPortfolioReader, IbraTheoreticalPortfolioReader):
+        cls_reader(path_raw=tmp_path).read()
+
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "theoretical_portfolio_ibov_page_0001.json",
+        "theoretical_portfolio_ibra_page_0001.json",
+    ]

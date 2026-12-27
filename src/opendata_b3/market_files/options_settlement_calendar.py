@@ -96,7 +96,9 @@ class OptionsSettlementCalendarReader(IngestionReader):
         from opendata_b3._internal.utils.http_downloader import download_file
 
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = download_file(SETTLEMENT_CALENDAR_URL, path_dir / "page.html")
+            path_page = download_file(
+                SETTLEMENT_CALENDAR_URL, path_dir / f"{_SOURCE_KEY}_page.html"
+            )
             df_typed = self._to_frame(path_page.read_text(encoding="utf-8"))
             self._cls_logger.log_message(f"{_SOURCE_KEY}: {len(df_typed)} rows read", "info")
             return stamp_provenance(

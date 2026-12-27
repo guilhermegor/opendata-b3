@@ -199,3 +199,13 @@ def test_a_sheet_column_cannot_take_a_name_the_reader_adds() -> None:
 
     with pytest.raises(ContractError, match="same name"):
         normalize_sheet(df_raw)
+
+
+def test_raw_files_carry_the_source_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Page, ZIP and workbook folder are named after the reader."""
+    _serve(monkeypatch, _SHEETS)
+    WarrantiesStocksUnitsEtfsReader(path_raw=tmp_path).read()
+
+    list_names = [p.name for p in tmp_path.iterdir() if p.name != "book.xlsx"]
+    assert len(list_names) == 3
+    assert all(name.startswith("warranties_stocks_units_etfs_") for name in list_names)

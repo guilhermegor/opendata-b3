@@ -45,20 +45,18 @@ def test_blocking_filters_prs_labels_and_form() -> None:
     assert [d["number"] for d in gate.blocking(list_items)] == [1]
 
 
-def test_a_not_applicable_release_passes(capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_not_applicable_release_passes() -> None:
     """A non-1.0 bump passes without reading the API."""
     assert gate.main(["--new-version", "0.6.0", "--previous-version", "0.5.10"]) == 0
 
 
 def test_a_not_applicable_release_says_so(capsys: pytest.CaptureFixture[str]) -> None:
-    """A non-1.0 bump passes without reading the API."""
+    """stdout says the gate is not applicable."""
     gate.main(["--new-version", "0.6.0", "--previous-version", "0.5.10"])
     assert "not applicable" in capsys.readouterr().out
 
 
-def test_an_open_issue_blocks_the_release(
-    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_an_open_issue_blocks_the_release(monkeypatch: pytest.MonkeyPatch) -> None:
     """An open unlabeled issue fails the gate and is named."""
     monkeypatch.setattr(
         gate, "fetch_page", lambda *_a, **_k: [{"number": 7, "title": "todo", "labels": []}]
@@ -70,7 +68,7 @@ def test_an_open_issue_blocks_the_release(
 def test_the_blocking_issue_is_named(
     monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """An open unlabeled issue fails the gate and is named."""
+    """stderr carries the blocking issue number."""
     monkeypatch.setattr(
         gate, "fetch_page", lambda *_a, **_k: [{"number": 7, "title": "todo", "labels": []}]
     )

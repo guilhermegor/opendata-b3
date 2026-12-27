@@ -118,7 +118,7 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's ConsolidatedRecords table for the requested session."""
+    """The URL contains ``/2026-12-04/2026-12-04/``."""
     str_url = BdiConsolidatedRecordsReader(_DATE).build_url(1)
     assert "/2026-12-04/2026-12-04/" in str_url
 
@@ -135,7 +135,7 @@ def test_reader_is_sorted_by_a_row_unique_key() -> None:
 
 
 def test_page_url_carries_the_sort() -> None:
-    """Without this sort B3 repeats and loses rows across pages (207 531 of 229 810 distinct)."""
+    """The page 2 URL ends with the declared sort."""
     str_sort = "TckrSymb,SettlementDt,BusinessClass"
     assert BdiConsolidatedRecordsReader(_DATE).build_url(2).endswith(f"/2/1000?sort={str_sort}")
 
@@ -146,12 +146,12 @@ def test_contract_pins_seventeen_columns() -> None:
 
 
 def test_contract_starts_with_the_report_date() -> None:
-    """Sixteen glossary terms plus the hidden report date, in the source's order."""
+    """The first contract column is ``RPT_DT``."""
     assert BDI_CONSOLIDATED_RECORDS.tuple_required[0] == "RPT_DT"
 
 
 def test_contract_is_full_column() -> None:
-    """Sixteen glossary terms plus the hidden report date, in the source's order."""
+    """The contract is declared full-column."""
     assert BDI_CONSOLIDATED_RECORDS.bool_full_column
 
 
@@ -161,7 +161,7 @@ def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
-    """All pages are read and every glossary grouping triple appears once."""
+    """No row is read twice."""
     assert not df_out.duplicated(["TCKR_SYMB", "SETTLEMENT_DT", "BUSINESS_CLASS"]).any()
 
 
@@ -172,32 +172,32 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
 def test_read_types_number_of_trades_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+    """``NUMBER_OF_TRADES`` is typed ``Int64``."""
     assert str(df_out["NUMBER_OF_TRADES"].dtype) == "Int64"
 
 
-def test_read_keeps_the_rpt_dt_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+def test_read_parses_the_report_date(df_out: pd.DataFrame) -> None:
+    """The report date parses to the session date."""
     assert df_out["RPT_DT"].iloc[0] == _DATE
 
 
-def test_read_keeps_the_trade_date_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+def test_read_parses_the_trade_date(df_out: pd.DataFrame) -> None:
+    """``TRADE_DATE`` is the session date."""
     assert df_out["TRADE_DATE"].iloc[0] == _DATE
 
 
-def test_read_keeps_the_settlement_dt_value_of_row_3(df_out: pd.DataFrame) -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
+def test_read_parses_a_forward_settlement_date(df_out: pd.DataFrame) -> None:
+    """A forward row settles after the session date."""
     assert df_out["SETTLEMENT_DT"].iloc[3] == date(2026, 12, 7)
 
 
 def test_right_row_keeps_its_isin(df_out: pd.DataFrame) -> None:
-    """Right rows carry a real ISIN, a trade count and an oscillation; the others do not."""
+    """The right row carries its real ISIN."""
     ser_cri = df_out[df_out["TCKR_SYMB"] == "12E0025287"].iloc[0]
     assert ser_cri["ISIN"] == "BRRBCSCRI2Q2"
 
@@ -209,13 +209,13 @@ def test_right_row_keeps_its_trade_count(df_out: pd.DataFrame) -> None:
 
 
 def test_right_row_keeps_its_oscillation(df_out: pd.DataFrame) -> None:
-    """Right rows carry a real ISIN, a trade count and an oscillation; the others do not."""
+    """The right row carries its oscillation text."""
     ser_cri = df_out[df_out["TCKR_SYMB"] == "12E0025287"].iloc[0]
     assert ser_cri["OSC"] == "19.07"
 
 
 def test_trade_count_is_missing_on_the_other_rows(df_out: pd.DataFrame) -> None:
-    """Right rows carry a real ISIN, a trade count and an oscillation; the others do not."""
+    """Five rows carry no trade count."""
     assert df_out["NUMBER_OF_TRADES"].isna().sum() == 5
 
 
@@ -233,13 +233,13 @@ def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
 
 
 def test_minimum_price_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
-    """Decimal columns equal the source's printed digits; integers stay exact too."""
+    """``MINIMUM`` keeps all its printed digits."""
     ser_intra = df_out[df_out["TCKR_SYMB"] == "CDB1201SKRD"].iloc[0]
     assert ser_intra["MINIMUM"] == Decimal("1967.26542069")
 
 
 def test_volume_keeps_every_source_digit(df_out: pd.DataFrame) -> None:
-    """Decimal columns equal the source's printed digits; integers stay exact too."""
+    """``VOLUME`` keeps all its printed digits."""
     ser_intra = df_out[df_out["TCKR_SYMB"] == "CDB1201SKRD"].iloc[0]
     assert ser_intra["VOLUME"] == Decimal("7869.06168276")
 
@@ -251,12 +251,12 @@ def test_integer_price_is_exact(df_out: pd.DataFrame) -> None:
 
 
 def test_read_returns_volume_as_decimals(df_out: pd.DataFrame) -> None:
-    """Decimal columns equal the source's printed digits; integers stay exact too."""
+    """The volume column holds only ``Decimal`` values."""
     assert all(isinstance(obj_v, Decimal) for obj_v in df_out["VOLUME"])
 
 
 def test_scaled_maximum_is_divided_by_1e8(df_out: pd.DataFrame) -> None:
-    """A row whose maximum lost its decimal point is corrected exactly; the sent value stays."""
+    """The row's maximum is scaled back."""
     ser_intra = df_out[df_out["TCKR_SYMB"] == "CDB1201SKRD"].iloc[0]
     assert ser_intra["MAXIMUM"] == Decimal("1967.26542069")
 
@@ -268,7 +268,7 @@ def test_scaled_maximum_keeps_the_raw_value(df_out: pd.DataFrame) -> None:
 
 
 def test_scaled_integer_maximum_is_divided_by_1e8(df_out: pd.DataFrame) -> None:
-    """A row whose maximum lost its decimal point is corrected exactly; the sent value stays."""
+    """The integer row's maximum is scaled back."""
     ser_integer = df_out[df_out["TCKR_SYMB"] == "26I09928512"].iloc[0]
     assert ser_integer["MAXIMUM"] == Decimal(340000)
 
@@ -280,13 +280,13 @@ def test_cff_right_row_maximum_is_unchanged(df_out: pd.DataFrame) -> None:
 
 
 def test_cri_right_row_maximum_is_unchanged(df_out: pd.DataFrame) -> None:
-    """CFF and CRI rows are right in the source: maximum equals raw."""
+    """The CRI row's maximum equals its raw value."""
     ser_cri = df_out[df_out["TCKR_SYMB"] == "12E0025287"].iloc[0]
     assert ser_cri["MAXIMUM"] == ser_cri["MAXIMUM_RAW"] == Decimal("724.708899")
 
 
 def test_no_maximum_is_missing(df_out: pd.DataFrame) -> None:
-    """``MINIMUM <= AVERAGE <= MAXIMUM`` holds on every corrected row of the excerpt."""
+    """Every row of the excerpt has a ``MAXIMUM``."""
     assert df_out["MAXIMUM"].notna().all()
 
 
@@ -301,7 +301,7 @@ def test_every_row_closes_between_minimum_average_and_maximum(df_out: pd.DataFra
 
 
 def test_raw_maximum_sits_beside_the_corrected_one(df_out: pd.DataFrame) -> None:
-    """``MINIMUM <= AVERAGE <= MAXIMUM`` holds on every corrected row of the excerpt."""
+    """``MAXIMUM_RAW`` is the column just before ``MAXIMUM``."""
     assert df_out.columns.get_loc("MAXIMUM_RAW") + 1 == df_out.columns.get_loc("MAXIMUM")
 
 
@@ -316,12 +316,12 @@ def test_correct_maximum_is_null_when_the_average_exceeds_it() -> None:
 
 
 def test_correct_maximum_is_null_when_it_is_below_the_minimum() -> None:
-    """An average above the corrected maximum, or a maximum below the minimum, gives null."""
+    """A maximum under the minimum gives ``None``."""
     assert correct_maximum(Decimal(10), dec_avg=Decimal(10), dec_max=Decimal(9)) is None
 
 
 def test_correct_maximum_is_null_when_the_minimum_exceeds_the_average() -> None:
-    """An average above the corrected maximum, or a maximum below the minimum, gives null."""
+    """A minimum over the average gives ``None``."""
     assert correct_maximum(Decimal(10), dec_avg=Decimal(9), dec_max=Decimal(11)) is None
 
 
@@ -354,7 +354,7 @@ def test_correct_maximum_is_null_for_missing_zero_or_negative_inputs(
 
 @pytest.mark.usefixtures("_patch_download")
 def test_read_leaves_maximum_all_null(monkeypatch: pytest.MonkeyPatch) -> None:
-    """End to end: a non-closing row and a row sent without maximum get a null ``MAXIMUM``."""
+    """``MAXIMUM`` is null on every row."""
     list_open = list(_ROW_RIGHT_CRI)
     list_open[_COLUMNS.index("Average")] = 900
     list_missing = list(_ROW_RIGHT_CFF)
@@ -366,7 +366,7 @@ def test_read_leaves_maximum_all_null(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_keeps_the_maximum_raw_value_of_row_0(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_raw_maximum_of_a_non_closing_row_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
     """End to end: a non-closing row and a row sent without maximum get a null ``MAXIMUM``."""
     list_open = list(_ROW_RIGHT_CRI)
     list_open[_COLUMNS.index("Average")] = 900
@@ -382,7 +382,7 @@ def test_read_keeps_the_maximum_raw_value_of_row_0(monkeypatch: pytest.MonkeyPat
 def test_the_raw_maximum_stays_missing_when_the_source_sends_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """End to end: a non-closing row and a row sent without maximum get a null ``MAXIMUM``."""
+    """No maximum sent means no raw value."""
     list_open = list(_ROW_RIGHT_CRI)
     list_open[_COLUMNS.index("Average")] = 900
     list_missing = list(_ROW_RIGHT_CFF)
@@ -399,17 +399,17 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
-    """Provenance carries this dataset's key, so bronze rows are attributable."""
+    """Rows carry the URL of the page read."""
     assert "?sort=TckrSymb,SettlementDt,BusinessClass" in df_out["url"].iloc[0]
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiConsolidatedRecordsReader is BdiConsolidatedRecordsReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiConsolidatedRecordsReader" in daily_bulletin.__all__
 
 

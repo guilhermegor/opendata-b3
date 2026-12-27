@@ -55,7 +55,7 @@ def test_url_names_the_source_table() -> None:
 
 
 def test_url_carries_the_session_date() -> None:
-    """The URL names B3's Custody table for the requested session."""
+    """The URL contains ``/2026-12-09/2026-12-09/``."""
     str_url = BdiClearingAdrCustodyReader(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
 
@@ -67,32 +67,32 @@ def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: st
 
 
 def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
-    """The frame carries exactly the three source columns, typed, plus provenance."""
+    """The read yields 3 row(s)."""
     assert len(df_out) == 3
 
 
 def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
-    """The frame carries exactly the three source columns, typed, plus provenance."""
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
 
 
 def test_read_types_qty_stocks_as_int64(df_out: pd.DataFrame) -> None:
-    """The frame carries exactly the three source columns, typed, plus provenance."""
+    """``QTY_STOCKS`` is typed ``Int64``."""
     assert str(df_out["QTY_STOCKS"].dtype) == "Int64"
 
 
-def test_read_keeps_the_qty_stocks_value_of_row_0(df_out: pd.DataFrame) -> None:
-    """The frame carries exactly the three source columns, typed, plus provenance."""
+def test_read_keeps_the_stock_quantity(df_out: pd.DataFrame) -> None:
+    """``QTY_STOCKS`` of the first row is read whole."""
     assert df_out["QTY_STOCKS"].iloc[0] == 902806351
 
 
-def test_read_keeps_the_type_value_of_row_1(df_out: pd.DataFrame) -> None:
+def test_read_keeps_the_padding_of_the_share_type(df_out: pd.DataFrame) -> None:
     """``TYPE`` is kept exactly as sent, padding included, so no source value is altered."""
     assert df_out["TYPE"].iloc[1] == "ON      NM"
 
 
 def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
-    """``TYPE`` is kept exactly as sent, padding included, so no source value is altered."""
+    """No row is read twice."""
     assert not df_out.duplicated(["TCKR_SYMB", "TYPE"]).any()
 
 
@@ -102,12 +102,12 @@ def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
 
 
 def test_reader_is_the_section_export() -> None:
-    """A consumer imports from the macro-section; the root exports no readers."""
+    """The section exports this reader class."""
     assert daily_bulletin.BdiClearingAdrCustodyReader is BdiClearingAdrCustodyReader
 
 
 def test_reader_is_listed_in_the_section_all() -> None:
-    """A consumer imports from the macro-section; the root exports no readers."""
+    """The section's ``__all__`` lists the reader."""
     assert "BdiClearingAdrCustodyReader" in daily_bulletin.__all__
 
 

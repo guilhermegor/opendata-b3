@@ -50,49 +50,57 @@ def test_read_requests_the_after_hours_file(list_urls: list[str]) -> None:
     )
 
 
-def test_read_returns_the_report_date(list_urls: list[str]) -> None:
-    """Dates, Decimals and Int64 come out typed; empty cells stay null."""
+@pytest.mark.usefixtures("list_urls")
+def test_read_returns_the_report_date() -> None:
+    """``RPT_DT`` of the first row is the report date."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
     assert df_out.loc[0, "RPT_DT"] == date(2026, 12, 11)
 
 
-def test_read_keeps_the_financial_volume_exact(list_urls: list[str]) -> None:
-    """Dates, Decimals and Int64 come out typed; empty cells stay null."""
+@pytest.mark.usefixtures("list_urls")
+def test_read_keeps_the_financial_volume_exact() -> None:
+    """``NTL_FIN_VOL`` equals the source digits."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
     assert df_out.loc[0, "NTL_FIN_VOL"] == Decimal("791422.5")
 
 
-def test_read_keeps_the_oscillation_exact(list_urls: list[str]) -> None:
-    """Dates, Decimals and Int64 come out typed; empty cells stay null."""
+@pytest.mark.usefixtures("list_urls")
+def test_read_keeps_the_oscillation_exact() -> None:
+    """The oscillation equals the source digits, sign included."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
     assert df_out.loc[0, "OSCN_PCTG"] == Decimal("-0.05")
 
 
-def test_read_types_trad_qty_as_int64(list_urls: list[str]) -> None:
+@pytest.mark.usefixtures("list_urls")
+def test_read_types_trad_qty_as_int64() -> None:
     """Dates, Decimals and Int64 come out typed; empty cells stay null."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
     assert str(df_out["TRAD_QTY"].dtype) == "Int64"
 
 
-def test_read_returns_the_instrument_quantity(list_urls: list[str]) -> None:
-    """Dates, Decimals and Int64 come out typed; empty cells stay null."""
+@pytest.mark.usefixtures("list_urls")
+def test_read_returns_the_instrument_quantity() -> None:
+    """``FIN_INSTRM_QTY`` of the first row is read."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
     assert df_out.loc[0, "FIN_INSTRM_QTY"] == 6
 
 
-def test_read_keeps_a_missing_trade_quantity(list_urls: list[str]) -> None:
-    """Dates, Decimals and Int64 come out typed; empty cells stay null."""
+@pytest.mark.usefixtures("list_urls")
+def test_read_keeps_a_missing_trade_quantity() -> None:
+    """The empty ``TRAD_QTY`` cell reads as missing."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
     assert pd.isna(df_out.loc[1, "TRAD_QTY"])
 
 
-def test_read_keeps_the_adjusted_quote_exact(list_urls: list[str]) -> None:
-    """Dates, Decimals and Int64 come out typed; empty cells stay null."""
+@pytest.mark.usefixtures("list_urls")
+def test_read_keeps_the_adjusted_quote_exact() -> None:
+    """``ADJSTD_QT`` of the second row equals its source digits."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
     assert df_out.loc[1, "ADJSTD_QT"] == Decimal("401.25")
 
 
-def test_read_stamps_this_readers_source_key(list_urls: list[str]) -> None:
-    """Dates, Decimals and Int64 come out typed; empty cells stay null."""
+@pytest.mark.usefixtures("list_urls")
+def test_read_stamps_this_readers_source_key() -> None:
+    """Rows carry this dataset's source key."""
     df_out = BdiConsolidatedTradesAfterMktReader(date(2026, 12, 11)).read()
     assert set(df_out["source_key"]) == {"bdi_consolidated_trades_after_mkt"}

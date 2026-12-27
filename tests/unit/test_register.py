@@ -109,7 +109,7 @@ def test_read_returns_all_3_rows(arranged_read_returns_the_contract_columns_type
     """Read returns all 3 rows."""
     df_out, _ = arranged_read_returns_the_contract_columns_typed
 
-    assert len(df_out) == 3
+    assert len(df_out) == len(_ROWS)
 
 
 def test_read_returns_the_contract_columns_in_order(

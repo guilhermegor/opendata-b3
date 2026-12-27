@@ -119,7 +119,8 @@ def test_iter_member_yields_the_original_bytes(
 @pytest.mark.usefixtures("bytes_out_iter_member_roundtrips_a_member")
 def test_iter_member_needs_several_range_requests(server: list[str]) -> None:
     """Iter member needs several range requests."""
-    assert len(server) > 2
+    int_requests_of_the_tail_and_one_block = 2
+    assert len(server) > int_requests_of_the_tail_and_one_block
 
 
 @pytest.fixture
@@ -389,7 +390,8 @@ def test_short_body_is_retried_then_succeeds_calls_has_2_items(
 ) -> None:
     """Short body is retried then succeeds calls has 2 items."""
     list_calls, _ = arranged_short_body_is_retried_then_succeeds
-    assert len(list_calls) == 2
+    int_the_short_answer_and_its_retry = 2
+    assert len(list_calls) == int_the_short_answer_and_its_retry
 
 
 def test_answer_starting_elsewhere_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -455,7 +457,8 @@ def test_no_chunk_exceeds_the_inflate_cap(
     """No chunk exceeds the inflate cap."""
     list_chunks = list_chunks_iter_member_yields_bounded_chunks
 
-    assert max(map(len, list_chunks)) <= 1000
+    int_patched_inflate_cap = 1000
+    assert max(map(len, list_chunks)) <= int_patched_inflate_cap
 
 
 def test_bounded_chunks_join_to_the_original_bytes(

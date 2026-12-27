@@ -148,7 +148,7 @@ def test_read_concatenates_every_page_without_repeating_a_row_returns_5_rows(
     df_out: pd.DataFrame,
 ) -> None:
     """Read concatenates every page without repeating a row returns 5 rows."""
-    assert len(df_out) == 5
+    assert len(df_out) == sum(map(len, _PAGES.values()))
 
 
 def test_no_row_is_repeated_across_pages(
@@ -160,7 +160,8 @@ def test_no_row_is_repeated_across_pages(
 
 def test_read_tckr_symb_matches_bata11_in_2_rows(df_out: pd.DataFrame) -> None:
     """Read tckr symb matches bata11 in 2 rows."""
-    assert (df_out["TCKR_SYMB"] == "BATA11").sum() == 2
+    int_bata11_rows_in_the_pages = 2
+    assert (df_out["TCKR_SYMB"] == "BATA11").sum() == int_bata11_rows_in_the_pages
 
 
 @pytest.mark.parametrize("str_col", BDI_REPODEBENTURE.output_columns)

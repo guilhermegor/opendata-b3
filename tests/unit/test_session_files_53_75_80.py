@@ -177,7 +177,8 @@ def test_maximum_margin_flattens_one_row_per_holding_day_returns_3_rows(
 ) -> None:
     """Maximum margin flattens one row per holding day returns 3 rows."""
     df_out = df_out_maximum_margin_flattens_one_row_per
-    assert len(df_out) == 3
+    int_holding_days_in_the_margin_input = 3
+    assert len(df_out) == int_holding_days_in_the_margin_input
 
 
 def test_maximum_margin_flattens_one_row_per_holding_day_data_is_session(

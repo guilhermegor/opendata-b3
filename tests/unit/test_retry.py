@@ -238,6 +238,7 @@ def test_unknown_strategy_rejected() -> None:
 
 def test_an_uncapped_exponential_wait_keeps_growing() -> None:
     """An uncapped exponential wait keeps growing."""
+    float_third_wait_of_the_exponential_schedule = 18.0
     assert (
         _compute_backoff_wait(
             "exponential",
@@ -246,22 +247,24 @@ def test_an_uncapped_exponential_wait_keeps_growing() -> None:
             int_attempt=3,
             float_max_wait_s=None,
         )
-        == 18.0
+        == float_third_wait_of_the_exponential_schedule
     )
 
 
 def test_an_uncapped_linear_wait_keeps_growing() -> None:
     """An uncapped linear wait keeps growing."""
+    float_third_wait_of_the_linear_schedule = 6.0
     assert (
         _compute_backoff_wait(
             "linear", float_base_wait_s=2.0, float_factor=3.0, int_attempt=3, float_max_wait_s=None
         )
-        == 6.0
+        == float_third_wait_of_the_linear_schedule
     )
 
 
 def test_an_uncapped_constant_wait_stays_at_the_base() -> None:
     """An uncapped constant wait stays at the base."""
+    float_base_wait_of_the_constant_schedule = 2.0
     assert (
         _compute_backoff_wait(
             "constant",
@@ -270,7 +273,7 @@ def test_an_uncapped_constant_wait_stays_at_the_base() -> None:
             int_attempt=3,
             float_max_wait_s=None,
         )
-        == 2.0
+        == float_base_wait_of_the_constant_schedule
     )
 
 
@@ -323,7 +326,8 @@ def test_call_with_backoff_calls_until_it_succeeds(
     """Call with backoff calls until it succeeds."""
     cls_flaky, _ = arranged_call_with_backoff_retries_then_succeeds
 
-    assert cls_flaky.int_calls == 3
+    int_two_failures_and_the_success = 3
+    assert cls_flaky.int_calls == int_two_failures_and_the_success
 
 
 @pytest.mark.usefixtures("arranged_call_with_backoff_retries_then_succeeds")

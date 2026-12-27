@@ -114,7 +114,7 @@ def df_out(_patch_download: None) -> pd.DataFrame:
 
 def test_read_returns_all_4_rows(df_out: pd.DataFrame) -> None:
     """Read returns all 4 rows."""
-    assert len(df_out) == 4
+    assert len(df_out) == len(_ROWS)
 
 
 @pytest.mark.parametrize("str_col", BDI_REPURCHASE_DEALINGS.output_columns)

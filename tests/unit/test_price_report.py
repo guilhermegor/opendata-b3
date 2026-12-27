@@ -64,7 +64,8 @@ def test_read_yields_one_row_per_record_and_stamps_provenance_returns_10_rows(
     df_out: pd.DataFrame,
 ) -> None:
     """Read yields one row per record and stamps provenance returns 10 rows."""
-    assert len(df_out) == 10
+    int_price_records_in_the_fixture = 10
+    assert len(df_out) == int_price_records_in_the_fixture
 
 
 def test_read_yields_one_row_per_record_and_stamps_provenance_stamps_the_source_key(
@@ -178,7 +179,8 @@ def list_ccy(df_out: pd.DataFrame) -> list:
 
 def test_there_is_a_currency_column_per_amount(list_ccy: list) -> None:
     """The frame has 22 currency columns."""
-    assert len(list_ccy) == 22
+    int_amount_columns_of_the_price_report = 22
+    assert len(list_ccy) == int_amount_columns_of_the_price_report
 
 
 def test_each_currency_is_missing_exactly_where_its_amount_is(
@@ -249,7 +251,8 @@ def test_a_term_instrument_is_one_row_per_days_to_days_to_sttlm_is_150_197(
 
 def test_only_the_term_rows_have_days_to_settlement(df_out: pd.DataFrame) -> None:
     """Only the term rows have days to settlement."""
-    assert df_out["DAYS_TO_STTLM"].isna().sum() == 8
+    int_rows_that_are_not_term_contracts = 8
+    assert df_out["DAYS_TO_STTLM"].isna().sum() == int_rows_that_are_not_term_contracts
 
 
 def test_every_term_row_has_the_stream_id_t(

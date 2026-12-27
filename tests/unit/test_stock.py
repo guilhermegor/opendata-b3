@@ -157,7 +157,7 @@ def df_out(_patch_download: None) -> pd.DataFrame:
 
 def test_read_returns_all_5_rows(df_out: pd.DataFrame) -> None:
     """Read returns all 5 rows."""
-    assert len(df_out) == 5
+    assert len(df_out) == len(_ROWS)
 
 
 def test_read_returns_the_contract_columns_in_order(df_out: pd.DataFrame) -> None:
@@ -270,7 +270,8 @@ def test_null_values_stay_missing_and_the_rest_of_quantity_instrument_for_cdb_is
 ) -> None:
     """Null values stay missing and the rest of quantity instrument for cdb is 142242010."""
     df_out = df_out_2
-    assert df_out.loc["CDB", "QUANTITY_INSTRUMENT"] == 142242010
+    int_cdb_instrument_quantity_in_input = 142242010
+    assert df_out.loc["CDB", "QUANTITY_INSTRUMENT"] == int_cdb_instrument_quantity_in_input
 
 
 @pytest.mark.usefixtures("_patch_download")

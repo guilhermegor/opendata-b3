@@ -6,6 +6,7 @@ The rows are verbatim excerpts of B3's live answer for session 2026-12-03.
 from __future__ import annotations
 
 from datetime import date
+import json
 
 import pandas as pd
 import pytest
@@ -102,7 +103,7 @@ def test_read_returns_every_column_declared_returns_3_rows(
 ) -> None:
     """Read returns every column declared returns 3 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared
-    assert len(df_out) == 3
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_source_declared_and_contract_columns_are_the_same(
@@ -171,4 +172,5 @@ def test_one_code_and_event_can_carry_two_names_tckr_symb_has_2_distinct_values(
 ) -> None:
     """One code and event can carry two names tckr symb has 2 distinct values."""
     df_pair = df_pair_one_code_and_event_can_carry
-    assert df_pair["TCKR_SYMB"].nunique() == 2
+    int_names_of_the_one_code_and_event = 2
+    assert df_pair["TCKR_SYMB"].nunique() == int_names_of_the_one_code_and_event

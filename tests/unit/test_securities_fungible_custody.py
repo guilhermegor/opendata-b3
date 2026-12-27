@@ -6,6 +6,7 @@ The rows are verbatim excerpts of B3's live answer for session 2026-12-22.
 from __future__ import annotations
 
 from datetime import date
+import json
 
 import pandas as pd
 import pytest
@@ -103,7 +104,7 @@ def test_read_returns_every_column_declared_and_keyed_returns_2_rows(
 ) -> None:
     """Read returns every column declared and keyed returns 2 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
-    assert len(df_out) == 2
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_source_declared_and_contract_columns_are_the_same(

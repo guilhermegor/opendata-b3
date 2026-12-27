@@ -5,6 +5,11 @@ irregularities kept: each row is one position **wider** than the eight-column he
 one always ``null``), the expiration is an ISO timestamp at midnight, ``TckrSymb`` mixes listed
 tickers (``A1MD4``) with B3 series codes (``FBC``, ``OFC``), and the average prices carry up to
 seven decimal places.
+
+``_COLUMNS`` is the header exactly as the API sends it.
+
+The rows are of the 2026-12-09 session (and, for the index option, 2026-11-27); each row is nine
+positions wide against eight columns.
 """
 
 from __future__ import annotations
@@ -24,7 +29,6 @@ from opendata_b3.daily_bulletin import BdiFlexibleOptionsReader
 
 
 _DATE = date(2026, 12, 9)
-# Header exactly as the API sends it.
 _COLUMNS = [
     "TckrSymb",
     "OptionType",
@@ -36,8 +40,6 @@ _COLUMNS = [
     "AvrgPrice",
 ]
 _CALL_EQUITY = "Opção Flexível de Compra de Ações e Units"
-# Rows of the 2026-12-09 session (and, for the index option, 2026-11-27); each row is nine
-# positions wide against eight columns.
 _ROWS = [
     ["A1MD4", "Compra", _CALL_EQUITY, "2027-01-11T00:00:00", 4, 466072, 15.5, 331.7, None],
     ["A1MD4", "Compra", _CALL_EQUITY, "2027-02-11T00:00:00", 1, 98042, 9.3, 355.26, None],

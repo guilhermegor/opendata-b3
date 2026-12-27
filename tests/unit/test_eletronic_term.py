@@ -4,6 +4,10 @@ The fixture rows are copied from **live** ``EletronicTerm`` responses (queried 2
 irregularities kept: each row is one position **wider** than the five-column header (the extra
 one always ``null``), the expiration is an ISO timestamp at midnight, and the ticker is the
 constant text ``Termo de Taxa de Câmbio``, not an instrument code.
+
+``_COLUMNS`` is the header exactly as the API sends it.
+
+``_ROWS`` is the 2026-12-09 session; each row is six positions wide against five columns.
 """
 
 from __future__ import annotations
@@ -22,9 +26,7 @@ from opendata_b3.daily_bulletin import BdiEletronicTermReader
 
 
 _DATE = date(2026, 12, 9)
-# Header exactly as the API sends it.
 _COLUMNS = ["TckrSymb", "DueDate", "NmbrBusinesses", "NationalVol", "InternationalVol"]
-# The 2026-12-09 session; each row is six positions wide against five columns.
 _ROWS = [
     ["Termo de Taxa de Câmbio", "2027-03-11T00:00:00", 1, 5772600, 1015355, None],
     ["Termo de Taxa de Câmbio", "2027-03-15T00:00:00", 1, 2886300, 507678, None],

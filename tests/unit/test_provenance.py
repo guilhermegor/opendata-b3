@@ -4,6 +4,8 @@ Provenance is what makes a bronze row answer *where did this come from, how stal
 did the source change*. The hashing half is tested hardest here, because a wrong
 ``content_hash`` does not fail loudly — it silently reports "unchanged" for a source that
 changed, which is the exact failure the column exists to prevent.
+
+Contracts are normally built only in ``config/contracts`` (ruff TID251); tests are exempt.
 """
 
 from __future__ import annotations
@@ -22,7 +24,6 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# Contracts are normally constructed only in config/contracts (ruff TID251); tests are exempt.
 _CONTRACT = FileContract("Sample", "sample_source", ("code",), ())
 
 

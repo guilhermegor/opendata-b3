@@ -5,6 +5,8 @@ The fixture rows are excerpts of the **live** ``InstrumentsEquities`` response o
 (``ExrcPric`` ``1500`` beside ``23.25``), the ``9999-12-31`` "no end" sentinel date, option
 expirations stamped ``T20:59:59``, padded text (``"PN  ED  N2"``), accents (``"ALLIANÇA"``) and
 rows with only the leading fields populated.
+
+``_COLUMNS`` is the header exactly as the API sends it (31 names).
 """
 
 from __future__ import annotations
@@ -24,7 +26,6 @@ from opendata_b3.daily_bulletin import BdiInstrumentsEquitiesReader
 
 
 _DATE = date(2026, 12, 9)
-# The header exactly as the API sends it (31 names).
 _COLUMNS = [
     "RptDt",
     "TckrSymb",

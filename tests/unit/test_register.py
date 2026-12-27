@@ -1,6 +1,8 @@
 """Unit tests for the BDI fixed income registration reader (``Register``).
 
 The fixture rows are excerpts of **live** responses (queried 2026-12-08), irregularities kept.
+
+``_COLUMNS`` is the header exactly as the API sends it.
 """
 
 from __future__ import annotations
@@ -19,7 +21,6 @@ from opendata_b3.daily_bulletin import BdiRegisterReader
 
 
 _DATE = date(2026, 12, 7)
-# Header exactly as the API sends it.
 _COLUMNS = ["RptDt", "TckrSymb", "QuantityInstrument", "RegisterVolume"]
 _ROWS = [
     ["2026-12-07T00:00:00", "DIM", 1, 40000000],

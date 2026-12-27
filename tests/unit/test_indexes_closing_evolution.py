@@ -3,6 +3,8 @@
 ``_TABLE`` is a verbatim excerpt of the live response of session 2026-12-22: five of the 34
 indexes with their three leaf tables (``IBOVESPA BR+`` came empty), keeping only the keys the
 readers read. Each row is one position wider than its header.
+
+One value of the excerpt is sent as the text ``134``.
 """
 
 from __future__ import annotations
@@ -682,7 +684,7 @@ def test_share_counts_may_be_null_and_the_year_extremes_stay_text_with_total_in_
     """Share counts may be null and the year extremes stay text with total in bdrx."""
     df_out, _ = arranged_share_counts_may_be_null_and
 
-    assert df_out.loc["BDRX", "TOTAL"] == 134  # sent as the text "134"
+    assert df_out.loc["BDRX", "TOTAL"] == 134
 
 
 def test_share_counts_may_be_null_and_the_year_extremes_with_the_list_counts_values(

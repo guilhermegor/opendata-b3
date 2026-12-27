@@ -8,6 +8,9 @@ The payload fixture is copied from a live ``HistoricalExchange`` response, **inc
 quirks**: the API publishes the asset under ``TckrSymb`` and the instrument under ``Symb`` (the
 reverse of the glossary), and it pads two of the field names with a trailing space. Both are
 real, both are per-table, and a fixture that tidied them would test a source B3 does not serve.
+
+In the live response ``TckrSymb`` holds the asset and ``Symb `` holds the instrument; the source
+pads ``Symb `` and ``PricVal `` with a trailing space.
 """
 
 from __future__ import annotations
@@ -40,10 +43,10 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
         "table": {
             "columns": [
                 {"name": "RptDt"},
-                {"name": "TckrSymb"},  # holds the ASSET, per the live response
-                {"name": "Symb "},  # padded by the source, and holds the INSTRUMENT
+                {"name": "TckrSymb"},
+                {"name": "Symb "},
                 {"name": "EcncIndDesc"},
-                {"name": "PricVal "},  # padded by the source
+                {"name": "PricVal "},
             ],
             "values": [
                 ["2026-08-07T00:00:00", "DOL", "RTDOLD2", "Indicadores gerais", 5.0819],

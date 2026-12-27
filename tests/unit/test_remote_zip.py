@@ -1,4 +1,7 @@
-"""Unit tests for ``_internal.utils.remote_zip`` (range requests mocked, no network)."""
+"""Unit tests for ``_internal.utils.remote_zip`` (range requests mocked, no network).
+
+Reading the big member takes several blocks, each its own range request.
+"""
 
 from __future__ import annotations
 
@@ -116,7 +119,7 @@ def test_iter_member_roundtrips_a_member_checking_bytes_out(
 @pytest.mark.usefixtures("bytes_out_iter_member_roundtrips_a_member")
 def test_iter_member_roundtrips_a_member_counting_server(server: list[str]) -> None:
     """Iter member roundtrips a member counting server."""
-    assert len(server) > 2  # several blocks, each its own range request
+    assert len(server) > 2
 
 
 @pytest.fixture

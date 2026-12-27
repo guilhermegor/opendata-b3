@@ -2,6 +2,8 @@
 
 The lifecycle is covered by ``test_base_bdi_reader``; here the reader's declarations and value
 shapes are checked offline against verbatim rows of live responses (sessions named below).
+
+The rows are verbatim from the sessions 2026-11-27 and 2026-12-01.
 """
 
 from __future__ import annotations
@@ -37,7 +39,6 @@ _COLUMNS = [
     "FinancialVol",
     "Spread",
 ]
-# Verbatim rows of the sessions 2026-11-27, 2026-12-01.
 _RAW_ROWS = (
     '[[1,"UD:IDIGN850446","COMPRA","IDIJ27P567800","PUT",567800,"2027-04-01T00:00:00",18,18,500'
     "00,1,3548000,null,null],"

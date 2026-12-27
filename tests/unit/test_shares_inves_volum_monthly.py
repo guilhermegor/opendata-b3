@@ -2,6 +2,9 @@
 
 The lifecycle is covered by ``test_base_bdi_reader``; here the reader's declarations and value
 shapes are checked offline against verbatim rows of live responses (sessions named below).
+
+The rows are verbatim from the session 2026-12-22 and from the session 2026-12-01, which was still
+on October.
 """
 
 from __future__ import annotations
@@ -43,7 +46,6 @@ _COLUMNS = [
     "Block",
     "GeneralTotal",
 ]
-# Verbatim rows of the session 2026-12-22.
 _RAW_ROWS = (
     '[["Institucionais",307946308527,23,2297332406,68,8280219512,17,81081347702,33,5767063873,3'
     "7,405372272020,25,null,null,null,null,null,null,null],"
@@ -56,7 +58,6 @@ _RAW_ROWS = (
     '["Institui\u00e7\u00f5es Financeiras",28482900554,2,237095341,7,2921182406,6,4239991807,2,'
     "1920979742,12,37802149851,2,null,null,null,null,null,null,null]]"
 )
-# Verbatim rows of the session 2026-12-01, still on October.
 _OCTOBER_ROWS = (
     '[["Institucionais",535009129012,24,5391668200,74,29572364726,27,79057058431,36,12611366872'
     ",39,661641587241,26,null,null,null,null,null,null,null],"

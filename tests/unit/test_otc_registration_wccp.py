@@ -1,6 +1,8 @@
 """Unit tests for the BDI OTC registration without CCP reader (``OTCRegistrationWCCP``).
 
 The fixture rows are excerpts of **live** responses (queried 2026-12-08), irregularities kept.
+
+``_COLUMNS`` is the header exactly as the API sends it.
 """
 
 from __future__ import annotations
@@ -19,7 +21,6 @@ from opendata_b3.daily_bulletin import BdiOtcRegistrationWccpReader
 
 
 _DATE = date(2026, 12, 7)
-# Header exactly as the API sends it.
 _COLUMNS = ["TckrSymb", "TradQty", "FinancialVol"]
 _ROWS = [
     ["BOX", 0, 0],

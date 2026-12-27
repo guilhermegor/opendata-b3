@@ -20,6 +20,10 @@ Key points, each a trap avoided:
 * **Add the meta-test** that the discovery itself is non-empty and matches the
   declared surface, so the per-member test can never silently cover nothing.
 * **Assert on class/constructor state**, so no I/O or mocking is needed.
+
+The family defined here is a stand-in for ``import myproj.section as family``. In a real project
+the declared public surface is ``family.__all__``: discover the members from it, never hand-list
+the classes themselves.
 """
 
 from __future__ import annotations
@@ -29,9 +33,6 @@ import inspect
 import pytest
 
 
-# --------------------------
-# Illustrative family (stand-in for `import myproj.section as family`)
-# --------------------------
 class _Reader:
     """Base of the illustrative family; each member must declare ``_KNOB``."""
 
@@ -48,8 +49,6 @@ class _BetaReader(_Reader):
     _KNOB: int = 2
 
 
-# In your project this is `family.__all__` — the declared public surface. Discover
-# the members from it; never hand-list the CLASSES themselves.
 _FAMILY_NAMES = ("_AlphaReader", "_BetaReader")
 _FAMILY = tuple(
     obj
@@ -58,9 +57,6 @@ _FAMILY = tuple(
 )
 
 
-# --------------------------
-# Tests
-# --------------------------
 def test_discovery_matches_declared_surface_with_family() -> None:
     """Discovery matches declared surface with family."""
     assert _FAMILY, "the family must not be empty"

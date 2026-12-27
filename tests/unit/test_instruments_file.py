@@ -14,6 +14,8 @@ another ZIP, holding one XML per intraday snapshot — an early partial (40 reco
 first so archive order cannot pass for snapshot selection. The previous fixture was a flat ZIP of
 a single XML, a shape B3 never publishes, which is why every reader in the family passed its
 tests while failing on every real file.
+
+The sample was taken from the 2026-07-29 trading session; every record carries that report date.
 """
 
 from __future__ import annotations
@@ -33,7 +35,6 @@ from opendata_b3.search_trading_session import InstrumentsFileReader
 
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "instruments_IN_sample.zip"
-# The sample was taken from the 2026-07-29 trading session; every record carries that report date.
 _SESSION = date(2026, 7, 29)
 
 

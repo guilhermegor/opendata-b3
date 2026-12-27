@@ -6,6 +6,8 @@ name, its tag abbreviation, the canonical column name, cardinality, data type, X
 provenance. These tests mock the download with a **synthetic** minimal XLSX shaped like the real
 sheet — a title row, a header row, then a few field rows and a trailing blank — so the parse is
 pinned without the live 227 KB asset.
+
+The synthetic rows end in a blank one.
 """
 
 from __future__ import annotations
@@ -49,7 +51,7 @@ _ROWS = [
         "",
     ],
     [16, "CFICode", "CFICd", "[1..1]", "Max6Text", "", "", "<EqtyInf>", "FFFCSX", "", ""],
-    [None, None, None, None, None, None, None, None, None, None, None],  # trailing blank row
+    [None, None, None, None, None, None, None, None, None, None, None],
 ]
 
 

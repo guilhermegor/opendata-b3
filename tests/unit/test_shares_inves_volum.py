@@ -2,6 +2,9 @@
 
 The lifecycle is covered by ``test_base_bdi_reader``; here the reader's declarations and value
 shapes are checked offline against verbatim rows of live responses (sessions named below).
+
+``_RAW_ROWS`` are verbatim rows of the session 2026-12-22; ``_WHOLE_SHARE_ROW`` is a verbatim row
+of 2026-12-02 with a whole-number share.
 """
 
 from __future__ import annotations
@@ -29,7 +32,6 @@ _COLUMNS = [
     "Partmil",
     "PartPer",
 ]
-# Verbatim rows of the session 2026-12-22.
 _RAW_ROWS = (
     '[["Institucionais",130686266,13.69,121412612,12.72,null],'
     '["Institui\u00e7\u00f5es Financeiras",14826816,1.55,15772264,1.65,null],'
@@ -37,7 +39,6 @@ _RAW_ROWS = (
     '["Investidores Individuais",49531590,5.19,43974240,4.61,null],'
     '["Outros",4130380,0.43,1870059,0.2,null]]'
 )
-# Verbatim row of 2026-12-02: a whole-number share.
 _WHOLE_SHARE_ROW = '[["Investidor Estrangeiro",510422358,31,519353494,31.54,null]]'
 
 

@@ -4,6 +4,12 @@ The fixture rows are excerpts of **live** ``EconomicIndicators`` responses (quer
 irregularities kept: the asset code arrives under ``TckrSymb``, a description carries a trailing
 space, one asset spells its segment two ways, one indicator repeats under two descriptions, and
 whole numbers arrive where decimals are usual.
+
+``_COLUMNS`` is the header exactly as the API sends it: the asset code is published under the field
+name ``TckrSymb``.
+
+The rows keep the same indicator under two descriptions with the same value, one asset with two
+spellings of its segment, and a description with a trailing space.
 """
 
 from __future__ import annotations
@@ -22,7 +28,6 @@ from opendata_b3.daily_bulletin import BdiEconomicIndicatorsReader
 
 
 _DATE = date(2026, 12, 4)
-# Header exactly as the API sends it: the asset code is published under the field name TckrSymb.
 _COLUMNS = ["RptDt", "TckrSymb", "AsstDesc", "Sgmt", "IndcSymb", "IndcDesc", "IndxVal"]
 _DAY = "2026-12-04T00:00:00"
 _ARB = [_DAY, "ARB", "Futuro de Peso Argentino em Reais", "Moedas"]
@@ -31,10 +36,8 @@ _ROWS = [
     [*_ARB, "RAR", "Paridade Reais x ARS  - Cupom Limpo", 0.0035105],
     [*_ARB, "RTARSPF", "Cotação Spot USDARS 16:00 horário local", 1621],
     [*_ARB, "RTARSMAE", "ARS X USD MAE", 1619.0835],
-    # The same indicator under two descriptions, with the same value.
     [*_BGI, "BGILIQ", "BOI GORDO - Média das últimas cinco cotações R$/@", 397.92],
     [*_BGI, "BGILIQ", "BOI GORDO - Liquidação", 397.92],
-    # One asset, two spellings of its segment; and a description with a trailing space.
     [_DAY, "DI1", "Futuro de DI", "Taxa de Juros", "RTDI1", "TAXA DO CDI", 13.65],
     [_DAY, "DI1", "Futuro de DI", "Taxas de Juros", "RTTJ3", "Taxas de juros - 3 meses", 13.7],
     [_DAY, "SCS", "Swap Cambial", "Swap", "RTDOLT1", "Cotação Ptax 800 de venda ", 5.6934],

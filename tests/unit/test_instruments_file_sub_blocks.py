@@ -10,6 +10,9 @@ published — without touching the network.
 The readers' actual column mappings are reconciled against a **real** IN file (issue #143's
 fixture); that reconciliation is recorded in the branch ledger, not repeated here, because a
 660 MB fixture cannot live in the test suite.
+
+``_SUB_BLOCK_READERS`` lists the seventeen per-type readers and the sub-block each projects. The
+sub-block names are BVBG.028 tags confirmed present in a real IN file.
 """
 
 from __future__ import annotations
@@ -48,8 +51,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 
 _DATE_REF = date(2026, 7, 29)
 
-# The seventeen per-type readers and the sub-block each projects. The sub-block names are BVBG.028
-# tags confirmed present in a real IN file.
 _SUB_BLOCK_READERS: tuple[tuple[type[_BaseInstrumentsFileReader], str, str], ...] = (
     (InstrumentsFileAdrReader, "ADRInf", "instruments_file_adr"),
     (InstrumentsFileBtcReader, "BTCInf", "instruments_file_btc"),

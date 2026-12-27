@@ -329,7 +329,7 @@ def test_call_with_backoff_retries_then_succeeds_checking_flaky_int_calls(
 @pytest.mark.usefixtures("arranged_call_with_backoff_retries_then_succeeds")
 def test_call_with_backoff_retries_then_succeeds_checking_waits(list_waits: list[float]) -> None:
     """Call with backoff retries then succeeds checking waits."""
-    assert list_waits == [1.0, 2.0]  # linear schedule from the policy
+    assert list_waits == [1.0, 2.0]
 
 
 def test_call_with_backoff_reraises_when_exhausted(list_waits: list[float]) -> None:

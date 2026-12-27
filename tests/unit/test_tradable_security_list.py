@@ -3,6 +3,9 @@
 The rows are excerpts of the real ``SecurityList_261207-050002.csv`` (71-column FIX-tag header).
 B3 serves a ZIP holding a ZIP with a CSV and a JSON; the wrapper is rebuilt here, JSON included,
 to prove it is ignored.
+
+The header and rows are verbatim from the real ``SecurityList_261207-050002.csv`` (pure ASCII, no
+BOM, LF).
 """
 
 from __future__ import annotations
@@ -198,7 +201,6 @@ def test_read_types_decimals_dates_and_keeps_all_columns_typing_put_or_call(
     assert df_out["PUT_OR_CALL"].dtype == "string"
 
 
-# Verbatim header and rows of the real SecurityList_261207-050002.csv (pure ASCII, no BOM, LF).
 _REAL_HEADER = (
     '"Symbol","SecurityID","SecurityIDSource","SecurityExchange","NoApplIDs","ApplID","PutOrC'
     'all","Product","CFICode","SecurityGroup","SecurityType","SecuritySubType","MaturityMonth'

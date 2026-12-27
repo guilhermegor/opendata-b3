@@ -1,4 +1,7 @@
-"""Integration tests for ``bin/pr_reconcile.sh``, run against a stubbed ``gh`` and ``git``."""
+"""Integration tests for ``bin/pr_reconcile.sh``, run against a stubbed ``gh`` and ``git``.
+
+S603 is a false positive here: bash runs a script from this repository.
+"""
 
 from functools import partial
 import os
@@ -68,7 +71,6 @@ def _reconcile(path_tmp: Path, **dict_env: str) -> tuple[int, str]:
     path_log = path_tmp / "log"
     path_log.touch()
     path_script = Path(__file__).resolve().parents[2] / "bin" / "pr_reconcile.sh"
-    # S603 is a false positive, since bash runs a script from this repository.
     cls_result = subprocess.run(  # noqa: S603
         [shutil.which("bash") or "bash", str(path_script)],
         capture_output=True,

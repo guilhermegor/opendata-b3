@@ -5,6 +5,14 @@ The fixture rows are excerpts of **live** ``InstrumentRegistration`` responses (
 one more position than the header names (always ``null``), the serial number is zero-padded text
 (``0160``), whole numbers arrive where decimals are usual, and some maturities sit in the year
 2999.
+
+``_COLUMNS`` is the header exactly as the API sends it (18 names); the rows carry 19 positions.
+
+The rows cover: a COE with no ISIN, issue number, indexer percentage, spread or day count; a CFF
+with fractional quantity and unit price and serial number "1"; a CRI with the zero-padded serial
+"0160", a spread with decimals and a day count; a CRI with a whole indexer percentage and a six-
+decimal unit price; a CDCA with a fractional indexer percentage; and a CFF with a maturity far
+beyond the pandas timestamp range, a private issue and the incentive flag.
 """
 
 from __future__ import annotations
@@ -23,7 +31,6 @@ from opendata_b3.daily_bulletin import BdiInstrumentRegistrationReader
 
 
 _DATE = date(2026, 12, 7)
-# The header exactly as the API sends it (18 names); the rows below carry 19 positions.
 _COLUMNS = [
     "DtRef",
     "TckrSymb",
@@ -45,7 +52,6 @@ _COLUMNS = [
     "Offert",
 ]
 _PAGE_ONE = [
-    # COE: no ISIN, no issue number, no indexer percentage, spread or day count.
     [
         "2026-12-07T00:00:00",
         "IT0125IHTHM",
@@ -67,7 +73,6 @@ _PAGE_ONE = [
         "-",
         None,
     ],
-    # CFF: fractional quantity and unit price; serial number "1".
     [
         "2026-11-12T00:00:00",
         "0230905SAL",
@@ -89,7 +94,6 @@ _PAGE_ONE = [
         "-",
         None,
     ],
-    # CRI: zero-padded serial "0160", a spread with decimals and a day count.
     [
         "2026-11-12T00:00:00",
         "11E0014083",
@@ -111,7 +115,6 @@ _PAGE_ONE = [
         "-",
         None,
     ],
-    # CRI: a whole indexer percentage and a six-decimal unit price.
     [
         "2026-11-12T00:00:00",
         "13I0049561",
@@ -135,7 +138,6 @@ _PAGE_ONE = [
     ],
 ]
 _PAGE_TWO = [
-    # CDCA: a fractional indexer percentage.
     [
         "2026-11-17T00:00:00",
         "24G02736840",
@@ -157,7 +159,6 @@ _PAGE_TWO = [
         "AUTOMATICO",
         None,
     ],
-    # CFF: a maturity far beyond pandas' timestamp range, a private issue and the incentive flag.
     [
         "2026-11-12T00:00:00",
         "111260901P",

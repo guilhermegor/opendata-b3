@@ -5,6 +5,8 @@ The fixture rows are excerpts of the **live** ``InstrumentsDerivatives`` respons
 (``ExrcPric`` ``330`` beside ``5.4``), a contract multiplier of ``0.00025``, the ``True``/``true``
 spelling of the premium flag, the lowercase ``true`` of the conversion flag, and a
 category (``SctyCtgyNm``) that is the text ``61``.
+
+``_COLUMNS`` is the header exactly as the API sends it (39 names).
 """
 
 from __future__ import annotations
@@ -25,7 +27,6 @@ from opendata_b3.daily_bulletin import BdiInstrumentsDerivativesReader
 
 
 _DATE = date(2026, 12, 9)
-# The header exactly as the API sends it (39 names).
 _COLUMNS = [
     "RptDt",
     "TckrSymb",

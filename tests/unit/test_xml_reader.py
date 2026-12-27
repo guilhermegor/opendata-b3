@@ -4,6 +4,19 @@ The seam turns a BVBG-style ISO-20022 XML (namespaced, one repeating record elem
 type-specific sub-blocks) into a typed, contract-validated frame — the XML counterpart of
 ``tabular_reader.read_table``. These tests drive it with a **synthetic** minimal document (two
 instrument records of different sub-block types) so the behaviour is pinned without a live file.
+
+The base document is a minimal namespaced BVBG shape: a file-level report date, then two instrument
+records whose ticker and lot live under different sub-blocks (``EqtyInf`` and ``FutrCtrctsInf``),
+the "or" alternative-path case of the consolidated instruments file. ISIN has no path in one
+layout, which must fail loudly.
+
+Another document carries an ISO-20022 amount with its currency as an attribute and two sub-block
+types, the shape the per-type instruments readers project. The join document has a strategy with
+two legs of different values (the case a first-match-wins reader silently collapses) and the
+instrument one of those legs references by id.
+
+The count document adds the header block a regulatory envelope uses to declare how many records it
+carries; ``{count}`` is substituted so a test can make the declaration lie.
 """
 
 from __future__ import annotations
@@ -21,9 +34,6 @@ from opendata_b3._internal.utils.xml_reader import XmlLayout, read_xml
 
 _NS = "urn:bvmf.100.02.xsd"
 
-# A minimal namespaced BVBG-shaped document: a file-level report date, then two instrument
-# records whose ticker/lot live under DIFFERENT sub-blocks (EqtyInf vs FutrCtrctsInf) — the
-# "ou" alternative-path case the consolidated instruments file is built on.
 _XML = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="{_NS}">
   <BizGrp>
@@ -134,7 +144,7 @@ def test_read_xml_raises_contract_error_when_a_required_column_never_resolves(
     cls_contract = FileContract(
         "Test Instruments",
         "test_instruments",
-        ("TICKER_SYMBOL", "ISIN"),  # ISIN has no path here → must fail loudly
+        ("TICKER_SYMBOL", "ISIN"),
         (),
     )
 
@@ -226,8 +236,6 @@ def test_read_xml_star_wildcard_matches_any_sub_block(tmp_path: Path) -> None:
     assert list(df_out["TICKER_SYMBOL"]) == ["PETR4", "DOLF25"]
 
 
-# A document whose records carry an ISO-20022 amount with its currency as an ATTRIBUTE, plus two
-# different sub-block types — the shape the per-type instruments readers project.
 _XML_ATTR = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="{_NS}">
   <BizGrp>
@@ -450,8 +458,6 @@ def test_read_xml_attribute_is_none_when_absent(tmp_path: Path) -> None:
     assert df_out["MISSING"].isna().all()
 
 
-# Two records: a strategy carrying TWO legs with DIFFERENT values (the case a first-match-wins
-# reader silently collapses), and the instrument one of those legs references by id.
 _XML_LEGS = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="{_NS}">
   <BizGrp>
@@ -623,8 +629,6 @@ def test_read_xml_self_join_resolves_a_with_missing_undrlyg_tckr_symb2_in_0(
     assert pd.isna(df_out.loc[0, "UNDRLYG_TCKR_SYMB2"])
 
 
-# The same document plus the header block a regulatory envelope uses to declare how many records
-# it carries. `{count}` is substituted so a test can make the declaration lie.
 _XML_COUNTED = _XML.replace(
     "<BizGrp>",
     "<BizFileHdr><BizGrpDtls><TtlNbOfMsg>{count}</TtlNbOfMsg></BizGrpDtls></BizFileHdr><BizGrp>",

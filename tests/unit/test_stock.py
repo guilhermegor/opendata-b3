@@ -4,6 +4,12 @@ The fixture rows are excerpts of **live** ``Stock`` responses (queried 2026-12-0
 kept: the instrument type is published as ``TckrSymb``, a hidden ``DtRef`` repeats ``RptDt``,
 quantities are fractional for some types, one issued quantity and the volumes of CDAWA are null,
 and the number of instruments is null for whole sessions (all of 2026-12-04).
+
+``_COLUMNS`` is the header exactly as the API sends it, hidden ``DtRef`` included.
+
+The rows cover a fractional quantity, a null issued quantity, CDAWA with no financial value by
+definition (glossary note), and 2026-07-01 with volumes in whole reais and the number of
+instruments present.
 """
 
 from __future__ import annotations
@@ -22,7 +28,6 @@ from opendata_b3.daily_bulletin import BdiStockReader
 
 
 _DATE = date(2026, 12, 4)
-# Header exactly as the API sends it, hidden DtRef included.
 _COLUMNS = [
     "RptDt",
     "DtRef",
@@ -37,7 +42,6 @@ _COLUMNS = [
 _D = "2026-12-04T00:00:00"
 _ROWS = [
     [_D, _D, "CCB", 599533663, 599474401, 599475413, 225622566319.21, 225630035368.02, None],
-    # Fractional quantity.
     [
         _D,
         _D,
@@ -49,7 +53,6 @@ _ROWS = [
         515336334214.92,
         None,
     ],
-    # Null issued quantity.
     [
         _D,
         _D,
@@ -61,9 +64,7 @@ _ROWS = [
         5337423852142.7,
         None,
     ],
-    # No financial value by definition (glossary note on CDAWA).
     [_D, _D, "CDAWA", 754, 754, 754, None, None, None],
-    # 2026-07-01: volumes in whole reais, number of instruments present.
     [
         "2026-07-01T00:00:00",
         "2026-07-01T00:00:00",

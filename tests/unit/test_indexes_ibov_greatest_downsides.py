@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -94,7 +95,7 @@ def test_read_returns_every_row_with_the_contract_columns_returns_7_rows(
     df_out: pd.DataFrame,
 ) -> None:
     """Read returns every row with the contract columns returns 7 rows."""
-    assert len(df_out) == 7
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_read_returns_every_row_columns_are_the_contract_in_order(df_out: pd.DataFrame) -> None:

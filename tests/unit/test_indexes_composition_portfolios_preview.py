@@ -170,7 +170,8 @@ def test_read_gives_one_typed_frame_with_the_qty_theoretical_of_the_first_row_is
 ) -> None:
     """Read gives one typed frame with the qty theoretical of the first row is 4043349180."""
     df_out, _ = arranged_read_gives_one_typed_frame_with
-    assert df_out["QTY_THEORETICAL"].iloc[0] == 4043349180
+    int_first_row_theoretical_quantity_in_input = 4043349180
+    assert df_out["QTY_THEORETICAL"].iloc[0] == int_first_row_theoretical_quantity_in_input
 
 
 @pytest.mark.parametrize(("int_row", "expected"), [(0, Decimal("2.4498")), (2, Decimal("2.292"))])

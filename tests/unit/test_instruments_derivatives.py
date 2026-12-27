@@ -325,7 +325,8 @@ def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 def test_fixture_rows_are_as_wide_as_the_header_has_39_columns() -> None:
     """Fixture rows are as wide as the header has 39 columns."""
-    assert len(_COLUMNS) == 39
+    int_columns_of_the_derivatives_instruments_header = 39
+    assert len(_COLUMNS) == int_columns_of_the_derivatives_instruments_header
 
 
 def test_every_fixture_row_is_as_wide_as_the_header() -> None:
@@ -383,7 +384,7 @@ def test_read_follows_the_pages_until_the_first_empty_one_returns_8_rows(
 ) -> None:
     """Read follows the pages until the first empty one returns 8 rows."""
     df_out = df_out_read_follows_the_pages_until_the
-    assert len(df_out) == 8
+    assert len(df_out) == len(_PAGE_ONE + _PAGE_TWO)
 
 
 @pytest.mark.usefixtures("df_out_read_follows_the_pages_until_the")

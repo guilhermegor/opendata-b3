@@ -109,7 +109,7 @@ def test_read_types_every_column_returns_4_rows(
 ) -> None:
     """Read types every column returns 4 rows."""
     df_out = df_out_read_types_every_column
-    assert len(df_out) == 4
+    assert len(df_out) == len(_LINES[1:])
 
 
 def test_every_row_carries_the_generation_date(

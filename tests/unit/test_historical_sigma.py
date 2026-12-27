@@ -119,7 +119,8 @@ def test_pages_until_declared_total_returns_447_rows(
 ) -> None:
     """Pages until declared total returns 447 rows."""
     _, df_out = arranged_pages_until_declared_total
-    assert len(df_out) == 447
+    int_rows_of_every_fixture_page = 447
+    assert len(df_out) == int_rows_of_every_fixture_page
 
 
 @pytest.fixture

@@ -342,7 +342,8 @@ def test_download_file_keeps_the_default_schedule_without_a_policy(
     with contextlib.suppress(OSError):
         http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out")
 
-    assert len(count_failing_attempts) == 3
+    int_attempts_of_the_default_download_schedule = 3
+    assert len(count_failing_attempts) == int_attempts_of_the_default_download_schedule
 
 
 def test_download_file_raises_after_a_caller_policy(
@@ -368,7 +369,7 @@ def test_download_file_honours_a_caller_policy(
             "https://example.com/data", path_dest=tmp_path / "out", cls_retry_policy=cls_policy
         )
 
-    assert len(count_failing_attempts) == 5
+    assert len(count_failing_attempts) == cls_policy.int_max_attempts
 
 
 def test_downloader_for_no_policy_is_the_plain_function() -> None:
@@ -399,7 +400,7 @@ def test_downloader_for_a_policy_carries_it(
             "https://example.com/data", path_dest=tmp_path / "out"
         )
 
-    assert len(count_failing_attempts) == 2
+    assert len(count_failing_attempts) == cls_policy.int_max_attempts
 
 
 @pytest.mark.parametrize(
@@ -445,4 +446,4 @@ def test_every_reader_download_site_honours_the_policy(
     with contextlib.suppress(OSError):
         _readers(cls_policy)[int_index].read()  # type: ignore[attr-defined]
 
-    assert len(count_failing_attempts) == 5
+    assert len(count_failing_attempts) == cls_policy.int_max_attempts

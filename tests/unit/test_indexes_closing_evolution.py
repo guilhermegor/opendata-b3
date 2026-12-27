@@ -673,7 +673,8 @@ def test_share_counts_may_be_null_and_the_year_extremes_stay_text_total_for_bdrx
 ) -> None:
     """Share counts may be null and the year extremes stay text total for bdrx is 134."""
     df_out, _ = arranged_share_counts_may_be_null_and
-    assert df_out.loc["BDRX", "TOTAL"] == 134
+    int_bdrx_total_shares_in_input = 134
+    assert df_out.loc["BDRX", "TOTAL"] == int_bdrx_total_shares_in_input
 
 
 def test_read_leaves_the_last_two_share_counts_missing(

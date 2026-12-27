@@ -44,6 +44,9 @@ _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "instruments_IN_sa
 _SESSION = date(2026, 7, 29)
 
 
+_INT_INSTRUMENT_RECORDS_OF_THE_FIXTURE = 50
+
+
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IN.zip`` where the reader expects it."""
@@ -73,7 +76,7 @@ def test_read_flattens_real_records_types_and_stamps_provenance_returns_50_rows(
     df_out: pd.DataFrame,
 ) -> None:
     """Read flattens real records types and stamps provenance returns 50 rows."""
-    assert len(df_out) == 50
+    assert len(df_out) == _INT_INSTRUMENT_RECORDS_OF_THE_FIXTURE
 
 
 def test_read_flattens_real_records_types_and_stamps_provenance_every_rpt_dt_is_session(
@@ -196,7 +199,10 @@ def test_currency_columns_are_iso_4217_codes(str_ccy: str) -> None:
     """
     set_values = set(InstrumentsFileReader(_SESSION).read()[str_ccy].dropna())
 
-    assert all(len(v) == 3 and v.isalpha() for v in set_values), f"{str_ccy}: {set_values}"
+    int_letters_of_an_iso_4217_code = 3
+    assert all(len(v) == int_letters_of_an_iso_4217_code and v.isalpha() for v in set_values), (
+        f"{str_ccy}: {set_values}"
+    )
 
 
 def test_build_url_is_date_addressed() -> None:
@@ -218,7 +224,7 @@ def test_read_takes_the_latest_snapshot_of_the_session_returns_50_rows(
     df_out: pd.DataFrame,
 ) -> None:
     """Read takes the latest snapshot of the session returns 50 rows."""
-    assert len(df_out) == 50
+    assert len(df_out) == _INT_INSTRUMENT_RECORDS_OF_THE_FIXTURE
 
 
 def test_the_later_snapshot_tickers_are_read(df_out: pd.DataFrame) -> None:

@@ -2246,7 +2246,11 @@ def test_workflow_with_a_shared_alias_chain_is_read_without_blowing_up() -> None
     """A node shared by many aliases is walked once, so the strings walk stays linear."""
     str_text = "a: &a [x, x]\nb: &b [*a, *a]\nc: &c [*b, *b]\nd: &d [*c, *c]\ne: [*d, *d]\n"
 
-    assert len(list(gate.iter_strings(gate.read_workflow(str_text)[0]))) == 7
+    int_distinct_strings_of_the_alias_chain = 7
+    assert (
+        len(list(gate.iter_strings(gate.read_workflow(str_text)[0])))
+        == int_distinct_strings_of_the_alias_chain
+    )
 
 
 _STR_RUFF_BASE = '[lint]\nselect = ["E", "F"]\nignore = []\n'
@@ -2747,7 +2751,8 @@ def test_values_equal_compares_each_shared_node_pair_once() -> None:
     _LIST_LEAF_COMPARISONS.clear()
     gate.values_equal(_shared_chain(12), cls_right=_shared_chain(12))
 
-    assert 0 < len(_LIST_LEAF_COMPARISONS) < 50
+    int_comparisons_far_below_one_per_leaf_path = 50
+    assert 0 < len(_LIST_LEAF_COMPARISONS) < int_comparisons_far_below_one_per_leaf_path
 
 
 def test_consume_candidate_does_not_compare_earlier_candidates() -> None:

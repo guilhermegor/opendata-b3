@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -107,7 +108,7 @@ def test_read_returns_every_column_declared_and_keyed_returns_4_rows(
 ) -> None:
     """Read returns every column declared and keyed returns 4 rows."""
     df_out, _, _ = arranged_read_returns_every_column_declared_and
-    assert len(df_out) == 4
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
 
 def test_source_declared_and_contract_columns_are_the_same(

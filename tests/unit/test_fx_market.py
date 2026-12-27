@@ -94,7 +94,7 @@ def df_ct(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
 
 def test_ct_read_keeps_every_row(df_ct: pd.DataFrame) -> None:
     """The three records are read."""
-    assert len(df_ct) == 3
+    assert len(df_ct) == len(_CT_LINES)
 
 
 @pytest.mark.parametrize(
@@ -215,7 +215,8 @@ def test_net_settled_amounts_keep_two_decimal_places(
     """Net settled amounts keep two decimal places."""
     df_out = df_out_cv_read_types_net_settled_amounts
 
-    assert df_out[str_col].iloc[0].as_tuple().exponent == -2
+    int_exponent_of_two_decimal_places = -2
+    assert df_out[str_col].iloc[0].as_tuple().exponent == int_exponent_of_two_decimal_places
 
 
 def test_read_data_de_geracao_do_arquivo_of_the_first_row_is_2026_12_07(

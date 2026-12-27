@@ -476,7 +476,8 @@ def test_consolidated_reader_keeps_its_drift_gated_layout(
     """
     int_resolved = len(cls_consolidated.dict_paths) + len(cls_consolidated.dict_joins)
 
-    assert int_resolved - len(set_attr_derived) == 52
+    int_columns_of_the_up2data_layout = 52
+    assert int_resolved - len(set_attr_derived) == int_columns_of_the_up2data_layout
 
 
 def test_consolidated_reader_has_currency_companions(set_attr_derived: set) -> None:

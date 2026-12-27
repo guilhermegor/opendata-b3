@@ -274,7 +274,7 @@ def test_read_follows_the_pages_until_the_first_empty_one_returns_6_rows(
 ) -> None:
     """Read follows the pages until the first empty one returns 6 rows."""
     df_out = df_out_read_follows_the_pages_until_the
-    assert len(df_out) == 6
+    assert len(df_out) == len(_PAGE_ONE + _PAGE_TWO)
 
 
 @pytest.mark.usefixtures("df_out_read_follows_the_pages_until_the")

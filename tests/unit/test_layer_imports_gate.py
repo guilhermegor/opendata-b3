@@ -1048,7 +1048,11 @@ def test_two_statements_on_one_line_are_reported_separately(tmp_path: Path) -> N
         'layers:\n  utils:\n    allow: {}\n    deny_layers:\n      chassis: "no"\n',
         encoding="utf-8",
     )
-    assert _output_at(_run_main(tmp_path), int_expected=1).count("must not import") == 2
+    int_imports_on_the_single_line = 2
+    assert (
+        _output_at(_run_main(tmp_path), int_expected=1).count("must not import")
+        == int_imports_on_the_single_line
+    )
 
 
 def test_dotted_deny_rejects_the_from_form_under_a_prefixed_layout(tmp_path: Path) -> None:

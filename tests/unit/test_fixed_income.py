@@ -109,7 +109,7 @@ def test_read_types_every_column_and_keeps_header_date_returns_2_rows(
 ) -> None:
     """Read types every column and keeps header date returns 2 rows."""
     df_out = df_out_read_types_every_column_and_keeps
-    assert len(df_out) == 2
+    assert len(df_out) == len(_LINES[1:])
 
 
 @pytest.mark.parametrize(

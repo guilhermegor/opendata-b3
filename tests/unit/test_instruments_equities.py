@@ -344,7 +344,8 @@ def patch_download(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 def test_fixture_rows_are_as_wide_as_the_header_has_31_columns() -> None:
     """Fixture rows are as wide as the header has 31 columns."""
-    assert len(_COLUMNS) == 31
+    int_columns_of_the_equities_instruments_header = 31
+    assert len(_COLUMNS) == int_columns_of_the_equities_instruments_header
 
 
 def test_every_fixture_row_is_as_wide_as_the_header() -> None:
@@ -400,7 +401,7 @@ def test_read_follows_the_pages_until_the_first_empty_one_returns_10_rows(
 ) -> None:
     """Read follows the pages until the first empty one returns 10 rows."""
     df_out = df_out_read_follows_the_pages_until_the
-    assert len(df_out) == 10
+    assert len(df_out) == len(_PAGE_ONE + _PAGE_TWO)
 
 
 @pytest.mark.usefixtures("df_out_read_follows_the_pages_until_the")
@@ -496,7 +497,8 @@ def test_values_are_exact_not_approximate_allcn_rnd_lot_for_a1mda315_is_10(
 ) -> None:
     """Values are exact not approximate allcn rnd lot for a1mda315 is 10."""
     df_out = df_out_values_are_exact_not_approximate
-    assert df_out.loc["A1MDA315", "ALLCN_RND_LOT"] == 10
+    int_a1mda315_round_lot_in_input = 10
+    assert df_out.loc["A1MDA315", "ALLCN_RND_LOT"] == int_a1mda315_round_lot_in_input
 
 
 @pytest.mark.usefixtures("patch_download")

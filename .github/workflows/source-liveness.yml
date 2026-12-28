@@ -38,10 +38,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=source-liveness-state&per_page=1" \
-            --jq '.artifacts[] | select(.expired | not) | .workflow_run.id')
-          if [ -n "$run_id" ]; then
-            gh run download "$run_id" --name source-liveness-state --dir state
+          if run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=source-liveness-state&per_page=100" \
+            --jq 'first(.artifacts[] | select((.expired | not)
+              and .workflow_run.head_branch == "main"
+              and .workflow_run.head_repository_id == .workflow_run.repository_id)
+              | .workflow_run.id)') \
+            && [ -n "$run_id" ] \
+            && gh run download "$run_id" --name source-liveness-state --dir state; then
+            echo "state restored from run $run_id"
+          else
+            echo "state not restored"
           fi
 
       - name: Run the check

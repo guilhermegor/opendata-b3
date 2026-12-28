@@ -139,6 +139,7 @@ verificação deduz o que está descontinuado, sem uma segunda lista.
   contagem segue no mês seguinte.
 - O estado vai num artifact (90 dias). Perdido, a contagem recomeça: o aviso atrasa, nunca é
   inventado, e uma fonte que era `stale` aparece como `missing`.
+- Só vale artifact criado a partir da `main` deste repositório (um PR de fork pode subir um com o mesmo nome), e uma restauração que falha não para a verificação.
 - `--session-date AAAA-MM-DD` roda as sondas fora do horário, sem salvar estado nem abrir issue.
 
 ### Outros workflows

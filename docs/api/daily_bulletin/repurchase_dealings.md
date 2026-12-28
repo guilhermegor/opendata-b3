@@ -15,8 +15,8 @@ Leitura das **negociações compromissadas** de renda fixa registradas na plataf
 > `path_raw` · [Uso](../../usage.md) para instalação e o conceito geral.
 
 !!! warning "Sem data nova desde 11/11/2026"
-    A B3 não publicou nenhuma data nova nesta tabela desde **11/11/2026**. Para uma data posterior,
-    `read()` devolve um `DataFrame` vazio.
+    Consultada em 27/12/2026, a B3 não tinha dados de 12/11 a 23/12/2026 nesta tabela; a última
+    data com linhas era **11/11/2026**. Uma data sem dados devolve um `DataFrame` vazio.
 
 ---
 

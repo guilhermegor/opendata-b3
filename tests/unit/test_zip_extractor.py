@@ -8,13 +8,17 @@ one that reads a prefix until the file is big.
 
 from __future__ import annotations
 
+import contextlib
+import io
 from pathlib import Path
+import re
 import zipfile
 
 import pytest
 
 from opendata_b3._internal.utils.zip_extractor import (
     extract_all,
+    extract_all_nested,
     extract_members,
     list_member_names,
     peek_member,
@@ -85,3 +89,50 @@ def test_extract_members_returns_the_path_written_not_the_member_name(
     assert extract_members(
         path_hostile_zip, path_dest_dir=path_dest, list_members=["../outside.csv"]
     ) == [path_dest / "outside.csv"]
+
+
+def _write_nested_zip(path_zip: Path, *, str_inner_name: str) -> Path:
+    """Write an archive holding one inner ZIP, named as given, with one text member."""
+    cls_buffer = io.BytesIO()
+    with zipfile.ZipFile(cls_buffer, "w") as cls_inner:
+        cls_inner.writestr("inner.txt", "from the inner archive")
+    with zipfile.ZipFile(path_zip, "w") as cls_outer:
+        cls_outer.writestr(str_inner_name, cls_buffer.getvalue())
+    return path_zip
+
+
+@pytest.mark.parametrize("str_name", ["...zip", "..zip"])
+def test_extract_all_nested_refuses_a_name_that_leaves_its_folder(
+    str_name: str, *, tmp_path: Path
+) -> None:
+    """A stem of ``..`` or ``.`` is refused, naming the member."""
+    path_zip = _write_nested_zip(tmp_path / "outer.zip", str_inner_name=str_name)
+
+    with pytest.raises(ValueError, match=re.escape(repr(str_name))):
+        extract_all_nested(path_zip, path_dest_dir=tmp_path / "dest")
+
+
+@pytest.mark.parametrize("str_name", ["...zip", "..zip"])
+def test_extract_all_nested_writes_nothing_of_a_refused_archive(
+    str_name: str, *, tmp_path: Path
+) -> None:
+    """No member of the refused inner archive reaches the disk."""
+    path_zip = _write_nested_zip(tmp_path / "outer.zip", str_inner_name=str_name)
+
+    with contextlib.suppress(ValueError):
+        extract_all_nested(path_zip, path_dest_dir=tmp_path / "dest")
+
+    assert list(tmp_path.rglob("inner.txt")) == []
+
+
+def test_extract_all_nested_extracts_into_a_folder_named_after_the_inner_zip(
+    tmp_path: Path,
+) -> None:
+    """A normal inner ZIP goes into ``<stem>/``."""
+    path_zip = _write_nested_zip(tmp_path / "outer.zip", str_inner_name="data.zip")
+    path_dest = tmp_path / "dest"
+
+    assert extract_all_nested(path_zip, path_dest_dir=path_dest) == [
+        path_dest / "data.zip",
+        path_dest / "data" / "inner.txt",
+    ]

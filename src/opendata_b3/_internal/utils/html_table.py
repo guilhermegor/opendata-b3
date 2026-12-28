@@ -12,18 +12,23 @@ Two details of those tables drive the design:
 - **Footnote markers.** A cell such as ``09:00<sup>(1)</sup>`` carries a footnote marker. The
   marker is *not* part of the value, so it is split off into :attr:`HtmlCell.tuple_notes`
   instead of being left glued to the text, where it would corrupt the value.
+
+``_TRAILING_MARKERS``: A footnote marker written as plain text at the end of a cell:
+"18:25(2)(7)", "Contract (3)".
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from html.parser import HTMLParser
+import itertools
 import re
+from typing import ClassVar
 
 from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
-# A footnote marker written as plain text at the end of a cell: "18:25(2)(7)", "Contract (3)".
 _TRAILING_MARKERS = re.compile(r"((?:\s*\(\d+\))+)\s*$")
 _MARKER_NUMBER = re.compile(r"\d+")
 
@@ -129,17 +134,57 @@ class _TableCollector(HTMLParser):
         list_attrs : list of tuple
             The tag's ``(name, value)`` attribute pairs; a bare attribute has value ``None``.
         """
-        dict_attrs = dict(list_attrs)
-        if str_tag in {"h1", "h2", "h3"}:
-            self._bool_in_heading = True
-            self._str_heading = ""
-        elif str_tag == "table":
-            self._int_depth += 1
-            if self._int_depth == 1:
-                self._list_rows = []
-        elif str_tag == "tr" and self._list_rows is not None:
+        fn_open = self._DICT_OPENERS.get(str_tag)
+        if fn_open is not None:
+            fn_open(self, dict(list_attrs))
+
+    @type_checker
+    def _open_heading(self, dict_attrs: dict[str, str | None]) -> None:
+        """Start collecting a heading.
+
+        Parameters
+        ----------
+        dict_attrs : dict of {str: str or None}
+            The tag's attributes, unused.
+        """
+        self._bool_in_heading = True
+        self._str_heading = ""
+
+    @type_checker
+    def _open_table(self, dict_attrs: dict[str, str | None]) -> None:
+        """Count table depth and start the rows of an outermost table.
+
+        Parameters
+        ----------
+        dict_attrs : dict of {str: str or None}
+            The tag's attributes, unused.
+        """
+        self._int_depth += 1
+        if self._int_depth == 1:
+            self._list_rows = []
+
+    @type_checker
+    def _open_row(self, dict_attrs: dict[str, str | None]) -> None:
+        """Start a row, inside a table.
+
+        Parameters
+        ----------
+        dict_attrs : dict of {str: str or None}
+            The tag's attributes, unused.
+        """
+        if self._list_rows is not None:
             self._list_row = []
-        elif str_tag in {"td", "th"} and self._list_row is not None:
+
+    @type_checker
+    def _open_cell(self, dict_attrs: dict[str, str | None]) -> None:
+        """Start a cell, inside a row, remembering its spans.
+
+        Parameters
+        ----------
+        dict_attrs : dict of {str: str or None}
+            The tag's attributes.
+        """
+        if self._list_row is not None:
             self._list_text = []
             self._list_sup = []
             self._int_sup_depth = 0
@@ -147,11 +192,45 @@ class _TableCollector(HTMLParser):
                 int(dict_attrs.get("colspan") or 1),
                 int(dict_attrs.get("rowspan") or 1),
             )
-        elif str_tag == "sup" and self._list_text is not None:
+
+    @type_checker
+    def _open_sup(self, dict_attrs: dict[str, str | None]) -> None:
+        """Start a footnote marker, inside a cell.
+
+        Parameters
+        ----------
+        dict_attrs : dict of {str: str or None}
+            The tag's attributes, unused.
+        """
+        if self._list_text is not None:
             self._int_sup_depth += 1
             self._list_sup.append("")
-        elif str_tag == "br" and self._list_text is not None:
+
+    @type_checker
+    def _add_break(self, dict_attrs: dict[str, str | None]) -> None:
+        """Turn a line break inside a cell into a space.
+
+        Parameters
+        ----------
+        dict_attrs : dict of {str: str or None}
+            The tag's attributes, unused.
+        """
+        if self._list_text is not None:
             self._list_text.append(" ")
+
+    _DICT_OPENERS: ClassVar[
+        dict[str, Callable[[_TableCollector, dict[str, str | None]], None]]
+    ] = {
+        "h1": _open_heading,
+        "h2": _open_heading,
+        "h3": _open_heading,
+        "table": _open_table,
+        "tr": _open_row,
+        "td": _open_cell,
+        "th": _open_cell,
+        "sup": _open_sup,
+        "br": _add_break,
+    }
 
     def handle_endtag(self, str_tag: str) -> None:
         """Close the cell, row, table or heading being collected.
@@ -161,24 +240,60 @@ class _TableCollector(HTMLParser):
         str_tag : str
             Lower-cased name of the closing tag.
         """
-        if str_tag in {"h1", "h2", "h3"}:
-            self._bool_in_heading = False
-        elif str_tag == "sup" and self._int_sup_depth:
+        fn_close = self._DICT_CLOSERS.get(str_tag)
+        if fn_close is not None:
+            fn_close(self)
+
+    @type_checker
+    def _close_heading(self) -> None:
+        """Stop collecting a heading."""
+        self._bool_in_heading = False
+
+    @type_checker
+    def _close_sup(self) -> None:
+        """Leave a footnote marker."""
+        if self._int_sup_depth:
             self._int_sup_depth -= 1
-        elif (
-            str_tag in {"td", "th"} and self._list_text is not None and self._list_row is not None
-        ):
+
+    @type_checker
+    def _close_cell(self) -> None:
+        """Add the open cell to the open row."""
+        if self._list_text is not None and self._list_row is not None:
             cell = _build_cell("".join(self._list_text), list_sup=self._list_sup)
             self._list_row.append((cell, *self._tuple_span))
             self._list_text = None
-        elif str_tag == "tr" and self._list_row is not None and self._list_rows is not None:
+
+    @type_checker
+    def _close_row(self) -> None:
+        """Add the open row to the open table."""
+        if self._list_row is not None and self._list_rows is not None:
             self._list_rows.append(self._list_row)
             self._list_row = None
-        elif str_tag == "table" and self._int_depth:
+
+    @type_checker
+    def _close_table(self) -> None:
+        """Leave one level of table, collecting an outermost one."""
+        if self._int_depth:
             self._int_depth -= 1
-            if self._int_depth == 0 and self._list_rows is not None:
-                self.list_tables.append((_clean(self._str_heading), self._list_rows))
-                self._list_rows = None
+            self._collect_table()
+
+    @type_checker
+    def _collect_table(self) -> None:
+        """Keep the rows once the outermost table has closed."""
+        if self._int_depth == 0 and self._list_rows is not None:
+            self.list_tables.append((_clean(self._str_heading), self._list_rows))
+            self._list_rows = None
+
+    _DICT_CLOSERS: ClassVar[dict[str, Callable[[_TableCollector], None]]] = {
+        "h1": _close_heading,
+        "h2": _close_heading,
+        "h3": _close_heading,
+        "sup": _close_sup,
+        "td": _close_cell,
+        "th": _close_cell,
+        "tr": _close_row,
+        "table": _close_table,
+    }
 
     def handle_data(self, str_data: str) -> None:
         """Route text to the open cell (or its ``<sup>``) or to the open heading.
@@ -189,12 +304,91 @@ class _TableCollector(HTMLParser):
             A run of character data, with character references already converted.
         """
         if self._list_text is not None:
-            if self._int_sup_depth:
-                self._list_sup[-1] += str_data
-            else:
-                self._list_text.append(str_data)
-        elif self._bool_in_heading:
+            self._add_cell_text(str_data, list_text=self._list_text)
+            return
+        self._add_heading_text(str_data)
+
+    @type_checker
+    def _add_cell_text(self, str_data: str, *, list_text: list[str]) -> None:
+        """Route a cell's text to the open ``<sup>`` or to the cell itself.
+
+        Parameters
+        ----------
+        str_data : str
+            The text.
+        list_text : list of str
+            The open cell's text runs.
+        """
+        if self._int_sup_depth:
+            self._list_sup[-1] += str_data
+            return
+        list_text.append(str_data)
+
+    @type_checker
+    def _add_heading_text(self, str_data: str) -> None:
+        """Extend the open heading, ignoring text anywhere else.
+
+        Parameters
+        ----------
+        str_data : str
+            The text.
+        """
+        if self._bool_in_heading:
             self._str_heading += str_data
+
+
+@type_checker
+def _place_row(
+    dict_grid: dict[tuple[int, int], HtmlCell],
+    *,
+    int_r: int,
+    list_row: list[tuple[HtmlCell, int, int]],
+) -> None:
+    """Write one row's cells, and the positions they span, into the grid.
+
+    Parameters
+    ----------
+    dict_grid : dict
+        Position to cell, updated in place.
+    int_r : int
+        The row's index.
+    list_row : list of tuple
+        ``(cell, colspan, rowspan)`` triples in document order.
+    """
+    int_c = 0
+    for cell, int_cs, int_rs in list_row:
+        int_c = _first_free_column(dict_grid, int_r=int_r, int_from=int_c)
+        dict_grid.update(
+            {
+                (int_r + int_dr, int_c + int_dc): cell
+                for int_dr in range(int_rs)
+                for int_dc in range(int_cs)
+            }
+        )
+        int_c += int_cs
+
+
+@type_checker
+def _first_free_column(
+    dict_grid: dict[tuple[int, int], HtmlCell], *, int_r: int, int_from: int
+) -> int:
+    """Return the first column of a row not already covered by a span from above.
+
+    Parameters
+    ----------
+    dict_grid : dict
+        Position to cell.
+    int_r : int
+        The row.
+    int_from : int
+        Where to start looking.
+
+    Returns
+    -------
+    int
+        The column.
+    """
+    return next(int_c for int_c in itertools.count(int_from) if (int_r, int_c) not in dict_grid)
 
 
 @type_checker
@@ -213,14 +407,7 @@ def _expand(list_rows: list[list[tuple[HtmlCell, int, int]]]) -> list[list[HtmlC
     """
     dict_grid: dict[tuple[int, int], HtmlCell] = {}
     for int_r, list_row in enumerate(list_rows):
-        int_c = 0
-        for cell, int_cs, int_rs in list_row:
-            while (int_r, int_c) in dict_grid:
-                int_c += 1
-            for int_dr in range(int_rs):
-                for int_dc in range(int_cs):
-                    dict_grid[(int_r + int_dr, int_c + int_dc)] = cell
-            int_c += int_cs
+        _place_row(dict_grid, int_r=int_r, list_row=list_row)
     int_rows = len(list_rows)
     int_cols = max((int_c for _, int_c in dict_grid), default=-1) + 1
     empty = HtmlCell("")

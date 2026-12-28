@@ -7,6 +7,12 @@ document** for this table, so the layout is the live payload (sessions 2026-11-2
 The payload is a tree: one child per index (34), each with three leaf tables of different
 layouts. There is one contract per layout, each holding ``INDEX_CODE`` (added by the reader from
 the index child's ``friendlyName``) followed by the leaf's whole header in ``UPPER_SNAKE_CASE``.
+
+``BDI_INDEXES_DAY_BEHAVIOR``: Leaf "Comportamento no Dia".
+
+``BDI_INDEXES_SHARES_BEHAVIOR``: Leaf "Comportamento das Ações".
+
+``BDI_INDEXES_CLOSING_EVOLUTION``: Leaf "Evolução dos Fechamentos".
 """
 
 from __future__ import annotations
@@ -14,7 +20,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# Leaf "Comportamento no Dia".
 BDI_INDEXES_DAY_BEHAVIOR = FileContract(
     "BDI Indexes Day Behavior",
     "bdi_indexes_day_behavior",
@@ -32,7 +37,6 @@ BDI_INDEXES_DAY_BEHAVIOR = FileContract(
     bool_full_column=True,
 )
 
-# Leaf "Comportamento das Ações".
 BDI_INDEXES_SHARES_BEHAVIOR = FileContract(
     "BDI Indexes Shares Behavior",
     "bdi_indexes_shares_behavior",
@@ -51,7 +55,6 @@ BDI_INDEXES_SHARES_BEHAVIOR = FileContract(
     bool_full_column=True,
 )
 
-# Leaf "Evolução dos Fechamentos".
 BDI_INDEXES_CLOSING_EVOLUTION = FileContract(
     "BDI Indexes Closing Evolution",
     "bdi_indexes_closing_evolution",

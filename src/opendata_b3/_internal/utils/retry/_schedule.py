@@ -3,6 +3,11 @@
 Holds the strategy dispatch and the per-attempt wait computation the retry loop consumes,
 kept apart from the public :class:`~opendata_b3._internal.utils.retry.policy.RetryPolicy` and
 the backoff executors so each public class keeps its own module.
+
+``_STRATEGY_WAITS``: Wait-schedule dispatch: strategy name -> (base, factor, attempt) -> seconds
+before the retry. The dict IS the branch — selecting a schedule is a lookup, not an if/elif/else
+chain — and it is the single source of the valid strategy names (``_STRATEGIES`` is derived from
+its keys).
 """
 
 from __future__ import annotations
@@ -16,9 +21,6 @@ _DEFAULT_MAX_ATTEMPTS: int = 3
 _DEFAULT_BASE_WAIT_S: float = 2.0
 _DEFAULT_FACTOR: float = 2.0
 _DEFAULT_STRATEGY: str = "exponential"
-# Wait-schedule dispatch: strategy name -> (base, factor, attempt) -> seconds before the retry.
-# The dict IS the branch — selecting a schedule is a lookup, not an if/elif/else chain — and it
-# is the single source of the valid strategy names (``_STRATEGIES`` is derived from its keys).
 _STRATEGY_WAITS: dict[str, Callable[[float, float, int], float]] = {
     "exponential": lambda base, factor, attempt: base * factor ** (attempt - 1),
     "linear": lambda base, factor, attempt: base * attempt,
@@ -62,7 +64,6 @@ def _compute_backoff_wait(
     float
         The (optionally capped) number of seconds to wait before the next attempt.
     """
-    # str_strategy is validated by the factory, so the lookup always hits.
     float_wait = _STRATEGY_WAITS[str_strategy](float_base_wait_s, float_factor, int_attempt)
     if float_max_wait_s is None:
         return float_wait

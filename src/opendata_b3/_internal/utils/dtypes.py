@@ -5,39 +5,31 @@ must declare its column types* — instead of trusting pandas' inference, which 
 turns a zero-padded code into an int or a mixed column into ``object``. Pass an
 ``astype`` dict for the plain types plus optional lists for ``date`` / ``datetime``
 columns, which need ``to_datetime`` rather than ``astype``.
+
+``_DTYPE_TEXT``: pandas < 3 has no real ``str`` dtype: ``astype("str")`` on a missing value
+yields the LITERAL three-character string ``"nan"`` (object dtype), and ``.isna()`` then reports
+``False`` — a blank source field becomes indistinguishable from one the source actually sent, and
+nothing raises. pandas 3 introduced a true ``str`` dtype that preserves NA. A ``poetry.lock``
+routinely ships BOTH majors keyed by Python marker, so the same dtype declaration would produce
+different DATA on different CI legs (and a dev box on pandas 3 sees a fully green suite). The
+nullable ``"string"`` dtype behaves identically on 2 and 3, and its elements are still ordinary
+``str`` — ``isinstance(x, str)`` keeps passing.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from decimal import Decimal
+from functools import partial, singledispatch
 import math
-from typing import TYPE_CHECKING
 
 import pandas as pd
 
-
-# Runtime type-checking engine — layout-agnostic (utils.typing in MVC, chassis.typing in
-# DDD; always injected, just at different paths). mypy reads the single TYPE_CHECKING
-# import (no redefinition); at runtime the try/except picks whichever layout shipped.
-if TYPE_CHECKING:
-    from opendata_b3._internal.utils.typing import type_checker
-else:
-    try:
-        from opendata_b3._internal.utils.typing import type_checker
-    except ModuleNotFoundError:  # DDD ships the engine as chassis.typing
-        from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.typing import type_checker
 
 
-# pandas < 3 has no real ``str`` dtype: ``astype("str")`` on a missing value yields the
-# LITERAL three-character string ``"nan"`` (object dtype), and ``.isna()`` then reports
-# ``False`` — a blank source field becomes indistinguishable from one the source actually
-# sent, and nothing raises. pandas 3 introduced a true ``str`` dtype that preserves NA.
-# A ``poetry.lock`` routinely ships BOTH majors keyed by Python marker, so the same dtype
-# declaration would produce different DATA on different CI legs (and a dev box on pandas 3
-# sees a fully green suite). The nullable ``"string"`` dtype behaves identically on 2 and 3,
-# and its elements are still ordinary ``str`` — ``isinstance(x, str)`` keeps passing.
 _DTYPE_TEXT = "string"
 
 
@@ -64,6 +56,7 @@ def _resolve_text_dtypes(dict_dtypes: dict[str, str]) -> dict[str, str]:
     }
 
 
+@singledispatch
 @type_checker
 def _to_decimal(value: object) -> object:
     """Convert one source value to an exact :class:`~decimal.Decimal`.
@@ -93,29 +86,102 @@ def _to_decimal(value: object) -> object:
     ValueError
         If ``value`` is a binary ``float`` — precision was already lost upstream.
     """
-    if value is None or value is pd.NA:
-        return pd.NA
-    if isinstance(value, Decimal):
-        return value
-    # NaN is a float, but it means "missing", not "a value we lost precision on" — pandas uses
-    # it as the missing marker in any numeric column. Test it before the float rejection below,
-    # or every blank cell in such a column would raise instead of staying NA.
-    if isinstance(value, float) and math.isnan(value):
-        return pd.NA
-    if isinstance(value, float):
-        raise ValueError(
-            f"Refusing to convert float {value!r} to Decimal: the source's exact value is "
-            "already lost. Parse the source losslessly instead — "
-            "json.loads(..., parse_float=Decimal), or read the column as text."
-        )
-    if isinstance(value, int):
-        return Decimal(value)
     str_value = str(value).strip()
     if not str_value or str_value.lower() in {"nan", "none", "<na>"}:
         return pd.NA
     return Decimal(str_value)
 
 
+@_to_decimal.register(type(None))
+@_to_decimal.register(type(pd.NA))
+@type_checker
+def _decimal_from_missing(value: object) -> object:
+    """Keep a missing value missing.
+
+    Parameters
+    ----------
+    value : object
+        ``None`` or ``pd.NA``.
+
+    Returns
+    -------
+    object
+        ``pd.NA``.
+    """
+    return pd.NA
+
+
+@_to_decimal.register(Decimal)
+@type_checker
+def _decimal_from_decimal(value: Decimal) -> Decimal:
+    """Return an exact value unchanged.
+
+    Parameters
+    ----------
+    value : decimal.Decimal
+        The value.
+
+    Returns
+    -------
+    decimal.Decimal
+        The same value.
+    """
+    return value
+
+
+@_to_decimal.register(float)
+@type_checker
+def _decimal_from_float(value: float) -> object:
+    """Treat NaN as missing and refuse every other float.
+
+    NaN is a float, but it means "missing", not "a value we lost precision on": pandas uses it as
+    the missing marker in any numeric column, so rejecting it would raise on every blank cell.
+
+    Parameters
+    ----------
+    value : float
+        The value.
+
+    Returns
+    -------
+    object
+        ``pd.NA`` for NaN.
+
+    Raises
+    ------
+    ValueError
+        For any other float: the source's exact value is already lost.
+    """
+    if math.isnan(value):
+        return pd.NA
+    raise ValueError(
+        f"Refusing to convert float {value!r} to Decimal: the source's exact value is "
+        "already lost. Parse the source losslessly instead — "
+        "json.loads(..., parse_float=Decimal), or read the column as text."
+    )
+
+
+@_to_decimal.register(int)
+@type_checker
+def _decimal_from_int(value: int | bool) -> Decimal:
+    """Convert an integer exactly.
+
+    ``bool`` is named too: the type checker refuses it where only ``int`` is declared.
+
+    Parameters
+    ----------
+    value : int or bool
+        The value.
+
+    Returns
+    -------
+    decimal.Decimal
+        The value.
+    """
+    return Decimal(value)
+
+
+@singledispatch
 @type_checker
 def _parse_date_scalar(value: object) -> object:
     """Parse one source value to a :class:`datetime.date`, tolerating far-future sentinels.
@@ -124,6 +190,9 @@ def _parse_date_scalar(value: object) -> object:
     ``9999-12-31`` ("perpetual / no end date") parses to a real date here — where pandas'
     nanosecond ``Timestamp`` (max ~2262) would overflow. Only the out-of-bounds fallback in
     :func:`_to_date_series` routes through this; the common in-range path stays vectorised pandas.
+
+    B3's ISODate is ISO 8601; ``datetime.fromisoformat`` handles both the date-only and the
+    date-with-time forms on the project's Python floor, and both convert to a pure date.
 
     Parameters
     ----------
@@ -135,18 +204,65 @@ def _parse_date_scalar(value: object) -> object:
     object
         A :class:`datetime.date`, or :data:`pandas.NA` for a missing value.
     """
-    if value is None or value is pd.NA:
-        return pd.NA
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
-        return value
     str_value = str(value).strip()
     if not str_value or str_value.lower() in {"nan", "nat", "none", "<na>"}:
         return pd.NA
-    # B3's ISODate is ISO 8601; datetime.fromisoformat handles both the date-only and the
-    # date-with-time forms on the project's Python floor, and both convert to a pure date.
     return datetime.fromisoformat(str_value).date()
+
+
+@_parse_date_scalar.register(type(None))
+@_parse_date_scalar.register(type(pd.NA))
+@type_checker
+def _date_from_missing(value: object) -> object:
+    """Keep a missing value missing.
+
+    Parameters
+    ----------
+    value : object
+        ``None`` or ``pd.NA``.
+
+    Returns
+    -------
+    object
+        ``pd.NA``.
+    """
+    return pd.NA
+
+
+@_parse_date_scalar.register(datetime)
+@type_checker
+def _date_from_datetime(value: datetime) -> date:
+    """Drop the time of a datetime.
+
+    Parameters
+    ----------
+    value : datetime.datetime
+        The value.
+
+    Returns
+    -------
+    datetime.date
+        Its date.
+    """
+    return value.date()
+
+
+@_parse_date_scalar.register(date)
+@type_checker
+def _date_from_date(value: date) -> date:
+    """Return a date unchanged.
+
+    Parameters
+    ----------
+    value : datetime.date
+        The value.
+
+    Returns
+    -------
+    datetime.date
+        The same value.
+    """
+    return value
 
 
 @type_checker
@@ -175,6 +291,68 @@ def _to_date_series(series_input: pd.Series) -> pd.Series:
         return pd.to_datetime(series_input, errors="raise").dt.date
     except (pd.errors.OutOfBoundsDatetime, OverflowError, ValueError):
         return series_input.map(_parse_date_scalar)
+
+
+@type_checker
+def _require_known_columns(df_input: pd.DataFrame, *, list_referenced: list[str]) -> None:
+    """Refuse a declaration that names a column the frame does not have.
+
+    Parameters
+    ----------
+    df_input : pandas.DataFrame
+        The frame.
+    list_referenced : list of str
+        Every declared column.
+
+    Raises
+    ------
+    KeyError
+        If any is missing.
+    """
+    set_missing = set(list_referenced) - set(df_input.columns)
+    if set_missing:
+        raise KeyError(f"Columns not found in DataFrame: {sorted(set_missing)}")
+
+
+@type_checker
+def _require_single_type(list_referenced: list[str]) -> None:
+    """Refuse a column declared under more than one target type.
+
+    Parameters
+    ----------
+    list_referenced : list of str
+        Every declared column, repeats included.
+
+    Raises
+    ------
+    ValueError
+        If a column repeats.
+    """
+    set_overlap = {str_col for str_col, int_n in Counter(list_referenced).items() if int_n > 1}
+    if set_overlap:
+        raise ValueError(f"Columns assigned more than one target type: {sorted(set_overlap)}")
+
+
+@type_checker
+def convert_columns(
+    df_typed: pd.DataFrame,
+    *,
+    list_cols: list[str],
+    fn_convert: Callable[[pd.Series], pd.Series],
+) -> None:
+    """Replace each listed column with its converted form, in place.
+
+    Parameters
+    ----------
+    df_typed : pandas.DataFrame
+        The frame being typed.
+    list_cols : list of str
+        The columns.
+    fn_convert : Callable
+        The column conversion.
+    """
+    for str_col in list_cols:
+        df_typed[str_col] = fn_convert(df_typed[str_col])
 
 
 @type_checker
@@ -238,31 +416,18 @@ def apply_dtypes(
     list_referenced = (
         list(dict_dtypes.keys()) + list_date_cols + list_datetime_cols + list_decimal_cols
     )
-    set_missing = {str_col for str_col in list_referenced if str_col not in df_input.columns}
-    if set_missing:
-        raise KeyError(f"Columns not found in DataFrame: {sorted(set_missing)}")
-
-    set_seen: set[str] = set()
-    set_overlap: set[str] = set()
-    for str_col in list_referenced:
-        if str_col in set_seen:
-            set_overlap.add(str_col)
-        set_seen.add(str_col)
-    if set_overlap:
-        raise ValueError(f"Columns assigned more than one target type: {sorted(set_overlap)}")
+    _require_known_columns(df_input, list_referenced=list_referenced)
+    _require_single_type(list_referenced)
 
     df_typed = df_input.copy()
-
-    if dict_dtypes:
-        df_typed = df_typed.astype(_resolve_text_dtypes(dict_dtypes))
-
-    for str_col in list_datetime_cols:
-        df_typed[str_col] = pd.to_datetime(df_typed[str_col], errors="raise")
-
-    for str_col in list_date_cols:
-        df_typed[str_col] = _to_date_series(df_typed[str_col])
-
-    for str_col in list_decimal_cols:
-        df_typed[str_col] = df_typed[str_col].map(_to_decimal)
-
+    df_typed = df_typed.astype(_resolve_text_dtypes(dict_dtypes)) if dict_dtypes else df_typed
+    convert_columns(
+        df_typed, list_cols=list_datetime_cols, fn_convert=partial(pd.to_datetime, errors="raise")
+    )
+    convert_columns(df_typed, list_cols=list_date_cols, fn_convert=_to_date_series)
+    convert_columns(
+        df_typed,
+        list_cols=list_decimal_cols,
+        fn_convert=lambda series_raw: series_raw.map(_to_decimal),
+    )
     return df_typed

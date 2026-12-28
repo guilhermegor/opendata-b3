@@ -12,6 +12,8 @@ Derived from the ``b3_bdi_stocks_summary`` module being migrated out of the stps
 that module is the authoritative spec for this migration. ``tuple_required`` deliberately lists
 only the three columns a consumer actually depends on, so B3 adding a column is not a breaking
 change; a *removed* required column still fails loudly.
+
+No CNPJ column: this dataset keys on ticker symbols, not legal entities.
 """
 
 from __future__ import annotations
@@ -19,8 +21,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name (human label), str_source_key (routes provenance), tuple_required, tuple_cnpj_cols.
-# No CNPJ column: this dataset keys on ticker symbols, not legal entities.
 BDI_STOCKS_SUMMARY = FileContract(
     "BDI Daily Average Stocks",
     "bdi_stocks_summary",

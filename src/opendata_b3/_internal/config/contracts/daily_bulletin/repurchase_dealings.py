@@ -19,6 +19,9 @@ No column is null on any of the 1 701 rows.
 This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order,
 with ``bool_full_column=True``. A missing column raises ``ContractError`` on read; a column B3 adds
 flows through to the frame, untyped, and nothing reports it.
+
+No CNPJ column: the rows are aggregated by instrument type, not by
+legal entity.
 """
 
 from __future__ import annotations
@@ -26,9 +29,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column: the rows are aggregated by
-# instrument type, not by legal entity.
 BDI_REPURCHASE_DEALINGS = FileContract(
     "BDI Repurchase Dealings",
     "bdi_repurchase_dealings",

@@ -36,6 +36,9 @@ letting a consumer join ``DOL`` against instrument tickers with no error at all.
 
 ``tuple_required`` lists only what a consumer depends on, so B3 adding a column is not a breaking
 change while a removed one still fails loudly.
+
+No CNPJ column: this dataset keys on instrument symbols, not legal
+entities.
 """
 
 from __future__ import annotations
@@ -43,8 +46,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name (human label), str_source_key (routes provenance), tuple_required, tuple_cnpj_cols.
-# No CNPJ column: this dataset keys on instrument symbols, not legal entities.
 BDI_HISTORICAL_EXCHANGE = FileContract(
     "BDI Historical Exchange Rates",
     "bdi_historical_exchange",

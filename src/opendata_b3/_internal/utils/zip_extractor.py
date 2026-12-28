@@ -161,6 +161,36 @@ def read_wrapped_text_member(path_zip: Path, *, str_encoding: str) -> tuple[str,
 
 
 @type_checker
+def _inner_folder(path_inner: Path, *, path_dest_dir: Path) -> Path:
+    """Return the folder an inner ZIP is extracted into, named after it.
+
+    The stem of ``...zip`` is ``..`` and that of ``..zip`` is ``.``, so the folder is checked
+    after resolution: it must be inside the destination and not the destination itself.
+
+    Parameters
+    ----------
+    path_inner : pathlib.Path
+        The inner ZIP, already extracted.
+    path_dest_dir : pathlib.Path
+        Where the outer archive was extracted.
+
+    Returns
+    -------
+    pathlib.Path
+        ``path_dest_dir / path_inner.stem``.
+
+    Raises
+    ------
+    ValueError
+        If that folder is not inside ``path_dest_dir``.
+    """
+    path_folder = path_dest_dir / path_inner.stem
+    if path_dest_dir.resolve() not in path_folder.resolve().parents:
+        raise ValueError(f"inner archive {path_inner.name!r} would extract outside its own folder")
+    return path_folder
+
+
+@type_checker
 def extract_all_nested(path_zip: Path, *, path_dest_dir: Path) -> list[Path]:
     """Extract an archive and, one level down, every ZIP it holds.
 
@@ -175,10 +205,18 @@ def extract_all_nested(path_zip: Path, *, path_dest_dir: Path) -> list[Path]:
     -------
     list of pathlib.Path
         The outer members followed by the inner ones.
+
+    Raises
+    ------
+    ValueError
+        If an inner ZIP's name would put its members outside a folder of their own; nothing of
+        that archive is written.
     """
     list_outer = extract_all(path_zip, path_dest_dir=path_dest_dir)
     iter_inner = (
-        extract_all(path_inner, path_dest_dir=path_dest_dir / path_inner.stem)
+        extract_all(
+            path_inner, path_dest_dir=_inner_folder(path_inner, path_dest_dir=path_dest_dir)
+        )
         for path_inner in list_outer
         if path_inner.suffix.lower() == ".zip"
     )

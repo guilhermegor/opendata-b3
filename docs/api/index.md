@@ -1,7 +1,8 @@
 # **Referência da API**
 
 A interface pública, agrupada pelas **macro-seções** do próprio código — cada seção é uma pasta com
-uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `Exemplos`).
+uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `Exemplos`); _readers_
+irmãos podem dividir uma página.
 
 > **Veja também:** [Uso](../usage.md) · [Exemplos](../examples.md)
 

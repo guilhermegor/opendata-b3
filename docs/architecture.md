@@ -39,7 +39,7 @@ fora da API pública, e ele nunca entra em um `__all__` público.
 ## Regras de desenho
 
 - **Uma classe pública por módulo, em regra.** A classe leva o nome do arquivo (alguns módulos
-  trazem _readers_ irmãos, como `fee_files.py`); uma base compartilhada ganha
+  trazem _readers_ irmãos, como `indexes_closing_evolution.py`); uma base compartilhada ganha
   um arquivo próprio com prefixo `_` (`_base_bdi_reader.py`).
 - **I/O separado da lógica.** Funções puras no núcleo, efeitos colaterais nas bordas.
 - **Colunas da própria fonte e tipadas explicitamente.** Cada _frame_ é tipado na leitura por

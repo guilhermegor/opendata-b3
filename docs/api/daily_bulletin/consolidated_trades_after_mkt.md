@@ -38,6 +38,11 @@ A primeira linha do CSV é a de status (`Status do Arquivo: Final`): o _reader_ 
 As demais colunas preservam o texto exato da fonte; a vírgula decimal vira ponto **como texto**,
 então nenhum valor passa por `float`.
 
+### O que o arquivo não traz
+
+Nos pregões de 04, 18, 22 e 23/12/2026, o arquivo só trouxe instrumentos do segmento
+`AGRIBUSINESS`. As ações do after-market (tabela `ConsolidatedTradesRVAfter` do BDI) não estão nele.
+
 ### Colunas não documentadas
 
 Nenhuma. O arquivo real de 11/12/2026 traz exatamente as 15 colunas, com 54 instrumentos.

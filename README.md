@@ -170,7 +170,7 @@ histórico, e só os limites de aceitação trazem o mês de referência, no nom
 
 ### Outras seções
 
-- [Dados de mercado](https://guilhermegor.github.io/opendata-b3/api/market_data/) (`opendata_b3.market_data`): carteiras teóricas, companhias listadas, proventos, ISIN e resumo mensal de negociação.
+- [Dados de mercado](https://guilhermegor.github.io/opendata-b3/api/market_data/) (`opendata_b3.market_data`): carteiras teóricas, companhias listadas, classificação setorial, proventos, ISIN e resumo mensal de negociação.
 - [Arquivos de mercado](https://guilhermegor.github.io/opendata-b3/api/market_files/) (`opendata_b3.market_files`): vencimentos de opções, atualizações da Pesquisa por pregão, debêntures e sigma histórico.
 - [Plataformas (PUMA)](https://guilhermegor.github.io/opendata-b3/api/platforms/) (`opendata_b3.platforms`): horários de negociação.
 

@@ -5,4 +5,4 @@ Branch: `feat/34-equities-trades-tables`, empilhada sobre `chore/348-wire-gates`
 ## Checklist
 
 - [x] `ConsolidatedTradesRVAfter`: reader, contrato, testes, página e catálogo
-- [ ] `ConsolidatedTradesEquities`: reader, contrato, testes, página e catálogo
+- [x] `ConsolidatedTradesEquities`: reader, contrato, testes, página e catálogo

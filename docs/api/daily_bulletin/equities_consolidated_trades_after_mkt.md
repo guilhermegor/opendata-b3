@@ -59,6 +59,7 @@ conjunto de linhas é o mesmo com páginas de 1000 e de 700.
 | 22/12/2026 | 27 | 55 | 0 |
 | 23/12/2026 | 323 | 55 | 0 |
 
+- Todo instrumento desta tabela estava também na [tabela do pregão](equities_consolidated_trades.md).
 - `TCKR_SYMB` é único em cada sessão; `ISIN` + `MKT` não é (o fracionário repete o ISIN).
 - Nenhuma coluna teve valor nulo nas 874 linhas.
 - `TRAD_AVRG_PRIC` chega com até 17 casas decimais (`23.68285714285714`); o valor é preservado

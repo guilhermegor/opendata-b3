@@ -13,6 +13,8 @@ Leitura do arquivo de negócios consolidados do pregão regular, publicado em
 volume financeiro do dia.
 
 > **Veja também:** [Visão geral da seção](index.md) · [Uso](../../usage.md).
+>
+> Os exercícios de opções não estão neste arquivo: veja [a tabela do resumo de ações](equities_consolidated_trades.md).
 
 ---
 

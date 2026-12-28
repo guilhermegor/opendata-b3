@@ -14,6 +14,8 @@ Contracts are grouped into section subpackages that mirror `src/opendata_b3/` on
 | `daily_bulletin/<dataset>.py` | `contracts/daily_bulletin/<dataset>.py` |
 | `search_trading_session/<dataset>.py` | `contracts/search_trading_session/<dataset>.py` |
 
+`market_data`, `market_files`, `platforms` and `warranties` follow the same rule.
+
 The section folder already names the macro-section, so the filename drops the redundant source
 prefix — `daily_bulletin/stocks_summary.py`, **not** `bdi_stocks_summary.py`.
 

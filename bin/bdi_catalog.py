@@ -37,8 +37,8 @@ from typing import Final
 CLASSIFICATIONS_PATH: Final[str] = "/bdi/table/classifications"
 BDI_HOST: Final[str] = "https://arquivos.b3.com.br"
 
-#: States a table can be in. ``IMPLEMENTADA`` carries the reader module's name; ``ISSUE`` carries
-#: the tracking issue(s). There is deliberately **no** "uncovered" state in the data: a table
+#: States of a table. ``IMPLEMENTADA`` carries the module, from daily_bulletin; ``ISSUE`` the
+#: tracking issue(s). There is deliberately **no** "uncovered" state in the data: a table
 #: without a destination is exactly the defect this catalog exists to prevent, so the checker
 #: treats a missing reference as an error rather than a legitimate value.
 STATE_IMPLEMENTED: Final[str] = "IMPLEMENTADA"
@@ -118,14 +118,14 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "ConsolidatedTradesEquities": (
         "Negócios consolidados do pregão",
         "Resumo de ações",
-        STATE_ISSUE,
-        "#35",
+        STATE_IMPLEMENTED,
+        "consolidated_trades",
     ),
     "ConsolidatedTradesRVAfter": (
         "Negócios consolidados do pregão não regular",
         "Resumo de ações",
-        STATE_ISSUE,
-        "#34",
+        STATE_IMPLEMENTED,
+        "consolidated_trades_after_mkt",
     ),
     "Custody": (
         "Ações custodiadas - programa de ADR",
@@ -153,7 +153,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_IMPLEMENTED,
         "debentures_business",
     ),
-    "DerivativesMtM": ("Derivativos - mark to market", "Resumo", STATE_ISSUE, "#13"),
+    "DerivativesMtM": (
+        "Derivativos - mark to market",
+        "Resumo",
+        STATE_IMPLEMENTED,
+        "../search_trading_session/derivatives_market_dollar_swap",
+    ),
     "DerivativesOperation2": (
         "Derivativos - resumo das operações",
         "Resumo",
@@ -272,8 +277,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "MarginScenarios": (
         "Cenários de margem para ativos líquidos",
         "Resumo de ações",
-        STATE_ISSUE,
-        "#37",
+        STATE_IMPLEMENTED,
+        "../search_trading_session/derivatives_market_margin_scenarios",
     ),
     "NegotiStrategi": (
         "Negociação de estratégias",

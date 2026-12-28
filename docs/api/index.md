@@ -9,12 +9,13 @@ uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `E
 
 | Seção | Import público | Estado |
 |-------|----------------|--------|
-| [Boletim Diário do Pregão (BDI)](daily_bulletin/index.md) | `opendata_b3.daily_bulletin` | **12 _readers_** |
-| [Pesquisa por Pregão](search_trading_session/index.md) | `opendata_b3.search_trading_session` | **1 _reader_** |
+| [Boletim Diário do Pregão (BDI)](daily_bulletin/index.md) | `opendata_b3.daily_bulletin` | **69 _readers_** |
+| [Pesquisa por Pregão](search_trading_session/index.md) | `opendata_b3.search_trading_session` | **48 _readers_** |
 | [Plataformas (PUMA)](platforms/index.md) | `opendata_b3.platforms` | **12 _readers_** |
 | Índices | `opendata_b3.indexes` | _planejada_ |
-| [Dados de mercado](market_data/index.md) | `opendata_b3.market_data` | **3 _readers_** |
-| _Clearing_ (garantias) | `opendata_b3.clearing` | _planejada_ |
+| [Dados de mercado](market_data/index.md) | `opendata_b3.market_data` | **8 _readers_** |
+| [Arquivos de mercado](market_files/index.md) | `opendata_b3.market_files` | **4 _readers_** |
+| [Garantias](warranties/index.md) | `opendata_b3.warranties` | **3 _readers_** |
 
 Cada _reader_ é importável **apenas pela sua seção** — `from opendata_b3.daily_bulletin import …`.
 A raiz `opendata_b3` exporta só `__version__`; o subpacote `_internal` é privado.

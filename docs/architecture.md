@@ -19,6 +19,9 @@ src/opendata_b3/
     search_trading_session/      # macro-seção: Pesquisa por Pregão
     market_data/                 # macro-seção: dados de mercado
     platforms/                   # macro-seção: plataformas (PUMA)
+    market_files/                # macro-seção: arquivos de mercado
+    warranties/                  # macro-seção: garantias
+    config.py                    # tipos públicos: RetryPolicy e LogEmitter
     _internal/                   # PRIVADO — vai no wheel, mas não é API pública
         utils/                   # helpers vendorizados (dtypes, leitura tabular, retry, download)
         config/
@@ -35,7 +38,8 @@ fora da API pública, e ele nunca entra em um `__all__` público.
 
 ## Regras de desenho
 
-- **Uma classe pública por módulo.** A classe leva o nome do arquivo; uma base compartilhada ganha
+- **Uma classe pública por módulo, em regra.** A classe leva o nome do arquivo (alguns módulos
+  trazem _readers_ irmãos, como `fee_files.py`); uma base compartilhada ganha
   um arquivo próprio com prefixo `_` (`_base_bdi_reader.py`).
 - **I/O separado da lógica.** Funções puras no núcleo, efeitos colaterais nas bordas.
 - **Colunas da própria fonte e tipadas explicitamente.** Cada _frame_ é tipado na leitura por

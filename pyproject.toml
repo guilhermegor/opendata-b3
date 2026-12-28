@@ -16,6 +16,10 @@ exclude = ["src/**/AGENTS.md", "src/**/CLAUDE.md"]
 package-mode = true
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
     "License :: OSI Approved :: MIT License",
     "Development Status :: 3 - Alpha",
@@ -57,8 +61,7 @@ pre-commit = ">=4.1.0"
 pretty-errors = ">=1.2.25"
 commitizen = ">=4.4.1"
 poetry-plugin-export = ">=1.8"
-# Build + publish tooling for the PyPI / Test-PyPI release workflows (twine is the
-# publish fallback when `poetry publish` is unavailable).
+# Build tooling of the PyPI / Test-PyPI release workflows (publishing is OIDC, in CI).
 build = ">=1.2.2"
 twine = ">=6.1.0"
 # Pinned to the ruff-pre-commit hook minor (.pre-commit-config.yaml) so `poe

@@ -153,6 +153,8 @@ report_url_status() {
 	INT_URL_ERRORS=1
 }
 
+STR_PLACEHOLDER_AHEAD='^[^][:space:]"`)<>{]*([{]|<[^/])'
+
 check_urls_in_line() {
 	local str_file="$1" int_line_num="$2" str_line="$3"
 	local str_url str_status_code
@@ -161,7 +163,7 @@ check_urls_in_line() {
 		str_url="${BASH_REMATCH[1]}"
 		str_line="${str_line#*"$str_url"}"
 
-		[[ "$str_line" == [\<\{]* ]] && continue
+		[[ "$str_line" =~ $STR_PLACEHOLDER_AHEAD ]] && continue
 		[[ -n "${DICT_PROCESSED_URLS[$str_url]:-}" ]] && continue
 		DICT_PROCESSED_URLS["$str_url"]=1
 

@@ -2982,7 +2982,10 @@ def test_check_urls_drops_sentence_punctuation_after_a_url(
     assert [path_entry.name for path_entry in path_cache.iterdir()] == [str_key]
 
 
-@pytest.mark.parametrize("str_rest", ["<YYYY-MM-DD>?type=1", "{yymmdd}.zip"])
+@pytest.mark.parametrize(
+    "str_rest",
+    ["<YYYY-MM-DD>?type=1", "{yymmdd}.zip", "file.{ext}", "file?{query}", "file?a=1&b={b}"],
+)
 def test_check_urls_never_probes_the_first_half_of_a_url_template(
     tmp_path: Path, *, str_rest: str
 ) -> None:
@@ -3003,6 +3006,26 @@ def test_check_urls_never_probes_the_first_half_of_a_url_template(
 
     str_calls = path_log.read_text(encoding="utf-8")
     assert ("https://example.com/files/" in str_calls, _URL_404 in str_calls) == (False, True)
+
+
+@pytest.mark.parametrize("str_rest", ["</a>", "</a><b>", " <YYYY-MM-DD>", "`` {ext}", ") {ext}"])
+def test_check_urls_still_probes_a_link_before_other_markup(
+    tmp_path: Path, *, str_rest: str
+) -> None:
+    """A closing tag, or a placeholder in another word, does not hide a dead link."""
+    path_bin = tmp_path / "stubs"
+    path_bin.mkdir()
+    _stub_curl_returning_404(path_bin)
+    (tmp_path / "mod.py").write_text(f'"""See {_URL_404}{str_rest} """\n', encoding="utf-8")
+
+    cls_result = _run_url_hook_with_stub_curl(
+        tmp_path,
+        path_stub_dir=path_bin,
+        list_args=["mod.py"],
+        dict_env={"URL_CHECK_CACHE_DIR": str(tmp_path / "cache")},
+    )
+
+    assert cls_result.returncode != 0, cls_result.stdout + cls_result.stderr
 
 
 def test_check_urls_fails_on_a_path_that_does_not_exist(tmp_path: Path) -> None:

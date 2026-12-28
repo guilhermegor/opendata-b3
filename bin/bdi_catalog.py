@@ -118,8 +118,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "ConsolidatedTradesEquities": (
         "Negócios consolidados do pregão",
         "Resumo de ações",
-        STATE_IMPLEMENTED,
-        "consolidated_trades",
+        STATE_ISSUE,
+        "#35",
     ),
     "ConsolidatedTradesRVAfter": (
         "Negócios consolidados do pregão não regular",

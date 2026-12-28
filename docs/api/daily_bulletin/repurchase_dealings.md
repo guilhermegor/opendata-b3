@@ -14,6 +14,10 @@ Leitura das **negociações compromissadas** de renda fixa registradas na plataf
 > **Veja também:** [Visão geral da seção BDI](index.md) para a forma do _reader_, proveniência e
 > `path_raw` · [Uso](../../usage.md) para instalação e o conceito geral.
 
+!!! warning "Sem data nova desde 11/11/2026"
+    A B3 não publicou nenhuma data nova nesta tabela desde **11/11/2026**. Para uma data posterior,
+    `read()` devolve um `DataFrame` vazio.
+
 ---
 
 ## Descrição
@@ -50,7 +54,8 @@ O glossário descreve os quatro campos numéricos como "campo alfanumérico"; a 
 números, e o _reader_ os tipa como tais.
 
 O glossário descreve um arquivo CSV diário com os dados do dia anterior (D-1). Os dados começam em
-12/12/2025 e, em 08/12/2026, a última data servida era 11/11/2026.
+12/12/2025 e, em 27/12/2026, a última data servida continuava sendo 11/11/2026 (8 linhas): as datas de
+12/11 a 23/12/2026 vinham vazias, e a tabela seguia no índice da B3.
 
 ---
 

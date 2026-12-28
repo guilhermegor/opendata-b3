@@ -596,3 +596,15 @@ def test_get_range_closes_the_http_error_it_wraps(cls_refused_range: error.HTTPE
         remote_zip._get_range(_URL, str_range="bytes=0-1", int_timeout_s=5)
 
     assert cls_refused_range.fp.closed
+
+
+@pytest.mark.usefixtures("server")
+def test_iter_member_refuses_a_compressed_size_larger_than_the_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bytes declared after the end of the deflate stream are an error, never an endless loop."""
+    cls_a = list_members("https://example.com/x.zip")[0]
+    cls_long = dataclasses.replace(cls_a, int_compressed_size=cls_a.int_compressed_size + 10)
+    monkeypatch.setattr(remote_zip, "_MAX_CHUNK", 2)
+    with pytest.raises(RemoteZipError, match="a.txt: data after the end"):
+        b"".join(iter_member("https://example.com/x.zip", cls_member=cls_long))

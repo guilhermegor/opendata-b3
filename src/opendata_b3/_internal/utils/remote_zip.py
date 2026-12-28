@@ -33,6 +33,7 @@ import functools
 import http.client
 import io
 import itertools
+import operator
 import re
 import struct
 from urllib import error, request
@@ -217,6 +218,9 @@ def _get_range(
     str_url: str, *, str_range: str, int_timeout_s: int
 ) -> tuple[int, dict[str, str], bytes]:
     """Request one byte range and return ``(status, headers, body)``, refusing non-206 answers.
+
+    The status is checked before the body is read, so a server that ignores ``Range`` costs one
+    header, not the archive.
 
     Parameters
     ----------
@@ -525,7 +529,7 @@ def list_members(
     str_url : str
         Archive URL (``http``/``https``, public host).
     cls_retry_policy : RetryPolicy, optional
-        Retry schedule for transient failures.
+        Retry schedule for transient failures; ``None`` uses 3 attempts, 2 s exponential.
 
     Returns
     -------
@@ -543,7 +547,7 @@ def list_members(
         _members_in_tail(str_url, int_tail=int_tail, cls_retry_policy=cls_retry_policy)
         for int_tail in _TAIL_SIZES
     )
-    list_found = next((found for found in iter_listings if found is not None), None)
+    list_found = next((list_item for list_item in iter_listings if list_item is not None), None)
     if list_found is None:
         raise RemoteZipError(f"central directory of {str_url!r} not found in the last 1 MB")
     return list_found
@@ -598,7 +602,21 @@ def _strip_local_header(bytes_head: bytes, *, str_name: str) -> bytes | None:
     return None if len(bytes_head) < int_skip else bytes_head[int_skip:]
 
 
-class _StoredCodec(metaclass=TypeChecker):
+class _Codec(metaclass=TypeChecker):
+    """What every codec knows: the member it reads, for its errors."""
+
+    def __init__(self, str_name: str) -> None:
+        """Remember the member's name.
+
+        Parameters
+        ----------
+        str_name : str
+            The member name.
+        """
+        self._str_name = str_name
+
+
+class _StoredCodec(_Codec):
     """A stored (uncompressed) member: the bytes pass through."""
 
     def feed(self, bytes_in: bytes) -> Iterable[bytes]:  # noqa: PLR6301 -- codec interface
@@ -627,11 +645,18 @@ class _StoredCodec(metaclass=TypeChecker):
         return b""
 
 
-class _DeflateCodec(metaclass=TypeChecker):
+class _DeflateCodec(_Codec):
     """A deflated member, inflated in pieces of at most :data:`_MAX_CHUNK`."""
 
-    def __init__(self) -> None:
-        """Start a raw deflate stream."""
+    def __init__(self, str_name: str) -> None:
+        """Start a raw deflate stream.
+
+        Parameters
+        ----------
+        str_name : str
+            The member name.
+        """
+        super().__init__(str_name)
         self._cls_inflate = zlib.decompressobj(-15)
 
     def feed(self, bytes_in: bytes) -> Iterable[bytes]:
@@ -675,7 +700,23 @@ class _DeflateCodec(metaclass=TypeChecker):
         bytes_pending = bytes_in
         while bytes_pending:
             yield self._decompress(bytes_pending)
+            self._require_nothing_after_end()
             bytes_pending = self._cls_inflate.unconsumed_tail
+
+    def _require_nothing_after_end(self) -> None:
+        """Refuse declared bytes left over once the deflate stream has ended.
+
+        The sizes disagree, so the archive cannot be trusted. Past the end, zlib keeps the extra
+        bytes in ``unconsumed_tail``, so draining them would never finish.
+
+        Raises
+        ------
+        RemoteZipError
+            If any byte follows the end of the stream.
+        """
+        bytes_extra = self._cls_inflate.unused_data or self._cls_inflate.unconsumed_tail
+        if self._cls_inflate.eof and bytes_extra:
+            raise RemoteZipError(f"{self._str_name}: data after the end of the deflate stream")
 
     def _decompress(self, bytes_pending: bytes) -> bytes:
         """Decompress one bounded piece; corrupt data is an error.
@@ -729,7 +770,7 @@ def _codec_for(cls_member: RemoteZipMember) -> _StoredCodec | _DeflateCodec:
     cls_codec = _CODECS.get(cls_member.int_compress_type)
     if cls_codec is None:
         raise RemoteZipError(f"{cls_member.str_name}: unsupported compression method")
-    return cls_codec()
+    return cls_codec(cls_member.str_name)
 
 
 @type_checker
@@ -792,11 +833,14 @@ def _skip_local_header(
     bytes
         The compressed data.
     """
-    iter_stripped = (
-        _strip_local_header(bytes_head, str_name=str_name)
-        for bytes_head in itertools.accumulate(iter_blocks)
+    fn_strip = functools.partial(_strip_local_header, str_name=str_name)
+    yield from itertools.islice(
+        filter(
+            functools.partial(operator.is_not, None),
+            map(fn_strip, itertools.accumulate(iter_blocks)),
+        ),
+        1,
     )
-    yield from itertools.islice((data for data in iter_stripped if data is not None), 1)
     yield from iter_blocks
 
 
@@ -912,6 +956,9 @@ def iter_member(
     cls_retry_policy: RetryPolicy | None = None,
 ) -> Generator[bytes, None, None]:
     """Stream one member's decompressed bytes, requesting its blocks only as they are consumed.
+
+    A caller that stops iterating (or closes the generator) makes no further request, so reading
+    just the head of a 100 MB member costs one small request.
 
     Parameters
     ----------

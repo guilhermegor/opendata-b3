@@ -43,7 +43,7 @@ def _back_off(
     cls_logger: LogEmitter,
     str_name: str,
 ) -> None:
-    """Re-raise when the attempts are exhausted, else log the failure and wait.
+    """Log a failed attempt and wait before the next one.
 
     Parameters
     ----------
@@ -57,14 +57,7 @@ def _back_off(
         Where the retry is logged.
     str_name : str
         Name of the call in the log line.
-
-    Raises
-    ------
-    Exception
-        ``cls_err`` itself, on the last attempt.
     """
-    if int_attempt >= cls_policy.int_max_attempts:
-        raise cls_err
     float_wait = _compute_backoff_wait(
         cls_policy.str_strategy,
         float_base_wait_s=cls_policy.float_base_wait_s,
@@ -89,7 +82,7 @@ def _attempt(
     cls_logger: LogEmitter,
     str_name: str,
 ) -> list[_R]:
-    """Call ``fn`` once.
+    """Call ``fn`` once, for an attempt that still has a retry after it.
 
     Parameters
     ----------
@@ -107,7 +100,7 @@ def _attempt(
     Returns
     -------
     list of _R
-        The value in a list, or an empty list after a transient failure that may be retried.
+        The value in a list, or an empty list after a transient failure.
     """
     try:
         return [fn()]
@@ -162,7 +155,7 @@ def call_with_backoff(
     str_name = str_label if str_label is not None else getattr(fn, "__name__", type(fn).__name__)
     list_result: list[_R] = []
     int_attempt = 0
-    while not list_result:
+    while not list_result and int_attempt < cls_pol.int_max_attempts - 1:
         int_attempt += 1
         list_result = _attempt(
             fn,
@@ -171,7 +164,7 @@ def call_with_backoff(
             cls_logger=cls_emitter,
             str_name=str_name,
         )
-    return list_result[0]
+    return list_result[0] if list_result else fn()
 
 
 @type_checker

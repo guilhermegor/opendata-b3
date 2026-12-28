@@ -138,6 +138,7 @@ class _TableCollector(HTMLParser):
         if fn_open is not None:
             fn_open(self, dict(list_attrs))
 
+    @type_checker
     def _open_heading(self, dict_attrs: dict[str, str | None]) -> None:
         """Start collecting a heading.
 
@@ -149,6 +150,7 @@ class _TableCollector(HTMLParser):
         self._bool_in_heading = True
         self._str_heading = ""
 
+    @type_checker
     def _open_table(self, dict_attrs: dict[str, str | None]) -> None:
         """Count table depth and start the rows of an outermost table.
 
@@ -161,6 +163,7 @@ class _TableCollector(HTMLParser):
         if self._int_depth == 1:
             self._list_rows = []
 
+    @type_checker
     def _open_row(self, dict_attrs: dict[str, str | None]) -> None:
         """Start a row, inside a table.
 
@@ -172,6 +175,7 @@ class _TableCollector(HTMLParser):
         if self._list_rows is not None:
             self._list_row = []
 
+    @type_checker
     def _open_cell(self, dict_attrs: dict[str, str | None]) -> None:
         """Start a cell, inside a row, remembering its spans.
 
@@ -189,6 +193,7 @@ class _TableCollector(HTMLParser):
                 int(dict_attrs.get("rowspan") or 1),
             )
 
+    @type_checker
     def _open_sup(self, dict_attrs: dict[str, str | None]) -> None:
         """Start a footnote marker, inside a cell.
 
@@ -201,6 +206,7 @@ class _TableCollector(HTMLParser):
             self._int_sup_depth += 1
             self._list_sup.append("")
 
+    @type_checker
     def _add_break(self, dict_attrs: dict[str, str | None]) -> None:
         """Turn a line break inside a cell into a space.
 
@@ -238,15 +244,18 @@ class _TableCollector(HTMLParser):
         if fn_close is not None:
             fn_close(self)
 
+    @type_checker
     def _close_heading(self) -> None:
         """Stop collecting a heading."""
         self._bool_in_heading = False
 
+    @type_checker
     def _close_sup(self) -> None:
         """Leave a footnote marker."""
         if self._int_sup_depth:
             self._int_sup_depth -= 1
 
+    @type_checker
     def _close_cell(self) -> None:
         """Add the open cell to the open row."""
         if self._list_text is not None and self._list_row is not None:
@@ -254,18 +263,21 @@ class _TableCollector(HTMLParser):
             self._list_row.append((cell, *self._tuple_span))
             self._list_text = None
 
+    @type_checker
     def _close_row(self) -> None:
         """Add the open row to the open table."""
         if self._list_row is not None and self._list_rows is not None:
             self._list_rows.append(self._list_row)
             self._list_row = None
 
+    @type_checker
     def _close_table(self) -> None:
         """Leave one level of table, collecting an outermost one."""
         if self._int_depth:
             self._int_depth -= 1
             self._collect_table()
 
+    @type_checker
     def _collect_table(self) -> None:
         """Keep the rows once the outermost table has closed."""
         if self._int_depth == 0 and self._list_rows is not None:
@@ -296,6 +308,7 @@ class _TableCollector(HTMLParser):
             return
         self._add_heading_text(str_data)
 
+    @type_checker
     def _add_cell_text(self, str_data: str, *, list_text: list[str]) -> None:
         """Route a cell's text to the open ``<sup>`` or to the cell itself.
 
@@ -311,6 +324,7 @@ class _TableCollector(HTMLParser):
             return
         list_text.append(str_data)
 
+    @type_checker
     def _add_heading_text(self, str_data: str) -> None:
         """Extend the open heading, ignoring text anywhere else.
 

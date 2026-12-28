@@ -553,7 +553,6 @@ class _XmlScan(metaclass=TypeChecker):
         self._str_declared_count: str | None = None
         self._int_records_seen = 0
         self._list_rows: list[dict[str, str | None]] = []
-        self._dict_takers = self._build_takers()
 
     def _build_takers(self) -> dict[str, list[Callable[[Element], None]]]:
         """Map each element name that contributes something to what takes it, in order.
@@ -592,15 +591,19 @@ class _XmlScan(metaclass=TypeChecker):
     def feed(self, iter_events: Iterable[tuple[str, Element]]) -> None:
         """Hand every closed element to whatever takes it, one at a time, as the stream yields.
 
+        The taker table lives only for this call: kept on the scan, its bound methods would make
+        a reference cycle that holds every row until the cyclic garbage collector runs.
+
         Parameters
         ----------
         iter_events : collections.abc.Iterable of tuple of (str, xml.etree.ElementTree.Element)
             The parser's ``end`` events.
         """
+        dict_takers = self._build_takers()
         iter_takings = (
             (fn_take, cls_elem)
             for _, cls_elem in iter_events
-            for fn_take in self._dict_takers.get(_local_name(cls_elem.tag), ())
+            for fn_take in dict_takers.get(_local_name(cls_elem.tag), ())
         )
         for fn_take, cls_elem in iter_takings:
             fn_take(cls_elem)

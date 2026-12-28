@@ -228,7 +228,7 @@ def test_read_data_de_geracao_do_arquivo_of_the_first_row_is_2026_12_07(
 
 
 @pytest.fixture
-def list_fields_fixed_width_fields_match_contract_and(cls_reader: type) -> list:
+def tuple_fields_fixed_width_fields_match_contract_and(cls_reader: type) -> tuple:
     """Arrange the case below.
 
     Field names equal the contract's required columns; slices tile the record exactly.
@@ -240,8 +240,8 @@ def list_fields_fixed_width_fields_match_contract_and(cls_reader: type) -> list:
 
     Returns
     -------
-    list
-        list_fields, as arranged.
+    tuple
+        tuple_fields, as arranged.
     """
     return cls_reader.tuple_fields
 
@@ -251,12 +251,12 @@ def list_fields_fixed_width_fields_match_contract_and(cls_reader: type) -> list:
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
 def test_the_fixed_width_fields_are_the_contract_columns(
-    list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
+    tuple_fields_fixed_width_fields_match_contract_and: tuple, *, cls_reader: type, int_width: int
 ) -> None:
     """The fixed width fields are the contract columns."""
-    list_fields = list_fields_fixed_width_fields_match_contract_and
+    tuple_fields = tuple_fields_fixed_width_fields_match_contract_and
 
-    assert tuple(f[0] for f in list_fields) == cls_reader.cls_contract.tuple_required
+    assert tuple(f[0] for f in tuple_fields) == cls_reader.cls_contract.tuple_required
 
 
 @pytest.mark.parametrize(
@@ -264,12 +264,12 @@ def test_the_fixed_width_fields_are_the_contract_columns(
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
 def test_the_first_fixed_width_field_starts_at_position_one(
-    list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
+    tuple_fields_fixed_width_fields_match_contract_and: tuple, *, cls_reader: type, int_width: int
 ) -> None:
     """The first fixed width field starts at position one."""
-    list_fields = list_fields_fixed_width_fields_match_contract_and
+    tuple_fields = tuple_fields_fixed_width_fields_match_contract_and
 
-    assert list_fields[0][1] == 1
+    assert tuple_fields[0][1] == 1
 
 
 @pytest.mark.parametrize(
@@ -277,13 +277,13 @@ def test_the_first_fixed_width_field_starts_at_position_one(
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
 def test_each_fixed_width_field_starts_where_the_previous_ends(
-    list_fields_fixed_width_fields_match_contract_and: list, *, cls_reader: type, int_width: int
+    tuple_fields_fixed_width_fields_match_contract_and: tuple, *, cls_reader: type, int_width: int
 ) -> None:
     """Each fixed width field starts where the previous ends."""
-    list_fields = list_fields_fixed_width_fields_match_contract_and
+    tuple_fields = tuple_fields_fixed_width_fields_match_contract_and
 
     assert all(
-        nxt[1] == cur[2] + 1 for cur, nxt in zip(list_fields, list_fields[1:], strict=False)
+        nxt[1] == cur[2] + 1 for cur, nxt in zip(tuple_fields, tuple_fields[1:], strict=False)
     )
 
 
@@ -292,9 +292,9 @@ def test_each_fixed_width_field_starts_where_the_previous_ends(
     [(FxMarketTradedRatesReader, 139), (FxMarketNetSettledVolumeReader, 50)],
 )
 def test_the_last_fixed_width_field_ends_at_the_record_width(
-    list_fields_fixed_width_fields_match_contract_and: list, *, int_width: int, cls_reader: type
+    tuple_fields_fixed_width_fields_match_contract_and: tuple, *, int_width: int, cls_reader: type
 ) -> None:
     """The last fixed width field ends at the record width."""
-    list_fields = list_fields_fixed_width_fields_match_contract_and
+    tuple_fields = tuple_fields_fixed_width_fields_match_contract_and
 
-    assert list_fields[-1][2] == int_width
+    assert tuple_fields[-1][2] == int_width

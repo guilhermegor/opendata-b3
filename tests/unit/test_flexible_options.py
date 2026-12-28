@@ -459,7 +459,7 @@ def test_the_package_root_does_not_export_the_reader() -> None:
 
 def _serve_header(
     monkeypatch: pytest.MonkeyPatch, *, list_header: list[str], list_rows: list[list[object]]
-) -> list[str]:
+) -> None:
     """Serve ``list_rows`` under ``list_header`` as page 1 and an empty page after it.
 
     Parameters

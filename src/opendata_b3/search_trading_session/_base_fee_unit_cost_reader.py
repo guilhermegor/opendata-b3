@@ -4,7 +4,8 @@ Both carry a ``FeeUnitCostRpt`` whose ``FeeInstrmInf`` records price one instrum
 exchange and registration unit costs, split by day-trade and transaction type. They differ only
 in file code and cadence (``DI`` daily, ``UN`` monthly), so the columns live here once.
 
-``_PATHS``: Present on most records of the live file but absent from the official layout.
+``STRTGY_LEG_CD``: Present on most records of the live file but absent from the official
+layout.
 """
 
 from __future__ import annotations

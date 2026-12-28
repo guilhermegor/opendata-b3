@@ -26,8 +26,8 @@ PMT_PRDCTY_TP, SPCFCTN_NM and the three TRGT_INSTRM_ID leaves). All are [0..1], 
 [0..*] TrgtInstrmId container, so the absence is legitimate non-population — they are mapped so a
 session that does carry them reads.
 
-``_DICT_PATHS``: Present in the live file but newer than the 2017 catalog, whose neighbouring row
-is the clipped IntrstRateCrrctnT. The taxonomy sheet does list it.
+``INTRST_RATE_CRRCTN_TM_BASE``: Present in the live file but newer than the 2017 catalog, whose
+neighbouring row is the clipped IntrstRateCrrctnT. The taxonomy sheet does list it.
 """
 
 from __future__ import annotations

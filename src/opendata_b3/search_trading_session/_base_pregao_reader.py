@@ -119,8 +119,11 @@ def rewrite_date_columns(str_csv: str, *, str_sep: str, tuple_cols: tuple[str, .
     list_rows = list(csv.reader(io.StringIO(str_csv), delimiter=str_sep))
     set_idx = {list_rows[0].index(str_col) for str_col in tuple_cols}
     list_body = [
-        [_iso_or_blank(value) if i in set_idx else value for i, value in enumerate(row)]
-        for row in list_rows[1:]
+        [
+            _iso_or_blank(str_value) if int_idx in set_idx else str_value
+            for int_idx, str_value in enumerate(list_row)
+        ]
+        for list_row in list_rows[1:]
     ]
     buf_out = io.StringIO()
     csv.writer(buf_out, delimiter=str_sep, lineterminator="\n").writerows(

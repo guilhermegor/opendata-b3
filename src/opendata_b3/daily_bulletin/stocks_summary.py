@@ -33,7 +33,7 @@ class BdiStocksSummaryReader(_BaseBdiReader):
     Single-page: the endpoint returns the session's summary rows in one response, so the
     inherited ``int_max_pages = 1`` default applies and is not overridden here.
 
-    ``dict_dtypes``: Absent from the contract, since no consumer need depend on it, yet still
+    ``COL_ORDER``: Absent from the contract, since no consumer need depend on it, yet still
     sent by the source and carried through — so it is typed here rather than left to inference.
 
     Attributes

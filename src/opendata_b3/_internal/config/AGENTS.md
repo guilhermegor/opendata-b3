@@ -8,8 +8,8 @@ library's core, never `_internal`):
 | Sub-package | Declares | Ships |
 |-------------|----------|-------|
 | `contracts/` | `FileContract` — the columns an input file must carry | always (drop if the library never reads tabular inputs) |
-| `ports/` | private behavioural ABCs (the hexagonal *ports*) | **opt-in** — only when two macro-sections share an operation |
-| `schemas/` | direction-neutral Pydantic models, one per external standard | **opt-in** — same condition as `ports/` |
+| `ports/` | private behavioural ABCs (the hexagonal *ports*) | one port, `IngestionReader`: every reader implements its `read` |
+| `schemas/` | direction-neutral Pydantic models, one per external standard | **not present** — only when two macro-sections share an operation |
 
 The organising split is **declaration vs machinery**: `config/` answers "*what shape /
 interface must this conform to?*"; `_internal/utils/` answers "*how is it done?*" (the engines:
@@ -17,10 +17,8 @@ interface must this conform to?*"; `_internal/utils/` answers "*how is it done?*
 pure data declaration, but it still declares a *contract to conform to*, so it lives here beside
 `contracts/`, **not** in `utils/`.
 
-⚠️ `ports/` and `schemas/` are an **opt-in tier** — a single-purpose library should carry
-**neither** (an interface with one implementation is over-abstraction). This starter ships a
-reference `ports/` seam to copy; delete it (and never add `schemas/`) unless the library really
-grows two macro-sections over a shared domain.
+⚠️ Add a port or a schema only for an operation or a standard that two macro-sections really
+share: an interface with one implementation is over-abstraction.
 
 ## The `contracts/` sub-package
 
@@ -30,7 +28,7 @@ must be present (`tuple_required`) and which must hold at least one valid CNPJ
 in `_internal/utils/tabular_reader.py` (`read_table` / `read_query` raise `ContractError`
 on a violation before types are applied).
 
-- **One contract per file** (`cadastro.py`, `orders.py`, …): a module docstring plus a
+- **One contract per file** (`daily_bulletin/stocks_summary.py`, …): a module docstring plus a
   single `FileContract` constant. New input → new file.
 - `contracts/__init__.py` re-exports every contract **and** the machinery
   (`FileContract`, `find_file_problems` from `_internal.utils.tabular_reader`), so callers
@@ -39,16 +37,14 @@ on a violation before types are applied).
 - **`contracts/` is the ONLY place a `FileContract` is constructed** — statically enforced
   by ruff (`TID251`). Loaders import the instances; they never build one inline.
 
-The scaffold's `EXAMPLE_SOURCE` reference instance has been **deleted** — real contracts exist
-now (`bdi_stocks_summary.py`), which is exactly when the rule says the example goes. Add one
-file per new source. Drop this whole sub-package if your library never reads tabular inputs.
+Add one file per new source, in the folder of its section (see `contracts/AGENTS.md`).
 
 A contract lists only the columns a consumer **depends on**, never every column the source
 sends: B3 adding a column must not break a read, while a removed one must fail loudly. Extra
 source columns still flow through to the frame, so the reader must type them in `dict_dtypes` —
 otherwise they reach the datalake with whatever pandas inferred.
 
-## The `ports/` sub-package (opt-in)
+## The `ports/` sub-package
 
 Private behavioural interfaces — the **ports** of hexagonal *ports-and-adapters*. Everything
 here is an **abstract contract**, not an implementation; consumers import the concrete adapters,
@@ -59,22 +55,15 @@ implement, so callers treat any adapter polymorphically and every new variant co
 same shape. When two macro-sections share one operation (e.g. an `export`, a `read`), name that
 operation as a port here; the concrete classes are the adapters.
 
-- **One port per file** (`example_port.py`, `submission_writer.py`, …): a module docstring plus
+- **One port per file** (`ingestion_reader.py`): a module docstring plus
   a single ABC. New shared operation → new file.
 - **`metaclass=ABCTypeCheckerMeta`** on the port gives both abstract-method enforcement (a
   partial adapter fails at instantiation) and runtime type checking of every call.
 - **Adapters inherit the port and its metaclass** — never redeclare `metaclass` on a subclass;
   Python inherits it (the `check_typing` hook already skips a class with bases for that reason).
-- **Generic over its value** (`Generic[T]`): an adapter narrows the type through the type
-  parameter (`class CsvHandler(ExamplePort[pd.DataFrame])`) rather than by re-annotating the
-  override, keeping the concrete signature Liskov-compatible.
 - `ports/__init__.py` re-exports every port so callers use one import:
-  `from <pkg>._internal.config.ports import ExamplePort`.
+  `from <pkg>._internal.config.ports import IngestionReader`.
 - Ports stay **private** — never add one to the library's public `__all__`.
-
-`ExamplePort` is a reference — copy `example_port.py` per real shared operation and delete the
-example once your own ports exist. Drop this whole sub-package if the library has no
-macro-sections sharing a behavioural contract.
 
 ## `schemas/` vs `contracts/` — the boundary people get wrong
 

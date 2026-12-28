@@ -1,9 +1,9 @@
 """Boletim Diário do Pregão (BDI) — B3's daily trading bulletin datasets.
 
-Source: ``arquivos.b3.com.br/bdi/…``. This is the largest of the library's six macro-sections
-(41 datasets), and the most homogeneous — every member is a CSV/ZIP download over the same
-lifecycle — which is why it carries a section-local Template-Method base
-(``_base_bdi_reader``) rather than each reader composing the seams itself.
+Source: ``arquivos.b3.com.br/bdi/…``. This is the largest of the library's six macro-sections,
+and the most homogeneous: most members are pages of the same JSON table API, so they share a
+section-local Template-Method base (``_base_bdi_reader``) rather than each reader composing the
+seams itself.
 
 Sub-families follow B3's own naming: ``btb`` (securities lending), ``derivatives``,
 ``equities``, ``fixed_income``, ``indexes``, ``securities``, ``stocks``, ``operations``.

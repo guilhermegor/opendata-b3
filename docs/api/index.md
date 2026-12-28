@@ -1,7 +1,8 @@
 # **Referência da API**
 
 A interface pública, agrupada pelas **macro-seções** do próprio código — cada seção é uma pasta com
-uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `Exemplos`).
+uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `Exemplos`); _readers_
+irmãos podem dividir uma página.
 
 > **Veja também:** [Uso](../usage.md) · [Exemplos](../examples.md)
 
@@ -9,12 +10,13 @@ uma visão geral (`index.md`) e **uma página por _reader_** (`Descrição` + `E
 
 | Seção | Import público | Estado |
 |-------|----------------|--------|
-| [Boletim Diário do Pregão (BDI)](daily_bulletin/index.md) | `opendata_b3.daily_bulletin` | **12 _readers_** |
-| [Pesquisa por Pregão](search_trading_session/index.md) | `opendata_b3.search_trading_session` | **1 _reader_** |
-| [Plataformas (PUMA)](platforms/index.md) | `opendata_b3.platforms` | **12 _readers_** |
+| [Boletim Diário do Pregão (BDI)](daily_bulletin/index.md) | `opendata_b3.daily_bulletin` | disponível |
+| [Pesquisa por Pregão](search_trading_session/index.md) | `opendata_b3.search_trading_session` | disponível |
+| [Plataformas (PUMA)](platforms/index.md) | `opendata_b3.platforms` | disponível |
 | Índices | `opendata_b3.indexes` | _planejada_ |
-| [Dados de mercado](market_data/index.md) | `opendata_b3.market_data` | **3 _readers_** |
-| _Clearing_ (garantias) | `opendata_b3.clearing` | _planejada_ |
+| [Dados de mercado](market_data/index.md) | `opendata_b3.market_data` | disponível |
+| [Arquivos de mercado](market_files/index.md) | `opendata_b3.market_files` | disponível |
+| [Garantias](warranties/index.md) | `opendata_b3.warranties` | disponível |
 
 Cada _reader_ é importável **apenas pela sua seção** — `from opendata_b3.daily_bulletin import …`.
 A raiz `opendata_b3` exporta só `__version__`; o subpacote `_internal` é privado.

@@ -13,34 +13,33 @@ live in `.claude/CLAUDE.md`. Only Claude Code loads that file on its own: read i
 code. A caller imports a seam package-qualified, as in
 `from opendata_b3._internal.utils.http_downloader import download_file`.
 
-## What this template is
+## What this package is
 
-A **PyPI-ready Python library starter**. A clean, importable package with CI, pre-commit,
-tests, docs, and PyPI + Test-PyPI release workflows ready to go. It is scaffolded by
-BlueprintX into a new project directory; the scaffold replaces the `<project_name>` package
-directory and the `pyproject.toml` placeholders via `envsubst`.
+Typed readers of B3's public datasets, published on PyPI as `opendata-b3`.
 
 ## Layout
 
 ```
-src/<project_name>/
-    __init__.py            # the public API surface (control it with __all__)
+src/opendata_b3/
+    __init__.py            # exports only __version__
+    config.py              # public types of the reader parameters
+    daily_bulletin/  market_data/  market_files/     # one folder per macro-section,
+    platforms/  search_trading_session/  warranties/ # each the public import path
     _internal/             # PRIVATE — ships in the wheel, but not a public API
         utils/             # vendored helpers (dtypes, tabular_reader, retry, http_downloader,
-                           #   text, zip_extractor, br_identifiers, typing/)
+                           #   text, zip_extractor, br_identifiers, typing/, ...)
         config/            # ALL private structural declarations (one config/AGENTS.md maps them)
             contracts/     # FileContract declarations (one per input source)
-            ports/         # private behavioural ABCs (hexagonal ports; ABCTypeCheckerMeta) — opt-in
-            # schemas/     # (opt-in) Pydantic models mirroring an external standard
+            ports/         # private behavioural ABCs (IngestionReader)
 tests/
-    unit/  integration/  performance/
+    unit/  integration/  fixtures/
 ```
 
-**Public vs private.** Consumers import `<project_name>` (your core). Everything under
-`<project_name>._internal` is vendored support code: it ships inside the wheel (so imports
+**Public vs private.** Consumers import `opendata_b3` (your core). Everything under
+`opendata_b3._internal` is vendored support code: it ships inside the wheel (so imports
 resolve after `pip install`), but the leading underscore marks it off-limits — keep it out
 of your public `__all__`. The internal imports are package-qualified
-(`from <project_name>._internal.utils.dtypes import …`).
+(`from opendata_b3._internal.utils.dtypes import …`).
 
 ## Architecture
 
@@ -54,8 +53,8 @@ of your public `__all__`. The internal imports are package-qualified
   **dependency injection** — otherwise a module of functions is the right shape.
 - **No redundant package-name subfolder.** When the package's whole purpose is one domain
   (e.g. `calendars`), do **not** nest a subfolder that repeats the package name
-  (`src/<project_name>/<project_name>-ish/`) — the package name already conveys the scope. Keep
-  public modules **flat** at `src/<project_name>/` (`src/<project_name>/calendar_br.py`), and put
+  (`src/opendata_b3/opendata_b3-ish/`) — the package name already conveys the scope. Keep
+  public modules **flat** at `src/opendata_b3/` (`src/opendata_b3/calendar_br.py`), and put
   non-exported abstract bases / internals under `_internal/`.
 - **On migration, reuse the target's own implementation.** When lifting code in from another
   repo, if this project already has an equivalent module (its own `_internal` typing engine, a
@@ -97,20 +96,14 @@ Two workflows ship under `.github/workflows/` (present only when a GitHub remote
 set to "Deploy from a branch → gh-pages" via `poe enable_pages`, which waits until the first
 release creates that branch. See `docs/contributing.md`.
 
-Both gate on the version being greater than what is already published, build with Poetry,
-and fall back to `twine` if `poetry publish` is unavailable. Configure these repository
-secrets and a GitHub Environment named **`release`**:
+Both gate on the version being greater than what is already published, build with
+`python -m build`, and publish through OIDC trusted publishing (no token secrets), each in the
+GitHub Environment named after its workflow (`release-pypi`, `release-test-pypi`).
 
-- `PYPI_TOKEN` — a PyPI API token.
-- `TEST_PYPI_TOKEN` — a Test PyPI API token.
+## Extending this package
 
-## Extending this template
-
-- Keep `src/<project_name>/` as the importable package root; grow the public API there.
-- Add sub-packages as the project grows — do not dump everything into one module.
+- Keep `src/opendata_b3/` as the importable package root; a reader goes in its macro-section.
 - Mirror the test folder hierarchy to match the package structure.
-- Drop `_internal/config/contracts` (and the pandas deps) if the library never reads
-  tabular inputs.
 
 ## Project memory — thin root, lazy leaves
 

@@ -8,7 +8,9 @@ opener, so the request shape is pinned without touching the network.
 
 from __future__ import annotations
 
+import contextlib
 from datetime import date
+from functools import partial
 from http.client import HTTPMessage, HTTPResponse
 from io import BytesIO
 from pathlib import Path
@@ -16,6 +18,7 @@ from unittest.mock import Mock
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
+from _fakes import raising
 import pytest
 
 from opendata_b3._internal.utils import http_downloader
@@ -42,39 +45,107 @@ class _FakeResponse:
         return b'{"ok": true}'
 
 
+def _record_request(
+    cls_request: Request, *, list_seen: list[Request], **_kwargs: object
+) -> _FakeResponse:
+    """Keep the request instead of sending it.
+
+    Parameters
+    ----------
+    cls_request : Request
+        Request the seam built.
+    list_seen : list of Request
+        Receives the request.
+    **_kwargs : object
+        Timeout of the real opener.
+
+    Returns
+    -------
+    _FakeResponse
+        A successful answer.
+    """
+    list_seen.append(cls_request)
+    return _FakeResponse()
+
+
 @pytest.fixture
 def capture_request(monkeypatch: pytest.MonkeyPatch) -> list[Request]:
-    """Capture the request the seam builds instead of sending it."""
+    """Capture the request the seam builds instead of sending it.
+
+    The host check resolves DNS, which a unit test must not do; the request shape is the subject.
+    """
     list_seen: list[Request] = []
-
-    def _fake_open(cls_request: Request, **kwargs: object) -> _FakeResponse:  # noqa: ARG001
-        list_seen.append(cls_request)
-        return _FakeResponse()
-
-    # The host check resolves DNS, which a unit test must not do; the request shape is the subject.
     monkeypatch.setattr(http_downloader, "_assert_public_host", lambda str_url: None)  # noqa: ARG005
-    monkeypatch.setattr(http_downloader._OPENER, "open", _fake_open)
+    monkeypatch.setattr(
+        http_downloader._OPENER, "open", partial(_record_request, list_seen=list_seen)
+    )
     return list_seen
 
 
-def test_download_file_issues_a_get_when_no_payload_is_given(
+@pytest.fixture
+def cls_request_download_file_issues_a_get_when(
     capture_request: list[Request], *, tmp_path: Path
-) -> None:
-    """The default stays a plain GET with no body — the shape every existing caller relies on."""
-    http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out.json")
+) -> object:
+    """Arrange the case below.
 
-    cls_request = capture_request[0]
+    The default stays a plain GET with no body — the shape every existing caller relies on.
+
+    Parameters
+    ----------
+    capture_request : list[Request]
+        Input of the arrangement.
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    object
+        cls_request, as arranged.
+    """
+    http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out.json")
+    return capture_request[0]
+
+
+def test_a_download_without_payload_uses_get(
+    cls_request_download_file_issues_a_get_when: object,
+) -> None:
+    """A download without payload uses get."""
+    cls_request = cls_request_download_file_issues_a_get_when
+
     assert cls_request.get_method() == "GET"
+
+
+def test_a_download_without_payload_sends_no_body(
+    cls_request_download_file_issues_a_get_when: object,
+) -> None:
+    """A download without payload sends no body."""
+    cls_request = cls_request_download_file_issues_a_get_when
+
     assert cls_request.data is None
 
 
-def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
+@pytest.fixture
+def cls_request_download_file_issues_a_post_carrying(
     capture_request: list[Request], *, tmp_path: Path
-) -> None:
-    """A payload turns the request into a POST that carries the body and its declared type.
+) -> object:
+    """Arrange the case below.
+
+    A payload turns the request into a POST that carries the body and its declared type.
 
     B3's bulletin service answers 405 to a GET: the query travels in the URL path and the body is
     an empty JSON object. Without this the whole Boletim Diário section downloads nothing.
+
+    Parameters
+    ----------
+    capture_request : list[Request]
+        Input of the arrangement.
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    object
+        cls_request, as arranged.
     """
     http_downloader.download_file(
         "https://example.com/bdi/table/X/2026-08-07/2026-08-07/1/100",
@@ -82,10 +153,33 @@ def test_download_file_issues_a_post_carrying_the_payload_and_content_type(
         bytes_payload=b"{}",
         str_content_type="application/json",
     )
+    return capture_request[0]
 
-    cls_request = capture_request[0]
+
+def test_a_download_with_payload_uses_post(
+    cls_request_download_file_issues_a_post_carrying: object,
+) -> None:
+    """A download with payload uses post."""
+    cls_request = cls_request_download_file_issues_a_post_carrying
+
     assert cls_request.get_method() == "POST"
+
+
+def test_a_download_with_payload_sends_it_as_the_body(
+    cls_request_download_file_issues_a_post_carrying: object,
+) -> None:
+    """A download with payload sends it as the body."""
+    cls_request = cls_request_download_file_issues_a_post_carrying
+
     assert cls_request.data == b"{}"
+
+
+def test_a_download_with_payload_sends_its_content_type(
+    cls_request_download_file_issues_a_post_carrying: object,
+) -> None:
+    """A download with payload sends its content type."""
+    cls_request = cls_request_download_file_issues_a_post_carrying
+
     assert cls_request.get_header("Content-type") == "application/json"
 
 
@@ -129,25 +223,56 @@ def test_redirect_of_a_real_response_raises_an_http_error() -> None:
     cls_info.value.close()
 
 
+def _download_once(path_dest: Path) -> None:
+    """Download with a single attempt.
+
+    Parameters
+    ----------
+    path_dest : Path
+        Destination file.
+    """
+    http_downloader.download_file(
+        "https://example.com/x",
+        path_dest=path_dest,
+        cls_retry_policy=RetryPolicy(int_max_attempts=1, tuple_exceptions=(OSError,)),
+    )
+
+
+@pytest.fixture
+def cls_refusal(monkeypatch: pytest.MonkeyPatch) -> HTTPError:
+    """Make the opener refuse with an HTTP 404 that holds an open body.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the opener.
+
+    Returns
+    -------
+    HTTPError
+        The error the opener raises.
+    """
+    cls_error = HTTPError("https://example.com/x", 404, "x", HTTPMessage(), BytesIO())
+    monkeypatch.setattr(http_downloader, "_assert_public_host", lambda str_url: None)  # noqa: ARG005
+    monkeypatch.setattr(http_downloader._OPENER, "open", raising(cls_error))
+    return cls_error
+
+
+@pytest.mark.usefixtures("cls_refusal")
+def test_download_file_wraps_a_refused_answer(tmp_path: Path) -> None:
+    """A refused answer raises the download error."""
+    with pytest.raises(OSError, match="Failed to download"):
+        _download_once(tmp_path / "out")
+
+
 def test_download_file_closes_the_http_error_it_wraps(
-    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
+    cls_refusal: HTTPError, *, tmp_path: Path
 ) -> None:
     """A refused answer leaves no response open."""
-    cls_error = HTTPError("https://example.com/x", 404, "x", HTTPMessage(), BytesIO())
+    with contextlib.suppress(OSError):
+        _download_once(tmp_path / "out")
 
-    def _raise(*args: object, **kwargs: object) -> None:
-        raise cls_error
-
-    monkeypatch.setattr(http_downloader, "_assert_public_host", lambda str_url: None)
-    monkeypatch.setattr(http_downloader._OPENER, "open", _raise)
-    with pytest.raises(OSError, match="Failed to download"):
-        http_downloader.download_file(
-            "https://example.com/x",
-            path_dest=tmp_path / "out",
-            cls_retry_policy=RetryPolicy(int_max_attempts=1, tuple_exceptions=(OSError,)),
-        )
-
-    assert cls_error.fp.closed
+    assert cls_refusal.fp.closed
 
 
 def test_download_file_sends_no_user_agent_by_default(
@@ -169,28 +294,68 @@ def test_download_file_writes_the_response_body(tmp_path: Path) -> None:
     assert path_out.read_bytes() == b'{"ok": true}'
 
 
+def _fail_and_count(_cls_request: Request, *, list_calls: list[int], **_kwargs: object) -> None:
+    """Count one attempt and fail it with a transient error.
+
+    Parameters
+    ----------
+    _cls_request : Request
+        Request the seam built.
+    list_calls : list of int
+        Receives one item per attempt.
+    **_kwargs : object
+        Timeout of the real opener.
+
+    Raises
+    ------
+    URLError
+        Always.
+    """
+    list_calls.append(1)
+    raise URLError("boom")
+
+
 @pytest.fixture
 def count_failing_attempts(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     """Make every attempt fail with a transient error and record how many were made."""
     list_calls: list[int] = []
-
-    def _fail(cls_request: Request, **kwargs: object) -> None:  # noqa: ARG001
-        list_calls.append(1)
-        raise URLError("boom")
-
     monkeypatch.setattr(http_downloader, "_assert_public_host", lambda str_url: None)  # noqa: ARG005
-    monkeypatch.setattr(http_downloader._OPENER, "open", _fail)
+    monkeypatch.setattr(
+        http_downloader._OPENER, "open", partial(_fail_and_count, list_calls=list_calls)
+    )
     monkeypatch.setattr("time.sleep", lambda float_s: None)  # noqa: ARG005
     return list_calls
+
+
+def test_download_file_raises_after_the_default_schedule(
+    count_failing_attempts: list[int], *, tmp_path: Path
+) -> None:
+    """Without a policy the last transient error still reaches the caller."""
+    with pytest.raises(OSError, match="boom"):
+        http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out")
 
 
 def test_download_file_keeps_the_default_schedule_without_a_policy(
     count_failing_attempts: list[int], *, tmp_path: Path
 ) -> None:
     """Without a policy the download makes the historical 3 attempts, not 3 x 3."""
-    with pytest.raises(OSError, match="boom"):
+    with contextlib.suppress(OSError):
         http_downloader.download_file("https://example.com/data", path_dest=tmp_path / "out")
-    assert len(count_failing_attempts) == 3
+
+    int_attempts_of_the_default_download_schedule = 3
+    assert len(count_failing_attempts) == int_attempts_of_the_default_download_schedule
+
+
+def test_download_file_raises_after_a_caller_policy(
+    count_failing_attempts: list[int], *, tmp_path: Path
+) -> None:
+    """A caller policy still surfaces the last error."""
+    cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
+
+    with pytest.raises(OSError, match="boom"):
+        http_downloader.download_file(
+            "https://example.com/data", path_dest=tmp_path / "out", cls_retry_policy=cls_policy
+        )
 
 
 def test_download_file_honours_a_caller_policy(
@@ -198,24 +363,44 @@ def test_download_file_honours_a_caller_policy(
 ) -> None:
     """A caller policy replaces the default schedule: it alone sets the attempt count."""
     cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
-    with pytest.raises(OSError, match="boom"):
+
+    with contextlib.suppress(OSError):
         http_downloader.download_file(
             "https://example.com/data", path_dest=tmp_path / "out", cls_retry_policy=cls_policy
         )
-    assert len(count_failing_attempts) == 5
+
+    assert len(count_failing_attempts) == cls_policy.int_max_attempts
 
 
-def test_downloader_for_binds_the_policy_only_when_given(
+def test_downloader_for_no_policy_is_the_plain_function() -> None:
+    """``downloader_for(None)`` is the plain function."""
+    assert http_downloader.downloader_for(None) is http_downloader.download_file
+
+
+def test_downloader_for_a_policy_surfaces_the_error(
     count_failing_attempts: list[int], *, tmp_path: Path
 ) -> None:
-    """``downloader_for(None)`` is the plain function; with a policy it carries it."""
-    assert http_downloader.downloader_for(None) is http_downloader.download_file
+    """A bound downloader still surfaces the last error."""
     cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0)
+
     with pytest.raises(OSError, match="boom"):
         http_downloader.downloader_for(cls_policy)(
             "https://example.com/data", path_dest=tmp_path / "out"
         )
-    assert len(count_failing_attempts) == 2
+
+
+def test_downloader_for_a_policy_carries_it(
+    count_failing_attempts: list[int], *, tmp_path: Path
+) -> None:
+    """With a policy the bound downloader carries it."""
+    cls_policy = RetryPolicy(int_max_attempts=2, float_base_wait_s=0.0)
+
+    with contextlib.suppress(OSError):
+        http_downloader.downloader_for(cls_policy)(
+            "https://example.com/data", path_dest=tmp_path / "out"
+        )
+
+    assert len(count_failing_attempts) == cls_policy.int_max_attempts
 
 
 @pytest.mark.parametrize(
@@ -241,11 +426,24 @@ def _readers(cls_policy: RetryPolicy) -> list[object]:
 
 
 @pytest.mark.parametrize("int_index", range(4))
+def test_every_reader_download_site_surfaces_the_error(
+    count_failing_attempts: list[int], *, int_index: int
+) -> None:
+    """Each reader lets the last download error reach the caller."""
+    cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
+
+    with pytest.raises(OSError, match="boom"):
+        _readers(cls_policy)[int_index].read()  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("int_index", range(4))
 def test_every_reader_download_site_honours_the_policy(
     count_failing_attempts: list[int], *, int_index: int
 ) -> None:
     """Each reader hands its policy to the download: 5 attempts, not the default 3."""
     cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
-    with pytest.raises(OSError, match="boom"):
+
+    with contextlib.suppress(OSError):
         _readers(cls_policy)[int_index].read()  # type: ignore[attr-defined]
-    assert len(count_failing_attempts) == 5
+
+    assert len(count_failing_attempts) == cls_policy.int_max_attempts

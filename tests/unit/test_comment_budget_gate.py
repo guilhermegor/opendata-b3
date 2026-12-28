@@ -162,7 +162,8 @@ def test_a_pragma_line_splits_one_block_into_two() -> None:
     """Two five-line blocks separated by one pragma are two findings, not one."""
     list_lines = ["# a"] * 5 + ["# noqa"] + ["# b"] * 5
     list_blocks = gate.marker_blocks("\n".join(list_lines), str_marker="#")
-    assert len(list_blocks) == 2
+    int_blocks_on_each_side_of_the_pragma = 2
+    assert len(list_blocks) == int_blocks_on_each_side_of_the_pragma
 
 
 def test_a_hash_inside_a_python_string_literal_is_not_a_comment() -> None:
@@ -256,10 +257,15 @@ def test_marker_for_recognizes_typescript_suffixes() -> None:
     assert gate.marker_for(Path("app.tsx")) == "//"
 
 
-def test_marker_for_rejects_an_unsupported_extension() -> None:
+def test_marker_for_an_unsupported_extension_is_a_string() -> None:
     """A binary or otherwise unlisted extension is not budgeted at all."""
     str_actual = gate.marker_for(Path("image.png"))
     assert isinstance(str_actual, str)
+
+
+def test_marker_for_rejects_an_unsupported_extension() -> None:
+    """A ``.png`` path has no comment marker."""
+    str_actual = gate.marker_for(Path("image.png"))
     assert not str_actual
 
 
@@ -468,7 +474,8 @@ def test_an_oversized_run_split_by_a_rule_line_yields_exactly_two_findings(
     list_split_run_problems : list[str]
         The gate's findings for the probe file.
     """
-    assert len(list_split_run_problems) == 2
+    int_run_length_and_banner_findings = 2
+    assert len(list_split_run_problems) == int_run_length_and_banner_findings
 
 
 @pytest.fixture
@@ -1643,7 +1650,11 @@ def test_a_here_string_and_a_comment_mentioning_a_heredoc_open_nothing(tmp_path:
     tmp_path : pathlib.Path
         A throwaway directory pytest provides per test.
     """
-    assert _count(tmp_path, str_name="s.sh", str_text="x <<< y\n# cat <<EOF\n# real\n") == 2
+    int_comment_lines_below_the_here_string = 2
+    assert (
+        _count(tmp_path, str_name="s.sh", str_text="x <<< y\n# cat <<EOF\n# real\n")
+        == int_comment_lines_below_the_here_string
+    )
 
 
 def test_a_docstring_mentioning_a_heredoc_hides_nothing_in_python(tmp_path: Path) -> None:
@@ -1677,8 +1688,10 @@ def test_a_toml_string_with_a_heredoc_marker_hides_nothing(tmp_path: Path) -> No
     tmp_path : pathlib.Path
         A throwaway directory pytest provides per test.
     """
+    int_comment_lines_of_the_toml_text = 2
     assert (
-        _count(tmp_path, str_name="c.toml", str_text='k = "a <<EOF"\n# real\nEOF\n# real2\n') == 2
+        _count(tmp_path, str_name="c.toml", str_text='k = "a <<EOF"\n# real\nEOF\n# real2\n')
+        == int_comment_lines_of_the_toml_text
     )
 
 
@@ -1756,7 +1769,11 @@ def test_an_unterminated_opener_counts_its_lines(tmp_path: Path) -> None:
     tmp_path : pathlib.Path
         A throwaway directory pytest provides per test.
     """
-    assert _count(tmp_path, str_name="s.sh", str_text="cat <<EOF\n# one\n# two\n") == 2
+    int_comment_lines_after_the_unterminated_opener = 2
+    assert (
+        _count(tmp_path, str_name="s.sh", str_text="cat <<EOF\n# one\n# two\n")
+        == int_comment_lines_after_the_unterminated_opener
+    )
 
 
 def _commit_tree(path_root: Path) -> str:
@@ -1917,7 +1934,8 @@ def test_trailing_comments_are_still_counted_by_the_ratchet(tmp_path: Path) -> N
     """Item 8 of #1258: splitting runs must not drop trailing comments from the count."""
     path_file = tmp_path / "a.py"
     path_file.write_text("x = 1  # a\ny = 2  # b\n", encoding="utf-8")
-    assert gate.comment_line_count(path_file) == 2
+    int_trailing_comment_lines_in_the_file = 2
+    assert gate.comment_line_count(path_file) == int_trailing_comment_lines_in_the_file
 
 
 @pytest.mark.parametrize("str_body", ["   ", "\t\t\t", "    \t  "])

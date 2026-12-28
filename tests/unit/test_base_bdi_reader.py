@@ -4,17 +4,22 @@ Exercised **offline**: ``download_file`` is patched at its own module boundary t
 JSON page fixtures instead of hitting the network, so the tests prove pagination, the positional
 values → named columns mapping, raw-page retention, contract enforcement, dtype coercion and
 provenance stamping — deterministically, with no real I/O.
+
+``_CONTRACT``: Contracts are normally built only in config/contracts (ruff TID251); tests are
+exempt, and a throwaway contract keeps this file independent of whichever real datasets exist.
 """
 
 from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import functools
 import json
 from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import SEAM, page_number, serve, serve_bdi
 
 from opendata_b3._internal.utils.retry import LogEmitter
 from opendata_b3._internal.utils.tabular_reader import ContractError, FileContract
@@ -24,8 +29,6 @@ from opendata_b3.daily_bulletin._base_bdi_reader import (
 )
 
 
-# Contracts are normally built only in config/contracts (ruff TID251); tests are exempt, and a
-# throwaway contract keeps this file independent of whichever real datasets exist.
 _CONTRACT = FileContract("Sample BDI", "sample_bdi", ("TCKR_SYMB", "VLM_TRADED_DAY"), ())
 _DATE = date(2025, 1, 2)
 
@@ -88,23 +91,28 @@ def _patch_pages(monkeypatch: pytest.MonkeyPatch) -> None:
         1: _page([["PETR4", 1.5], ["VALE3", 2.5]]),
         2: _page([["ITUB4", 3.5], ["BBAS3", 4.5]]),
     }
+    serve(monkeypatch, fn_body=lambda str_url: dict_pages.get(page_number(str_url), _page([])))
 
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.rstrip("/").split("/")[-2])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(dict_pages.get(int_page, _page([])))
-        return path_dest
 
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+@pytest.fixture
+def df_out(_patch_pages: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return _SampleBdiReader(_DATE).read()
+
+
+def _record_post(
+    _str_url: str,
+    *,
+    path_dest: Path,
+    list_calls: list[tuple[bytes | None, str | None]],
+    bytes_payload: bytes | None = None,
+    str_content_type: str | None = None,
+    **_kwargs: object,
+) -> Path:
+    list_calls.append((bytes_payload, str_content_type))
+    path_dest.parent.mkdir(parents=True, exist_ok=True)
+    path_dest.write_bytes(_page([["PETR4", 1.5]]))
+    return path_dest
 
 
 def test_read_requests_each_page_as_a_json_post(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -116,48 +124,38 @@ def test_read_requests_each_page_as_a_json_post(monkeypatch: pytest.MonkeyPatch)
     the bulletin is a POST API whose query travels in the URL path.
     """
     list_calls: list[tuple[bytes | None, str | None]] = []
-
-    def _fake_download(
-        str_url: str,  # noqa: ARG001
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,  # noqa: ARG001
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        list_calls.append((bytes_payload, str_content_type))
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(_page([["PETR4", 1.5]]))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
-
+    monkeypatch.setattr(SEAM, functools.partial(_record_post, list_calls=list_calls))
     _DefaultPagingReader(_DATE).read()
-
     assert list_calls == [(b"{}", "application/json")]
 
 
-@pytest.mark.usefixtures("_patch_pages")
-def test_read_paginates_until_an_empty_page() -> None:
-    """Pages are concatenated, and the empty page ends the loop rather than being appended."""
-    df_out = _SampleBdiReader(_DATE).read()
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
+    """The read yields 4 row(s)."""
+    int_rows_of_the_two_served_pages = 4
+    assert len(df_out) == int_rows_of_the_two_served_pages
 
-    assert len(df_out) == 4
+
+def test_read_concatenates_the_pages_in_order(df_out: pd.DataFrame) -> None:
+    """Pages are concatenated, and the empty page ends the loop rather than being appended."""
     assert df_out["TCKR_SYMB"].tolist() == ["PETR4", "VALE3", "ITUB4", "BBAS3"]
 
 
 @pytest.mark.usefixtures("_patch_pages")
-def test_single_page_is_the_default_and_stops_after_page_one() -> None:
-    """A reader that does not declare pagination reads exactly one page.
+def test_single_page_is_the_default() -> None:
+    """The reader class declares a single page."""
+    assert _DefaultPagingReader.int_max_pages == 1
+
+
+@pytest.mark.usefixtures("_patch_pages")
+def test_a_single_page_reader_stops_after_page_one() -> None:
+    """Only the symbols of page 1 are read.
+
+    A reader that does not declare pagination reads exactly one page.
 
     32 of the 38 BDI datasets are single-page, so this is the safe default: it cannot
     multiply an echoing endpoint, and a genuinely paginated dataset opts in explicitly.
     """
     df_out = _DefaultPagingReader(_DATE).read()
-
-    assert _DefaultPagingReader.int_max_pages == 1
     assert df_out["TCKR_SYMB"].tolist() == ["PETR4", "VALE3"], "only page 1"
 
 
@@ -173,22 +171,7 @@ def test_an_echoing_endpoint_is_not_multiplied(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(_page([["PETR4", 1.5], ["VALE3", 2.5]]))  # same, every page
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _str_url: _page([["PETR4", 1.5], ["VALE3", 2.5]]))
 
     class _EchoingReader(_SampleBdiReader):
         """Wrongly declared as paginated against an endpoint that echoes."""
@@ -197,44 +180,62 @@ def test_an_echoing_endpoint_is_not_multiplied(monkeypatch: pytest.MonkeyPatch) 
 
     df_out = _EchoingReader(_DATE).read()
 
-    assert len(df_out) == 2, "the echoed page must be read once, not once per page number"
+    int_rows_of_the_page_read_once = 2
+    assert len(df_out) == int_rows_of_the_page_read_once, (
+        "the echoed page must be read once, not once per page number"
+    )
 
 
-@pytest.mark.usefixtures("_patch_pages")
-def test_read_maps_positional_values_onto_named_columns() -> None:
-    """Values arrive as positional arrays; ``columns`` is what gives them names.
+def test_read_names_the_symbol_column(df_out: pd.DataFrame) -> None:
+    """The frame has a ``TCKR_SYMB`` column.
+
+    Values arrive as positional arrays; ``columns`` is what gives them names.
 
     The regression this guards is silent column misalignment — the worst failure mode here,
     because it produces a plausible frame with the data under the wrong headers.
     """
-    df_out = _SampleBdiReader(_DATE).read()
-
     assert "TCKR_SYMB" in df_out.columns
+
+
+def test_read_names_the_traded_volume_column(df_out: pd.DataFrame) -> None:
+    """The frame has a ``VLM_TRADED_DAY`` column."""
     assert "VLM_TRADED_DAY" in df_out.columns
-    assert df_out.loc[df_out["TCKR_SYMB"] == "PETR4", "VLM_TRADED_DAY"].iloc[0] == 1.5
 
 
-@pytest.mark.usefixtures("_patch_pages")
-def test_read_applies_declared_dtypes() -> None:
+def test_read_maps_each_value_to_its_column(df_out: pd.DataFrame) -> None:
+    """PETR4's volume sits under its own column."""
+    float_petr4_volume_in_the_served_page = 1.5
+    assert (
+        df_out.loc[df_out["TCKR_SYMB"] == "PETR4", "VLM_TRADED_DAY"].iloc[0]
+        == float_petr4_volume_in_the_served_page
+    )
+
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
     """Declared dtypes are enforced, never left to pandas' inference."""
-    df_out = _SampleBdiReader(_DATE).read()
-
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_vlm_traded_day_as_float64(df_out: pd.DataFrame) -> None:
+    """``VLM_TRADED_DAY`` is typed ``float64``."""
     assert str(df_out["VLM_TRADED_DAY"].dtype) == "float64"
 
 
-@pytest.mark.usefixtures("_patch_pages")
-def test_read_stamps_provenance() -> None:
-    """Rows carry the source URL they came from and the dataset's source key."""
-    df_out = _SampleBdiReader(_DATE).read()
-
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Rows carry the URL of the page read."""
     assert df_out["url"].str.startswith(BDI_TABLE_BASE).all()
+
+
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Rows carry the source URL they came from and the dataset's source key."""
     assert df_out["source_key"].iloc[0] == _CONTRACT.str_source_key
 
 
 @pytest.mark.usefixtures("_patch_pages")
-def test_raw_json_pages_are_kept_when_path_raw_is_set(tmp_path: Path) -> None:
-    """Every raw JSON page survives the read — this is the datalake's bronze record.
+def test_every_requested_page_is_kept_in_path_raw(tmp_path: Path) -> None:
+    """Two data pages and the empty one are written.
+
+    Every raw JSON page survives the read — this is the datalake's bronze record.
 
     The whole point of persisting the untouched payload is that a *future* parser version can
     re-interpret an artifact fetched today. So this asserts the bytes on disk are the API's
@@ -247,15 +248,43 @@ def test_raw_json_pages_are_kept_when_path_raw_is_set(tmp_path: Path) -> None:
     """
     path_bronze = tmp_path / "bronze" / "bdi" / "20250102"
     _SampleBdiReader(_DATE, path_raw=path_bronze).read()
-
     list_pages = sorted(path_bronze.glob("*_page_*.json"))
-    assert len(list_pages) == 3, "two data pages plus the terminating empty page"
+    int_two_data_pages_and_the_empty_one = 3
+    assert len(list_pages) == int_two_data_pages_and_the_empty_one, (
+        "two data pages plus the terminating empty page"
+    )
 
+
+@pytest.mark.usefixtures("_patch_pages")
+def test_raw_page_keeps_the_values_as_sent(tmp_path: Path) -> None:
+    """The kept page holds the rows exactly as served."""
+    path_bronze = tmp_path / "bronze" / "bdi" / "20250102"
+    _SampleBdiReader(_DATE, path_raw=path_bronze).read()
+    list_pages = sorted(path_bronze.glob("*_page_*.json"))
     dict_first = json.loads(list_pages[0].read_text(encoding="utf-8"))
     assert dict_first["table"]["values"] == [["PETR4", 1.5], ["VALE3", 2.5]]
+
+
+@pytest.mark.usefixtures("_patch_pages")
+def test_raw_page_keeps_the_original_column_names(tmp_path: Path) -> None:
+    """The kept page still names the column ``TckrSymb``."""
+    path_bronze = tmp_path / "bronze" / "bdi" / "20250102"
+    _SampleBdiReader(_DATE, path_raw=path_bronze).read()
+    list_pages = sorted(path_bronze.glob("*_page_*.json"))
+    dict_first = json.loads(list_pages[0].read_text(encoding="utf-8"))
     assert dict_first["table"]["columns"][0]["name"] == "TckrSymb", (
         "the ORIGINAL PascalCase name must survive on disk — the snake_case mapping is this "
         "library's interpretation, and a future version must be free to redo it"
+    )
+
+
+def _serve_two_pages(
+    monkeypatch: pytest.MonkeyPatch, *, list_page_two_rows: list[list[object]]
+) -> None:
+    dict_pages = {1: _page([["PETR4", 1.5]]), 2: _page(list_page_two_rows)}
+    serve(
+        monkeypatch,
+        fn_body=lambda str_url: dict_pages.get(page_number(str_url), _page([])),
     )
 
 
@@ -274,49 +303,29 @@ def test_content_hash_covers_every_page_not_just_the_first(
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-
-    def _make_download(list_page_two_rows: list[list[object]]) -> object:
-        def _fake_download(
-            str_url: str,
-            *,
-            path_dest: Path,
-            int_timeout_s: int = 30,
-            bytes_payload: bytes | None = None,
-            str_content_type: str | None = None,
-        ) -> Path:
-            int_page = int(str_url.rstrip("/").split("/")[-2])
-            dict_pages = {
-                1: _page([["PETR4", 1.5]]),  # identical across both reads
-                2: _page(list_page_two_rows),  # this is what drifts
-            }
-            path_dest.parent.mkdir(parents=True, exist_ok=True)
-            path_dest.write_bytes(dict_pages.get(int_page, _page([])))
-            return path_dest
-
-        return _fake_download
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file",
-        _make_download([["VALE3", 2.5]]),
-    )
+    _serve_two_pages(monkeypatch, list_page_two_rows=[["VALE3", 2.5]])
     str_hash_before = _SampleBdiReader(_DATE).read()["content_hash"].iloc[0]
 
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file",
-        _make_download([["VALE3", 2.5], ["ITUB4", 3.5]]),
-    )
+    _serve_two_pages(monkeypatch, list_page_two_rows=[["VALE3", 2.5], ["ITUB4", 3.5]])
     str_hash_after = _SampleBdiReader(_DATE).read()["content_hash"].iloc[0]
 
     assert str_hash_before != str_hash_after
 
 
 @pytest.mark.usefixtures("_patch_pages")
-def test_default_workspace_leaves_no_pages_behind() -> None:
-    """Without path_raw the pages are temporary — nothing persists."""
+def test_read_from_the_default_workspace_returns_every_row() -> None:
+    """All four rows are read without ``path_raw``."""
     cls_reader = _SampleBdiReader(_DATE)
     df_out = cls_reader.read()
+    int_rows_of_the_two_served_pages = 4
+    assert len(df_out) == int_rows_of_the_two_served_pages
 
-    assert len(df_out) == 4
+
+@pytest.mark.usefixtures("_patch_pages")
+def test_no_raw_path_is_set_by_default() -> None:
+    """Without path_raw the pages are temporary — nothing persists."""
+    cls_reader = _SampleBdiReader(_DATE)
+    cls_reader.read()
     assert cls_reader.path_raw is None
 
 
@@ -330,62 +339,30 @@ def test_read_raises_contract_error_when_a_required_column_is_missing(
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.rstrip("/").split("/")[-2])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        dict_payload = {
-            "table": {
-                "columns": [{"name": "TckrSymb"}],  # VlmTradedDay missing
-                "values": [["PETR4"]] if int_page == 1 else [],
-            }
-        }
-        path_dest.write_bytes(json.dumps(dict_payload).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve_bdi(monkeypatch, list_columns=["TckrSymb"], dict_pages={1: '[["PETR4"]]'})
     with pytest.raises(ContractError, match="VLM_TRADED_DAY"):
         _SampleBdiReader(_DATE).read()
 
 
-def test_an_added_column_flows_through_with_its_name_and_value(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A column B3 adds does not break the read; it arrives untyped, as parsed.
-
-    Parameters
-    ----------
-    monkeypatch : pytest.MonkeyPatch
-        Fixture used to replace the download seam.
-    """
-    dict_payload = {
-        "table": {
-            "columns": [{"name": "TckrSymb"}, {"name": "VlmTradedDay"}, {"name": "NewCol"}],
-            "values": [["PETR4", 1.5, 7], ["VALE3", 2.5, None]],
-        }
-    }
-
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps(dict_payload).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+@pytest.fixture
+def df_added_column(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Return the frame read from a payload with a column the reader does not declare."""
+    serve_bdi(
+        monkeypatch,
+        list_columns=["TckrSymb", "VlmTradedDay", "NewCol"],
+        dict_pages={1: '[["PETR4", 1.5, 7], ["VALE3", 2.5, null]]'},
     )
-    df_out = _DefaultPagingReader(_DATE).read()
+    return _DefaultPagingReader(_DATE).read()
 
-    assert df_out["NEW_COL"].tolist() == [7, None]
-    assert df_out["NEW_COL"].dtype == object
+
+def test_an_added_column_keeps_its_name_and_values(df_added_column: pd.DataFrame) -> None:
+    """A column B3 adds does not break the read; it arrives untyped, as parsed."""
+    assert df_added_column["NEW_COL"].tolist() == [7, None]
+
+
+def test_an_added_column_keeps_the_object_dtype(df_added_column: pd.DataFrame) -> None:
+    """The undeclared column is left with dtype ``object``."""
+    assert df_added_column["NEW_COL"].dtype == object
 
 
 def test_missing_required_attr_raises_at_subclass_definition() -> None:
@@ -396,7 +373,6 @@ def test_missing_required_attr_raises_at_subclass_definition() -> None:
             str_source_key = "incomplete"
             cls_contract = _CONTRACT
             dict_dtypes = {"TCKR_SYMB": "str"}
-            # str_endpoint deliberately omitted
 
 
 def test_build_url_carries_endpoint_date_page_and_size() -> None:
@@ -419,22 +395,9 @@ def _page_wide(list_rows: list[list[object]], *, int_extra: int) -> bytes:
 
 def _patch_bytes(monkeypatch: pytest.MonkeyPatch, *, bytes_page: bytes) -> None:
     """Serve one fixed page for page 1 and an empty page afterwards."""
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,  # noqa: ARG001
-        bytes_payload: bytes | None = None,  # noqa: ARG001
-        str_content_type: str | None = None,  # noqa: ARG001
-    ) -> Path:
-        int_page = int(str_url.rstrip("/").split("/")[-2])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(bytes_page if int_page == 1 else _page([]))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve(
+        monkeypatch,
+        fn_body=lambda str_url: bytes_page if page_number(str_url) == 1 else _page([]),
     )
 
 
@@ -522,32 +485,20 @@ def test_sorted_pages_are_saved_under_distinct_names_without_the_query(
 def _patch_sorted_pages(monkeypatch: pytest.MonkeyPatch) -> None:
     """Serve two rows on page 1 and one on page 2, then an empty page."""
     dict_pages = {1: _page([["A1", 1.5], ["B1", 2.5]]), 2: _page([["C1", 3.5]])}
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,  # noqa: ARG001
-        bytes_payload: bytes | None = None,  # noqa: ARG001
-        str_content_type: str | None = None,  # noqa: ARG001
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rstrip("/").split("/")[-2])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(dict_pages.get(int_page, _page([])))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda str_url: dict_pages.get(page_number(str_url), _page([])))
 
 
 def test_sorted_read_returns_every_page(monkeypatch: pytest.MonkeyPatch) -> None:
     """A sorted, paginated read still concatenates all pages."""
     _patch_sorted_pages(monkeypatch)
-
     df_out = _SortedReader(_DATE).read()
-
     assert list(df_out["TCKR_SYMB"]) == ["A1", "B1", "C1"]
+
+
+def test_sorted_read_stamps_the_page_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first row's URL names page 1 and the sort."""
+    _patch_sorted_pages(monkeypatch)
+    df_out = _SortedReader(_DATE).read()
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
 
 
@@ -581,19 +532,31 @@ class _DecimalReader(_DefaultPagingReader):
     list_decimal_cols = ("VLM_TRADED_DAY",)
 
 
-def test_a_column_of_whole_numbers_and_nulls_stays_exact(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Whole numbers beside a ``null`` must not be widened to float64 before they are typed.
+def test_a_whole_number_keeps_its_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``96`` beside a ``null`` reads as ``Decimal("96")``."""
+    _patch_bytes(monkeypatch, bytes_page=_page([["13I0049561", 96], ["07F0006634", None]]))
+    df_out = _DecimalReader(_DATE).read()
+    assert df_out["VLM_TRADED_DAY"].iloc[0] == Decimal("96")
+
+
+def test_a_whole_number_beside_nulls_is_a_decimal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``96`` beside a ``null`` is typed ``Decimal``.
+
+    Whole numbers beside a ``null`` must not be widened to float64 before they are typed.
 
     Excerpt of the live ``InstrumentRegistration`` response (2026-11-12): the indexer percentage
     arrives as ``96`` or ``null``. Built positionally, pandas turned that column into float64
     (``96`` became ``96.0``), and ``apply_dtypes`` refused it, so the read failed.
     """
     _patch_bytes(monkeypatch, bytes_page=_page([["13I0049561", 96], ["07F0006634", None]]))
-
     df_out = _DecimalReader(_DATE).read()
-
-    assert df_out["VLM_TRADED_DAY"].iloc[0] == Decimal("96")
     assert isinstance(df_out["VLM_TRADED_DAY"].iloc[0], Decimal)
+
+
+def test_a_null_beside_whole_numbers_stays_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ``null`` in a column of whole numbers reads as missing."""
+    _patch_bytes(monkeypatch, bytes_page=_page([["13I0049561", 96], ["07F0006634", None]]))
+    df_out = _DecimalReader(_DATE).read()
     assert pd.isna(df_out["VLM_TRADED_DAY"].iloc[1])
 
 
@@ -628,9 +591,7 @@ class _TwoLevelReader(_DefaultPagingReader):
     tuple_child_cols = ("PREVIEW", "INDEX_CODE")
 
 
-def test_child_rows_carry_the_child_name_and_an_empty_child_adds_nothing(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_an_empty_child_adds_no_row(monkeypatch: pytest.MonkeyPatch) -> None:
     """One frame over every child; a child with no rows is not an error."""
     _patch_bytes(
         monkeypatch,
@@ -642,10 +603,23 @@ def test_child_rows_carry_the_child_name_and_an_empty_child_adds_nothing(
             ]
         ),
     )
-
     df_out = _ChildReader(_DATE).read()
-
     assert df_out["INDEX_CODE"].tolist() == ["AA", "CC"]
+
+
+def test_child_rows_keep_their_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The rows of both non-empty children keep their symbols."""
+    _patch_bytes(
+        monkeypatch,
+        bytes_page=_tree(
+            [
+                _leaf("AA", list_rows=[["PETR4", 1.5]]),
+                _leaf("BB", list_rows=[]),
+                _leaf("CC", list_rows=[["PETR4", 2.5]]),
+            ]
+        ),
+    )
+    df_out = _ChildReader(_DATE).read()
     assert df_out["TCKR_SYMB"].tolist() == ["PETR4", "PETR4"]
 
 
@@ -727,7 +701,7 @@ def test_rows_above_the_leaf_level_fail(monkeypatch: pytest.MonkeyPatch) -> None
         _ChildReader(_DATE).read()
 
 
-def test_a_full_child_raises_but_a_full_total_does_not(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_full_total_does_not_raise(monkeypatch: pytest.MonkeyPatch) -> None:
     """The page size applies to each child table, not to their sum."""
     list_rows = [["PETR4", 1.5]]
     _patch_bytes(
@@ -738,10 +712,21 @@ def test_a_full_child_raises_but_a_full_total_does_not(monkeypatch: pytest.Monke
     class _Two(_ChildReader):
         int_page_size = 2
 
+    int_one_row_from_each_child_table = 2
+    assert len(_Two(_DATE).read()) == int_one_row_from_each_child_table
+
+
+def test_a_full_child_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One child reaching the page size raises on a single-page reader."""
+    list_rows = [["PETR4", 1.5]]
+    _patch_bytes(
+        monkeypatch,
+        bytes_page=_tree([_leaf("AA", list_rows=list_rows), _leaf("BB", list_rows=list_rows)]),
+    )
+
     class _One(_ChildReader):
         int_page_size = 1
 
-    assert len(_Two(_DATE).read()) == 2
     with pytest.raises(ValueError, match="single page is full"):
         _One(_DATE).read()
 
@@ -753,14 +738,15 @@ def test_raw_pages_of_other_tables_and_sessions_are_kept_apart(tmp_path: Path) -
     class _OtherTableReader(_SampleBdiReader):
         str_source_key = "other_bdi"
 
-    for cls_reader, date_ref in (
-        (_SampleBdiReader, _DATE),
-        (_SampleBdiReader, _DATE),
-        (_SampleBdiReader, date(2025, 1, 3)),
-        (_OtherTableReader, _DATE),
-    ):
+    _ = [
         cls_reader(date_ref, path_raw=tmp_path).read()
-
+        for cls_reader, date_ref in (
+            (_SampleBdiReader, _DATE),
+            (_SampleBdiReader, _DATE),
+            (_SampleBdiReader, date(2025, 1, 3)),
+            (_OtherTableReader, _DATE),
+        )
+    ]
     list_names = sorted(path.name for path in tmp_path.glob("*_page_0001.json"))
     assert list_names == [
         "other_bdi_2025-01-02_page_0001.json",

@@ -11,9 +11,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -37,33 +38,27 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {_RAW_ROWS}}}}}',
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve(
+        monkeypatch,
+        fn_body=lambda _str_url: bdi_body(_COLUMNS, str_values=_RAW_ROWS),
     )
 
 
-def test_reader_targets_the_harvest_coffe_approv_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's HarvestCoffeApprov table for the requested session."""
     str_url = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).build_url(1)
-
     assert "/HarvestCoffeApprov/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL contains ``/2026-12-09/2026-12-09/``."""
+    str_url = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).build_url(1)
     assert "/2026-12-09/2026-12-09/" in str_url
 
 
@@ -72,32 +67,46 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiDerivativesCropStatisticsCoffee45Reader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_each_row_once_despite_the_echoing_endpoint() -> None:
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
     """Two rows, two distinct crops — the echoed pages are never requested."""
-    df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
 
-    assert len(df_out) == 2
+
+def test_read_repeats_no_row(df_out: pd.DataFrame) -> None:
+    """No row is read twice."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize("str_col", BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_45.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries the eight source columns, the ninth unnamed value dropped."""
-    df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_45.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_tota_as_int64(df_out: pd.DataFrame) -> None:
+    """``TOTA`` is typed ``Int64``."""
     assert str(df_out["TOTA"].dtype) == "Int64"
-    assert df_out["TOTA"].iloc[0] == 931
-    assert df_out["DES_AGIO"].iloc[1] == 278
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_read_keeps_the_first_crop_total(df_out: pd.DataFrame) -> None:
+    """``TOTA`` of the first crop is read as sent."""
+    int_total_of_the_first_crop_in_input = 931
+    assert df_out["TOTA"].iloc[0] == int_total_of_the_first_crop_in_input
+
+
+def test_read_keeps_the_second_crop_discount_count(df_out: pd.DataFrame) -> None:
+    """``DES_AGIO`` of the second crop is read as sent."""
+    int_discount_count_of_the_second_crop_in_input = 278
+    assert df_out["DES_AGIO"].iloc[1] == int_discount_count_of_the_second_crop_in_input
+
+
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
     set_provenance = set(BDI_DERIVATIVES_CROP_STATISTICS_COFFEE_45.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
@@ -105,33 +114,42 @@ def test_every_source_column_is_explicitly_typed() -> None:
         | set(BdiDerivativesCropStatisticsCoffee45Reader.list_date_cols)
         | set(BdiDerivativesCropStatisticsCoffee45Reader.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_share_keeps_the_source_text_exactly() -> None:
+def test_read_keeps_the_first_crop_share_exact(df_out: pd.DataFrame) -> None:
     """The share equals the source's printed digits — no binary-float noise."""
-    df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
-
     assert df_out["PERCE"].iloc[0] == Decimal("18.582")
+
+
+def test_read_keeps_the_second_crop_share_exact(df_out: pd.DataFrame) -> None:
+    """``PERCE`` of the second crop equals the source digits."""
     assert df_out["PERCE"].iloc[1] == Decimal("42.202")
+
+
+def test_read_returns_perce_as_decimals(df_out: pd.DataFrame) -> None:
+    """``PERCE`` holds only ``Decimal`` values."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PERCE"])
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiDerivativesCropStatisticsCoffee45Reader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_derivatives_crop_statistics_coffee_45").all()
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+def test_reader_is_the_section_export() -> None:
+    """The section exports this reader class."""
     assert (
         daily_bulletin.BdiDerivativesCropStatisticsCoffee45Reader
         is BdiDerivativesCropStatisticsCoffee45Reader
     )
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """The section's ``__all__`` lists the reader."""
     assert "BdiDerivativesCropStatisticsCoffee45Reader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; the flat root export does not exist."""
     assert not hasattr(opendata_b3, "BdiDerivativesCropStatisticsCoffee45Reader")

@@ -301,10 +301,22 @@ def test_a_missing_event_file_exempts_nobody(
     assert ledger.is_bot_author(ledger.pr_author_login()) is False
 
 
+def test_a_missing_event_file_resolves_to_a_string_author(
+    tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The author for an absent event file is a ``str``."""
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "does_not_exist.json"))
+    monkeypatch.setenv("GITHUB_ACTOR", "dependabot[bot]")
+    str_actual = ledger.pr_author_login()
+    assert isinstance(str_actual, str)
+
+
 def test_a_missing_event_file_resolves_to_no_author_at_all(
     tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The MECHANISM behind the test above: the resolver returns "", never the actor.
+    """An absent event file yields an empty author.
+
+    The MECHANISM behind the test above: the resolver returns "", never the actor.
 
     Split from its sibling rather than dropped (blueprintx#544). The two are genuinely
     different claims — "nobody is exempted" is the behaviour, and "the resolver returns the
@@ -321,9 +333,7 @@ def test_a_missing_event_file_resolves_to_no_author_at_all(
     """
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "does_not_exist.json"))
     monkeypatch.setenv("GITHUB_ACTOR", "dependabot[bot]")
-
     str_actual = ledger.pr_author_login()
-    assert isinstance(str_actual, str)
     assert not str_actual
 
 
@@ -963,7 +973,6 @@ def path_mid_merge(tmp_path: Path, *, monkeypatch: pytest.MonkeyPatch) -> Path:
     pathlib.Path
         The repository, left mid-merge.
     """
-    # A pull-request run exports it, and the throwaway repo has no origin/<base>.
     monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
     _git_in(tmp_path, "init", "-q", "--initial-branch=main")
     _git_in(tmp_path, "config", "user.email", "t@example.com")

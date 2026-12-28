@@ -4,6 +4,12 @@ The fixture rows are excerpts of **live** ``EconomicIndicators`` responses (quer
 irregularities kept: the asset code arrives under ``TckrSymb``, a description carries a trailing
 space, one asset spells its segment two ways, one indicator repeats under two descriptions, and
 whole numbers arrive where decimals are usual.
+
+``_COLUMNS`` is the header exactly as the API sends it: the asset code is published under the field
+name ``TckrSymb``.
+
+The rows keep the same indicator under two descriptions with the same value, one asset with two
+spellings of its segment, and a description with a trailing space.
 """
 
 from __future__ import annotations
@@ -11,9 +17,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -22,7 +29,6 @@ from opendata_b3.daily_bulletin import BdiEconomicIndicatorsReader
 
 
 _DATE = date(2026, 12, 4)
-# Header exactly as the API sends it: the asset code is published under the field name TckrSymb.
 _COLUMNS = ["RptDt", "TckrSymb", "AsstDesc", "Sgmt", "IndcSymb", "IndcDesc", "IndxVal"]
 _DAY = "2026-12-04T00:00:00"
 _ARB = [_DAY, "ARB", "Futuro de Peso Argentino em Reais", "Moedas"]
@@ -31,10 +37,8 @@ _ROWS = [
     [*_ARB, "RAR", "Paridade Reais x ARS  - Cupom Limpo", 0.0035105],
     [*_ARB, "RTARSPF", "Cotação Spot USDARS 16:00 horário local", 1621],
     [*_ARB, "RTARSMAE", "ARS X USD MAE", 1619.0835],
-    # The same indicator under two descriptions, with the same value.
     [*_BGI, "BGILIQ", "BOI GORDO - Média das últimas cinco cotações R$/@", 397.92],
     [*_BGI, "BGILIQ", "BOI GORDO - Liquidação", 397.92],
-    # One asset, two spellings of its segment; and a description with a trailing space.
     [_DAY, "DI1", "Futuro de DI", "Taxa de Juros", "RTDI1", "TAXA DO CDI", 13.65],
     [_DAY, "DI1", "Futuro de DI", "Taxas de Juros", "RTTJ3", "Taxas de juros - 3 meses", 13.7],
     [_DAY, "SCS", "Swap Cambial", "Swap", "RTDOLT1", "Cotação Ptax 800 de venda ", 5.6934],
@@ -51,27 +55,7 @@ def _install_download(monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[o
     list_rows : list of list of object
         Positional rows of the single page.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": list_rows if int_page == 1 else [],
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages={1: json.dumps(list_rows)})
 
 
 @pytest.fixture
@@ -86,56 +70,162 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_download(monkeypatch, list_rows=_ROWS)
 
 
-def test_reader_targets_the_economic_indicators_endpoint_in_one_page() -> None:
-    """A session is far under the page cap: a single, unsorted page, so no ``?sort=``."""
-    str_url = BdiEconomicIndicatorsReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_the_economic_indicators_endpoint() -> str:
+    """Arrange the case below.
+
+    A session is far under the page cap: a single, unsorted page, so no ``?sort=``.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiEconomicIndicatorsReader(_DATE).build_url(1)
+
+
+def test_reader_targets_the_economic_ending_in_economicindicators_2026_12_04_2026(
+    str_url_reader_targets_the_economic_indicators_endpoint: str,
+) -> None:
+    """Reader targets the economic ending in economicindicators 2026 12 04 2026."""
+    str_url = str_url_reader_targets_the_economic_indicators_endpoint
 
     assert str_url.endswith("/EconomicIndicators/2026-12-04/2026-12-04/1/1000")
+
+
+def test_economic_indicators_reader_reads_at_most_one_page() -> None:
+    """Economic indicators reader reads at most one page."""
     assert BdiEconomicIndicatorsReader.int_max_pages == 1
+
+
+def test_reader_targets_the_economic_indicators_endpoint_in_one_page_sends_no_sort() -> None:
+    """Reader targets the economic indicators endpoint in one page sends no sort."""
     assert BdiEconomicIndicatorsReader.str_sort is None
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The seven source columns arrive typed as declared, in the source order."""
-    df_out = BdiEconomicIndicatorsReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: the seven source columns arrive typed as declared, in the source order.
 
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiEconomicIndicatorsReader(_DATE).read()
+
+
+def test_read_returns_one_row_per_fixture_row(df_out: pd.DataFrame) -> None:
+    """Read returns one row per fixture row."""
     assert len(df_out) == len(_ROWS)
+
+
+def test_read_returns_the_contract_columns_in_order(df_out: pd.DataFrame) -> None:
+    """Read returns the contract columns in order."""
     assert list(df_out.columns[:7]) == list(BDI_ECONOMIC_INDICATORS.tuple_required)
+
+
+def test_read_returns_the_typed_rpt_dt_of_the_first_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed rpt dt of the first row."""
     assert df_out["RPT_DT"].iloc[0] == date(2026, 12, 4)
+
+
+def test_read_returns_decimals_in_index_value(df_out: pd.DataFrame) -> None:
+    """Read returns decimals in index value."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["INDX_VAL"])
+
+
+def test_read_returns_the_typed_indc_symb(df_out: pd.DataFrame) -> None:
+    """Read returns the typed indc symb."""
     assert all(isinstance(cls_v, str) for cls_v in df_out["INDC_SYMB"])
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_asset_code_is_not_published_as_a_ticker() -> None:
-    """The API's ``TckrSymb`` holds the asset code and is renamed ``ASST``."""
-    df_out = BdiEconomicIndicatorsReader(_DATE).read()
-
+def test_asset_code_is_not_published_as_a_ticker_without_tckr_symb(df_out: pd.DataFrame) -> None:
+    """Asset code is not published as a ticker without tckr symb."""
     assert "TCKR_SYMB" not in df_out.columns
+
+
+def test_the_asset_column_holds_the_asset_codes(df_out: pd.DataFrame) -> None:
+    """The asset column holds the asset codes."""
     assert df_out["ASST"].tolist()[:2] == ["ARB", "ARB"]
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_values_are_exact_not_approximate() -> None:
-    """Decimals equal the source text; a whole number stays whole."""
+@pytest.mark.parametrize(
+    ("int_row", "expected"),
+    [(0, Decimal("0.0035105")), (1, Decimal("1621")), (2, Decimal("1619.0835"))],
+)
+def test_values_are_exact_not_approximate_reads_each_expected_value(
+    df_out: pd.DataFrame, *, int_row: int, expected: object
+) -> None:
+    """Values are exact not approximate reads each expected value."""
+    assert df_out["INDX_VAL"].iloc[int_row] == expected
+
+
+@pytest.fixture
+def arranged_source_irregularities_are_kept_as_sent(_patch_download: None) -> tuple:
+    """Arrange the case below.
+
+    Repeated indicators, two segment spellings and a padded description are not normalised.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, df_bgi, as arranged.
+    """
     df_out = BdiEconomicIndicatorsReader(_DATE).read()
-
-    assert df_out["INDX_VAL"].iloc[0] == Decimal("0.0035105")
-    assert df_out["INDX_VAL"].iloc[1] == Decimal("1621")
-    assert df_out["INDX_VAL"].iloc[2] == Decimal("1619.0835")
-
-
-@pytest.mark.usefixtures("_patch_download")
-def test_source_irregularities_are_kept_as_sent() -> None:
-    """Repeated indicators, two segment spellings and a padded description are not normalised."""
-    df_out = BdiEconomicIndicatorsReader(_DATE).read()
-
     df_bgi = df_out[df_out["INDC_SYMB"] == "BGILIQ"]
-    assert len(df_bgi) == 2
-    assert df_bgi["INDX_VAL"].nunique() == 1
-    assert df_bgi["INDC_DESC"].nunique() == 2
+    return df_out, df_bgi
+
+
+def test_source_irregularities_are_kept_as_sent_bgi_has_2_rows(
+    arranged_source_irregularities_are_kept_as_sent: tuple,
+) -> None:
+    """Source irregularities are kept as sent bgi has 2 rows."""
+    _, df_bgi = arranged_source_irregularities_are_kept_as_sent
+    int_bgi_rows_in_the_served_page = 2
+    assert len(df_bgi) == int_bgi_rows_in_the_served_page
+
+
+def test_one_indicator_under_two_descriptions_keeps_one_value(
+    arranged_source_irregularities_are_kept_as_sent: tuple,
+) -> None:
+    """One indicator under two descriptions keeps one value."""
+    _, df_bgi = arranged_source_irregularities_are_kept_as_sent
+    assert len(set(df_bgi["INDX_VAL"])) == 1
+
+
+def test_one_indicator_keeps_both_descriptions(
+    arranged_source_irregularities_are_kept_as_sent: tuple,
+) -> None:
+    """One indicator keeps both descriptions."""
+    _, df_bgi = arranged_source_irregularities_are_kept_as_sent
+    int_distinct_bgi_descriptions_in_input = 2
+    assert df_bgi["INDC_DESC"].nunique() == int_distinct_bgi_descriptions_in_input
+
+
+def test_both_spellings_of_the_di1_segment_are_kept(
+    arranged_source_irregularities_are_kept_as_sent: tuple,
+) -> None:
+    """Both spellings of the di1 segment are kept."""
+    df_out, _ = arranged_source_irregularities_are_kept_as_sent
     assert set(df_out[df_out["ASST"] == "DI1"]["SGMT"]) == {"Taxa de Juros", "Taxas de Juros"}
+
+
+def test_a_trailing_space_in_a_description_is_kept(
+    arranged_source_irregularities_are_kept_as_sent: tuple,
+) -> None:
+    """A trailing space in a description is kept."""
+    df_out, _ = arranged_source_irregularities_are_kept_as_sent
     assert "Cotação Ptax 800 de venda " in df_out["INDC_DESC"].tolist()
 
 
@@ -154,29 +244,60 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-def test_a_session_without_data_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A holiday or weekend returns no rows, and the read still honours the contract."""
-    _install_download(monkeypatch, list_rows=[])
+@pytest.fixture
+def df_empty(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
 
-    df_out = BdiEconomicIndicatorsReader(date(2026, 11, 20)).read()
+    A holiday or weekend returns no rows, and the read still honours the contract.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _install_download(monkeypatch, list_rows=[])
+    return BdiEconomicIndicatorsReader(date(2026, 11, 20)).read()
+
+
+def test_a_session_without_data_has_no_rows(df_empty: pd.DataFrame) -> None:
+    """A session without data has no rows."""
+    df_out = df_empty
 
     assert df_out.empty
+
+
+def test_a_session_without_data_keeps_the_contract_columns(df_empty: pd.DataFrame) -> None:
+    """A session without data keeps the contract columns."""
+    df_out = df_empty
+
     assert list(df_out.columns[:7]) == list(BDI_ECONOMIC_INDICATORS.tuple_required)
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
-    """Provenance carries this dataset's key and the page URL."""
-    df_out = BdiEconomicIndicatorsReader(_DATE).read()
-
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Read stamps this readers source key."""
     assert (df_out["source_key"] == "bdi_economic_indicators").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Read stamps the page url."""
     assert df_out["url"].iloc[0].endswith("/EconomicIndicators/2026-12-04/2026-12-04/1/1000")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+def test_the_section_exports_the_reader_class() -> None:
+    """The section exports the reader class."""
     assert daily_bulletin.BdiEconomicIndicatorsReader is BdiEconomicIndicatorsReader
+
+
+def test_the_section_lists_the_reader_in_all() -> None:
+    """The section lists the reader in all."""
     assert "BdiEconomicIndicatorsReader" in daily_bulletin.__all__
+
+
+def test_the_package_root_does_not_export_the_reader() -> None:
+    """The package root does not export the reader."""
     assert not hasattr(opendata_b3, "BdiEconomicIndicatorsReader")

@@ -13,9 +13,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import bdi_body, page_number, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -106,79 +107,95 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": _PAGES.get(int_page, []),
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    serve(
+        monkeypatch,
+        fn_body=lambda str_url: bdi_body(
+            _COLUMNS, str_values=json.dumps(_PAGES.get(page_number(str_url), []))
+        ),
     )
 
 
-def test_reader_targets_the_renewals_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiBtbRenewalsReader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's Renewals table for the requested session."""
     str_url = BdiBtbRenewalsReader(_DATE).build_url(1)
-
     assert "/Renewals/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL contains ``/2026-12-04/2026-12-04/``."""
+    str_url = BdiBtbRenewalsReader(_DATE).build_url(1)
     assert "/2026-12-04/2026-12-04/" in str_url
 
 
-def test_reader_is_declared_paginated_with_a_unique_sort() -> None:
-    """The endpoint spans many pages; the trade number identifies one row."""
+def test_reader_is_declared_paginated() -> None:
+    """The reader class declares no page limit."""
     assert BdiBtbRenewalsReader.int_max_pages is None
+
+
+def test_page_url_carries_the_unique_sort() -> None:
+    """The endpoint spans many pages; the trade number identifies one row."""
     assert BdiBtbRenewalsReader(_DATE).build_url(2).endswith("/2/1000?sort=TradeNumber")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_concatenates_every_page_without_repeating_a_row() -> None:
-    """All pages are read and every trade number appears once."""
-    df_out = BdiBtbRenewalsReader(_DATE).read()
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
+    """The read yields 3 row(s)."""
+    assert len(df_out) == sum(map(len, _PAGES.values()))
 
-    assert len(df_out) == 3
+
+def test_read_repeats_no_trade_number(df_out: pd.DataFrame) -> None:
+    """All pages are read and every trade number appears once."""
     assert not df_out["TRADE_NUMBER"].duplicated().any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
+@pytest.mark.parametrize("str_col", BDI_BTB_RENEWALS.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
     """The frame carries the contract's columns, typed as declared."""
-    df_out = BdiBtbRenewalsReader(_DATE).read()
+    assert str_col in df_out.columns
 
-    for str_col in BDI_BTB_RENEWALS.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_btbcontract_quantity_as_int64(df_out: pd.DataFrame) -> None:
+    """``BTBCONTRACT_QUANTITY`` is typed ``Int64``."""
     assert str(df_out["BTBCONTRACT_QUANTITY"].dtype) == "Int64"
+
+
+def test_read_types_trade_number_as_int64(df_out: pd.DataFrame) -> None:
+    """``TRADE_NUMBER`` is typed ``Int64``."""
     assert str(df_out["TRADE_NUMBER"].dtype) == "Int64"
+
+
+def test_read_parses_the_reference_date(df_out: pd.DataFrame) -> None:
+    """The reference date parses to the session date."""
     assert df_out["DT_REF"].iloc[0] == _DATE
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_group_header_columns_are_all_null() -> None:
+def test_read_leaves_borrower_all_null(df_out: pd.DataFrame) -> None:
     """``BORROWER`` and ``LENDER`` are table group headers: present, typed and empty."""
-    df_out = BdiBtbRenewalsReader(_DATE).read()
-
     assert df_out["BORROWER"].isna().all()
+
+
+def test_read_leaves_lender_all_null(df_out: pd.DataFrame) -> None:
+    """``LENDER`` is null on every row."""
     assert df_out["LENDER"].isna().all()
+
+
+def test_read_types_lender_as_string(df_out: pd.DataFrame) -> None:
+    """``LENDER`` is typed ``string``."""
     assert str(df_out["LENDER"].dtype) == "string"
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype."""
-    df_out = BdiBtbRenewalsReader(_DATE).read()
     set_provenance = set(BDI_BTB_RENEWALS.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
@@ -186,32 +203,49 @@ def test_every_source_column_is_explicitly_typed() -> None:
         | set(BdiBtbRenewalsReader.list_date_cols)
         | set(BdiBtbRenewalsReader.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_value_and_rate_keep_the_source_text_exactly() -> None:
+def test_read_keeps_the_financial_value_exact(df_out: pd.DataFrame) -> None:
     """Financial value and rate equal the source's printed digits, integers included."""
-    df_out = BdiBtbRenewalsReader(_DATE).read()
-
     assert df_out["BTBCONTRACT_FINANCIAL_VALUE"].iloc[0] == Decimal("93.1")
+
+
+def test_read_keeps_the_remuneration_rate_exact(df_out: pd.DataFrame) -> None:
+    """The remuneration rate equals the source digits."""
     assert df_out["REMUNERATION_RATE_PERCENT"].iloc[0] == Decimal("0.57")
+
+
+def test_read_returns_btbcontract_financial_value_as_decimals(df_out: pd.DataFrame) -> None:
+    """The financial value holds only Decimals."""
     assert all(isinstance(v, Decimal) for v in df_out["BTBCONTRACT_FINANCIAL_VALUE"])
+
+
+def test_financial_values_sum_exactly(df_out: pd.DataFrame) -> None:
+    """The financial value column sums to the exact total."""
     assert sum(df_out["BTBCONTRACT_FINANCIAL_VALUE"]) == Decimal("3621.03")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiBtbRenewalsReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_btb_renewals").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Rows carry the URL of the page read."""
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TradeNumber")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the macro-section; there is no flat root export."""
+def test_reader_is_the_section_export() -> None:
+    """The section exports this reader class."""
     assert daily_bulletin.BdiBtbRenewalsReader is BdiBtbRenewalsReader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """The section's ``__all__`` lists the reader."""
     assert "BdiBtbRenewalsReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """A consumer imports from the macro-section; there is no flat root export."""
     assert not hasattr(opendata_b3, "BdiBtbRenewalsReader")

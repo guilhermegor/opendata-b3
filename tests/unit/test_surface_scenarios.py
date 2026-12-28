@@ -16,7 +16,11 @@ import pandas as pd
 import pytest
 
 from opendata_b3._internal.utils import remote_zip
-from opendata_b3.search_trading_session import SurfaceScenariosReader, surface_scenarios as mod
+from opendata_b3.search_trading_session import (
+    SurfaceScenariosReader,
+    _base_risk_scenarios_reader as base,
+    surface_scenarios as mod,
+)
 
 
 def _member_line(int_fpr: int, *, int_scn: int, int_day: int, str_delta: str) -> str:
@@ -376,7 +380,7 @@ def _record_and_time_out(_str_url: str, *, dict_seen: dict[str, object], **kwarg
 
 def test_fp_download_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
     """A timed out FP download surfaces."""
-    monkeypatch.setattr(mod, "download_file", raising(TimeoutError("timed out")))
+    monkeypatch.setattr(base, "download_file", raising(TimeoutError("timed out")))
 
     with pytest.raises(TimeoutError):
         SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
@@ -397,7 +401,7 @@ def dict_fp_download_options(monkeypatch: pytest.MonkeyPatch) -> dict[str, objec
         The keyword arguments.
     """
     dict_seen: dict[str, object] = {}
-    monkeypatch.setattr(mod, "download_file", partial(_record_and_time_out, dict_seen=dict_seen))
+    monkeypatch.setattr(base, "download_file", partial(_record_and_time_out, dict_seen=dict_seen))
     with contextlib.suppress(TimeoutError):
         SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
     return dict_seen
@@ -453,7 +457,7 @@ def test_fp_names_join_the_columns_the_fp_reader_publishes(
         }
     )
     bytes_outer = zip_bytes({"FP261207.zip": bytes_inner})
-    monkeypatch.setattr(mod, "download_file", partial(_write_bytes, bytes_body=bytes_outer))
+    monkeypatch.setattr(base, "download_file", partial(_write_bytes, bytes_body=bytes_outer))
 
     assert SurfaceScenariosReader(date(2026, 12, 7))._fp_names() == {1422: "VLRAPT4"}
 

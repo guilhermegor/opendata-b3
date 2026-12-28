@@ -74,6 +74,8 @@ do glossário. Uma coluna nova que a B3 passe a enviar fluiria como texto, sem d
   quantidades e volume **vazios**: ficam nulos, e `ADJSTD_QT` ou `REF_PRIC` podem ser a única
   informação da linha.
 - O glossário descreve `RptDt` como `DD/MM/AAAA`, mas o arquivo real traz data ISO (`AAAA-MM-DD`).
+- No pregão de 23/12/2026, 200 das 2.231 linhas da tabela `ConsolidatedTradesEquities` do BDI (todas
+  do mercado `12`, com negócios) não estavam no arquivo.
 
 ---
 

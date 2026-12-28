@@ -15,10 +15,10 @@ import runpy
 import pytest
 
 
-_ROOT = Path(__file__).resolve().parents[2]
-_PAGES = ("README.md", "docs/usage.md")
-_PRICE_REPORT = _ROOT / "tests" / "fixtures" / "price_report_PR_sample.zip"
-_BTB_COLUMNS = (
+_PATH_ROOT = Path(__file__).resolve().parents[2]
+_TUPLE_PAGES = ("README.md", "docs/usage.md")
+_PATH_PRICE_REPORT = _PATH_ROOT / "tests" / "fixtures" / "price_report_PR_sample.zip"
+_TUPLE_BTB_COLUMNS = (
     "RptDt",
     "DtRef",
     "TckrSymb",
@@ -30,7 +30,7 @@ _BTB_COLUMNS = (
     "AvgPric",
     "Balance",
 )
-_BTB_ROW = (
+_TUPLE_BTB_ROW = (
     "2025-01-02T00:00:00",
     "2025-01-02T00:00:00",
     "PETR4",
@@ -57,7 +57,7 @@ def _blocks_of(str_page: str) -> list[str]:
     list of str
         The source of each fenced ``python`` block.
     """
-    str_text = (_ROOT / str_page).read_text(encoding="utf-8")
+    str_text = (_PATH_ROOT / str_page).read_text(encoding="utf-8")
     return re.findall(r"^```python\n(.*?)^```", str_text, flags=re.MULTILINE | re.DOTALL)
 
 
@@ -74,7 +74,7 @@ def _btb_page(list_rows: list[tuple[object, ...]]) -> bytes:
     bytes
         The JSON body, as the API sends it.
     """
-    list_columns = [{"name": str_name} for str_name in _BTB_COLUMNS]
+    list_columns = [{"name": str_name} for str_name in _TUPLE_BTB_COLUMNS]
     return json.dumps({"table": {"columns": list_columns, "values": list_rows}}).encode("utf-8")
 
 
@@ -87,7 +87,7 @@ def _offline_source(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the seam at its own module boundary.
     """
-    dict_bodies = {"1": _btb_page([_BTB_ROW])}
+    dict_bodies = {"1": _btb_page([_TUPLE_BTB_ROW])}
 
     def _fake_download(str_url: str, *, path_dest: Path, **dict_options: object) -> Path:
         """Write the body the URL asks for.
@@ -107,7 +107,7 @@ def _offline_source(monkeypatch: pytest.MonkeyPatch) -> None:
             The written file.
         """
         str_page = str_url.split("?", maxsplit=1)[0].split("/")[-2]
-        dict_archives = {"filelist=PR261204.zip": _PRICE_REPORT.read_bytes()}
+        dict_archives = {"filelist=PR261204.zip": _PATH_PRICE_REPORT.read_bytes()}
         path_dest.parent.mkdir(parents=True, exist_ok=True)
         path_dest.write_bytes(
             dict_archives.get(
@@ -122,7 +122,7 @@ def _offline_source(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("_offline_source")
-@pytest.mark.parametrize("str_block", list(chain.from_iterable(map(_blocks_of, _PAGES))))
+@pytest.mark.parametrize("str_block", list(chain.from_iterable(map(_blocks_of, _TUPLE_PAGES))))
 def test_published_example_reads_rows(str_block: str, *, tmp_path: Path) -> None:
     """A published example runs as written and leaves a non-empty frame in ``df``.
 

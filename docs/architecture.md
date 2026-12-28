@@ -38,9 +38,9 @@ fora da API pública, e ele nunca entra em um `__all__` público.
 
 ## Regras de desenho
 
-- **Uma classe pública por módulo, em regra.** A classe leva o nome do arquivo (alguns módulos
-  trazem _readers_ irmãos, como `indexes_closing_evolution.py`); uma base compartilhada ganha
-  um arquivo próprio com prefixo `_` (`_base_bdi_reader.py`).
+- **Uma classe pública por módulo.** A classe leva o nome do arquivo; uma base compartilhada ganha
+  um arquivo próprio com prefixo `_` (`_base_bdi_reader.py`). Dois módulos de _readers_ fogem da regra e não
+  servem de precedente: `indexes_closing_evolution.py` e `consolidated_trades_derivatives.py`.
 - **I/O separado da lógica.** Funções puras no núcleo, efeitos colaterais nas bordas.
 - **Colunas da própria fonte e tipadas explicitamente.** Cada _frame_ é tipado na leitura por
   `apply_dtypes`, nunca pela inferência do pandas; valores monetários são `decimal.Decimal`.

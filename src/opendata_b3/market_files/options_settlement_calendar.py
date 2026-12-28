@@ -42,7 +42,7 @@ from opendata_b3._internal.utils.provenance import (
     stamp_provenance,
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
-from opendata_b3._internal.utils.retry import LogEmitter
+from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
     require_contract,
@@ -155,10 +155,16 @@ class OptionsSettlementCalendarReader(IngestionReader):
         Directory in which to **keep** the downloaded page (bronze layer).
     cls_logger : LogEmitter, optional
         Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+    cls_retry_policy : RetryPolicy, optional
+        Injected retry/backoff schedule for the download; ``None`` uses the seam's default.
     """
 
     def __init__(
-        self, path_raw: Path | None = None, *, cls_logger: LogEmitter | None = None
+        self,
+        path_raw: Path | None = None,
+        *,
+        cls_logger: LogEmitter | None = None,
+        cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
         """Initialize the reader.
 
@@ -168,9 +174,12 @@ class OptionsSettlementCalendarReader(IngestionReader):
             Directory in which to keep the downloaded page (bronze layer).
         cls_logger : LogEmitter, optional
             Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+        cls_retry_policy : RetryPolicy, optional
+            Injected retry/backoff schedule for the download; ``None`` uses the seam's default.
         """
         self.path_raw = path_raw
         self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
+        self._cls_retry_policy = cls_retry_policy
 
     def read(self) -> pd.DataFrame:
         """Download the page and return every year's expiries as one typed frame.
@@ -186,7 +195,7 @@ class OptionsSettlementCalendarReader(IngestionReader):
             If the page has no calendar table, or a table's header differs from the contract.
         """
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = http_downloader.download_file(
+            path_page = http_downloader.downloader_for(self._cls_retry_policy)(
                 SETTLEMENT_CALENDAR_URL, path_dest=path_dir / f"{_SOURCE_KEY}_page.html"
             )
             df_typed = self._to_frame(path_page.read_text(encoding="utf-8"))

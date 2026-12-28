@@ -15,6 +15,7 @@ import pytest
 
 
 SEAM = "opendata_b3._internal.utils.http_downloader.download_file"
+ATTEMPT_SEAM = "opendata_b3._internal.utils.http_downloader._download_once"
 
 
 def _write_body(
@@ -48,6 +49,29 @@ def serve(monkeypatch: pytest.MonkeyPatch, *, fn_body: Callable[[str], bytes]) -
     """
     list_urls: list[str] = []
     monkeypatch.setattr(SEAM, functools.partial(_write_body, fn_body=fn_body, list_urls=list_urls))
+    return list_urls
+
+
+def _fail(str_url: str, *, list_urls: list[str], **_kwargs: object) -> Path:
+    list_urls.append(str_url)
+    raise OSError("boom")
+
+
+def fail_attempts(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Make every transport attempt fail, below the retry loop.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace one transport attempt.
+
+    Returns
+    -------
+    list of str
+        One URL per attempt, filled as the reader downloads.
+    """
+    list_urls: list[str] = []
+    monkeypatch.setattr(ATTEMPT_SEAM, functools.partial(_fail, list_urls=list_urls))
     return list_urls
 
 

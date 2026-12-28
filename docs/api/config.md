@@ -2,6 +2,7 @@
 
 `opendata_b3.config` publica os tipos de dois parâmetros dos _readers_: quantas vezes
 repetir um download que falhou (`cls_retry_policy`) e para onde vão as mensagens (`cls_logger`).
+Todo _reader_ aceita os dois parâmetros.
 
 > **Veja também:** [Uso](../usage.md#tentativas-de-download-e-log)
 

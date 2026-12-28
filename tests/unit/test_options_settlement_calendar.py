@@ -6,13 +6,15 @@ The page shape is copied from the live page (2026-12-08): one table per year, he
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 from pathlib import Path
 
 import pandas as pd
 import pytest
-from served_downloads import serve
+from served_downloads import fail_attempts, serve
 
+from opendata_b3._internal.utils.retry import RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import OptionsSettlementCalendarReader
 
@@ -132,3 +134,14 @@ def test_raw_page_carries_the_source_key(
     assert sorted(path.name for path in tmp_path.iterdir()) == [
         "options_settlement_calendar_page.html"
     ]
+
+
+def test_the_retry_policy_reaches_the_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reader makes as many attempts as its policy says."""
+    list_urls = fail_attempts(monkeypatch)
+    cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
+
+    with contextlib.suppress(OSError):
+        OptionsSettlementCalendarReader(cls_retry_policy=cls_policy).read()
+
+    assert len(list_urls) == cls_policy.int_max_attempts

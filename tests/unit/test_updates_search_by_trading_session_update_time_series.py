@@ -6,14 +6,16 @@ Data / Atualização``, ``dd/mm/yy HH:MM`` refresh stamps.
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import hashlib
 import logging
 
 import pandas as pd
 import pytest
-from served_downloads import serve
+from served_downloads import fail_attempts, serve
 
+from opendata_b3._internal.utils.retry import RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_files import UpdatesSearchByTradingSessionUpdateTimeSeriesReader as Reader
 from opendata_b3.market_files.updates_search_by_trading_session_update_time_series import (
@@ -254,3 +256,14 @@ def test_read_stamps_provenance(df_stamped: pd.DataFrame) -> None:
 def test_read_stamps_every_row_updated_at_has_a_value(df_stamped: pd.DataFrame) -> None:
     """No row lacks the collection time."""
     assert df_stamped["updated_at"].notna().all()
+
+
+def test_the_retry_policy_reaches_the_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reader makes as many attempts as its policy says."""
+    list_urls = fail_attempts(monkeypatch)
+    cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
+
+    with contextlib.suppress(OSError):
+        Reader(cls_retry_policy=cls_policy).read()
+
+    assert len(list_urls) == cls_policy.int_max_attempts

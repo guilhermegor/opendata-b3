@@ -114,7 +114,7 @@ from opendata_b3._internal.utils.provenance import (
     stamp_provenance,
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
-from opendata_b3._internal.utils.retry import LogEmitter
+from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
     FileContract,
@@ -376,6 +376,7 @@ class _BaseBdiReader(IngestionReader):
         *,
         path_raw: Path | None = None,
         cls_logger: LogEmitter | None = None,
+        cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
         """Initialize the reader.
 
@@ -394,10 +395,13 @@ class _BaseBdiReader(IngestionReader):
             bronze layer). ``None`` (default) uses a temporary directory removed on exit.
         cls_logger : LogEmitter, optional
             Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+        cls_retry_policy : RetryPolicy, optional
+            Retry/backoff schedule of each page download; ``None`` uses the seam default.
         """
         self.date_ref = date_ref
         self.path_raw = path_raw
         self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
+        self._cls_retry_policy = cls_retry_policy
 
     def build_url(self, int_page: int) -> str:
         """Return the API URL for one page of this dataset's table.
@@ -666,7 +670,7 @@ class _BaseBdiReader(IngestionReader):
             The page's file path, source URL, parsed rows, and content digest.
         """
         str_url = self.build_url(int_page)
-        path_page = http_downloader.download_file(
+        path_page = http_downloader.downloader_for(self._cls_retry_policy)(
             str_url,
             path_dest=path_dir
             / f"{self.str_source_key}_{self.date_ref:%Y-%m-%d}_page_{int_page:04d}.json",

@@ -52,7 +52,7 @@ from opendata_b3._internal.utils.provenance import (
     stamp_provenance,
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
-from opendata_b3._internal.utils.retry import LogEmitter
+from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
     FileContract,
@@ -170,7 +170,11 @@ class _BaseTradingHoursReader(IngestionReader):
             )
 
     def __init__(
-        self, path_raw: Path | None = None, *, cls_logger: LogEmitter | None = None
+        self,
+        path_raw: Path | None = None,
+        *,
+        cls_logger: LogEmitter | None = None,
+        cls_retry_policy: RetryPolicy | None = None,
     ) -> None:
         """Initialize the reader.
 
@@ -181,9 +185,12 @@ class _BaseTradingHoursReader(IngestionReader):
             uses a temporary directory removed on exit.
         cls_logger : LogEmitter, optional
             Injected log sink; defaults to a stdlib-backed :class:`LogEmitter`.
+        cls_retry_policy : RetryPolicy, optional
+            Injected retry/backoff schedule for the download; ``None`` uses the seam's default.
         """
         self.path_raw = path_raw
         self._cls_logger = cls_logger if cls_logger is not None else LogEmitter()
+        self._cls_retry_policy = cls_retry_policy
 
     def read(self) -> pd.DataFrame:
         """Download the page and return the table as a typed, provenance-stamped frame.
@@ -200,7 +207,7 @@ class _BaseTradingHoursReader(IngestionReader):
             columns.
         """
         with raw_workspace(self.path_raw) as path_dir:
-            path_page = http_downloader.download_file(
+            path_page = http_downloader.downloader_for(self._cls_retry_policy)(
                 self.str_url, path_dest=path_dir / f"{self.str_source_key}_page.html"
             )
             str_html = path_page.read_text(encoding="utf-8")

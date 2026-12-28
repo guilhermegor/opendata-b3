@@ -8,6 +8,7 @@ here are the page's pt-BR labels in UPPER_SNAKE.
 
 from __future__ import annotations
 
+import contextlib
 from functools import partial
 from pathlib import Path
 import re
@@ -15,10 +16,11 @@ import unicodedata
 
 import pandas as pd
 import pytest
-from served_downloads import serve
+from served_downloads import fail_attempts, serve
 
 from opendata_b3._internal.config.contracts import TRADING_HOURS_STOCKS
 from opendata_b3._internal.utils.html_table import parse_html_tables
+from opendata_b3._internal.utils.retry import RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.platforms import (
     TradingHoursCommoditiesFuturesReader,
@@ -523,3 +525,14 @@ def test_raw_pages_of_two_tables_are_kept_apart(
     assert sorted(path.name for path in tmp_path.iterdir()) == sorted(
         f"{cls_reader.str_source_key}_page.html" for cls_reader, _, _ in _CASES[:2]
     )
+
+
+def test_the_retry_policy_reaches_the_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reader makes as many attempts as its policy says."""
+    list_urls = fail_attempts(monkeypatch)
+    cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
+
+    with contextlib.suppress(OSError):
+        TradingHoursStocksReader(cls_retry_policy=cls_policy).read()
+
+    assert len(list_urls) == cls_policy.int_max_attempts

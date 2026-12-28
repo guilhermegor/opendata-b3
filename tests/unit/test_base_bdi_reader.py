@@ -11,6 +11,7 @@ exempt, and a throwaway contract keeps this file independent of whichever real d
 
 from __future__ import annotations
 
+import contextlib
 from datetime import date
 from decimal import Decimal
 import functools
@@ -19,9 +20,9 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from served_downloads import SEAM, page_number, serve, serve_bdi
+from served_downloads import ATTEMPT_SEAM, SEAM, page_number, serve, serve_bdi
 
-from opendata_b3._internal.utils.retry import LogEmitter
+from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import ContractError, FileContract
 from opendata_b3.daily_bulletin._base_bdi_reader import (
     BDI_TABLE_BASE,
@@ -753,3 +754,35 @@ def test_raw_pages_of_other_tables_and_sessions_are_kept_apart(tmp_path: Path) -
         "sample_bdi_2025-01-02_page_0001.json",
         "sample_bdi_2025-01-03_page_0001.json",
     ]
+
+
+def _serve_from_folder(
+    str_url: str,
+    *,
+    path_dest: Path,
+    path_served: Path,
+    list_urls: list[str],
+    **_kwargs: object,
+) -> Path:
+    list_urls.append(str_url)
+    path_dest.parent.mkdir(parents=True, exist_ok=True)
+    path_dest.write_bytes((path_served / str(page_number(str_url))).read_bytes())
+    return path_dest
+
+
+def test_the_retry_policy_reaches_an_extra_page(
+    monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
+) -> None:
+    """Page 1 is served once and the missing page 2 is attempted as often as the policy says."""
+    list_urls: list[str] = []
+    (tmp_path / "1").write_bytes(_page([["PETR4", 1.5]]))
+    monkeypatch.setattr(
+        ATTEMPT_SEAM,
+        functools.partial(_serve_from_folder, path_served=tmp_path, list_urls=list_urls),
+    )
+    cls_policy = RetryPolicy(int_max_attempts=5, float_base_wait_s=0.0)
+
+    with contextlib.suppress(OSError):
+        _SampleBdiReader(_DATE, cls_retry_policy=cls_policy).read()
+
+    assert [page_number(str_url) for str_url in list_urls] == [1] + [2] * 5

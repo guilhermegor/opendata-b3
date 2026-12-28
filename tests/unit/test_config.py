@@ -60,3 +60,11 @@ def test_a_reader_is_configured_with_public_types_only(cls_reader: type) -> None
     }
 
     assert set_private <= {getattr(config, str_name) for str_name in config.__all__}
+
+
+@pytest.mark.parametrize("cls_reader", _LIST_READERS, ids=lambda cls_reader: cls_reader.__name__)
+def test_a_reader_accepts_a_retry_policy(cls_reader: type) -> None:
+    """``cls_retry_policy`` is an optional keyword-only argument of every reader."""
+    cls_param = inspect.signature(cls_reader).parameters["cls_retry_policy"]
+
+    assert (cls_param.kind, cls_param.default) == (inspect.Parameter.KEYWORD_ONLY, None)

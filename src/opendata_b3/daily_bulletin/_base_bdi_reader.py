@@ -78,6 +78,18 @@ A concrete BDI reader is tiny::
         cls_contract = BDI_STOCKS_SUMMARY   # from _internal.config.contracts
         dict_dtypes = {"TCKR_SYMB": "str", "NMBR_TRADES_DAY": "Int64"}
         list_decimal_cols = ("VLM_TRADED_DAY",)
+
+``BDI_TABLE_BASE``: Root every BDI dataset serves from. Declared once for the whole section so a
+reader names only its endpoint — if B3 moves the bulletin, one line changes.
+
+``_REQUEST_PAYLOAD``: The bulletin's service answers **405 Method Not Allowed** to a GET: it is a
+POST API whose query travels entirely in the URL path, so the body is an empty JSON object.
+Measured against `EconomicIndicators` and `DailyAverageStocks` — a bare POST with these two lines
+returns 200 with no cookie, no browser user-agent and no `origin` header, so this is the method,
+not a bot check.
+
+``_DEFAULT_PAGE_SIZE``: B3 caps a page at 1 000 rows; a hard ceiling on pages stops a malformed
+response (one that never returns an empty `values`) from looping forever against a live endpoint.
 """
 
 from __future__ import annotations
@@ -88,7 +100,7 @@ from datetime import date
 from decimal import Decimal
 import json
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import pandas as pd
 
@@ -112,29 +124,18 @@ from opendata_b3._internal.utils.text import pascal_to_upper_snake
 from opendata_b3._internal.utils.typing import TypeChecker, type_checker
 
 
-# Root every BDI dataset serves from. Declared once for the whole section so a reader names only
-# its endpoint — if B3 moves the bulletin, one line changes.
 BDI_TABLE_BASE: str = "https://arquivos.b3.com.br/bdi/table"
 
-# The bulletin's service answers **405 Method Not Allowed** to a GET: it is a POST API whose query
-# travels entirely in the URL path, so the body is an empty JSON object. Measured against
-# `EconomicIndicators` and `DailyAverageStocks` — a bare POST with these two lines returns 200 with
-# no cookie, no browser user-agent and no `origin` header, so this is the method, not a bot check.
 _REQUEST_PAYLOAD: bytes = b"{}"
 _REQUEST_CONTENT_TYPE: str = "application/json"
 
-# Distribution name (hyphenated) for importlib.metadata — NOT the import package name.
 _DISTRIBUTION_NAME: str = "opendata-b3"
-# Class attributes every concrete reader must define; checked at subclass-creation time so a
-# reader that forgets one fails loudly when the class is imported, not deep inside read().
 _REQUIRED_ATTRS: tuple[str, ...] = (
     "str_source_key",
     "str_endpoint",
     "cls_contract",
     "dict_dtypes",
 )
-# B3 caps a page at 1 000 rows; a hard ceiling on pages stops a malformed response (one that
-# never returns an empty `values`) from looping forever against a live endpoint.
 _DEFAULT_PAGE_SIZE: int = 1_000
 _MAX_PAGES: int = 500
 
@@ -146,6 +147,52 @@ class _Table(TypedDict, total=False):
     columns: list[dict[str, object]]
     values: list[object]
     children: list[_Table]
+
+
+@type_checker
+def _require_empty_tail(list_row: list[object], *, int_cols: int) -> None:
+    """Refuse a row whose values beyond the named columns are not all empty.
+
+    Parameters
+    ----------
+    list_row : list
+        The row.
+    int_cols : int
+        Number of named columns.
+
+    Raises
+    ------
+    ValueError
+        If the unnamed tail holds a value.
+    """
+    list_tail = list_row[int_cols:]
+    if any(obj_extra is not None for obj_extra in list_tail):
+        raise ValueError(
+            f"row carries {len(list_row)} values for {int_cols} named columns, and the "
+            f"unnamed tail is not empty: {list_tail!r}"
+        )
+
+
+@type_checker
+def _trim_row(list_row: object, *, int_cols: int) -> object:
+    """Cut one row to the named columns.
+
+    Parameters
+    ----------
+    list_row : object
+        The row as parsed.
+    int_cols : int
+        Number of named columns.
+
+    Returns
+    -------
+    object
+        The row, cut when it is a longer list.
+    """
+    if not isinstance(list_row, list) or len(list_row) <= int_cols:
+        return list_row
+    _require_empty_tail(list_row, int_cols=int_cols)
+    return list_row[:int_cols]
 
 
 @type_checker
@@ -175,19 +222,45 @@ def _trim_unnamed_tail(list_values: list[object], *, int_cols: int) -> list[obje
     ValueError
         If a trimmed position holds anything but ``None`` — a value with no column name.
     """
-    list_out: list[object] = []
-    for list_row in list_values:
-        if not isinstance(list_row, list) or len(list_row) <= int_cols:
-            list_out.append(list_row)
-            continue
-        list_tail = list_row[int_cols:]
-        if any(obj_extra is not None for obj_extra in list_tail):
-            raise ValueError(
-                f"row carries {len(list_row)} values for {int_cols} named columns, and the "
-                f"unnamed tail is not empty: {list_tail!r}"
-            )
-        list_out.append(list_row[:int_cols])
-    return list_out
+    return [_trim_row(list_row, int_cols=int_cols) for list_row in list_values]
+
+
+@type_checker
+def _read_table_text(path_page: Path) -> str:
+    """Return the Portuguese texts a page's table carries, joined.
+
+    Parameters
+    ----------
+    path_page : pathlib.Path
+        The downloaded page.
+
+    Returns
+    -------
+    str
+        The texts.
+    """
+    dict_payload = json.loads(path_page.read_text(encoding="utf-8"), parse_float=Decimal)
+    return " ".join(
+        str(dict_text.get("textPt")) for dict_text in dict_payload["table"].get("texts") or []
+    )
+
+
+@type_checker
+def _concat_non_empty(list_frames: list[pd.DataFrame]) -> pd.DataFrame:
+    """Stack the frames that have rows.
+
+    Parameters
+    ----------
+    list_frames : list of pandas.DataFrame
+        The frames.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The stack, or an empty frame when none has rows.
+    """
+    list_full = [df for df in list_frames if not df.empty]
+    return pd.concat(list_full, ignore_index=True) if list_full else pd.DataFrame()
 
 
 @dataclass(frozen=True)
@@ -212,6 +285,13 @@ class _BaseBdiReader(IngestionReader):
     :attr:`str_endpoint`, :attr:`cls_contract`, :attr:`dict_dtypes`). Everything else —
     pagination, raw-page retention, column mapping, contract enforcement, dtype coercion,
     provenance stamping — is inherited.
+
+    ``int_max_pages``: Pagination is DECLARED, never assumed — see the module docstring. One page
+    by default, which is what 32 of the 38 BDI datasets serve; a genuinely paginated dataset sets
+    None.
+
+    ``tuple_child_cols``: Column per level of nested ``children``; empty means the rows are at
+    the root.
 
     Attributes
     ----------
@@ -257,26 +337,17 @@ class _BaseBdiReader(IngestionReader):
         reader declares ``{"Symb": "TckrSymb"}``, not the converted form.
     """
 
-    # Required — declared as bare annotations so an unset subclass raises AttributeError; the
-    # __init_subclass__ guard turns that into a clear error at class-definition time instead.
     str_source_key: str
     str_endpoint: str
     cls_contract: FileContract
     dict_dtypes: dict[str, str]
 
-    # Optional knobs with sensible defaults; a subclass overrides only what differs.
     list_date_cols: Sequence[str] | None = None
-    # Columns coerced to exact Decimal — any number whose fractional part carries meaning.
     list_decimal_cols: Sequence[str] | None = None
     int_page_size: int = _DEFAULT_PAGE_SIZE
-    # Pagination is DECLARED, never assumed — see the module docstring. One page by default,
-    # which is what 32 of the 38 BDI datasets serve; a genuinely paginated dataset sets None.
     int_max_pages: int | None = 1
-    # Column per level of nested ``children``; empty means the rows are at the root.
     tuple_child_cols: tuple[str, ...] = ()
-    # Sort sent to B3 as ?sort=; see the class docstring for why a paginated reader needs one.
     str_sort: str | None = None
-    # Renames are the exception, not a styling layer — see the class docstring.
     dict_field_renames: dict[str, str] | None = None
 
     def __init_subclass__(cls, **kwargs: object) -> None:
@@ -395,30 +466,95 @@ class _BaseBdiReader(IngestionReader):
         str_first_url = ""
         str_prev_digest = ""
         int_ceiling = self.int_max_pages if self.int_max_pages is not None else _MAX_PAGES
+        int_page = 0
+        bool_more = True
 
-        for int_page in range(1, int_ceiling + 1):
+        while bool_more and int_page < int_ceiling:
+            int_page += 1
             cls_page = self._read_page(int_page, path_dir=path_dir)
             list_pages.append(cls_page.path_file)
             str_first_url = str_first_url or cls_page.str_url
-
-            if self._is_echoed_page(cls_page, str_prev_digest=str_prev_digest, int_page=int_page):
-                break
-            str_prev_digest = cls_page.str_digest
-
-            if cls_page.df_rows.empty:
-                break
-            self._cls_logger.log_message(
-                f"{self.str_source_key}: page {int_page} fetched ({len(cls_page.df_rows)} rows)",
-                str_level="info",
+            bool_more = self._keep_page(
+                cls_page,
+                str_prev_digest=str_prev_digest,
+                int_page=int_page,
+                list_frames=list_frames,
             )
-            list_frames.append(cls_page.df_rows)
-        else:
-            if self.int_max_pages is None:
-                self._cls_logger.log_message(
-                    f"{self.str_source_key}: stopped at the {_MAX_PAGES}-page ceiling",
-                    str_level="warning",
-                )
+            str_prev_digest = cls_page.str_digest
+        self._warn_at_ceiling(bool_more)
         return list_frames, list_pages, str_first_url
+
+    def _keep_page(
+        self,
+        cls_page: _Page,
+        *,
+        str_prev_digest: str,
+        int_page: int,
+        list_frames: list[pd.DataFrame],
+    ) -> bool:
+        """Collect a page's rows, unless it ends the run by echoing or by being empty.
+
+        Parameters
+        ----------
+        cls_page : _Page
+            The page read.
+        str_prev_digest : str
+            Digest of the page before.
+        int_page : int
+            The page number.
+        list_frames : list of pandas.DataFrame
+            Where the rows are collected.
+
+        Returns
+        -------
+        bool
+            Whether to ask for the next page.
+        """
+        if self._is_echoed_page(cls_page, str_prev_digest=str_prev_digest, int_page=int_page):
+            return False
+        return self._keep_rows(cls_page, int_page=int_page, list_frames=list_frames)
+
+    def _keep_rows(
+        self, cls_page: _Page, *, int_page: int, list_frames: list[pd.DataFrame]
+    ) -> bool:
+        """Collect a new page's rows.
+
+        Parameters
+        ----------
+        cls_page : _Page
+            The page read.
+        int_page : int
+            The page number.
+        list_frames : list of pandas.DataFrame
+            Where the rows are collected.
+
+        Returns
+        -------
+        bool
+            ``False`` for a page without rows.
+        """
+        if cls_page.df_rows.empty:
+            return False
+        self._cls_logger.log_message(
+            f"{self.str_source_key}: page {int_page} fetched ({len(cls_page.df_rows)} rows)",
+            str_level="info",
+        )
+        list_frames.append(cls_page.df_rows)
+        return True
+
+    def _warn_at_ceiling(self, bool_more: bool) -> None:
+        """Warn when the default page ceiling cut the run short.
+
+        Parameters
+        ----------
+        bool_more : bool
+            Whether more pages were still expected when the loop stopped.
+        """
+        if bool_more and self.int_max_pages is None:
+            self._cls_logger.log_message(
+                f"{self.str_source_key}: stopped at the {_MAX_PAGES}-page ceiling",
+                str_level="warning",
+            )
 
     def _finalize(
         self,
@@ -551,6 +687,10 @@ class _BaseBdiReader(IngestionReader):
         give them meaning — zipped by index, never by guessing. An empty ``values`` means the
         page is past the end of the result set and yields an empty frame.
 
+        Numbers are parsed as ``Decimal``: left to its default, ``json`` turns a traded volume into
+        a binary float that already holds a slightly different number, so the source's exact value
+        is gone before any dtype can be applied.
+
         Parameters
         ----------
         path_page : pathlib.Path
@@ -569,18 +709,46 @@ class _BaseBdiReader(IngestionReader):
             single-page table comes back full, or, for a table read from ``children``, when the
             leaves send different headers.
         """
-        # Decimal parsing here is load-bearing, not a nicety. Left to its default, json turns
-        # a traded volume into a binary float that already holds a slightly different number,
-        # so the source's exact value is gone BEFORE any dtype can be applied. Parsing to
-        # Decimal keeps the source text exact; apply_dtypes then preserves it.
         dict_payload: dict[str, _Table] = json.loads(
             path_page.read_text(encoding="utf-8"), parse_float=Decimal
         )
         dict_table: _Table = dict_payload.get("table") or {}
         if not self.tuple_child_cols:
             return self._frame_from_node(dict_table)
+        return self._frame_from_tree(dict_table)
 
-        list_leaves = self._list_leaves(dict_table)
+    def _frame_from_tree(self, dict_table: object) -> pd.DataFrame:
+        """Stack the leaf tables of a tree, each with the labels that lead to it.
+
+        Parameters
+        ----------
+        dict_table : object
+            The root table.
+
+        Returns
+        -------
+        pandas.DataFrame
+            The stacked rows.
+        """
+        list_leaves = self._list_leaves(cast("_Table", dict_table))
+        self._require_same_headers(list_leaves)
+        return _concat_non_empty(
+            [self._frame_from_leaf(dict_leaf, tuple_path=path) for path, dict_leaf in list_leaves]
+        )
+
+    def _require_same_headers(self, list_leaves: list[tuple[tuple[str, ...], _Table]]) -> None:
+        """Refuse leaves that name different columns.
+
+        Parameters
+        ----------
+        list_leaves : list of tuple
+            Path and table of each leaf.
+
+        Raises
+        ------
+        ValueError
+            If two headers differ.
+        """
         set_headers = {
             tuple(str(dict_col["name"]).strip() for dict_col in dict_leaf["columns"])
             for _, dict_leaf in list_leaves
@@ -591,17 +759,41 @@ class _BaseBdiReader(IngestionReader):
                 f"{self.str_source_key}: children send different headers: {sorted(set_headers)}"
             )
 
-        list_frames: list[pd.DataFrame] = []
-        for tuple_path, dict_leaf in list_leaves:
-            df_leaf = self._frame_from_node(dict_leaf)
-            if df_leaf.empty:
-                continue
-            for int_level, (str_col, str_value) in enumerate(
-                zip(self.tuple_child_cols, tuple_path, strict=True)
-            ):
-                df_leaf.insert(int_level, str_col, str_value)
-            list_frames.append(df_leaf)
-        return pd.concat(list_frames, ignore_index=True) if list_frames else pd.DataFrame()
+    def _frame_from_leaf(self, dict_leaf: object, *, tuple_path: tuple[str, ...]) -> pd.DataFrame:
+        """Build one leaf's frame, with a column per tree level in front.
+
+        Parameters
+        ----------
+        dict_leaf : object
+            The leaf table.
+        tuple_path : tuple of str
+            The labels leading to it.
+
+        Returns
+        -------
+        pandas.DataFrame
+            The rows; an empty leaf gets no label column.
+        """
+        df_leaf = self._frame_from_node(cast("_Table", dict_leaf))
+        if df_leaf.empty:
+            return df_leaf
+        self._insert_labels(df_leaf, tuple_path=tuple_path)
+        return df_leaf
+
+    def _insert_labels(self, df_leaf: pd.DataFrame, *, tuple_path: tuple[str, ...]) -> None:
+        """Put one column per tree level in front of a leaf's rows.
+
+        Parameters
+        ----------
+        df_leaf : pandas.DataFrame
+            The leaf's rows, updated in place.
+        tuple_path : tuple of str
+            The labels leading to the leaf.
+        """
+        for int_level, (str_col, str_value) in enumerate(
+            zip(self.tuple_child_cols, tuple_path, strict=True)
+        ):
+            df_leaf.insert(int_level, str_col, str_value)
 
     def _list_leaves(
         self, dict_node: _Table, *, tuple_path: tuple[str, ...] = ()
@@ -629,34 +821,180 @@ class _BaseBdiReader(IngestionReader):
         """
         list_children = dict_node.get("children") or []
         if len(tuple_path) == len(self.tuple_child_cols):
-            if list_children:
-                raise ValueError(f"{self.str_source_key}: {tuple_path} has undeclared children")
-            if "values" not in dict_node:
-                raise ValueError(f"{self.str_source_key}: {tuple_path} has no values list")
+            self._require_leaf(dict_node, tuple_path=tuple_path, list_children=list_children)
             return [(tuple_path, dict_node)]
-        if dict_node.get("values"):
-            raise ValueError(
-                f"{self.str_source_key}: {tuple_path or 'the root'} has rows above the leaf level"
-            )
-        # A day without a session keeps the whole tree, only without rows, so no children means
-        # that the payload changed and not that there is no data.
-        if not list_children:
-            raise ValueError(f"{self.str_source_key}: {tuple_path or 'the root'} has no children")
-        list_names = [
-            (dict_child.get("friendlyName") or "").strip() for dict_child in list_children
-        ]
-        if "" in list_names:
-            raise ValueError(f"{self.str_source_key}: a child has no friendlyName")
-        if len(set(list_names)) != len(list_names):
-            raise ValueError(f"{self.str_source_key}: two children share the same friendlyName")
+        list_names = self._child_names(
+            dict_node, tuple_path=tuple_path, list_children=list_children
+        )
         return [
             tuple_leaf
             for str_name, dict_child in zip(list_names, list_children, strict=True)
             for tuple_leaf in self._list_leaves(dict_child, tuple_path=(*tuple_path, str_name))
         ]
 
+    def _require_leaf(
+        self, dict_node: object, *, tuple_path: tuple[str, ...], list_children: object
+    ) -> None:
+        """Refuse a node at leaf depth that has children or no values list.
+
+        Parameters
+        ----------
+        dict_node : object
+            The node.
+        tuple_path : tuple of str
+            The labels leading to it.
+        list_children : object
+            Its children.
+        """
+        self._require_no_children(list_children, tuple_path=tuple_path)
+        self._require_values(dict_node, tuple_path=tuple_path)
+
+    def _require_no_children(self, list_children: object, *, tuple_path: tuple[str, ...]) -> None:
+        """Refuse an undeclared tree level.
+
+        Parameters
+        ----------
+        list_children : object
+            The leaf's children.
+        tuple_path : tuple of str
+            The labels leading to it.
+
+        Raises
+        ------
+        ValueError
+            If there are any.
+        """
+        if list_children:
+            raise ValueError(f"{self.str_source_key}: {tuple_path} has undeclared children")
+
+    def _require_values(self, dict_node: object, *, tuple_path: tuple[str, ...]) -> None:
+        """Refuse a leaf without a values list.
+
+        Parameters
+        ----------
+        dict_node : object
+            The leaf.
+        tuple_path : tuple of str
+            The labels leading to it.
+
+        Raises
+        ------
+        ValueError
+            If it has none.
+        """
+        if "values" not in cast("_Table", dict_node):
+            raise ValueError(f"{self.str_source_key}: {tuple_path} has no values list")
+
+    def _child_names(
+        self, dict_node: object, *, tuple_path: tuple[str, ...], list_children: object
+    ) -> list[str]:
+        """Return the labels of an inner node's children, after checking the node.
+
+        A day without a session keeps the whole tree, only without rows, so no children means
+        that the payload changed and not that there is no data.
+
+        Parameters
+        ----------
+        dict_node : object
+            The node.
+        tuple_path : tuple of str
+            The labels leading to it.
+        list_children : object
+            Its children.
+
+        Returns
+        -------
+        list of str
+            One distinct, non-blank label per child.
+        """
+        self._require_no_rows(dict_node, tuple_path=tuple_path)
+        self._require_children(list_children, tuple_path=tuple_path)
+        list_names = [
+            (dict_child.get("friendlyName") or "").strip()
+            for dict_child in cast("list[_Table]", list_children)
+        ]
+        self._require_named(list_names)
+        self._require_distinct(list_names)
+        return list_names
+
+    def _require_no_rows(self, dict_node: object, *, tuple_path: tuple[str, ...]) -> None:
+        """Refuse rows above the leaf level.
+
+        Parameters
+        ----------
+        dict_node : object
+            The inner node.
+        tuple_path : tuple of str
+            The labels leading to it.
+
+        Raises
+        ------
+        ValueError
+            If it has rows.
+        """
+        if cast("_Table", dict_node).get("values"):
+            raise ValueError(
+                f"{self.str_source_key}: {tuple_path or 'the root'} has rows above the leaf level"
+            )
+
+    def _require_children(self, list_children: object, *, tuple_path: tuple[str, ...]) -> None:
+        """Refuse an inner node without children.
+
+        Parameters
+        ----------
+        list_children : object
+            The node's children.
+        tuple_path : tuple of str
+            The labels leading to it.
+
+        Raises
+        ------
+        ValueError
+            If there is none.
+        """
+        if not list_children:
+            raise ValueError(f"{self.str_source_key}: {tuple_path or 'the root'} has no children")
+
+    def _require_named(self, list_names: list[str]) -> None:
+        """Refuse a child without a label.
+
+        Parameters
+        ----------
+        list_names : list of str
+            The labels.
+
+        Raises
+        ------
+        ValueError
+            If one is blank.
+        """
+        if "" in list_names:
+            raise ValueError(f"{self.str_source_key}: a child has no friendlyName")
+
+    def _require_distinct(self, list_names: list[str]) -> None:
+        """Refuse two children with the same label.
+
+        Parameters
+        ----------
+        list_names : list of str
+            The labels.
+
+        Raises
+        ------
+        ValueError
+            If one repeats.
+        """
+        if len(set(list_names)) != len(list_names):
+            raise ValueError(f"{self.str_source_key}: two children share the same friendlyName")
+
     def _frame_from_node(self, dict_table: _Table) -> pd.DataFrame:
         """Name the positional rows of one table object with its own header.
+
+        Field names are stripped, as some arrive padded: a padded name prints as ``PRIC_VAL``
+        yet is only reachable as ``"PRIC_VAL "``, and stripping lets a rename map be keyed by the
+        real name. Values keep ``object`` dtype: left to infer, pandas widens a column of whole
+        numbers
+        and nulls to ``float64`` (96 becomes 96.0), which :func:`apply_dtypes` refuses as lossy.
 
         Parameters
         ----------
@@ -676,18 +1014,9 @@ class _BaseBdiReader(IngestionReader):
         list_values: list[object] = dict_table.get("values") or []
         if not list_values:
             return pd.DataFrame()
-        # The page size applies to each table of the payload, so each leaf is checked on its own.
-        if self.int_max_pages == 1 and len(list_values) >= self.int_page_size:
-            raise ValueError(
-                f"{self.str_source_key}: the single page is full ({len(list_values)} rows); "
-                "the table may have more pages and the data would be cut off"
-            )
+        self._require_room(list_values)
 
         dict_renames = self.dict_field_renames or {}
-        # Some field names arrive padded, and a padded name becomes a column no consumer can
-        # address, since it prints as PRIC_VAL yet is only reachable as "PRIC_VAL " with the
-        # trailing space. Stripping here fixes every dataset at once and lets a rename map be
-        # keyed by the field's real name.
         list_fields: list[str] = [
             str(dict_col["name"]).strip()
             for dict_col in dict_table.get("columns", [])
@@ -697,10 +1026,30 @@ class _BaseBdiReader(IngestionReader):
             pascal_to_upper_snake(dict_renames.get(str_field, str_field))
             for str_field in list_fields
         ]
-        # dtype=object keeps each value as parsed: left to infer, pandas widens a column of whole
-        # numbers and nulls to float64 (96 becomes 96.0), which apply_dtypes refuses as lossy.
         return pd.DataFrame(
             _trim_unnamed_tail(list_values, int_cols=len(list_cols)),
             columns=list_cols,
             dtype=object,
         )
+
+    def _require_room(self, list_values: object) -> None:
+        """Refuse a full single page, as the table may go on.
+
+        The page size applies to each table of the payload, so each leaf is checked on its own.
+
+        Parameters
+        ----------
+        list_values : object
+            The rows of one table, as parsed.
+
+        Raises
+        ------
+        ValueError
+            If the only page asked for is full.
+        """
+        list_rows = cast("list[object]", list_values)
+        if self.int_max_pages == 1 and len(list_rows) >= self.int_page_size:
+            raise ValueError(
+                f"{self.str_source_key}: the single page is full ({len(list_rows)} rows); "
+                "the table may have more pages and the data would be cut off"
+            )

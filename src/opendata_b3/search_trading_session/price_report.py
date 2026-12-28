@@ -19,6 +19,14 @@ The header's ``TtlNbOfMsg`` **is** a record count here (50,616 in all four snaps
 ``PR261207``, equal to the ``PricRpt`` parsed), so a truncated download is rejected by it. An
 instrument is one row per ``(TRAD_DT, OTHR_ID, DAYS_TO_STTLM)``: a term-market instrument repeats
 once per settlement term, and a future trading on the next session's date repeats under it.
+
+``_AMOUNTS``: Amounts (``…CurrencyAnd…DecimalAmount``): column -> tag under FinInstrmAttrbts,
+catalog order.
+
+``_QUANTITIES``: Quantities and rates (``…DecimalQuantity``): no currency, exact decimals all the
+same.
+
+``_TEXTS``: Text attributes (``Max…Text``): kept as the source sent them.
 """
 
 from __future__ import annotations
@@ -44,7 +52,6 @@ from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLO
 
 _ROW_TAG: str = "PricRpt"
 
-# Amounts (``…CurrencyAnd…DecimalAmount``): column -> tag under FinInstrmAttrbts, catalog order.
 _AMOUNTS: dict[str, str] = {
     "NTL_FIN_VOL": "NtlFinVol",
     "INTL_FIN_VOL": "IntlFinVol",
@@ -70,7 +77,6 @@ _AMOUNTS: dict[str, str] = {
     "MIN_TRAD_LMT": "MinTradLmt",
 }
 
-# Quantities and rates (``…DecimalQuantity``): no currency, exact decimals all the same.
 _QUANTITIES: dict[str, str] = {
     "OPN_INTRST": "OpnIntrst",
     "FIN_INSTRM_QTY": "FinInstrmQty",
@@ -81,7 +87,6 @@ _QUANTITIES: dict[str, str] = {
     "OSCN_PCTG": "OscnPctg",
 }
 
-# Text attributes (``Max…Text``): kept as the source sent them.
 _TEXTS: dict[str, str] = {
     "MKT_DATA_STRM_ID": "MktDataStrmId",
     "ADJSTD_QT_STIN": "AdjstdQtStin",

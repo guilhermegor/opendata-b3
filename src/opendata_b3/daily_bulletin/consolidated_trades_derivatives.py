@@ -12,6 +12,8 @@ Usage::
     from opendata_b3.daily_bulletin import BdiConsolidatedTradesDerivativesReader
 
     df = BdiConsolidatedTradesDerivativesReader(date(2026, 12, 7)).read()
+
+``_DTYPES``: Text columns, and counts as nullable Int64 (null on a series with no trade).
 """
 
 from __future__ import annotations
@@ -23,7 +25,6 @@ from opendata_b3._internal.config.contracts.daily_bulletin.consolidated_trades_d
 from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
 
 
-# Text columns, and counts as nullable Int64 (null on a series with no trade).
 _DTYPES = {
     "TCKR_SYMB": "str",
     "ISIN": "str",

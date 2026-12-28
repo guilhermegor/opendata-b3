@@ -76,6 +76,8 @@ _DATE_COLUMNS: tuple[str, ...] = ("DATA_DE_VENCIMENTO", "PROXIMO_PAGAMENTO_DE_CO
 def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     """Clean and type the sheet as read: rename, strip whitespace, cut dates to the day.
 
+    A whitespace-only cell is empty after the strip, and means no date.
+
     Parameters
     ----------
     df_raw : pd.DataFrame
@@ -95,7 +97,6 @@ def normalize_sheet(df_raw: pd.DataFrame) -> pd.DataFrame:
     df_sheet = clean_sheet(df_raw, tuple_source=_SOURCE_COLUMNS, tuple_columns=_COLUMNS)
     require_filled(df_sheet, tuple_columns=("IDENTIFICADOR_DO_INSTRUMENTO", "ISIN"))
     for str_col, str_label in zip(_DATE_COLUMNS, _SOURCE_COLUMNS[-2:], strict=True):
-        # A whitespace-only cell is empty after the strip, and means no date.
         df_sheet[str_col] = (
             df_sheet[str_col]
             .replace("", pd.NA)

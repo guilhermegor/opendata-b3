@@ -15,16 +15,73 @@ from __future__ import annotations
 
 import csv
 from datetime import datetime
-import io
 from pathlib import Path
-import zipfile
 
 from opendata_b3._internal.config.contracts.search_trading_session.fixed_income import FIXED_INCOME
-from opendata_b3._internal.utils.zip_extractor import extract_member_to_memory
+from opendata_b3._internal.utils.text import lf_lines
+from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.zip_extractor import read_wrapped_text_member
 from opendata_b3.search_trading_session._base_pregao_reader import (
     PREGAO_DOWNLOAD_BASE,
     _BasePregaoReader,
 )
+
+
+@type_checker
+def _file_date(list_lines: list[str]) -> str:
+    """Return the ISO date of the first line.
+
+    Parameters
+    ----------
+    list_lines : list of str
+        Non-blank lines.
+
+    Returns
+    -------
+    str
+        The ISO date.
+
+    Raises
+    ------
+    ValueError
+        If the first line is not a ``YYYYMMDD`` date.
+    """
+    try:
+        return datetime.strptime(list_lines[0].strip(), "%Y%m%d").date().isoformat()
+    except (IndexError, ValueError) as err:
+        raise ValueError("first line is not a YYYYMMDD file date") from err
+
+
+@type_checker
+def _bond_row(str_line: str, *, int_row: int, int_fields: int, str_file_date: str) -> list[str]:
+    """Split one record and write its maturity as ISO, after the file date.
+
+    Parameters
+    ----------
+    str_line : str
+        The line.
+    int_row : int
+        Its number.
+    int_fields : int
+        Expected number of fields.
+    str_file_date : str
+        The file's date.
+
+    Returns
+    -------
+    list of str
+        The row.
+
+    Raises
+    ------
+    ValueError
+        If the width differs or the maturity is not a date.
+    """
+    list_fields = str_line.split(";")
+    if len(list_fields) != int_fields:
+        raise ValueError(f"line {int_row}: {len(list_fields)} fields, expected {int_fields}")
+    str_maturity = datetime.strptime(list_fields[1], "%Y%m%d").date().isoformat()
+    return [str_file_date, list_fields[0], str_maturity, *list_fields[2:]]
 
 
 class FixedIncomeReader(_BasePregaoReader):
@@ -81,33 +138,21 @@ class FixedIncomeReader(_BasePregaoReader):
             If the archive is not ZIP > ZIP > one text member, the first line is not an
             8-digit date, or a record does not have 8 fields.
         """
-        with zipfile.ZipFile(path_download) as zip_outer:
-            list_outer = zip_outer.namelist()
-        if len(list_outer) != 1:
-            raise ValueError(f"expected one member in {path_download.name}, got {list_outer}")
-        bytes_exe = extract_member_to_memory(path_download, str_member=list_outer[0])
-        with zipfile.ZipFile(io.BytesIO(bytes_exe)) as zip_inner:  # MZ stub skipped, never run
-            list_inner = zip_inner.namelist()
-            if len(list_inner) != 1:
-                raise ValueError(f"expected one text member in {list_outer[0]}, got {list_inner}")
-            str_text = zip_inner.read(list_inner[0]).decode("latin-1")
-        list_lines = [s.removesuffix("\r") for s in str_text.split("\n") if s.strip()]
-        try:
-            str_file_date = datetime.strptime(list_lines[0].strip(), "%Y%m%d").date().isoformat()
-        except (IndexError, ValueError) as err:
-            raise ValueError("first line is not a YYYYMMDD file date") from err
+        _, str_text = read_wrapped_text_member(path_download, str_encoding="latin-1")
+        list_lines = lf_lines(str_text)
+        str_file_date = _file_date(list_lines)
         list_cols = list(self.cls_contract.tuple_required)
-        int_fields = len(list_cols) - 1
         path_csv = path_download.with_name(path_download.name + ".csv")
         with path_csv.open("w", encoding="utf-8", newline="") as file_csv:
             writer = csv.writer(file_csv, delimiter=self.str_csv_sep)
             writer.writerow(list_cols)
-            for int_row, str_line in enumerate(list_lines[1:], start=2):
-                list_fields = str_line.split(";")
-                if len(list_fields) != int_fields:
-                    raise ValueError(
-                        f"line {int_row}: {len(list_fields)} fields, expected {int_fields}"
-                    )
-                str_maturity = datetime.strptime(list_fields[1], "%Y%m%d").date().isoformat()
-                writer.writerow([str_file_date, list_fields[0], str_maturity, *list_fields[2:]])
+            writer.writerows(
+                _bond_row(
+                    str_line,
+                    int_row=int_row,
+                    int_fields=len(list_cols) - 1,
+                    str_file_date=str_file_date,
+                )
+                for int_row, str_line in enumerate(list_lines[1:], start=2)
+            )
         return path_csv

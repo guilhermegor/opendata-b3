@@ -53,7 +53,6 @@ from opendata_b3._internal.utils.text import pascal_to_upper_snake
 
 ARQUIVOS_DOWNLOAD_BASE: str = "https://arquivos.b3.com.br/api/download"
 
-# Distribution name (hyphenated) for importlib.metadata — NOT the import package name.
 _DISTRIBUTION_NAME: str = "opendata-b3"
 _STATUS_PREFIX: str = "Status do Arquivo:"
 _STATUS_FINAL: str = "Final"
@@ -232,22 +231,45 @@ class _BaseConsolidatedTradesReader(IngestionReader):
         """
         str_text = path_download.read_text(encoding="utf-8-sig")
         str_status_line, _, str_body = str_text.partition("\n")
-        str_status_line = str_status_line.strip()
+        self.str_file_status = self._read_status(str_status_line.strip())
+        self._warn_if_not_final()
+        path_csv = path_download.with_name(f"{path_download.stem}_table.csv")
+        path_csv.write_text(self._normalise(str_body), encoding="utf-8")
+        return path_csv
+
+    def _read_status(self, str_status_line: str) -> str:
+        """Return the file's status from its first line.
+
+        Parameters
+        ----------
+        str_status_line : str
+            The stripped first line.
+
+        Returns
+        -------
+        str
+            The status.
+
+        Raises
+        ------
+        ValueError
+            If it is not a status line.
+        """
         if not str_status_line.startswith(_STATUS_PREFIX):
             raise ValueError(
                 f"{self.str_file_name}: first line is not a '{_STATUS_PREFIX}' line: "
                 f"{str_status_line!r}"
             )
-        self.str_file_status = str_status_line.removeprefix(_STATUS_PREFIX).strip()
+        return str_status_line.removeprefix(_STATUS_PREFIX).strip()
+
+    def _warn_if_not_final(self) -> None:
+        """Log a warning for a file that is not final."""
         if self.str_file_status != _STATUS_FINAL:
             self._cls_logger.log_message(
                 f"{self.str_file_name} {self.date_ref:%Y-%m-%d} status is "
                 f"{self.str_file_status!r}, not {_STATUS_FINAL!r}",
                 str_level="warning",
             )
-        path_csv = path_download.with_name(f"{path_download.stem}_table.csv")
-        path_csv.write_text(self._normalise(str_body), encoding="utf-8")
-        return path_csv
 
     def _normalise(self, str_body: str) -> str:
         """Rename the header and rewrite the decimal comma as a point in the decimal columns.
@@ -269,8 +291,7 @@ class _BaseConsolidatedTradesReader(IngestionReader):
         """
         sep = self.str_csv_sep
         list_rows = [s.removesuffix("\r") for s in str_body.split("\n") if s.strip()]
-        if not list_rows:
-            raise ValueError(f"{self.str_file_name}: no header after the status line")
+        self._require_header(list_rows)
         list_header = [pascal_to_upper_snake(s) for s in list_rows[0].split(sep)]
         set_decimal_idx = {
             i for i, s in enumerate(list_header) if s in (self.list_decimal_cols or ())
@@ -278,18 +299,68 @@ class _BaseConsolidatedTradesReader(IngestionReader):
         buf_out = io.StringIO()
         cls_writer = csv.writer(buf_out, delimiter=sep, lineterminator="\n")
         cls_writer.writerow(list_header)
-        for int_line, str_row in enumerate(list_rows[1:], start=3):
-            list_fields = str_row.split(sep)
-            if len(list_fields) != len(list_header):
-                raise ValueError(
-                    f"{self.str_file_name} line {int_line}: expected {len(list_header)} "
-                    f"fields, got {len(list_fields)}"
-                )
-            cls_writer.writerow(
-                s.replace(",", ".") if i in set_decimal_idx else s
-                for i, s in enumerate(list_fields)
+        cls_writer.writerows(
+            self._fix_row(
+                str_row,
+                int_line=int_line,
+                int_width=len(list_header),
+                set_decimal_idx=set_decimal_idx,
             )
+            for int_line, str_row in enumerate(list_rows[1:], start=3)
+        )
         return buf_out.getvalue()
+
+    def _require_header(self, list_rows: list[str]) -> None:
+        """Refuse a body with no header line.
+
+        Parameters
+        ----------
+        list_rows : list of str
+            The non-blank lines.
+
+        Raises
+        ------
+        ValueError
+            If there is none.
+        """
+        if not list_rows:
+            raise ValueError(f"{self.str_file_name}: no header after the status line")
+
+    def _fix_row(
+        self, str_row: str, *, int_line: int, int_width: int, set_decimal_idx: set[int]
+    ) -> list[str]:
+        """Split one row and write its decimal commas as points.
+
+        Parameters
+        ----------
+        str_row : str
+            The line.
+        int_line : int
+            Its line number in the file.
+        int_width : int
+            Number of header fields.
+        set_decimal_idx : set of int
+            Positions of the decimal columns.
+
+        Returns
+        -------
+        list of str
+            The fields.
+
+        Raises
+        ------
+        ValueError
+            If the row has another width.
+        """
+        list_fields = str_row.split(self.str_csv_sep)
+        if len(list_fields) != int_width:
+            raise ValueError(
+                f"{self.str_file_name} line {int_line}: expected {int_width} "
+                f"fields, got {len(list_fields)}"
+            )
+        return [
+            s.replace(",", ".") if i in set_decimal_idx else s for i, s in enumerate(list_fields)
+        ]
 
     def read(self) -> pd.DataFrame:
         """Request, download, read and provenance-stamp the file into a typed DataFrame.

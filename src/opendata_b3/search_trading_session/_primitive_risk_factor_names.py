@@ -13,6 +13,11 @@ letter is our reading of that shape (checked on the FP20261211 file: CFB/CFC/CFH
 CFHF11/CFII11 do not). A mnemonic no rule covers stays unnamed (``<NA>``) rather than guessed.
 The e-mail also points to the ``MP``/``MO``, ``FR`` and ``MT`` files as the way to see how each
 factor is applied; that join is a separate concern and is not done here.
+
+``STR_SOURCE_EMAIL_READING``: The e-mail lists the commodity-curve family open-endedly; one
+letter after CF is our reading.
+
+``LIST_RULES``: (anchored pattern on the raw mnemonic, readable name, source). First match wins.
 """
 
 from __future__ import annotations
@@ -25,10 +30,8 @@ from opendata_b3._internal.utils.typing import type_checker
 
 
 STR_SOURCE_EMAIL: str = "e-mail B3 10/08/2026"
-# The e-mail lists the commodity-curve family open-endedly; one letter after CF is our reading.
 STR_SOURCE_EMAIL_READING: str = "leitura propria do e-mail B3 10/08/2026"
 
-# (anchored pattern on the raw mnemonic, readable name, source). First match wins.
 LIST_RULES: tuple[tuple[re.Pattern[str], str, str], ...] = tuple(
     (re.compile(str_pattern), str_name, str_source)
     for str_pattern, str_name, str_source in (

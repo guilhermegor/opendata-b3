@@ -21,7 +21,6 @@ class DerivativesMarketSwapMarketRatesReader(_BasePregaoFixedWidthReader):
 
     str_source_key = "derivatives_market_swap_market_rates"
     cls_contract = DERIVATIVES_MARKET_SWAP_MARKET_RATES
-    # (column, start, end), 1-based inclusive, straight from the layout document.
     tuple_fields = (
         ("IDENTIFICACAO_DA_TRANSACAO", 1, 6),
         ("COMPLEMENTO_DA_TRANSACAO", 7, 9),

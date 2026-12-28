@@ -65,7 +65,6 @@ class BdiStockReader(_BaseBdiReader):
     str_source_key = "bdi_stock"
     str_endpoint = "Stock"
     cls_contract = BDI_STOCK
-    # Keyed by the API's own field names, applied before the UPPER_SNAKE_CASE conversion.
     dict_field_renames = {"TckrSymb": "InstrumentType"}  # noqa: RUF012 - declarative config
     list_date_cols = ("RPT_DT", "DT_REF")
     dict_dtypes = {  # noqa: RUF012 - declarative class-level config

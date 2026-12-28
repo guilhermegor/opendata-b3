@@ -15,6 +15,12 @@ Prefer this reader over the consolidated
 :class:`~opendata_b3.search_trading_session.instruments_file.InstrumentsFileReader` when you want
 one instrument type with all of its own fields; prefer the consolidated one when you want every
 type sharing B3's published 52-column layout.
+
+``_DICT_PATHS``: Column to path, relative to the <IntlBdInf> sub-block. Derived from B3's catalog
+v2.6 (block anchor 4.15), cross-checked against the taxonomy sheet and a real IN file.   CCY and
+ISSE_PRIC_CCY are deliberately distinct: `Ccy` is the bond's own denomination, while
+`IssePric/@Ccy` is the unit of the issue price. They agree on most rows but are different fields,
+and collapsing them would be a guess.
 """
 
 from __future__ import annotations
@@ -27,12 +33,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <IntlBdInf> sub-block. Derived from B3's catalog v2.6 (block
-# anchor 4.15), cross-checked against the taxonomy sheet and a real IN file.
-#
-# CCY and ISSE_PRIC_CCY are deliberately distinct: `Ccy` is the bond's own denomination, while
-# `IssePric/@Ccy` is the unit of the issue price. They agree on most rows but are different
-# fields, and collapsing them would be a guess.
 _DICT_PATHS: dict[str, str] = {
     "CCY": "Ccy",
     "CUSIP": "CUSIP",
@@ -46,8 +46,6 @@ _DICT_PATHS: dict[str, str] = {
     "TP": "Tp",
 }
 
-# Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
-# other column stays source text for fidelity, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = ("ISSE_DT", "MTRTY_DT")
 _LIST_DECIMAL_COLS: tuple[str, ...] = ("ISSE_PRIC",)
 

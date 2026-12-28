@@ -63,7 +63,6 @@ class BdiDiOverReader(_BaseBdiReader):
     str_source_key = "bdi_di_over"
     str_endpoint = "DIover"
     cls_contract = BDI_DI_OVER
-    # Keyed by the API's own field names, applied before the UPPER_SNAKE_CASE conversion.
     dict_field_renames = {"TckrSymb": "NmbrOps"}  # noqa: RUF012 - declarative class-level config
     list_date_cols = ("RPT_DT",)
     dict_dtypes = {"NMBR_OPS": "Int64"}  # noqa: RUF012 - declarative class-level config

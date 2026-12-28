@@ -33,6 +33,9 @@ class BdiStocksSummaryReader(_BaseBdiReader):
     Single-page: the endpoint returns the session's summary rows in one response, so the
     inherited ``int_max_pages = 1`` default applies and is not overridden here.
 
+    ``COL_ORDER``: Absent from the contract, since no consumer need depend on it, yet still
+    sent by the source and carried through — so it is typed here rather than left to inference.
+
     Attributes
     ----------
     str_source_key : str
@@ -61,8 +64,6 @@ class BdiStocksSummaryReader(_BaseBdiReader):
     dict_dtypes = {  # noqa: RUF012 - declarative class-level config, matching the base's contract
         "TCKR_SYMB": "str",
         "NMBR_TRADES_DAY": "Int64",
-        # Absent from the contract, since no consumer need depend on it, yet still sent by the
-        # source and carried through — so it is typed here rather than left to inference.
         "COL_ORDER": "Int64",
     }
     list_decimal_cols = ("VLM_TRADED_DAY",)

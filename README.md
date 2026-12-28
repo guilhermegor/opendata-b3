@@ -168,6 +168,12 @@ histórico, e só os limites de aceitação trazem o mês de referência, no nom
 - [`WarrantiesStocksUnitsEtfsReader`](https://guilhermegor.github.io/opendata-b3/api/warranties/warranties_stocks_units_etfs/) — os limites de aceitação em garantia de ações, units, ETFs, BDRs, FIIs, ADRs e debêntures, do mês atual e do anterior.
 <!-- readers:warranties:end -->
 
+### Outras seções
+
+- [Dados de mercado](https://guilhermegor.github.io/opendata-b3/api/market_data/) (`opendata_b3.market_data`): carteiras teóricas, companhias listadas, classificação setorial, proventos, ISIN e resumo mensal de negociação.
+- [Arquivos de mercado](https://guilhermegor.github.io/opendata-b3/api/market_files/) (`opendata_b3.market_files`): vencimentos de opções, atualizações da Pesquisa por pregão, debêntures e sigma histórico.
+- [Plataformas (PUMA)](https://guilhermegor.github.io/opendata-b3/api/platforms/) (`opendata_b3.platforms`): horários de negociação.
+
 ### Fidelidade por construção
 - **Tipagem explícita** — toda coluna tipada na carga, nunca a inferência do pandas.
 - **Decimais exatos** — dinheiro e qualquer valor cuja parte fracionária importa é `decimal.Decimal`, nunca um `float` binário.
@@ -238,6 +244,11 @@ opendata-b3/
 ├── src/opendata_b3/
 │   ├── daily_bulletin/          # readers do Boletim Diário do Pregão (BDI)
 │   ├── search_trading_session/  # readers da Pesquisa por Pregão
+│   ├── market_data/             # readers de dados de mercado
+│   ├── market_files/            # readers de arquivos de mercado
+│   ├── platforms/               # readers das plataformas (PUMA)
+│   ├── warranties/              # readers de garantias
+│   ├── config.py                # tipos públicos: RetryPolicy e LogEmitter
 │   └── _internal/               # privado: contracts, utils, ports
 ├── tests/
 │   ├── unit/

@@ -5284,8 +5284,7 @@ pacote de terceiros mantém essa dependência "em uso".</p>
   iniciadas por <code>#</code> são comentários, e um glob diferencia maiúsculas de minúsculas. Um módulo da
   lista também vira raiz, então os módulos privados que ele importa são alcançados e não precisam
   de entrada própria.</li>
-<li>Ele roda só no gate de lançamento, não no CI: um scaffold novo de biblioteca traz os seams do
-  template sem ligação de propósito, então a verificação ficaria vermelha desde o primeiro commit.</li>
+<li>Neste projeto ele roda no gate de lançamento e também no CI (job <code>lint</code> do <code>tests.yaml</code>).</li>
 <li>Um import sob <code>if TYPE_CHECKING:</code>, ou dentro de uma função, conta como alcançado. Os testes não
   são raízes: um módulo que só os testes importam está morto. Um <code>from pkg import *</code> alcança
   <code>pkg</code>, mas não os submódulos que o <code>__all__</code> cita, então coloque-os na lista.</li>

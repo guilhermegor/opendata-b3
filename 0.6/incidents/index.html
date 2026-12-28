@@ -5123,30 +5123,13 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#modelo-substitua-pelo-primeiro-incidente-real-deste-projeto" class="md-nav__link">
+  <a href="#registros" class="md-nav__link">
     <span class="md-ellipsis">
       
-        MODELO — substitua pelo primeiro incidente real deste projeto
+        Registros
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="MODELO — substitua pelo primeiro incidente real deste projeto">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#2026-08-16-reconfigurar-o-logger-vazava-um-descritor-de-arquivo-a-cada-vez" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2026-08-16 — Reconfigurar o logger vazava um descritor de arquivo a cada vez
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -5226,30 +5209,13 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#modelo-substitua-pelo-primeiro-incidente-real-deste-projeto" class="md-nav__link">
+  <a href="#registros" class="md-nav__link">
     <span class="md-ellipsis">
       
-        MODELO — substitua pelo primeiro incidente real deste projeto
+        Registros
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="MODELO — substitua pelo primeiro incidente real deste projeto">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#2026-08-16-reconfigurar-o-logger-vazava-um-descritor-de-arquivo-a-cada-vez" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2026-08-16 — Reconfigurar o logger vazava um descritor de arquivo a cada vez
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -5309,31 +5275,8 @@ dia em que preenchê-la leva uma hora.</p>
 <li><strong>Como saberíamos que regrediu</strong> — o gate, teste ou asserção que pegaria o problema voltando.</li>
 </ul>
 <hr />
-<h2 id="modelo-substitua-pelo-primeiro-incidente-real-deste-projeto">MODELO — substitua pelo primeiro incidente real deste projeto<a class="headerlink" href="#modelo-substitua-pelo-primeiro-incidente-real-deste-projeto" title="Permanent link">&para;</a></h2>
-<p>Apague esta seção quando tiver uma entrada própria. Ela fica apenas para que o leitor veja como
-é uma entrada preenchida — uma página vazia ensina que não há nada para ler aqui.</p>
-<h3 id="2026-08-16-reconfigurar-o-logger-vazava-um-descritor-de-arquivo-a-cada-vez">2026-08-16 — Reconfigurar o logger vazava um descritor de arquivo a cada vez<a class="headerlink" href="#2026-08-16-reconfigurar-o-logger-vazava-um-descritor-de-arquivo-a-cada-vez" title="Permanent link">&para;</a></h3>
-<p><strong>Sintoma.</strong> Objetos <code>logging.FileHandler</code> se acumulavam ao longo da vida do processo sempre que
-o logger era reconfigurado (por exemplo, ao trocar para um novo arquivo de log datado). Inofensivo
-em um script de vida curta; em um serviço de longa duração, os descritores vazados se acumulam.</p>
-<p><strong>Como foi encontrado.</strong> Não pela suíte de testes — <code>ResourceWarning</code> não é exibido por padrão no
-Python. Só apareceu quando a suíte rodou com <code>-W always</code>, ao medir outra coisa. O defeito era
-invisível por construção, não por descuido de alguém.</p>
-<p><strong>Causa raiz.</strong> O caminho de reconfiguração chamava <code>logger.handlers.clear()</code> para desanexar o
-handler antigo antes de anexar um novo. Limpar a lista descarta a <em>referência</em> do Python; não
-fecha o descritor de arquivo do sistema operacional, que permanece aberto até o coletor de lixo
-rodar.</p>
-<p><strong>A mudança.</strong> Fechar explicitamente cada handler existente antes de desanexá-lo, para que o
-descritor seja liberado na hora e não na coleta de lixo. Um único ponto de chamada —
-<code>handlers.clear()</code> aparecia exatamente uma vez em todo o código, então nenhum chamador irmão
-ficou sem correção.</p>
-<p><strong>Como saberíamos que regrediu.</strong> Um teste reconfigura o logger duas vezes e afirma que
-<code>.stream is None</code> no primeiro handler após a segunda chamada — <code>close()</code> define esse atributo no
-instante em que o descritor é liberado, então a asserção não depende do momento da coleta de
-lixo. ⚠️ Medido separadamente: promover <code>ResourceWarning</code> a <code>error:</code> no <code>pytest.ini</code> <strong>não</strong>
-pega isso sozinho — ele é emitido por <code>__del__</code>, um contexto <em>unraisable</em> que o pytest rebaixa
-para <code>PytestUnraisableExceptionWarning</code>, então as duas classes de aviso precisam ser promovidas
-juntas, ou a suíte continua passando por cima de um vazamento real.</p>
+<h2 id="registros">Registros<a class="headerlink" href="#registros" title="Permanent link">&para;</a></h2>
+<p>Nenhum incidente registrado até agora.</p>
 
 
 

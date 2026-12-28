@@ -5257,11 +5257,14 @@ lido, baixa o artefato da fonte, valida-o contra um contrato declarado e devolve
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    search_trading_session/      # macro-seção: Pesquisa por Pregão
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    market_data/                 # macro-seção: dados de mercado
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    platforms/                   # macro-seção: plataformas (PUMA)
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    _internal/                   # PRIVADO — vai no wheel, mas não é API pública
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        utils/                   # helpers vendorizados (dtypes, leitura tabular, retry, download)
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        config/
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>            contracts/           # um FileContract por fonte de dados
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>            ports/               # ABCs comportamentais privadas
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    market_files/                # macro-seção: arquivos de mercado
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    warranties/                  # macro-seção: garantias
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    config.py                    # tipos públicos: RetryPolicy e LogEmitter
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    _internal/                   # PRIVADO — vai no wheel, mas não é API pública
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        utils/                   # helpers vendorizados (dtypes, leitura tabular, retry, download)
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        config/
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>            contracts/           # um FileContract por fonte de dados
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>            ports/               # ABCs comportamentais privadas
 </span></code></pre></div>
 <h2 id="publico-e-privado">Público e privado<a class="headerlink" href="#publico-e-privado" title="Permanent link">&para;</a></h2>
 <p>Quem usa a biblioteca importa cada <em>reader</em> <strong>da sua macro-seção</strong> (<code>from opendata_b3.daily_bulletin
@@ -5271,7 +5274,8 @@ fora da API pública, e ele nunca entra em um <code>__all__</code> público.</p>
 <h2 id="regras-de-desenho">Regras de desenho<a class="headerlink" href="#regras-de-desenho" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Uma classe pública por módulo.</strong> A classe leva o nome do arquivo; uma base compartilhada ganha
-  um arquivo próprio com prefixo <code>_</code> (<code>_base_bdi_reader.py</code>).</li>
+  um arquivo próprio com prefixo <code>_</code> (<code>_base_bdi_reader.py</code>). Dois módulos de <em>readers</em> fogem da regra e não
+  servem de precedente: <code>indexes_closing_evolution.py</code> e <code>consolidated_trades_derivatives.py</code>.</li>
 <li><strong>I/O separado da lógica.</strong> Funções puras no núcleo, efeitos colaterais nas bordas.</li>
 <li><strong>Colunas da própria fonte e tipadas explicitamente.</strong> Cada <em>frame</em> é tipado na leitura por
   <code>apply_dtypes</code>, nunca pela inferência do pandas; valores monetários são <code>decimal.Decimal</code>.</li>

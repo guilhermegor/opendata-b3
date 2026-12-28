@@ -5453,6 +5453,9 @@ do glossário. Uma coluna nova que a B3 passe a enviar fluiria como texto, sem d
   quantidades e volume <strong>vazios</strong>: ficam nulos, e <code>ADJSTD_QT</code> ou <code>REF_PRIC</code> podem ser a única
   informação da linha.</li>
 <li>O glossário descreve <code>RptDt</code> como <code>DD/MM/AAAA</code>, mas o arquivo real traz data ISO (<code>AAAA-MM-DD</code>).</li>
+<li>O arquivo não traz o <strong>exercício de opções</strong> (mercado <code>012</code> do layout das séries históricas da B3),
+  que a tabela <code>ConsolidatedTradesEquities</code> do BDI mostra com mercado <code>12</code>: faltavam 1.789 linhas em
+  18/12/2026 (de 5.871) e 200 em 23/12/2026 (de 2.231).</li>
 </ul>
 <hr />
 <h2 id="exemplos">Exemplos<a class="headerlink" href="#exemplos" title="Permanent link">&para;</a></h2>

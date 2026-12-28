@@ -5284,6 +5284,11 @@
 <p><strong>Veja também:</strong> <a href="../">Visão geral da seção BDI</a> para a forma do <em>reader</em>, proveniência e
 <code>path_raw</code> · <a href="../../../usage/">Uso</a> para instalação e o conceito geral.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Sem data nova desde 11/11/2026</p>
+<p>Consultada em 27/12/2026, a B3 não tinha dados de 12/11 a 23/12/2026 nesta tabela; a última
+data com linhas era <strong>11/11/2026</strong>. Uma data sem dados devolve um <code>DataFrame</code> vazio.</p>
+</div>
 <hr />
 <h2 id="descricao">Descrição<a class="headerlink" href="#descricao" title="Permanent link">&para;</a></h2>
 <p><code>BdiRepurchaseDealingsReader</code> baixa a tabela da data de referência, valida o <strong>contrato</strong> de
@@ -5345,7 +5350,8 @@ coluna é nula em nenhuma das 1 701 linhas.</p>
 <p>O glossário descreve os quatro campos numéricos como "campo alfanumérico"; a API os envia como
 números, e o <em>reader</em> os tipa como tais.</p>
 <p>O glossário descreve um arquivo CSV diário com os dados do dia anterior (D-1). Os dados começam em
-12/12/2025 e, em 08/12/2026, a última data servida era 11/11/2026.</p>
+12/12/2025 e, em 27/12/2026, a última data servida continuava sendo 11/11/2026 (8 linhas): as datas de
+12/11 a 23/12/2026 vinham vazias, e a tabela seguia no índice da B3.</p>
 <hr />
 <h2 id="exemplos">Exemplos<a class="headerlink" href="#exemplos" title="Permanent link">&para;</a></h2>
 <h3 id="ler-uma-data">Ler uma data<a class="headerlink" href="#ler-uma-data" title="Permanent link">&para;</a></h3>

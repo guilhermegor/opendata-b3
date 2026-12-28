@@ -8,7 +8,8 @@ with the reader's own opener and reads only the start of the answer.
 
 Each source is ``ok``, ``stale``, ``missing``, ``inconclusive`` or ``discontinued`` (``returned``
 when a discontinued one answers again). ``stale`` and ``missing`` reach the tracking issue only
-after enough conclusive runs in a row on different days. The reasons for every rule are in
+after three conclusive runs in a row on different days. The job runs on a few days of each month
+and stops for the month once every source is fine. The reasons for every rule are in
 ``docs/maintenance.md``. The script always exits 0.
 """
 
@@ -48,14 +49,16 @@ _OPENING_HOUR = 10
 _CLOSING_HOUR = 18
 _SATURDAY = 5
 _MAX_LOOKBACK_DAYS = 10
+_WEEK_DAYS = 7
+_RANGE_DAYS = 31
 _RUNS_TO_REPORT = 3
 
 _TIMEOUT_S = 30
 _PAUSE_S = 1.0
-_CHUNK_BYTES = 65_536
+_CHUNK_BYTES = 4096
 _MAX_BYTES = 2_097_152
-_HTTP_OK = range(200, 300)
-_HTTP_GONE = (*range(300, 401), 404, 410)
+_HTTP_OK = frozenset(range(200, 300))
+_HTTP_ANSWERED = _HTTP_OK | frozenset(range(300, 401)) | {404, 410}
 
 _SESSION_URL = "https://cotacao.b3.com.br/mds/api/v1/DailyFluctuationHistory/PETR4"
 _PRICE_REPORT_URL = "https://www.b3.com.br/pesquisapregao/download?filelist=PR{:%y%m%d}.zip"
@@ -316,6 +319,23 @@ def has_data(bytes_body: bytes) -> bool:
     return b'"values":[]' not in bytes_body or _ROWS_MARKER in bytes_body
 
 
+def lacks_data(tuple_answer: tuple[int, bytes]) -> bool:
+    """Return whether the host answered and the answer has no data.
+
+    Parameters
+    ----------
+    tuple_answer : tuple of (int, bytes)
+        Status and start of the body.
+
+    Returns
+    -------
+    bool
+        ``False`` for data and for a refused or failed request.
+    """
+    int_status, bytes_body = tuple_answer
+    return int_status in _HTTP_ANSWERED and not (int_status in _HTTP_OK and has_data(bytes_body))
+
+
 def judge(tuple_answer: tuple[int, bytes], *, bool_discontinued: bool, bool_seen: bool) -> str:
     """Turn one answer into a result.
 
@@ -334,7 +354,7 @@ def judge(tuple_answer: tuple[int, bytes], *, bool_discontinued: bool, bool_seen
         The result; a refused, failed or blocked request is ``inconclusive``.
     """
     int_status, bytes_body = tuple_answer
-    if int_status not in (*_HTTP_OK, *_HTTP_GONE):
+    if int_status not in _HTTP_ANSWERED:
         return "inconclusive"
     if int_status in _HTTP_OK and has_data(bytes_body):
         return "returned" if bool_discontinued else "ok"
@@ -376,13 +396,10 @@ def discard_down_hosts(
 def next_record(dict_record: dict, *, str_result: str) -> dict:
     """Count one result into the history of its source.
 
-    ``gap`` is the longest run of bad results that ended with data again: the source's usual
-    silence, which a later run must exceed to be reported.
-
     Parameters
     ----------
     dict_record : dict
-        ``result``, ``count``, ``seen`` and ``gap``; empty for a new source.
+        ``result``, ``count`` and ``seen``; empty for a new source.
     str_result : str
         This run's result.
 
@@ -393,17 +410,11 @@ def next_record(dict_record: dict, *, str_result: str) -> dict:
     """
     if str_result in {"inconclusive", "discontinued"}:
         return dict_record
-    int_count = dict_record.get("count", 0)
-    int_gap = dict_record.get("gap", 0)
-    if str_result == "ok":
-        int_gap = max(int_gap, int_count) if dict_record.get("seen") else int_gap
-        return {"result": str_result, "count": 0, "seen": True, "gap": int_gap}
-    int_count = int_count + 1 if dict_record.get("result") == str_result else 1
+    bool_again = dict_record.get("result") == str_result
     return {
         "result": str_result,
-        "count": int_count,
-        "seen": dict_record.get("seen", False),
-        "gap": int_gap,
+        "count": dict_record.get("count", 0) + 1 if bool_again else 1,
+        "seen": str_result == "ok" or dict_record.get("seen", False),
     }
 
 
@@ -420,8 +431,10 @@ def is_reportable(dict_record: dict) -> bool:
     bool
         Whether it reaches the tracking issue.
     """
-    int_needed = max(_RUNS_TO_REPORT, dict_record.get("gap", 0) + 1)
-    return dict_record.get("result") in _BAD_RESULTS and dict_record.get("count", 0) >= int_needed
+    return (
+        dict_record.get("result") in _BAD_RESULTS
+        and dict_record.get("count", 0) >= _RUNS_TO_REPORT
+    )
 
 
 def is_business_hours(dt_now: datetime) -> bool:
@@ -463,23 +476,25 @@ def is_session_day(date_today: date, *, fn_fetch: Fetch) -> bool:
         return False
 
 
-def previous_session(date_today: date, *, fn_fetch: Fetch) -> date | None:
-    """Return the newest day before today that has a price report.
+def find_session(date_start: date, *, int_step: int, fn_fetch: Fetch) -> date | None:
+    """Return the first session found walking from a day.
 
     Parameters
     ----------
-    date_today : datetime.date
-        Today in Sao Paulo.
+    date_start : datetime.date
+        The first day to try.
+    int_step : int
+        ``1`` to walk forward, ``-1`` to walk back.
     fn_fetch : Fetch
         Sends the requests.
 
     Returns
     -------
     datetime.date or None
-        ``None`` when no day in the lookback has one.
+        The first weekday with a price report; ``None`` when none is found nearby.
     """
-    for int_back in range(1, _MAX_LOOKBACK_DAYS + 1):
-        date_day = date_today - timedelta(days=int_back)
+    for int_offset in range(_MAX_LOOKBACK_DAYS):
+        date_day = date_start + timedelta(days=int_offset * int_step)
         if date_day.weekday() >= _SATURDAY:
             continue
         if fn_fetch(_PRICE_REPORT_URL.format(date_day))[1].startswith(_ZIP_MAGIC):
@@ -507,16 +522,99 @@ def session_to_check(dt_now: datetime, *, fn_fetch: Fetch) -> date | None:
     date_today = dt_now.astimezone(_TIMEZONE).date()
     if not is_session_day(date_today, fn_fetch=fn_fetch):
         return None
-    return previous_session(date_today, fn_fetch=fn_fetch)
+    return find_session(date_today - timedelta(days=1), int_step=-1, fn_fetch=fn_fetch)
 
 
-def check_sources(list_probes: list[Probe], *, dict_records: dict, fn_fetch: Fetch) -> dict:
+def older_sessions(date_session: date, *, fn_fetch: Fetch) -> list[date]:
+    """Return the other sessions where a source without data is looked for.
+
+    Parameters
+    ----------
+    date_session : datetime.date
+        The session being checked.
+    fn_fetch : Fetch
+        Sends the requests.
+
+    Returns
+    -------
+    list of datetime.date
+        The session a week before and the first one of the month, where the monthly files are.
+    """
+    list_found = [
+        find_session(date_session - timedelta(days=_WEEK_DAYS), int_step=-1, fn_fetch=fn_fetch),
+        find_session(date_session.replace(day=1), int_step=1, fn_fetch=fn_fetch),
+    ]
+    return [date_found for date_found in list_found if date_found is not None]
+
+
+def range_request(cls_request: request.Request, *, date_session: date) -> request.Request:
+    """Return the request with its first date moved a month back.
+
+    A table of the daily bulletin takes a start and an end date in its path.
+
+    Parameters
+    ----------
+    cls_request : urllib.request.Request
+        The request for one session.
+    date_session : datetime.date
+        That session.
+
+    Returns
+    -------
+    urllib.request.Request
+        Unchanged when the URL has no such date.
+    """
+    date_first = date_session - timedelta(days=_RANGE_DAYS)
+    return request.Request(  # noqa: S310
+        cls_request.full_url.replace(date_session.isoformat(), date_first.isoformat(), 1),
+        data=cls_request.data,
+        headers=dict(cls_request.header_items()),
+        method=cls_request.get_method(),
+    )
+
+
+def fetch_newest(
+    cls_probe: Probe, *, list_older: list[Probe], fn_fetch: Fetch
+) -> tuple[int, bytes]:
+    """Ask for a source, and for older dates of it while it has no data.
+
+    Parameters
+    ----------
+    cls_probe : Probe
+        The source at the session being checked.
+    list_older : list of Probe
+        The same source at older dates.
+    fn_fetch : Fetch
+        Sends the requests.
+
+    Returns
+    -------
+    tuple of (int, bytes)
+        The first answer with data, else the answer for the session.
+    """
+    tuple_first = fn_fetch(cls_probe.cls_request, cls_opener=cls_probe.cls_opener)
+    if cls_probe.bool_discontinued or not lacks_data(tuple_first):
+        return tuple_first
+    set_asked = {cls_probe.cls_request.full_url}
+    for cls_older in list_older:
+        if cls_older.cls_request.full_url in set_asked:
+            continue
+        set_asked.add(cls_older.cls_request.full_url)
+        tuple_answer = fn_fetch(cls_older.cls_request, cls_opener=cls_older.cls_opener)
+        if not lacks_data(tuple_answer):
+            return tuple_answer
+    return tuple_first
+
+
+def check_sources(
+    date_session: date, *, dict_records: dict, fn_fetch: Fetch
+) -> tuple[list[Probe], dict[str, str]]:
     """Probe every source and judge the answers.
 
     Parameters
     ----------
-    list_probes : list of Probe
-        The sources.
+    date_session : datetime.date
+        The session the sources must have.
     dict_records : dict
         History by source name.
     fn_fetch : Fetch
@@ -524,18 +622,27 @@ def check_sources(list_probes: list[Probe], *, dict_records: dict, fn_fetch: Fet
 
     Returns
     -------
-    dict of {str: str}
-        Result by source name.
+    tuple[list[Probe], dict[str, str]]
+        The sources, and the result by source name.
     """
-    dict_results = {
-        cls_probe.name: judge(
-            fn_fetch(cls_probe.cls_request, cls_opener=cls_probe.cls_opener),
+    list_probes = collect_probes(date_session)
+    list_dated = [
+        {cls_probe.name: cls_probe for cls_probe in collect_probes(date_older)}
+        for date_older in older_sessions(date_session, fn_fetch=fn_fetch)
+    ]
+    dict_results = {}
+    for cls_probe in list_probes:
+        cls_range = dataclasses.replace(
+            cls_probe,
+            cls_request=range_request(cls_probe.cls_request, date_session=date_session),
+        )
+        list_older = [dict_dated.get(cls_probe.name, cls_probe) for dict_dated in list_dated]
+        dict_results[cls_probe.name] = judge(
+            fetch_newest(cls_probe, list_older=[*list_older, cls_range], fn_fetch=fn_fetch),
             bool_discontinued=cls_probe.bool_discontinued,
             bool_seen=dict_records.get(cls_probe.name, {}).get("seen", False),
         )
-        for cls_probe in list_probes
-    }
-    return discard_down_hosts(dict_results, list_probes=list_probes)
+    return list_probes, discard_down_hosts(dict_results, list_probes=list_probes)
 
 
 def read_state(path_state: Path | None) -> dict:
@@ -549,14 +656,14 @@ def read_state(path_state: Path | None) -> dict:
     Returns
     -------
     dict
-        ``day`` and ``sources``; empty when the file is absent or broken, which only delays a
-        report.
+        ``day`` of the last conclusive run, ``done`` (the month with nothing left to check) and
+        ``sources``; empty when the file is absent or broken, which only delays a report.
     """
     try:
         dict_state = json.loads(path_state.read_text(encoding="utf-8")) if path_state else {}
     except (OSError, ValueError):
         dict_state = {}
-    return {"day": dict_state.get("day"), "sources": dict_state.get("sources", {})}
+    return {"day": None, "done": None, "sources": {}} | dict_state
 
 
 def build_issue_body(list_lines: list[str]) -> str:
@@ -644,7 +751,37 @@ def print_results(list_probes: list[Probe], *, dict_results: dict[str, str]) -> 
     print({str_result: list_results.count(str_result) for str_result in sorted(set(list_results))})
 
 
-def run(path_state: Path | None, *, date_forced: date | None, dt_now: datetime) -> None:
+def report_lines(list_probes: list[Probe], *, dict_records: dict) -> list[str]:
+    """Return one line per source that has failed long enough.
+
+    Parameters
+    ----------
+    list_probes : list of Probe
+        The sources.
+    dict_records : dict
+        History by source name.
+
+    Returns
+    -------
+    list of str
+        The lines of the tracking issue.
+    """
+    return [
+        f"`{dict_records[cls_probe.name]['result']}` "
+        f"({dict_records[cls_probe.name]['count']}x) "
+        f"{', '.join(cls_probe.tuple_readers)}: {cls_probe.cls_request.full_url}"
+        for cls_probe in list_probes
+        if is_reportable(dict_records.get(cls_probe.name, {}))
+    ]
+
+
+def run(
+    path_state: Path | None,
+    *,
+    date_forced: date | None,
+    dt_now: datetime,
+    fn_fetch: Fetch = fetch,
+) -> None:
     """Run one check.
 
     Parameters
@@ -655,40 +792,33 @@ def run(path_state: Path | None, *, date_forced: date | None, dt_now: datetime) 
         A past session to probe whatever the clock says; nothing is saved or reported.
     dt_now : datetime.datetime
         The current time, with a time zone.
+    fn_fetch : Fetch, optional
+        Sends the requests.
     """
     dict_state = read_state(path_state)
     str_today = dt_now.astimezone(_TIMEZONE).date().isoformat()
-    if date_forced is None and dict_state["day"] == str_today:
-        print("already checked today")
+    str_month = str_today[:7]
+    if date_forced is None and (dict_state["done"] == str_month or dict_state["day"] == str_today):
+        print("nothing left to check today")
         return
-    date_session = date_forced or session_to_check(dt_now, fn_fetch=fetch)
-    list_probes = collect_probes(date_session or dt_now.astimezone(_TIMEZONE).date())
+    date_session = date_forced or session_to_check(dt_now, fn_fetch=fn_fetch)
     if date_session is None:
-        print_results(
-            list_probes,
-            dict_results={cls_probe.name: "inconclusive" for cls_probe in list_probes},
-        )
+        print("inconclusive: every source (outside business hours, or no session today)")
         return
     dict_records = dict_state["sources"]
-    dict_results = check_sources(list_probes, dict_records=dict_records, fn_fetch=fetch)
+    list_probes, dict_results = check_sources(
+        date_session, dict_records=dict_records, fn_fetch=fn_fetch
+    )
     print_results(list_probes, dict_results=dict_results)
     if date_forced is not None or set(dict_results.values()) <= {"inconclusive"}:
         return
     for str_name, str_result in dict_results.items():
         dict_records[str_name] = next_record(dict_records.get(str_name, {}), str_result=str_result)
+    if set(dict_results.values()) <= {"ok", "discontinued"}:
+        dict_state["done"] = str_month
     if path_state:
-        path_state.write_text(
-            json.dumps({"day": str_today, "sources": dict_records}), encoding="utf-8"
-        )
-    report(
-        [
-            f"`{dict_records[cls_probe.name]['result']}` "
-            f"({dict_records[cls_probe.name]['count']}x) "
-            f"{', '.join(cls_probe.tuple_readers)}: {cls_probe.cls_request.full_url}"
-            for cls_probe in list_probes
-            if is_reportable(dict_records.get(cls_probe.name, {}))
-        ]
-    )
+        path_state.write_text(json.dumps(dict_state | {"day": str_today}), encoding="utf-8")
+    report(report_lines(list_probes, dict_records=dict_records))
 
 
 def main(list_argv: list[str] | None = None) -> int:

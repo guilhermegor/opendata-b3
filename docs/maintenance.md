@@ -103,6 +103,44 @@ releases, a publicação da documentação e a proteção do repositório estão
   após cerca de 60 dias sem push; `workflow_dispatch` roda sob demanda.
 - A varredura do catálogo usa só a biblioteca padrão, sem Poetry.
 
+### Fontes sem dados (`source-liveness.yml`)
+
+`bin/check_source_liveness.py` pergunta se as fontes dos leitores ainda publicam. Não bloqueia
+nada e nunca roda em PR; o resultado é uma issue única (label `source-liveness`).
+
+| Resultado | Significado | O que fazer |
+|---|---|---|
+| `ok` | há dados numa data recente | nada |
+| `stale` | já teve dados numa execução anterior e agora não tem | conferir na B3 |
+| `missing` | o endereço sumiu ou nunca se viu dado | conferir o endereço e a página da B3 |
+| `returned` | uma fonte descontinuada voltou a responder | retirar o aviso do leitor |
+| `discontinued` | já conhecida; o leitor avisa ao rodar | nada |
+| `inconclusive` | fora do horário, sem pregão, host inteiro fora, timeout ou runner bloqueado | nada |
+
+Se a fonte morreu de fato, ponha o aviso na página do leitor e um aviso em tempo de execução
+(`log_message` com nível `warning` antes da requisição, como no leitor `GL`): é desse aviso que a
+verificação deduz o que está descontinuado, sem uma segunda lista.
+
+- As fontes vêm dos próprios leitores: cada um é construído e lido com o `OpenerDirector.open`
+  interceptado, e a primeira requisição que ele enviaria é repetida pela verificação. Um leitor
+  novo entra sozinho; um argumento obrigatório novo pede um valor em `_SAMPLE_ARGUMENTS`, e o
+  teste falha até lá.
+- O status HTTP não basta: o download da "Pesquisa por pregão" nunca responde 404, só um ZIP vazio
+  de 22 bytes. Só o começo da resposta é lido.
+- Uma resposta vazia é perguntada de novo em até três datas: uma semana antes, o primeiro pregão do
+  mês (arquivos mensais) e, nas tabelas do BDI, o intervalo de 31 dias.
+- O dia sem pregão vem do serviço de cotações da B3, que ainda mostra a data anterior; o último
+  pregão é o último dia com o arquivo `PR`.
+- Um host em que nenhuma fonte tem dados é tratado como fora do ar. Um host com uma só fonte não
+  tem com o que ser comparado.
+- O schedule é mensal (dias 2 a 6). O GitHub atrasa crons em horas (medido: de 8 a 17 horas), por
+  isso há dois horários, 05:23 e 13:23 UTC; o segundo sai se o primeiro já concluiu no dia.
+- Três resultados ruins seguidos, em dias diferentes, abrem a issue. Se um mês não juntar três, a
+  contagem segue no mês seguinte.
+- O estado vai num artifact (90 dias). Perdido, a contagem recomeça: o aviso atrasa, nunca é
+  inventado, e uma fonte que era `stale` aparece como `missing`.
+- `--session-date AAAA-MM-DD` roda as sondas fora do horário, sem salvar estado nem abrir issue.
+
 ### Outros workflows
 
 - Em `assertion-weakening.yml`, `pr-body-template.yml`, `pr-title-conventional.yml`, `docs.yaml` e

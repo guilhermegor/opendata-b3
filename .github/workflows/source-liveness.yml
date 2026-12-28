@@ -1,0 +1,61 @@
+name: Source Liveness
+
+on:
+  schedule:
+    - cron: "23 5 2-6 * *"
+    - cron: "23 13 2-6 * *"
+  workflow_dispatch: {}
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: source-liveness
+  cancel-in-progress: false
+
+jobs:
+  liveness:
+    name: Check the sources of the readers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Set Up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        uses: ./.github/actions/install-poetry
+
+      - name: Install the package
+        run: poetry install --no-interaction
+
+      - name: Restore the state of earlier runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=source-liveness-state&per_page=1" \
+            --jq '.artifacts[] | select(.expired | not) | .workflow_run.id')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name source-liveness-state --dir state
+          fi
+
+      - name: Run the check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir -p state
+          poetry run python bin/check_source_liveness.py --state state/state.json
+
+      - name: Keep the state
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-liveness-state
+          path: state/state.json
+          if-no-files-found: ignore
+          retention-days: 90

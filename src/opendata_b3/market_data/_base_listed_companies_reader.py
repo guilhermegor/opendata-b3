@@ -206,7 +206,11 @@ class _BaseListedCompaniesReader(IngestionReader):
         dict_first = cast("_Payload", obj_first)
         int_total_pages, int_total_records = self._read_totals(dict_first["page"])
         iter_payloads = itertools.chain(
-            [dict_first], (cast("_Payload", fn_fetch(n)[1]) for n in range(2, int_total_pages + 1))
+            [dict_first],
+            (
+                cast("_Payload", fn_fetch(int_next_page)[1])
+                for int_next_page in range(2, int_total_pages + 1)
+            ),
         )
         for int_page, dict_payload in enumerate(iter_payloads, start=1):
             self._require_page_rows(

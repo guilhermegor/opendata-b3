@@ -27,6 +27,8 @@ import itertools
 from operator import itemgetter
 from pathlib import Path
 import re
+import sys
+from typing import NoReturn
 from urllib import error
 import zipfile
 
@@ -58,6 +60,7 @@ _RE_MEMBER = re.compile(r"_FPR_(\d+)\.txt$")
 _FP_TIMEOUT_S = 300
 _FP_RETRY_POLICY = RetryPolicy(int_max_attempts=3, float_base_wait_s=5.0)
 _ON_FP_ERROR = frozenset({"null", "raise"})
+_FP_LOOKUP_ERRORS = (OSError, ValueError, ContractError, zipfile.BadZipFile, LookupError)
 _WORKERS = 4
 _DAY0 = "0"
 _BODY_TYPE = "02"
@@ -154,28 +157,20 @@ def _header_date(iter_lines: Iterator[str]) -> str:
 
 
 @type_checker
-def _body_fields(str_line: str) -> list[str]:
-    """Split one ``02`` body record.
+def _refuse_record(str_line: str) -> NoReturn:
+    """Refuse a line that is not a ``02`` body record.
 
     Parameters
     ----------
     str_line : str
         The line.
 
-    Returns
-    -------
-    list of str
-        The fields.
-
     Raises
     ------
     ValueError
-        If it is not a ``02`` record or has the wrong number of fields.
+        Always.
     """
-    list_fields = str_line.split(";")
-    if list_fields[0] != _BODY_TYPE or len(list_fields) != len(_COLUMNS):
-        raise ValueError(f"surface scenarios: malformed record {str_line[:60]!r}")
-    return list_fields
+    raise ValueError(f"surface scenarios: malformed record {str_line[:60]!r}")
 
 
 @type_checker
@@ -199,7 +194,13 @@ def _open_rows(chunks: Iterator[bytes]) -> tuple[str, Iterator[list[str]]]:
     """
     iter_lines = (s.removesuffix("\r") for s in _iter_lines(chunks))
     str_iso = _header_date(iter_lines)
-    return str_iso, map(_body_fields, filter(str.strip, iter_lines))
+    iter_split = ((s, s.split(";")) for s in filter(str.strip, iter_lines))
+    return str_iso, (
+        list_fields
+        if list_fields[0] == _BODY_TYPE and len(list_fields) == len(_COLUMNS)
+        else _refuse_record(str_line)
+        for str_line, list_fields in iter_split
+    )
 
 
 @type_checker
@@ -607,18 +608,24 @@ class SurfaceScenariosReader(IngestionReader):
     def _lookup_names(self) -> tuple[dict[int, str], str | None]:
         """Look the factor names up, turning a failure into a status when allowed.
 
+        With ``on_fp_error="raise"`` nothing is caught.
+
         Returns
         -------
         tuple
             Names by factor and the failure's ``NAME_STATUS`` code, or ``None``.
         """
+        tuple_caught = () if self.on_fp_error == "raise" else _FP_LOOKUP_ERRORS
         try:
             return self._fp_names(), None
-        except (OSError, ValueError, ContractError, zipfile.BadZipFile, LookupError) as cls_err:
+        except tuple_caught as cls_err:
             return {}, self._name_failure(cls_err)
 
     def _name_failure(self, cls_err: Exception) -> str:
-        """Re-raise or log a failed name lookup, as ``on_fp_error`` says.
+        """Log a failed name lookup.
+
+        It never raises: an error passed as an argument and raised again would be tied to the
+        frames holding it in a cycle.
 
         Parameters
         ----------
@@ -629,14 +636,7 @@ class SurfaceScenariosReader(IngestionReader):
         -------
         str
             Its ``NAME_STATUS`` code.
-
-        Raises
-        ------
-        Exception
-            ``cls_err``, when ``on_fp_error`` is ``"raise"``.
         """
-        if self.on_fp_error == "raise":
-            raise cls_err
         self._cls_logger.log_message(f"FP name lookup failed: {cls_err}", str_level="warning")
         return _fp_status(cls_err)
 
@@ -749,7 +749,7 @@ class SurfaceScenariosReader(IngestionReader):
             yield from self._member_chunks(
                 cls_member,
                 set_days=set_days,
-                int_rows=max(rows_per_chunk, 1),
+                int_rows=min(max(rows_per_chunk, 1), sys.maxsize),
                 cls_stamper=cls_stamper,
             )
 
@@ -762,6 +762,8 @@ class SurfaceScenariosReader(IngestionReader):
         cls_stamper: _RunStamper,
     ) -> Iterator[pd.DataFrame]:
         """Stream one member as typed, stamped chunks, closing its download at the end.
+
+        The rows of a chunk are dropped before the next one is read, so only one is held.
 
         Parameters
         ----------
@@ -793,5 +795,6 @@ class SurfaceScenariosReader(IngestionReader):
                 yield cls_stamper.stamp(
                     _typed_frame(list_rows, str_date=str_date), str_member=cls_member.str_name
                 )
+                del list_rows
         finally:
             iter_chunks.close()

@@ -22,7 +22,7 @@ name is qualified by its parent where the bare leaf would collide, since a block
 UndrlygInstrmId and AsstSttlmInd references repeat the ISO-20022 identification shape of the
 record itself.
 
-``_DICT_PATHS``: Optional for this block, and absent from the reconciled session because no gold
+``PURE_GOLD_WGHT``: Optional for this block, and absent from the reconciled session because no gold
 future was registered that day. Mapped anyway, so a session that does register one reads.
 """
 

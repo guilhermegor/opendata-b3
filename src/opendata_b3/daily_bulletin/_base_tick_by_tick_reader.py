@@ -185,6 +185,26 @@ def _scan_only_member(cls_zip: zipfile.ZipFile) -> tuple[str, int, bytes]:
 def _check_line(bytes_line: bytes, *, int_line: int, int_separators: int) -> None:
     """Check one data line: encoding, no NUL, header width.
 
+    A file has millions of lines, so an ASCII line with no NUL and the right width costs this
+    one call; only the others are examined check by check.
+
+    Parameters
+    ----------
+    bytes_line : bytes
+        The line.
+    int_line : int
+        Its number.
+    int_separators : int
+        Separators in the header.
+    """
+    if not bytes_line.isascii() or b"\0" in bytes_line or bytes_line.count(b";") != int_separators:
+        _examine_line(bytes_line, int_line=int_line, int_separators=int_separators)
+
+
+@type_checker
+def _examine_line(bytes_line: bytes, *, int_line: int, int_separators: int) -> None:
+    """Raise for the first fault of a line, if it has one.
+
     Parameters
     ----------
     bytes_line : bytes

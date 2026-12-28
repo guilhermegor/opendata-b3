@@ -45,11 +45,11 @@ OptnOnEqtsInf, ExrcEqtsInf, ADRInf, BTCInf, …), so one `InstrmInf/*/<tag>` pat
 and any type B3 adds later. Field tags are B3's BVBG.028 names (confirmed against a live IN
 file); the common block <FinInstrmAttrCmon> and the strategy legs keep their explicit paths.
 
-``_DICT_PATHS``: Strategy legs. The matching underlying columns are self-joins, declared in
-_DICT_JOINS below rather than here. An indexed segment addresses the n-th repeat of the leg
-container, 1-based.
+``SD_TP_CD1``, ``SD_TP_CD2``: Strategy legs. The matching underlying columns are self-joins,
+declared in _DICT_JOINS below rather than here. An indexed segment addresses the n-th repeat
+of the leg container, 1-based.
 
-``_DICT_PATHS``: In ISO-20022 the currency of a value is an ATTRIBUTE of the value element, not a
+``EXRC_PRIC_CCY``: In ISO-20022 the currency of a value is an ATTRIBUTE of the value element, not a
 sibling, so it is invisible to a path that reads element text — and the value column still looks
 fully populated, which is why this shipped for several releases. The trading-currency column is
 no substitute, since a real IN file holds 1.074 values whose currency attribute sits inside a

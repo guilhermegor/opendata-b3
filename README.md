@@ -155,6 +155,8 @@ não passe por pregão pequeno.
 - [`MappingStandardizedInstrumentGroupsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/mapping_standardized_instrument_groups/) — mapeamento dos grupos de instrumentos padronizados para fórmulas de risco e FPR (`MP{aammdd}.zip`).
 - [`DerivativesMarketConsiderationFactorsReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_consideration_factors/) — fatores de ponderação por fator de risco e instrumento (`GL{aammdd}.zip`, largura fixa; a B3 não atualiza mais este arquivo).
 - [`DerivativesMarketDollarSwapReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/derivatives_market_dollar_swap/) — marcação a mercado de cada série do swap cambial (`MM{aammdd}.ex_`, largura fixa).
+- [`CurveScenariosReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/curve_scenarios/) — cenários de risco do tipo curva, por fator, lidos por _byte range_ (`CenariosTipoCurva{aammdd}.zip`).
+- [`SpotScenariosReader`](https://guilhermegor.github.io/opendata-b3/api/search_trading_session/spot_scenarios/) — cenários de risco do tipo spot, por fator, lidos por _byte range_ (`CenariosTipoSpot{aammdd}.zip`).
 <!-- readers:search_trading_session:end -->
 
 ### Readers de Garantias

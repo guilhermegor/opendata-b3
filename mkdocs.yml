@@ -125,6 +125,8 @@ nav:
           - Grupos de instrumentos padronizados: api/search_trading_session/mapping_standardized_instrument_groups.md
           - "Derivativos — Fatores de ponderação": api/search_trading_session/derivatives_market_consideration_factors.md
           - "Derivativos — Swap cambial": api/search_trading_session/derivatives_market_dollar_swap.md
+          - Cenários de curva: api/search_trading_session/curve_scenarios.md
+          - Cenários spot: api/search_trading_session/spot_scenarios.md
       - Dados de mercado:
           - Visão geral: api/market_data/index.md
           - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md

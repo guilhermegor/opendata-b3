@@ -83,6 +83,10 @@ A seção `opendata_b3.search_trading_session` lê os arquivos por pregão da B3
 - **[Agrupamento de instrumentos padronizados](standardized_instrument_groups.md)** — `StandardizedInstrumentGroupsReader`: lê o `AI{aammdd}.zip`, a ligação de cada instrumento ao seu grupo.
 - **[Cenários de superfície](surface_scenarios.md)** — `SurfaceScenariosReader`: lê, por _byte range_,
   só os fatores pedidos do `CenariosTipoSuperficie{aammdd}.zip` (24 GB).
+- **[Cenários de curva](curve_scenarios.md)** — `CurveScenariosReader`: lê, por _byte range_, os
+  vértices dos fatores pedidos do `CenariosTipoCurva{aammdd}.zip`.
+- **[Cenários spot](spot_scenarios.md)** — `SpotScenariosReader`: lê, por _byte range_, os fatores
+  pedidos do `CenariosTipoSpot{aammdd}.zip`.
 - **[Títulos públicos — preços referenciais](securities_market_government_securities_prices.md)** —
   `SecuritiesMarketGovernmentSecuritiesPricesReader`: lê o `PU{aammdd}.ex_`, com o PU de mercado, em
   cenário de estresse e para D+1 de cada título público.

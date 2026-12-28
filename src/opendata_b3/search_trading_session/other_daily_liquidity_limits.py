@@ -5,6 +5,10 @@ holding a ZIP holding the headerless ``LLDAdicional.txt``. It shares the ZIP-in-
 first line of the ``LD`` file, so the lifecycle lives in
 ``_base_pregao_terminated_text_reader._BasePregaoTerminatedTextReader``; unlike ``LD`` its records
 carry six fields and **no** ``;`` terminator, so only ``_split_record`` is replaced here.
+
+``_RE_LIMIT``: A plain non-negative decimal: no sign, exponent, NaN or Infinity, all of which
+Decimal accepts (and the typing step would turn NaN into a missing value). The 13.4 precision is
+not enforced: it is assumed from LD, so a longer value should load, not fail.
 """
 
 from __future__ import annotations
@@ -20,9 +24,6 @@ from opendata_b3.search_trading_session._base_pregao_terminated_text_reader impo
 )
 
 
-# A plain non-negative decimal: no sign, exponent, NaN or Infinity, all of which Decimal accepts
-# (and the typing step would turn NaN into a missing value). The 13.4 precision is not enforced:
-# it is assumed from LD, so a longer value should load, not fail.
 _RE_LIMIT = re.compile(r"[0-9]+(?:\.[0-9]+)?")
 
 
@@ -123,19 +124,70 @@ class OtherDailyLiquidityLimitsReader(_BasePregaoTerminatedTextReader):
             field is empty, or the limit is not a plain non-negative decimal (a sign, an
             exponent, ``NaN`` or ``Infinity`` is rejected).
         """
-        int_cols = len(self.list_columns)
         list_fields = [s.strip() for s in str_line.split(self.str_csv_sep)]
+        self._require_count(list_fields, int_line=int_line)
+        self._require_no_blank(list_fields, int_line=int_line)
+        self._require_limit(list_fields, int_line=int_line)
+        return list_fields
+
+    def _require_count(self, list_fields: list[str], *, int_line: int) -> None:
+        """Refuse a line of another width.
+
+        Parameters
+        ----------
+        list_fields : list of str
+            The fields.
+        int_line : int
+            Line number.
+
+        Raises
+        ------
+        ValueError
+            If the width differs.
+        """
+        int_cols = len(self.list_columns)
         if len(list_fields) != int_cols:
             raise ValueError(
                 f"{self.str_member} line {int_line}: {len(list_fields)} fields, expected "
                 f"{int_cols} (B3's layout documents 5; the file keeps 4 of them "
                 "plus two INFERIDO_ fields)"
             )
+
+    def _require_no_blank(self, list_fields: list[str], *, int_line: int) -> None:
+        """Refuse an empty field.
+
+        Parameters
+        ----------
+        list_fields : list of str
+            The fields.
+        int_line : int
+            Line number.
+
+        Raises
+        ------
+        ValueError
+            If one is blank.
+        """
         if not all(list_fields):
             raise ValueError(f"{self.str_member} line {int_line}: empty field")
+
+    def _require_limit(self, list_fields: list[str], *, int_line: int) -> None:
+        """Refuse a limit that is not a non-negative decimal.
+
+        Parameters
+        ----------
+        list_fields : list of str
+            The fields.
+        int_line : int
+            Line number.
+
+        Raises
+        ------
+        ValueError
+            If it is not.
+        """
         if not _RE_LIMIT.fullmatch(list_fields[-1]):
             raise ValueError(
                 f"{self.str_member} line {int_line}: limit {list_fields[-1]!r} is not a "
                 "non-negative decimal"
             )
-        return list_fields

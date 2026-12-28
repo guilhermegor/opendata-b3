@@ -14,14 +14,13 @@ has never been seen filled.
 
 from __future__ import annotations
 
-import csv
-from datetime import datetime
-import io
-
 from opendata_b3._internal.config.contracts.search_trading_session.instrument_group_parameters import (  # noqa: E501
     INSTRUMENT_GROUP_PARAMETERS,
 )
-from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
+from opendata_b3.search_trading_session._base_pregao_reader import (
+    PREGAO_DOWNLOAD_BASE,
+    rewrite_date_columns,
+)
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 
 
@@ -107,15 +106,6 @@ class InstrumentGroupParametersReader(_BasePregaoTextReader):
         str
             The parent's CSV with the two bound columns in ISO form (empty stays empty).
         """
-        sep = self.str_csv_sep
-        list_rows = list(csv.reader(io.StringIO(super()._to_csv(str_text)), delimiter=sep))
-        list_idx = [list_rows[0].index(s) for s in _LIST_BOUND_COLS]
-        for list_row in list_rows[1:]:
-            for int_idx in list_idx:
-                if list_row[int_idx]:
-                    list_row[int_idx] = (
-                        datetime.strptime(list_row[int_idx], "%d/%m/%Y").date().isoformat()
-                    )
-        buf_out = io.StringIO()
-        csv.writer(buf_out, delimiter=sep, lineterminator="\n").writerows(list_rows)
-        return buf_out.getvalue()
+        return rewrite_date_columns(
+            super()._to_csv(str_text), str_sep=self.str_csv_sep, tuple_cols=_LIST_BOUND_COLS
+        )

@@ -35,6 +35,4 @@ except PackageNotFoundError:  # pragma: no cover - source tree without an instal
     __version__ = "0.0.0"
 
 
-# Readers are NOT re-exported here — import them from their macro-section (see the module
-# docstring). Keeping this list at one entry is the point of issue #163, not an oversight.
 __all__ = ["__version__"]

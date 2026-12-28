@@ -22,7 +22,6 @@ class FxMarketTradedRatesReader(_BasePregaoFixedWidthReader):
 
     str_source_key = "fx_market_traded_rates"
     cls_contract = FX_MARKET_TRADED_RATES
-    # (column, start, end), 1-based inclusive, straight from the layout document.
     tuple_fields = (
         ("IDENTIFICACAO_DA_TRANSACAO", 1, 8),
         ("DATA_DE_GERACAO_DO_ARQUIVO", 9, 16),

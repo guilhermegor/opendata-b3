@@ -37,6 +37,30 @@ This is the widest read of the family — every record becomes a row — so it i
 expensive: ~1.86 GB peak for the real ``IN260729``'s 183,164 rows, against ~1.13 GB for a
 single-block read. ``read_xml`` streams the document rather than materialising it (#167), so that
 cost tracks the rows kept; it was ~3.58 GB before.
+
+``_DICT_PATHS``: Column -> the element path relative to a record <Instrm>. A `*` segment is a
+single-level wildcard matching whichever instrument sub-block the record carries (BVBG.028 nests
+each instrument's fields under exactly one of 17 <InstrmInf> sub-blocks — EqtyInf, FutrCtrctsInf,
+OptnOnEqtsInf, ExrcEqtsInf, ADRInf, BTCInf, …), so one `InstrmInf/*/<tag>` path covers every type
+and any type B3 adds later. Field tags are B3's BVBG.028 names (confirmed against a live IN
+file); the common block <FinInstrmAttrCmon> and the strategy legs keep their explicit paths.
+
+``SD_TP_CD1``, ``SD_TP_CD2``: Strategy legs. The matching underlying columns are self-joins,
+declared in _DICT_JOINS below rather than here. An indexed segment addresses the n-th repeat
+of the leg container, 1-based.
+
+``EXRC_PRIC_CCY``: In ISO-20022 the currency of a value is an ATTRIBUTE of the value element, not a
+sibling, so it is invisible to a path that reads element text — and the value column still looks
+fully populated, which is why this shipped for several releases. The trading-currency column is
+no substitute, since a real IN file holds 1.074 values whose currency attribute sits inside a
+record carrying no trading currency at all, and for those the currency exists only here. Map
+every attribute of a mapped element — an attribute is data, not decoration (#147).
+
+``_DICT_JOINS``: The two strategy-leg underlyings are **self-joins**, not paths: a leg references
+the other instrument by an opaque proprietary id (`200001037989`), while the ticker the UP2DATA
+layout promises (`UNDRLYG_TCKR_SYMB`) lives on that other instrument's own record. Each entry is
+(foreign key on this record, primary key on any record, value to bring back). Verified against a
+real IN file: all 378 distinct leg ids resolve, so no strategy leg is left dangling.
 """
 
 from __future__ import annotations
@@ -51,12 +75,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column -> the element path relative to a record <Instrm>. A `*` segment is a single-level
-# wildcard matching whichever instrument sub-block the record carries (BVBG.028 nests each
-# instrument's fields under exactly one of 17 <InstrmInf> sub-blocks — EqtyInf, FutrCtrctsInf,
-# OptnOnEqtsInf, ExrcEqtsInf, ADRInf, BTCInf, …), so one `InstrmInf/*/<tag>` path covers every
-# type and any type B3 adds later. Field tags are B3's BVBG.028 names (confirmed against a live
-# IN file); the common block <FinInstrmAttrCmon> and the strategy legs keep their explicit paths.
 _DICT_PATHS: dict[str, tuple[str, ...]] = {
     "RPT_DT": ("RptParams/RptDtAndTm/Dt",),
     "TCKR_SYMB": ("InstrmInf/*/TckrSymb",),
@@ -88,18 +106,10 @@ _DICT_PATHS: dict[str, tuple[str, ...]] = {
     "CLNR_DAYS": ("InstrmInf/*/ClnrDays",),
     "RLVR_BASE_PRIC_NM": ("InstrmInf/*/RlvrBasePricCd",),
     "OPNG_FUTR_POS_DAY": ("InstrmInf/*/OpngFutrPosDay",),
-    # Strategy legs. The matching underlying columns are self-joins, declared in _DICT_JOINS below
-    # rather than here. An indexed segment addresses the n-th repeat of the leg container, 1-based.
     "SD_TP_CD1": ("InstrmInf/StrtgyInf/StrtgyLegList[1]/SdTpCd",),
     "SD_TP_CD2": ("InstrmInf/StrtgyInf/StrtgyLegList[2]/SdTpCd",),
     "PURE_GOLD_WGHT": ("InstrmInf/*/PureGoldWght",),
     "EXRC_PRIC": ("InstrmInf/*/ExrcPric",),
-    # In ISO-20022 the currency of a value is an ATTRIBUTE of the value element, not a sibling, so
-    # it is invisible to a path that reads element text — and the value column still looks fully
-    # populated, which is why this shipped for several releases. The trading-currency column is no
-    # substitute, since a real IN file holds 1.074 values whose currency attribute sits inside a
-    # record carrying no trading currency at all, and for those the currency exists only here. Map
-    # every attribute of a mapped element — an attribute is data, not decoration (#147).
     "EXRC_PRIC_CCY": ("InstrmInf/*/ExrcPric/@Ccy",),
     "OPTN_STYLE": ("InstrmInf/*/OptnStyle",),
     "VAL_TP_NM": ("InstrmInf/*/ValTpCd",),
@@ -120,11 +130,6 @@ _DICT_PATHS: dict[str, tuple[str, ...]] = {
     "CORP_GOVN_LVL_NM": ("InstrmInf/*/GovnInd",),
 }
 
-# The two strategy-leg underlyings are **self-joins**, not paths: a leg references the other
-# instrument by an opaque proprietary id (`200001037989`), while the ticker the UP2DATA layout
-# promises (`UNDRLYG_TCKR_SYMB`) lives on that other instrument's own record. Each entry is
-# (foreign key on this record, primary key on any record, value to bring back). Verified against a
-# real IN file: all 378 distinct leg ids resolve, so no strategy leg is left dangling.
 _DICT_JOINS: dict[str, tuple[str, str, str]] = {
     "UNDRLYG_TCKR_SYMB1": (
         "InstrmInf/StrtgyInf/StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
@@ -138,8 +143,6 @@ _DICT_JOINS: dict[str, tuple[str, str, str]] = {
     ),
 }
 
-# Dates → datetime.date; money/quantity/multiplier → exact Decimal (never binary float). Every
-# other column stays source text (str) for fidelity — the source's exact bytes, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = (
     "RPT_DT",
     "XPRTN_DT",
@@ -168,6 +171,11 @@ class InstrumentsFileReader(_BaseInstrumentsFileReader):
     :data:`~opendata_b3._internal.config.contracts.INSTRUMENTS_FILE`, applies explicit types, and
     stamps provenance. No persistence — a distributable library returns the frame.
 
+    ``dict_full_paths``: This reader spans every instrument type, so it supplies whole
+    record-relative paths including the wildcard, and takes none of the common-block columns the
+    per-type readers inherit. Its column set is exactly B3's published UP2DATA layout, which the
+    drift oracle checks column for column, so adding a column here would be reported as drift.
+
     Parameters
     ----------
     date_ref : datetime.date
@@ -183,10 +191,6 @@ class InstrumentsFileReader(_BaseInstrumentsFileReader):
 
     str_source_key = "instruments_file"
     cls_contract = INSTRUMENTS_FILE
-    # This reader spans every instrument type, so it supplies whole record-relative paths
-    # including the wildcard, and takes none of the common-block columns the per-type readers
-    # inherit. Its column set is exactly B3's published UP2DATA layout, which the drift oracle
-    # checks column for column, so adding a column here would be reported as drift.
     dict_full_paths = _DICT_PATHS
     dict_joins = _DICT_JOINS
     dict_common_paths: Mapping[str, str] = {}  # noqa: RUF012 - by convention, never mutated

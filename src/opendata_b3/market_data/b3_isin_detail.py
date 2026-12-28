@@ -18,6 +18,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 import json
+from operator import methodcaller
 from pathlib import Path
 import re
 from zoneinfo import ZoneInfo
@@ -26,7 +27,7 @@ import pandas as pd
 
 from opendata_b3._internal.config.contracts.market_data.b3_isin_detail import B3_ISIN_DETAIL
 from opendata_b3._internal.utils import http_downloader
-from opendata_b3._internal.utils.dtypes import apply_dtypes
+from opendata_b3._internal.utils.dtypes import apply_dtypes, convert_columns
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import FileContract
 from opendata_b3._internal.utils.text import pascal_to_upper_snake
@@ -39,7 +40,7 @@ _RE_ISIN: re.Pattern[str] = re.compile(r"[A-Z]{2}[A-Z0-9]{9}[0-9]")
 
 _NO_DATE_YEAR: int = 9999
 _COLUMNS: tuple[str, ...] = (
-    *B3_ISIN_DETAIL.tuple_required[:18],  # ISIN, CFI, FISN, EMISSOR_*, SIGLA_*, ESPECIE_*
+    *B3_ISIN_DETAIL.tuple_required[:18],
     "INDEXADOR_CODIGO",
     "INDEXADOR_DESCRICAO",
     "MOEDA",
@@ -126,6 +127,30 @@ def _is_isin(str_isin: str) -> bool:
 
 
 @type_checker
+def _flatten_item(str_key: str, *, value: object, str_prefix: str) -> dict[str, object]:
+    """Flatten one field: a nested object becomes its own columns, an empty text ``None``.
+
+    Parameters
+    ----------
+    str_key : str
+        The source key.
+    value : object
+        Its value.
+    str_prefix : str
+        Column prefix of the enclosing object.
+
+    Returns
+    -------
+    dict of {str: object}
+        Column to value.
+    """
+    str_col = str_prefix + pascal_to_upper_snake(str_key)
+    if isinstance(value, dict):
+        return _flatten(value, str_prefix=f"{str_col}_")
+    return {str_col: None if isinstance(value, str) and not value else value}
+
+
+@type_checker
 def _flatten(dict_source: dict[str, object], *, str_prefix: str = "") -> dict[str, object]:
     """Flatten the JSON object into upper-snake columns; an empty text becomes ``None``.
 
@@ -143,12 +168,76 @@ def _flatten(dict_source: dict[str, object], *, str_prefix: str = "") -> dict[st
     """
     dict_flat: dict[str, object] = {}
     for str_key, value in dict_source.items():
-        str_col = str_prefix + pascal_to_upper_snake(str_key)
-        if isinstance(value, dict):
-            dict_flat.update(_flatten(value, str_prefix=f"{str_col}_"))
-        else:
-            dict_flat[str_col] = None if isinstance(value, str) and not value else value
+        dict_flat.update(_flatten_item(str_key, value=value, str_prefix=str_prefix))
     return dict_flat
+
+
+@type_checker
+def _require_isin_list(isins: Sequence[str]) -> None:
+    """Refuse one ISIN passed as a string, or none at all.
+
+    Parameters
+    ----------
+    isins : sequence of str
+        What the caller passed.
+    """
+    _require_not_text(isins)
+    _require_some(isins)
+
+
+@type_checker
+def _require_not_text(isins: Sequence[str]) -> None:
+    """Refuse a single string.
+
+    Parameters
+    ----------
+    isins : sequence of str
+        What the caller passed.
+
+    Raises
+    ------
+    ValueError
+        If it is a string.
+    """
+    if isinstance(isins, str):
+        raise ValueError("isins must be a list of ISINs, not a single string")
+
+
+@type_checker
+def _require_some(isins: Sequence[str]) -> None:
+    """Refuse an empty request.
+
+    Parameters
+    ----------
+    isins : sequence of str
+        What the caller passed.
+
+    Raises
+    ------
+    ValueError
+        If it holds nothing.
+    """
+    if not isins:
+        raise ValueError("isins must hold at least one ISIN")
+
+
+@type_checker
+def _require_valid_isins(isins: Sequence[str]) -> None:
+    """Refuse text that is not an ISIN.
+
+    Parameters
+    ----------
+    isins : sequence of str
+        What the caller passed.
+
+    Raises
+    ------
+    ValueError
+        Listing the invalid ones.
+    """
+    list_invalid = [str_isin for str_isin in isins if not _is_isin(str_isin)]
+    if list_invalid:
+        raise ValueError(f"invalid ISIN(s) (12 characters and check digit): {list_invalid}")
 
 
 @type_checker
@@ -231,13 +320,8 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         ValueError
             If ``isins`` is a bare string, empty, or holds an invalid ISIN.
         """
-        if isinstance(isins, str):
-            raise ValueError("isins must be a list of ISINs, not a single string")
-        if not isins:
-            raise ValueError("isins must hold at least one ISIN")
-        list_invalid = [str_isin for str_isin in isins if not _is_isin(str_isin)]
-        if list_invalid:
-            raise ValueError(f"invalid ISIN(s) (12 characters and check digit): {list_invalid}")
+        _require_isin_list(isins)
+        _require_valid_isins(isins)
         super().__init__(path_raw, cls_logger=cls_logger, cls_retry_policy=cls_retry_policy)
         self.isins = list(isins)
 
@@ -274,21 +358,7 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
         """
         fn_download = http_downloader.downloader_for(self._cls_retry_policy)
         with self._workspace() as path_dir:
-            list_rows: list[dict[str, object]] = []
-            list_files: list[Path] = []
-            for int_idx, str_isin in enumerate(self.isins):
-                # an ISIN listed twice is fetched twice, so its second file gets "+1".
-                int_repeat = self.isins[:int_idx].count(str_isin)
-                str_name = f"{self.str_source_key}_{str_isin}"
-                str_name += f"+{int_repeat}" if int_repeat else ""
-                path_file = fn_download(
-                    self.build_url({"isin": str_isin}), path_dest=path_dir / f"{str_name}.json"
-                )
-                list_rows.append(self._read_row(path_file, str_isin=str_isin))
-                list_files.append(path_file)
-                self._cls_logger.log_message(
-                    f"{self.str_source_key}: {str_isin} fetched", str_level="info"
-                )
+            list_rows, list_files = self._fetch_all(fn_download, path_dir=path_dir)
             list_extra = [
                 col
                 for col in dict.fromkeys(k for row in list_rows for k in row)
@@ -298,8 +368,11 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
             df_raw = pd.DataFrame(
                 {col: [row.get(col) for row in list_rows] for col in list_cols}, dtype=object
             )
-            for col in _DATE_COLS:
-                df_raw[col] = df_raw[col].map(_sao_paulo_date_text)
+            convert_columns(
+                df_raw,
+                list_cols=list(_DATE_COLS),
+                fn_convert=methodcaller("map", _sao_paulo_date_text),
+            )
             set_typed = {*_BOOL_COLS, *_DATE_COLS, *_DECIMAL_COLS}
             return self._finish(
                 df_raw,
@@ -315,6 +388,61 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
                     list_decimal_cols=_DECIMAL_COLS,
                 ),
             )
+
+    def _fetch_all(
+        self, fn_download: http_downloader.DownloadFn, *, path_dir: Path
+    ) -> tuple[list[dict[str, object]], list[Path]]:
+        """Download and check one row per requested ISIN.
+
+        Parameters
+        ----------
+        fn_download : DownloadFn
+            The download function.
+        path_dir : pathlib.Path
+            Where the answers are written.
+
+        Returns
+        -------
+        tuple
+            Rows and files, in request order.
+        """
+        list_rows: list[dict[str, object]] = []
+        list_files: list[Path] = []
+        for int_idx, str_isin in enumerate(self.isins):
+            path_file = self._fetch_isin(int_idx, fn_download=fn_download, path_dir=path_dir)
+            list_rows.append(self._read_row(path_file, str_isin=str_isin))
+            list_files.append(path_file)
+            self._cls_logger.log_message(
+                f"{self.str_source_key}: {str_isin} fetched", str_level="info"
+            )
+        return list_rows, list_files
+
+    def _fetch_isin(
+        self, int_idx: int, *, fn_download: http_downloader.DownloadFn, path_dir: Path
+    ) -> Path:
+        """Download one ISIN's answer. An ISIN listed twice gets ``+1`` on its second file.
+
+        Parameters
+        ----------
+        int_idx : int
+            Position in the request.
+        fn_download : DownloadFn
+            The download function.
+        path_dir : pathlib.Path
+            Where the answer is written.
+
+        Returns
+        -------
+        pathlib.Path
+            The written file.
+        """
+        str_isin = self.isins[int_idx]
+        int_repeat = self.isins[:int_idx].count(str_isin)
+        str_name = f"{self.str_source_key}_{str_isin}"
+        str_name += f"+{int_repeat}" if int_repeat else ""
+        return fn_download(
+            self.build_url({"isin": str_isin}), path_dest=path_dir / f"{str_name}.json"
+        )
 
     def _read_row(self, path_file: Path, *, str_isin: str) -> dict[str, object]:
         """Parse one answer into a flat row, refusing an empty, foreign or incomplete one.
@@ -337,16 +465,67 @@ class B3IsinDetailReader(_BaseListedCompaniesReader):
             If the answer is empty, is for another ISIN or lacks a required field.
         """
         str_body = path_file.read_text(encoding="utf-8")
+        self._require_known_isin(str_body, str_isin=str_isin)
+        dict_row = _flatten(json.loads(str_body, parse_float=Decimal))
+        self._require_same_isin(dict_row, str_isin=str_isin)
+        self._require_fields(dict_row, str_isin=str_isin)
+        return dict_row
+
+    def _require_known_isin(self, str_body: str, *, str_isin: str) -> None:
+        """Refuse an empty answer, B3's way of saying it does not know the ISIN.
+
+        Parameters
+        ----------
+        str_body : str
+            The answer.
+        str_isin : str
+            The ISIN asked for.
+
+        Raises
+        ------
+        ValueError
+            If the answer is blank.
+        """
         if not str_body.strip():
             raise ValueError(f"{self.str_source_key}: B3 does not know the ISIN {str_isin}")
-        dict_row = _flatten(json.loads(str_body, parse_float=Decimal))
+
+    def _require_same_isin(self, dict_row: dict[str, object], *, str_isin: str) -> None:
+        """Refuse an answer about another ISIN.
+
+        Parameters
+        ----------
+        dict_row : dict of {str: object}
+            The flattened answer.
+        str_isin : str
+            The ISIN asked for.
+
+        Raises
+        ------
+        ValueError
+            If they differ.
+        """
         if dict_row.get("ISIN") != str_isin:
             raise ValueError(
                 f"{self.str_source_key}: asked {str_isin}, B3 answered {dict_row.get('ISIN')}"
             )
+
+    def _require_fields(self, dict_row: dict[str, object], *, str_isin: str) -> None:
+        """Refuse an answer that lacks a required field.
+
+        Parameters
+        ----------
+        dict_row : dict of {str: object}
+            The flattened answer.
+        str_isin : str
+            The ISIN asked for.
+
+        Raises
+        ------
+        ValueError
+            Listing the missing fields.
+        """
         set_missing = set(self.cls_contract.tuple_required) - set(dict_row)
         if set_missing:
             raise ValueError(
                 f"{self.str_source_key}: {str_isin} lacks field(s) {sorted(set_missing)}"
             )
-        return dict_row

@@ -38,7 +38,7 @@ from opendata_b3._internal.config.contracts.market_files.updates_search_by_tradi
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils import http_downloader
 from opendata_b3._internal.utils.dtypes import apply_dtypes
-from opendata_b3._internal.utils.html_table import parse_html_tables
+from opendata_b3._internal.utils.html_table import HtmlTable, parse_html_tables
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,
@@ -46,7 +46,11 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter
-from opendata_b3._internal.utils.tabular_reader import ContractError, find_contract_problems
+from opendata_b3._internal.utils.tabular_reader import (
+    ContractError,
+    require_contract,
+)
+from opendata_b3._internal.utils.typing import type_checker
 
 
 SEARCH_BY_TRADING_SESSION_URL: str = (
@@ -59,6 +63,220 @@ _HEADER_TAIL: tuple[str, ...] = ("Data", "Atualização")
 _N_TABLES: int = 2
 _COLUMNS: tuple[str, ...] = UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES.tuple_required
 _ROW_WIDTH: int = 4
+
+
+@type_checker
+def _padded_header(table: HtmlTable) -> list[str]:
+    """Return the first row's texts without the blanks a wider row pads it with.
+
+    Parameters
+    ----------
+    table : HtmlTable
+        A table with at least one row.
+
+    Returns
+    -------
+    list of str
+        The header.
+    """
+    list_header = [c.str_text for c in table.list_rows[0]]
+    while list_header and not list_header[-1]:
+        list_header.pop()
+    return list_header
+
+
+@type_checker
+def _data_header(table: HtmlTable) -> list[str] | None:
+    """Return the header of a file table, or ``None`` for any other table.
+
+    Parameters
+    ----------
+    table : HtmlTable
+        A table of the page.
+
+    Returns
+    -------
+    list of str or None
+        The header.
+    """
+    list_header = _padded_header(table) if table.list_rows else []
+    bool_data = len(list_header) == _ROW_WIDTH and tuple(list_header[2:]) == _HEADER_TAIL
+    return list_header if bool_data else None
+
+
+@type_checker
+def _file_records(table: HtmlTable, *, str_title: str) -> list[list[str]]:
+    """Return one record per file row of a table.
+
+    Parameters
+    ----------
+    table : HtmlTable
+        A file table.
+    str_title : str
+        Its group title.
+
+    Returns
+    -------
+    list of list of str
+        Group, file name and update stamp.
+    """
+    return [
+        _file_record([cell.str_text for cell in row], int_row=int_row, str_title=str_title)
+        for int_row, row in enumerate(table.list_rows[1:], start=1)
+    ]
+
+
+@type_checker
+def _file_record(list_cells: list[str], *, int_row: int, str_title: str) -> list[str]:
+    """Check one file row.
+
+    Parameters
+    ----------
+    list_cells : list of str
+        Its cells.
+    int_row : int
+        Its position.
+    str_title : str
+        The group.
+
+    Returns
+    -------
+    list of str
+        Group, file name and update stamp.
+    """
+    _require_within_header(list_cells, int_row=int_row, str_title=str_title)
+    _require_name_and_stamp(list_cells, int_row=int_row, str_title=str_title)
+    return [str_title, list_cells[1], list_cells[3]]
+
+
+@type_checker
+def _require_within_header(list_cells: list[str], *, int_row: int, str_title: str) -> None:
+    """Refuse a row with text beyond the header.
+
+    Parameters
+    ----------
+    list_cells : list of str
+        Its cells.
+    int_row : int
+        Its position.
+    str_title : str
+        The group.
+
+    Raises
+    ------
+    ContractError
+        If it is wider.
+    """
+    if any(list_cells[_ROW_WIDTH:]):
+        raise ContractError([f"row {int_row} of {str_title!r} is wider than the header"])
+
+
+@type_checker
+def _require_name_and_stamp(list_cells: list[str], *, int_row: int, str_title: str) -> None:
+    """Refuse a row without a file name or a stamp.
+
+    Parameters
+    ----------
+    list_cells : list of str
+        Its cells.
+    int_row : int
+        Its position.
+    str_title : str
+        The group.
+
+    Raises
+    ------
+    ContractError
+        If either is blank.
+    """
+    if not list_cells[1] or not list_cells[3]:
+        raise ContractError([f"row {int_row} of {str_title!r} has a blank file name or stamp"])
+
+
+@type_checker
+def _warn_if_empty(list_rows: list[list[str]], *, str_title: str, cls_logger: LogEmitter) -> None:
+    """Warn about a file table without rows.
+
+    Parameters
+    ----------
+    list_rows : list of list of str
+        The table's records.
+    str_title : str
+        The group.
+    cls_logger : LogEmitter
+        Where to warn.
+    """
+    if not list_rows:
+        cls_logger.log_message(
+            f"{_SOURCE_KEY}: table {str_title!r} lists no file rows", str_level="warning"
+        )
+
+
+@type_checker
+def _require_tables(int_tables: int) -> None:
+    """Refuse a page without the expected file tables.
+
+    Parameters
+    ----------
+    int_tables : int
+        File tables found.
+
+    Raises
+    ------
+    ContractError
+        If the number differs.
+    """
+    if int_tables != _N_TABLES:
+        raise ContractError(
+            [
+                f"expected {_N_TABLES} tables with the header tail {list(_HEADER_TAIL)}, "
+                f"found {int_tables}"
+            ]
+        )
+
+
+@type_checker
+def _require_file_rows(list_records: list[list[str]]) -> None:
+    """Refuse tables that list no file at all.
+
+    Parameters
+    ----------
+    list_records : list of list of str
+        The records.
+
+    Raises
+    ------
+    ContractError
+        If there is none.
+    """
+    if not list_records:
+        raise ContractError(["both tables are present but list no file rows"])
+
+
+@type_checker
+def _iso_stamps(series_stamps: pd.Series) -> pd.Series:
+    """Rewrite ``dd/mm/yy HH:MM`` stamps as ISO.
+
+    Parameters
+    ----------
+    series_stamps : pandas.Series
+        The stamp column.
+
+    Returns
+    -------
+    pandas.Series
+        ISO text.
+
+    Raises
+    ------
+    ContractError
+        If a value has another shape.
+    """
+    series_ts = pd.to_datetime(series_stamps, format="%d/%m/%y %H:%M", errors="coerce")
+    if series_ts.isna().any():
+        str_bad = series_stamps[series_ts.isna()].iloc[0]
+        raise ContractError([f"ATUALIZACAO is not dd/mm/yy HH:MM: {str_bad!r}"])
+    return series_ts.dt.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
@@ -146,55 +364,21 @@ class UpdatesSearchByTradingSessionUpdateTimeSeriesReader(IngestionReader):
             ``Atualização`` is not ``dd/mm/yy HH:MM``, or the frame violates the contract.
         """
         cls_logger = cls_logger if cls_logger is not None else LogEmitter()
+        list_tables = [
+            (list_header, table)
+            for table in parse_html_tables(str_html)
+            if (list_header := _data_header(table)) is not None
+        ]
         list_records: list[list[str]] = []
-        int_tables = 0
-        for table in parse_html_tables(str_html):
-            if not table.list_rows:
-                continue
-            list_header = [c.str_text for c in table.list_rows[0]]
-            # rows are padded to the widest one: a wider row leaves blanks after the header
-            while list_header and not list_header[-1]:
-                list_header.pop()
-            if len(list_header) != _ROW_WIDTH or tuple(list_header[2:]) != _HEADER_TAIL:
-                continue
-            int_tables += 1
-            int_before = len(list_records)
-            for int_row, row in enumerate(table.list_rows[1:], start=1):
-                list_cells = [cell.str_text for cell in row]
-                if any(list_cells[_ROW_WIDTH:]):
-                    raise ContractError(
-                        [f"row {int_row} of {list_header[0]!r} is wider than the header"]
-                    )
-                if not list_cells[1] or not list_cells[3]:
-                    raise ContractError(
-                        [f"row {int_row} of {list_header[0]!r} has a blank file name or stamp"]
-                    )
-                list_records.append([list_header[0], list_cells[1], list_cells[3]])
-            if len(list_records) == int_before:
-                cls_logger.log_message(
-                    f"{_SOURCE_KEY}: table {list_header[0]!r} lists no file rows",
-                    str_level="warning",
-                )
-        if int_tables != _N_TABLES:
-            raise ContractError(
-                [
-                    f"expected {_N_TABLES} tables with the header tail {list(_HEADER_TAIL)}, "
-                    f"found {int_tables}"
-                ]
-            )
-        if not list_records:
-            raise ContractError(["both tables are present but list no file rows"])
+        for list_header, table in list_tables:
+            list_rows = _file_records(table, str_title=list_header[0])
+            _warn_if_empty(list_rows, str_title=list_header[0], cls_logger=cls_logger)
+            list_records.extend(list_rows)
+        _require_tables(len(list_tables))
+        _require_file_rows(list_records)
         df_raw = pd.DataFrame(list_records, columns=list(_COLUMNS), dtype=object)
-        ser_ts = pd.to_datetime(df_raw["ATUALIZACAO"], format="%d/%m/%y %H:%M", errors="coerce")
-        if ser_ts.isna().any():
-            str_bad = df_raw["ATUALIZACAO"][ser_ts.isna()].iloc[0]
-            raise ContractError([f"ATUALIZACAO is not dd/mm/yy HH:MM: {str_bad!r}"])
-        df_raw["ATUALIZACAO"] = ser_ts.dt.strftime("%Y-%m-%d %H:%M:%S")
-        list_problems = find_contract_problems(
-            df_raw, cls_contract=UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES
-        )
-        if list_problems:
-            raise ContractError(list_problems)
+        df_raw["ATUALIZACAO"] = _iso_stamps(df_raw["ATUALIZACAO"])
+        require_contract(df_raw, cls_contract=UPDATES_SEARCH_BY_TRADING_SESSION_UPDATE_TIME_SERIES)
         return apply_dtypes(
             df_raw,
             dict_dtypes={"INFERIDO_GRUPO": "str", "ARQUIVOS_CLEARING_B3": "str"},

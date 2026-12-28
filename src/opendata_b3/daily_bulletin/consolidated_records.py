@@ -50,14 +50,16 @@ def correct_maximum(
         when an input is missing, zero or negative, or the result breaks
         ``dec_min <= dec_avg <= result`` (``dec_avg`` within a 0.000001 tolerance).
     """
-    if dec_min is None or dec_avg is None or dec_max is None:
-        return None
-    if dec_min <= 0 or dec_avg <= 0 or dec_max <= 0:
+    if (
+        dec_min is None
+        or dec_avg is None
+        or dec_max is None
+        or min(dec_min, dec_avg, dec_max) <= 0
+    ):
         return None
     dec_fixed = dec_max / _SCALE if dec_max / _SCALE >= dec_min else dec_max
-    if dec_min - _TOLERANCE <= dec_avg <= dec_fixed + _TOLERANCE and dec_min <= dec_fixed:
-        return dec_fixed
-    return None
+    bool_holds = dec_min - _TOLERANCE <= dec_avg <= dec_fixed + _TOLERANCE
+    return dec_fixed if bool_holds and dec_min <= dec_fixed else None
 
 
 class BdiConsolidatedRecordsReader(_BaseBdiReader):

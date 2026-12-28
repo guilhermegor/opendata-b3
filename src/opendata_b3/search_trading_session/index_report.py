@@ -18,20 +18,33 @@ The download, the nested ZIP and the choice among snapshots are inherited from
 way). The base's instrument projection is unused; ``read`` is replaced because this message has
 three row tags and declares a message count (``TtlNbOfMsg`` = 1) that is not a record count — a
 truncated file fails at the XML parser instead, since it cannot close its elements.
+
+``_BLOCKS``: The three repeating blocks of <IndxRpt>, in catalog order (items 2.0, 3.0, 4.0).
+
+``_AMOUNTS``: Amounts whose currency is an attribute of the element (every one carries Ccy="BRL"
+live).
+
+``_PATHS``: Column -> alternative block-relative paths. IndxInf nests the security fields under
+SctyInf, IOPVInf and BDRInf hold them directly (and IndxInf's SttlmVal sits outside SctyInf), so
+each column lists both spellings and the first that resolves wins.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pandas as pd
 
 from opendata_b3._internal.config.contracts.search_trading_session.index_report import INDEX_REPORT
 from opendata_b3._internal.utils import http_downloader
+from opendata_b3._internal.utils.dtypes import convert_columns
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,
     stamp_provenance,
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
+from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3._internal.utils.xml_reader import XmlLayout, read_xml
 from opendata_b3.search_trading_session._base_instruments_file_reader import (
     _DISTRIBUTION_NAME,
@@ -40,10 +53,8 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 
 
-# The three repeating blocks of <IndxRpt>, in catalog order (items 2.0, 3.0, 4.0).
 _BLOCKS: tuple[str, ...] = ("IndxInf", "IOPVInf", "BDRInf")
 
-# Amounts whose currency is an attribute of the element (every one carries Ccy="BRL" live).
 _AMOUNTS: dict[str, str] = {
     "OPNG_PRIC": "OpngPric",
     "MIN_PRIC": "MinPric",
@@ -56,9 +67,6 @@ _AMOUNTS: dict[str, str] = {
     "REF_PRIC": "RefPric",
 }
 
-# Column -> alternative block-relative paths. IndxInf nests the security fields under SctyInf,
-# IOPVInf and BDRInf hold them directly (and IndxInf's SttlmVal sits outside SctyInf), so each
-# column lists both spellings and the first that resolves wins.
 _PATHS: dict[str, tuple[str, ...]] = {
     "TCKR_SYMB": ("SctyInf/SctyId/TckrSymb", "SctyId/TckrSymb"),
     "OTHR_ID": ("SctyInf/FinInstrmId/OthrId/Id", "FinInstrmId/OthrId/Id"),
@@ -81,6 +89,29 @@ _DECIMAL_COLS: tuple[str, ...] = (
     "FLNG_SHRS_NB",
     "STBL_SHRS_NB",
 )
+
+
+@type_checker
+def _require_records(df_all: pd.DataFrame, *, str_name: str) -> None:
+    """Refuse a file without any record block.
+
+    Parameters
+    ----------
+    df_all : pandas.DataFrame
+        The stacked rows.
+    str_name : str
+        The XML's name.
+
+    Raises
+    ------
+    ValueError
+        If it is empty.
+    """
+    if df_all.empty:
+        raise ValueError(
+            f"{str_name} holds no IndxInf, IOPVInf or BDRInf record "
+            "(the catalog declares each block [1..*])"
+        )
 
 
 class IndexReportReader(_BaseInstrumentsFileReader):
@@ -155,36 +186,7 @@ class IndexReportReader(_BaseInstrumentsFileReader):
                 f"downloaded {self.str_source_key} from {str_url}", str_level="info"
             )
             path_xml = self._locate_xml(path_download, path_dir=path_dir)
-            list_frames = []
-            for str_block in _BLOCKS:
-                df_block = read_xml(
-                    path_xml,
-                    cls_layout=XmlLayout(
-                        str_row_tag=str_block,
-                        dict_paths=self.dict_paths,
-                        dict_scalars={"TRAD_DT": "TradDt/Dt"},
-                    ),
-                    dict_dtypes=self.dict_dtypes,
-                    cls_contract=self.cls_contract,
-                    list_date_cols=self.list_all_date_cols,
-                    list_decimal_cols=self.list_decimal_cols,
-                )
-                df_block.insert(
-                    0, "BLK_NM", pd.Series(str_block, index=df_block.index, dtype="string")
-                )
-                list_frames.append(df_block)
-            df_all = pd.concat(list_frames, ignore_index=True)
-            if df_all.empty:
-                raise ValueError(
-                    f"{path_xml.name} holds no IndxInf, IOPVInf or BDRInf record "
-                    "(the catalog declares each block [1..*])"
-                )
-            # concat pads a block's missing column with float NaN (or an all-float column when a
-            # whole block is absent); restore the one null marker apply_dtypes uses for Decimal.
-            for str_col in self.list_decimal_cols:
-                df_all[str_col] = (
-                    df_all[str_col].astype(object).map(lambda val: pd.NA if pd.isna(val) else val)
-                )
+            df_all = self._read_blocks(path_xml)
             return stamp_provenance(
                 df_all,
                 str_url=str_url,
@@ -192,3 +194,64 @@ class IndexReportReader(_BaseInstrumentsFileReader):
                 str_content_hash=hash_artifact(path_download),
                 str_package_version=resolve_package_version(_DISTRIBUTION_NAME),
             )
+
+    def _read_blocks(self, path_xml: Path) -> pd.DataFrame:
+        """Read the three record blocks and stack them.
+
+        ``concat`` pads a block's missing column with float NaN (or an all-float column when a
+        whole block is absent), so the one null marker ``apply_dtypes`` uses for Decimal is
+        restored.
+
+        Parameters
+        ----------
+        path_xml : pathlib.Path
+            The XML.
+
+        Returns
+        -------
+        pandas.DataFrame
+            The stacked rows.
+        """
+        df_all = pd.concat(
+            [self._read_block(path_xml, str_block=str_block) for str_block in _BLOCKS],
+            ignore_index=True,
+        )
+        _require_records(df_all, str_name=path_xml.name)
+        convert_columns(
+            df_all,
+            list_cols=list(self.list_decimal_cols),
+            fn_convert=lambda series: series.astype(object).map(
+                lambda val: pd.NA if pd.isna(val) else val
+            ),
+        )
+        return df_all
+
+    def _read_block(self, path_xml: Path, *, str_block: str) -> pd.DataFrame:
+        """Read one record block, labelled in ``BLK_NM``.
+
+        Parameters
+        ----------
+        path_xml : pathlib.Path
+            The XML.
+        str_block : str
+            The record tag.
+
+        Returns
+        -------
+        pandas.DataFrame
+            The rows.
+        """
+        df_block = read_xml(
+            path_xml,
+            cls_layout=XmlLayout(
+                str_row_tag=str_block,
+                dict_paths=self.dict_paths,
+                dict_scalars={"TRAD_DT": "TradDt/Dt"},
+            ),
+            dict_dtypes=self.dict_dtypes,
+            cls_contract=self.cls_contract,
+            list_date_cols=self.list_all_date_cols,
+            list_decimal_cols=self.list_decimal_cols,
+        )
+        df_block.insert(0, "BLK_NM", pd.Series(str_block, index=df_block.index, dtype="string"))
+        return df_block

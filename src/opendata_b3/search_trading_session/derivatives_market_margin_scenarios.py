@@ -19,12 +19,29 @@ from decimal import Decimal
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_margin_scenarios import (  # noqa: E501
     DERIVATIVES_MARKET_MARGIN_SCENARIOS,
 )
+from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 
 
 _AMOUNT_INDEXES: tuple[int, ...] = (4, 5, 6, 7)
 _AMOUNT_DECIMALS: int = 4
+
+
+@type_checker
+def _scale_amounts(list_fields: list[str]) -> None:
+    """Write the implied-decimal amounts with their point, in place.
+
+    ``int()`` comes first, so a malformed amount fails here and not downstream.
+
+    Parameters
+    ----------
+    list_fields : list of str
+        A body record.
+    """
+    for int_idx in _AMOUNT_INDEXES:
+        dec_val = Decimal(int(list_fields[int_idx])).scaleb(-_AMOUNT_DECIMALS)
+        list_fields[int_idx] = f"{dec_val:.{_AMOUNT_DECIMALS}f}"
 
 
 class DerivativesMarketMarginScenariosReader(_BasePregaoTextReader):
@@ -106,15 +123,25 @@ class DerivativesMarketMarginScenariosReader(_BasePregaoTextReader):
         ValueError
             If an amount is not a signed integer, besides the base's own checks.
         """
-        sep = self.str_csv_sep
-        list_out = []
-        for str_line in str_text.split("\n"):
-            list_fields = str_line.removesuffix("\r").split(sep)
-            if list_fields[0] == self.str_body_type and len(list_fields) == len(self.list_columns):
-                list_fields[1] = list_fields[1].strip()
-                for int_idx in _AMOUNT_INDEXES:
-                    # int() first, so a malformed amount fails here and not downstream.
-                    dec_val = Decimal(int(list_fields[int_idx])).scaleb(-_AMOUNT_DECIMALS)
-                    list_fields[int_idx] = f"{dec_val:.{_AMOUNT_DECIMALS}f}"
-            list_out.append(sep.join(list_fields))
+        list_out = [self._fix_line(str_line) for str_line in str_text.split("\n")]
         return super()._to_csv("\n".join(list_out))
+
+    def _fix_line(self, str_line: str) -> str:
+        """Scale the amounts of a body record and leave any other line for the base to judge.
+
+        Parameters
+        ----------
+        str_line : str
+            One line.
+
+        Returns
+        -------
+        str
+            The line.
+        """
+        sep = self.str_csv_sep
+        list_fields = str_line.removesuffix("\r").split(sep)
+        if list_fields[0] == self.str_body_type and len(list_fields) == len(self.list_columns):
+            list_fields[1] = list_fields[1].strip()
+            _scale_amounts(list_fields)
+        return sep.join(list_fields)

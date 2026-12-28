@@ -3,6 +3,9 @@
 Both carry a ``FeeUnitCostRpt`` whose ``FeeInstrmInf`` records price one instrument group: the
 exchange and registration unit costs, split by day-trade and transaction type. They differ only
 in file code and cadence (``DI`` daily, ``UN`` monthly), so the columns live here once.
+
+``STRTGY_LEG_CD``: Present on most records of the live file but absent from the official
+layout.
 """
 
 from __future__ import annotations
@@ -25,7 +28,6 @@ _PATHS: dict[str, tuple[str, ...]] = {
     "XPRTN_CD": (f"{_ATTRS}/XprtnCd",),
     "DAY_TRAD_IND": ("TradInf/DayTradInd",),
     "TRAD_TX_TP": ("TradInf/TradTxTp",),
-    # Present on most records of the live file but absent from the official layout.
     "STRTGY_LEG_CD": ("TradInf/StrtgyLegCd",),
     "BACEN_AUCTN_IND": ("BacenAuctnDtls/BacenAuctnInd",),
 }

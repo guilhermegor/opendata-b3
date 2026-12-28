@@ -5,6 +5,9 @@ One record per indicator and session date, fixed-width (109 characters), laid ou
 ``VALOR_DO_INDICADOR_NA_DATA`` is the signed digits divided by ``10 **
 NUMERO_DE_DECIMAIS_DO_VALOR``, as an exact :class:`~decimal.Decimal`. The file holds the previous
 session too, so ``DATA_DE_GERACAO_DO_ARQUIVO`` may carry two dates.
+
+A record is 109 characters in B3's layout: 73 of fields and a 36-character filler. The value
+field holds 24 digits, and B3 documents 00 to 11 decimal places.
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ from __future__ import annotations
 from opendata_b3._internal.config.contracts.search_trading_session.derivatives_market_economic_agricultural_indicators import (  # noqa: E501
     DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS,
 )
+from opendata_b3._internal.utils.typing import type_checker
 from opendata_b3.search_trading_session._base_pregao_fixed_width_reader import (
     _BasePregaoFixedWidthReader,
     _insert_decimal_point,
@@ -19,13 +23,82 @@ from opendata_b3.search_trading_session._base_pregao_fixed_width_reader import (
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 
 
-_RECORD_WIDTH = 109  # B3 layout: 73 field characters + a 36-character filler
+_RECORD_WIDTH = 109
 _FIELDS_WIDTH = 73
-_MAX_DECIMALS = 24  # the value field holds 24 digits; B3 documents 00-11
+_MAX_DECIMALS = 24
+
+
+@type_checker
+def _require_record_width(str_line: str, *, int_row: int) -> None:
+    """Refuse a line of another width.
+
+    Parameters
+    ----------
+    str_line : str
+        The line.
+    int_row : int
+        Its number.
+
+    Raises
+    ------
+    ValueError
+        If the width differs.
+    """
+    if len(str_line) != _RECORD_WIDTH:
+        raise ValueError(f"line {int_row}: {len(str_line)} chars, layout needs {_RECORD_WIDTH}")
+
+
+@type_checker
+def _require_places_number(str_places: str, *, int_row: int) -> None:
+    """Refuse a decimals count that is not digits.
+
+    Parameters
+    ----------
+    str_places : str
+        The text.
+    int_row : int
+        Line number.
+
+    Raises
+    ------
+    ValueError
+        If it is not ASCII digits.
+    """
+    if not str_places.isascii() or not str_places.isdigit():
+        raise ValueError(
+            f"line {int_row}: NUMERO_DE_DECIMAIS_DO_VALOR not numeric: {str_places!r}"
+        )
+
+
+@type_checker
+def _require_places_fit(str_places: str, *, int_row: int) -> None:
+    """Refuse more decimals than the value has digits.
+
+    Parameters
+    ----------
+    str_places : str
+        The count.
+    int_row : int
+        Line number.
+
+    Raises
+    ------
+    ValueError
+        If it exceeds the value digits.
+    """
+    if int(str_places) > _MAX_DECIMALS:
+        raise ValueError(
+            f"line {int_row}: NUMERO_DE_DECIMAIS_DO_VALOR {str_places} exceeds the "
+            f"{_MAX_DECIMALS} value digits"
+        )
 
 
 class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidthReader):
     """Reader for the economic and agricultural indicators file of a trading session.
+
+    ``tuple_fields``: (column, start, end), 1-based inclusive. The document's 25-wide value field
+    is split in sign (47) + 24 digits (48-71) so the base folds the sign; the filler (74-109) is
+    skipped (the width check lives in _parse_line, which trims it before the base slices).
 
     Parameters
     ----------
@@ -42,9 +115,6 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
 
     str_source_key = "derivatives_market_economic_agricultural_indicators"
     cls_contract = DERIVATIVES_MARKET_ECONOMIC_AGRICULTURAL_INDICATORS
-    # (column, start, end), 1-based inclusive. The document's 25-wide value field is split in
-    # sign (47) + 24 digits (48-71) so the base folds the sign; the filler (74-109) is skipped
-    # (the width check lives in _parse_line, which trims it before the base slices).
     tuple_fields = (
         ("IDENTIFICACAO_DA_TRANSACAO", 1, 6),
         ("COMPLEMENTO_DA_TRANSACAO", 7, 9),
@@ -56,9 +126,7 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
         ("VALOR_DO_INDICADOR_NA_DATA", 48, 71),
         ("NUMERO_DE_DECIMAIS_DO_VALOR", 72, 73),
     )
-    dict_implied_decimals = {
-        "VALOR_DO_INDICADOR_NA_DATA": 0
-    }  # real scale is per row, see _parse_line
+    dict_implied_decimals = {"VALOR_DO_INDICADOR_NA_DATA": 0}
     dict_signs = {"VALOR_DO_INDICADOR_NA_DATA": "SINAL_DO_VALOR_DO_INDICADOR_NA_DATA"}
     dict_dtypes = {
         "IDENTIFICACAO_DA_TRANSACAO": "string",
@@ -73,6 +141,9 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
 
     def _parse_line(self, str_line: str, *, int_row: int, list_out_cols: list[str]) -> list[str]:
         """Slice one record, fold the sign, then apply the record's own decimal count.
+
+        The base, given 0 implied places, returns ``-`` or nothing followed by bare digits (no
+        ``+``, no point), so the per-row scale is applied here in one further pass.
 
         Parameters
         ----------
@@ -94,26 +165,14 @@ class DerivativesMarketEconomicAgriculturalIndicatorsReader(_BasePregaoFixedWidt
             If the line has the wrong width, the value/sign is malformed or the decimal count is
             not numeric.
         """
-        if len(str_line) != _RECORD_WIDTH:
-            raise ValueError(
-                f"line {int_row}: {len(str_line)} chars, layout needs {_RECORD_WIDTH}"
-            )
+        _require_record_width(str_line, int_row=int_row)
         list_cells = super()._parse_line(
             str_line[:_FIELDS_WIDTH], int_row=int_row, list_out_cols=list_out_cols
         )
         dict_cells = dict(zip(list_out_cols, list_cells, strict=True))
         str_places = dict_cells["NUMERO_DE_DECIMAIS_DO_VALOR"]
-        if not str_places.isascii() or not str_places.isdigit():
-            raise ValueError(
-                f"line {int_row}: NUMERO_DE_DECIMAIS_DO_VALOR not numeric: {str_places!r}"
-            )
-        if int(str_places) > _MAX_DECIMALS:
-            raise ValueError(
-                f"line {int_row}: NUMERO_DE_DECIMAIS_DO_VALOR {str_places} exceeds the "
-                f"{_MAX_DECIMALS} value digits"
-            )
-        # the base, with 0 implied places, returns "-"? + bare digits (no "+", no "."), so the
-        # per-row scale is applied here in a single further pass
+        _require_places_number(str_places, int_row=int_row)
+        _require_places_fit(str_places, int_row=int_row)
         str_value = dict_cells["VALOR_DO_INDICADOR_NA_DATA"]
         str_sign = "-" if str_value.startswith("-") else ""
         dict_cells["VALOR_DO_INDICADOR_NA_DATA"] = str_sign + _insert_decimal_point(

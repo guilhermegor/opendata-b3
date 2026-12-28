@@ -174,7 +174,7 @@ def test_each_job_is_evaluated_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
     cls_gate.job_states(dict_jobs, dict_context=_DICT_PR)
 
-    assert len(list_calls) == 12
+    assert len(list_calls) == len(dict_jobs)
 
 
 def test_jobs_that_need_each_other_are_unknown() -> None:

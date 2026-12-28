@@ -10,12 +10,14 @@ cells.
 from __future__ import annotations
 
 import datetime
+import io
 from pathlib import Path
-import zipfile
 
+from _fakes import run_all, zip_bytes
 import openpyxl
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.warranties import (
@@ -70,15 +72,27 @@ def _page(
     )
 
 
-def _workbook(path_xlsx: Path, *, str_sheet: str = "Títulos Públicos Federais") -> None:
+def _workbook_bytes(*, str_sheet: str = "Títulos Públicos Federais") -> bytes:
+    """Build the sovereign bonds workbook.
+
+    Parameters
+    ----------
+    str_sheet : str
+        Name of the data sheet.
+
+    Returns
+    -------
+    bytes
+        The XLSX file.
+    """
     cls_wb = openpyxl.Workbook()
     cls_ws = cls_wb.active
     cls_ws.title = str_sheet
-    cls_ws.append(_HEADER)
-    for list_row in _ROWS:
-        cls_ws.append(list_row)
+    run_all(map(cls_ws.append, [_HEADER, *_ROWS]))
     cls_wb.create_sheet("Títulos Internacionais").append(["Identificador do Instrumento"])
-    cls_wb.save(path_xlsx)
+    cls_buffer = io.BytesIO()
+    cls_wb.save(cls_buffer)
+    return cls_buffer.getvalue()
 
 
 def _fake_downloads(
@@ -87,22 +101,14 @@ def _fake_downloads(
     str_sheet: str = "Títulos Públicos Federais",
     n_xlsx: int = 1,
 ) -> list[str]:
-    list_urls: list[str] = []
-
-    def _fake(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        list_urls.append(str_url)
-        if str_url == WARRANTIES_PAGE_URL:
-            path_dest.write_text(_page(), encoding="utf-8")
-            return path_dest
-        path_book = path_dest.parent / "book.xlsx"
-        _workbook(path_book, str_sheet=str_sheet)
-        with zipfile.ZipFile(path_dest, "w") as cls_zip:
-            for idx in range(n_xlsx):
-                cls_zip.write(path_book, f"book{idx}.xlsx")
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
-    return list_urls
+    bytes_book = _workbook_bytes(str_sheet=str_sheet)
+    bytes_zip = zip_bytes({f"book{idx}.xlsx": bytes_book for idx in range(n_xlsx)})
+    return serve(
+        monkeypatch,
+        fn_body=lambda str_url: (
+            _page().encode("utf-8") if str_url == WARRANTIES_PAGE_URL else bytes_zip
+        ),
+    )
 
 
 def _sheet(**kwargs: list[object]) -> pd.DataFrame:
@@ -144,8 +150,17 @@ def test_zip_link_ambiguous_raises() -> None:
         find_workbook_zip_url(str_html, str_page_url=WARRANTIES_PAGE_URL)
 
 
-def test_normalize_cleans_whitespace_and_parses_both_date_forms() -> None:
-    """Tab-prefixed IDs, padded subtypes and Excel-or-text dates all come out clean."""
+@pytest.fixture
+def df_out_normalize_cleans_whitespace_and_parses_both() -> pd.DataFrame:
+    """Arrange the case below.
+
+    Tab-prefixed IDs, padded subtypes and Excel-or-text dates all come out clean.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     df_raw = _sheet(
         ID=["\t\n200002155430", "10"],
         Ativo=["A", "B "],
@@ -156,7 +171,15 @@ def test_normalize_cleans_whitespace_and_parses_both_date_forms() -> None:
             "Vencimento": ["15/05/2027", "2028-02-15 00:00:00"],
         },
     )
-    df_out = normalize_sheet(df_raw)
+    return normalize_sheet(df_raw)
+
+
+def test_normalize_cleans_whitespace_and_parses_both_date_keeps_the_column_order(
+    df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
+) -> None:
+    """Normalize cleans whitespace and parses both date keeps the column order."""
+    df_out = df_out_normalize_cleans_whitespace_and_parses_both
+
     assert list(df_out.columns) == [
         "ID",
         "ATIVO",
@@ -165,9 +188,28 @@ def test_normalize_cleans_whitespace_and_parses_both_date_forms() -> None:
         "IDENTIFICADOR_DA_GARANTIA",
         "VENCIMENTO",
     ]
-    assert df_out["ID"].tolist() == ["200002155430", "10"]
-    assert df_out["SUB_TIPO"].tolist() == ["NTN-B", "LTN"]
-    assert df_out["ATIVO"].tolist() == ["A", "B"]
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("ID", ["200002155430", "10"]), ("SUB_TIPO", ["NTN-B", "LTN"]), ("ATIVO", ["A", "B"])],
+)
+def test_normalize_cleans_whitespace_and_parses_both_date_forms_reads_each_column_as_sent(
+    df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
+) -> None:
+    """Normalize cleans whitespace and parses both date forms reads each column as sent."""
+    df_out = df_out_normalize_cleans_whitespace_and_parses_both
+    assert df_out[str_col].tolist() == expected
+
+
+def test_read_vencimento_is_datetime_date_2027_5_15(
+    df_out_normalize_cleans_whitespace_and_parses_both: pd.DataFrame,
+) -> None:
+    """Read vencimento is datetime date 2027 5 15."""
+    df_out = df_out_normalize_cleans_whitespace_and_parses_both
     assert df_out["VENCIMENTO"].tolist() == [
         datetime.date(2027, 5, 15),
         datetime.date(2028, 2, 15),
@@ -188,14 +230,33 @@ def test_normalize_keeps_repeated_entries() -> None:
             },
         )
     )
-    assert len(df_out) == 2
+    int_rows_given_with_a_repeated_id = 2
+    assert len(df_out) == int_rows_given_with_a_repeated_id
 
 
-def test_normalize_keeps_a_column_b3_adds_as_text() -> None:
-    """An added column does not break the read and is not dropped."""
-    df_out = normalize_sheet(_sheet().assign(**{"Preço Unitário": [" 1,5 "]}).astype("string"))
+@pytest.fixture
+def df_out() -> pd.DataFrame:
+    """Arrange this case: an added column does not break the read and is not dropped.
 
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return normalize_sheet(_sheet().assign(**{"Preço Unitário": [" 1,5 "]}).astype("string"))
+
+
+def test_normalize_keeps_a_column_b3_adds_as_text_preco_unitario_is_1_5(
+    df_out: pd.DataFrame,
+) -> None:
+    """Normalize keeps a column b3 adds as text preco unitario is 1 5."""
     assert df_out["PRECO_UNITARIO"].tolist() == ["1,5"]
+
+
+def test_normalize_keeps_a_column_b3_adds_as_text_preco_unitario_is_typed_string(
+    df_out: pd.DataFrame,
+) -> None:
+    """Normalize keeps a column b3 adds as text preco unitario is typed string."""
     assert df_out["PRECO_UNITARIO"].dtype == "string"
 
 
@@ -223,18 +284,86 @@ def test_normalize_rejects_an_impossible_day_first_date() -> None:
         normalize_sheet(_sheet(Vencimento=["31/02/2027"]))
 
 
-def test_read_downloads_page_then_zip_and_stamps_provenance(
+@pytest.fixture
+def arranged_read_downloads_page_then_zip_and(
     monkeypatch: pytest.MonkeyPatch, *, tmp_path: Path
-) -> None:
-    """``read`` follows the page link, reads the sheet and keeps the raw files on request."""
+) -> tuple:
+    """Arrange the case below.
+
+    ``read`` follows the page link, reads the sheet and keeps the raw files on request.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        list_urls, df_out, as arranged.
+    """
     list_urls = _fake_downloads(monkeypatch)
     df_out = WarrantiesBrSovereignBondsReader(path_raw=tmp_path).read()
+    return list_urls, df_out
+
+
+def test_read_downloads_the_page_then_the_zip(
+    arranged_read_downloads_page_then_zip_and: tuple,
+) -> None:
+    """Read downloads the page then the zip."""
+    list_urls, _ = arranged_read_downloads_page_then_zip_and
+
     assert list_urls == [WARRANTIES_PAGE_URL, _ZIP_URL]
+
+
+def test_read_returns_one_row_per_workbook_row(
+    arranged_read_downloads_page_then_zip_and: tuple,
+) -> None:
+    """Read returns one row per workbook row."""
+    _, df_out = arranged_read_downloads_page_then_zip_and
+
     assert len(df_out) == len(_ROWS)
+
+
+def test_read_downloads_page_then_zip_and_stamps_provenance_id_is_200002155430(
+    arranged_read_downloads_page_then_zip_and: tuple,
+) -> None:
+    """Read downloads page then zip and stamps provenance id is 200002155430."""
+    _, df_out = arranged_read_downloads_page_then_zip_and
     assert df_out["ID"].tolist()[1] == "200002155430"
+
+
+def test_read_downloads_page_then_zip_and_stamps_vencimento_is_datetime_date_2027_5_15(
+    arranged_read_downloads_page_then_zip_and: tuple,
+) -> None:
+    """Read downloads page then zip and stamps vencimento is datetime date 2027 5 15."""
+    _, df_out = arranged_read_downloads_page_then_zip_and
     assert df_out["VENCIMENTO"].tolist()[1] == datetime.date(2027, 5, 15)
+
+
+def test_read_downloads_page_then_zip_and_stamps_provenance_stamps_the_url(
+    arranged_read_downloads_page_then_zip_and: tuple,
+) -> None:
+    """Read downloads page then zip and stamps provenance stamps the url."""
+    _, df_out = arranged_read_downloads_page_then_zip_and
+
     assert (df_out["url"] == _ZIP_URL).all()
+
+
+def test_read_downloads_page_then_zip_and_stamps_provenance_stamps_the_source_key(
+    arranged_read_downloads_page_then_zip_and: tuple,
+) -> None:
+    """Read downloads page then zip and stamps provenance stamps the source key."""
+    _, df_out = arranged_read_downloads_page_then_zip_and
+
     assert df_out["source_key"].iloc[0] == "warranties_br_sovereign_bonds"
+
+
+@pytest.mark.usefixtures("arranged_read_downloads_page_then_zip_and")
+def test_read_keeps_the_downloaded_page(tmp_path: Path) -> None:
+    """Read keeps the downloaded page."""
     assert (tmp_path / "warranties_br_sovereign_bonds_page.html").exists()
 
 

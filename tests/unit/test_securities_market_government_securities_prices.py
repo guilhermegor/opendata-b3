@@ -9,10 +9,11 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
+import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import securities_market_government_securities_prices as m
 from opendata_b3.search_trading_session.securities_market_government_securities_prices import (
@@ -46,18 +47,38 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, list_records: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("PU261208.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
-def test_build_url_uses_two_digit_year_date() -> None:
-    """The URL names ``PU`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
-    str_url = SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).build_url()
+@pytest.fixture
+def str_url_build_url_uses_two_digit_year() -> str:
+    """Arrange the case below.
+
+    The URL names ``PU`` + yymmdd + ``.ex_`` under the pregao download endpoint.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).build_url()
+
+
+def test_build_url_uses_two_digit_year_date_ending_in_filelist_pu261208_ex(
+    str_url_build_url_uses_two_digit_year: str,
+) -> None:
+    """Build url uses two digit year date ending in filelist pu261208 ex."""
+    str_url = str_url_build_url_uses_two_digit_year
 
     assert str_url.endswith("?filelist=PU261208.ex_")
+
+
+def test_build_url_is_under_the_pregao_download_base(
+    str_url_build_url_uses_two_digit_year: str,
+) -> None:
+    """Build url is under the pregao download base."""
+    str_url = str_url_build_url_uses_two_digit_year
+
     assert m.PREGAO_DOWNLOAD_BASE in str_url
 
 
@@ -67,20 +88,100 @@ def test_build_url_without_date_raises() -> None:
         SecuritiesMarketGovernmentSecuritiesPricesReader().build_url()
 
 
-def test_read_types_every_column_and_keeps_scale(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Prices are Decimals with 8 places; codes keep their text; dates are dates."""
-    _serve(monkeypatch, list_records=[_HEADER, *_LINES])
+@pytest.fixture
+def df_out_read_types_every_column_and_keeps(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
 
-    df_out = SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
+    Prices are Decimals with 8 places; codes keep their text; dates are dates.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _serve(monkeypatch, list_records=[_HEADER, *_LINES])
+    return SecuritiesMarketGovernmentSecuritiesPricesReader(date(2026, 12, 8)).read()
+
+
+def test_read_returns_one_row_per_line(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+) -> None:
+    """Read returns one row per line."""
+    df_out = df_out_read_types_every_column_and_keeps
 
     assert len(df_out) == len(_LINES)
+
+
+def test_read_types_every_column_and_keeps_scale_descricao_do_titulo_is_ltn_lft_ntn_b_ntn_f(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+) -> None:
+    """Read types every column and keeps scale descricao do titulo is ltn lft ntn b ntn f."""
+    df_out = df_out_read_types_every_column_and_keeps
     assert df_out["DESCRICAO_DO_TITULO"].tolist() == ["LTN", "LFT", "NTN-B", "NTN-F"]
+
+
+def test_read_types_every_column_and_keeps_scale_codigo_do_titulo_is_100000(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+) -> None:
+    """Read types every column and keeps scale codigo do titulo is 100000."""
+    df_out = df_out_read_types_every_column_and_keeps
     assert df_out["CODIGO_DO_TITULO"].tolist()[0] == "100000"
+
+
+def test_read_types_every_column_and_keeps_scale_tipo_de_registro_is_02(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+) -> None:
+    """Read types every column and keeps scale tipo de registro is 02."""
+    df_out = df_out_read_types_every_column_and_keeps
     assert df_out["TIPO_DE_REGISTRO"].unique().tolist() == ["02"]
-    assert df_out["DATA_DE_EMISSAO_DO_TITULO"].iloc[0] == date(2024, 1, 18)
-    assert df_out["DATA_DE_VENCIMENTO_DO_TITULO"].iloc[3] == date(2037, 1, 1)
+
+
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [
+        ("DATA_DE_EMISSAO_DO_TITULO", 0, date(2024, 1, 18)),
+        ("DATA_DE_VENCIMENTO_DO_TITULO", 3, date(2037, 1, 1)),
+    ],
+)
+def test_read_types_every_column_and_keeps_reads_each_expected_value(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+    *,
+    str_col: str,
+    int_row: int,
+    expected: object,
+) -> None:
+    """Read types every column and keeps reads each expected value."""
+    df_out = df_out_read_types_every_column_and_keeps
+    assert df_out[str_col].iloc[int_row] == expected
+
+
+def test_read_types_every_column_and_keeps_scale_valor_de_mercado_em_pu_is_20456_01440000(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+) -> None:
+    """Read types every column and keeps scale valor de mercado em pu is 20456 01440000."""
+    df_out = df_out_read_types_every_column_and_keeps
     assert df_out["VALOR_DE_MERCADO_EM_PU"].tolist()[1] == Decimal("20456.01440000")
+
+
+def test_read_keeps_eight_places_of_the_market_value(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+) -> None:
+    """Read keeps eight places of the market value."""
+    df_out = df_out_read_types_every_column_and_keeps
+
     assert df_out["VALOR_DE_MERCADO_EM_PU_PARA_D_MAIS_1"].tolist()[2] == Decimal("140.48560000")
+
+
+def test_read_types_every_column_and_keeps_scale_columns_has_no_missing_values(
+    df_out_read_types_every_column_and_keeps: pd.DataFrame,
+) -> None:
+    """Read types every column and keeps scale columns has no missing values."""
+    df_out = df_out_read_types_every_column_and_keeps
     assert not df_out[list(df_out.columns[:8])].isna().any().any()
 
 

@@ -1,6 +1,8 @@
 """Unit tests for the BDI fixed income registration reader (``Register``).
 
 The fixture rows are excerpts of **live** responses (queried 2026-12-08), irregularities kept.
+
+``_COLUMNS`` is the header exactly as the API sends it.
 """
 
 from __future__ import annotations
@@ -8,9 +10,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -19,7 +22,6 @@ from opendata_b3.daily_bulletin import BdiRegisterReader
 
 
 _DATE = date(2026, 12, 7)
-# Header exactly as the API sends it.
 _COLUMNS = ["RptDt", "TckrSymb", "QuantityInstrument", "RegisterVolume"]
 _ROWS = [
     ["2026-12-07T00:00:00", "DIM", 1, 40000000],
@@ -38,27 +40,7 @@ def _install_download(monkeypatch: pytest.MonkeyPatch, *, list_rows: list[list[o
     list_rows : list of list of object
         Positional rows of the single page.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": list_rows if int_page == 1 else [],
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages={1: json.dumps(list_rows)})
 
 
 @pytest.fixture
@@ -73,35 +55,118 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_download(monkeypatch, list_rows=_ROWS)
 
 
-def test_reader_targets_the_endpoint_in_one_page() -> None:
-    """A single, unsorted page, so the URL has no ``?sort=``."""
-    str_url = BdiRegisterReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_the_endpoint_in_one() -> str:
+    """Arrange this case: a single, unsorted page, so the URL has no ``?sort=``.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiRegisterReader(_DATE).build_url(1)
+
+
+def test_reader_targets_the_endpoint_in_one_page_ending_in_register_2026_12_07_2026(
+    str_url_reader_targets_the_endpoint_in_one: str,
+) -> None:
+    """Reader targets the endpoint in one page ending in register 2026 12 07 2026."""
+    str_url = str_url_reader_targets_the_endpoint_in_one
 
     assert str_url.endswith("/Register/2026-12-07/2026-12-07/1/1000")
+
+
+def test_reader_targets_the_endpoint_in_one_page_reads_at_most_one_page() -> None:
+    """Reader targets the endpoint in one page reads at most one page."""
     assert BdiRegisterReader.int_max_pages == 1
+
+
+def test_reader_targets_the_endpoint_in_one_page_sends_no_sort() -> None:
+    """Reader targets the endpoint in one page sends no sort."""
     assert BdiRegisterReader.str_sort is None
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The source columns arrive typed as declared, in the source order."""
+@pytest.fixture
+def arranged_read_returns_the_contract_columns_typed(_patch_download: None) -> tuple:
+    """Arrange this case: the source columns arrive typed as declared, in the source order.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, int_n, as arranged.
+    """
     df_out = BdiRegisterReader(_DATE).read()
     int_n = len(BDI_REGISTER.tuple_required)
+    return df_out, int_n
 
-    assert len(df_out) == 3
+
+def test_read_returns_all_3_rows(arranged_read_returns_the_contract_columns_typed: tuple) -> None:
+    """Read returns all 3 rows."""
+    df_out, _ = arranged_read_returns_the_contract_columns_typed
+
+    assert len(df_out) == len(_ROWS)
+
+
+def test_read_returns_the_contract_columns_in_order(
+    arranged_read_returns_the_contract_columns_typed: tuple,
+) -> None:
+    """Read returns the contract columns in order."""
+    df_out, int_n = arranged_read_returns_the_contract_columns_typed
+
     assert list(df_out.columns[:int_n]) == list(BDI_REGISTER.tuple_required)
-    for str_col in BdiRegisterReader.list_decimal_cols:
-        assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_values_are_exact_and_the_first_row_is_untouched() -> None:
-    """Decimals equal the source text, never a binary float."""
-    df_out = BdiRegisterReader(_DATE).read()
+@pytest.mark.parametrize("str_col", BdiRegisterReader.list_decimal_cols)
+def test_read_returns_decimals_for_each_col(
+    arranged_read_returns_the_contract_columns_typed: tuple, *, str_col: str
+) -> None:
+    """Read returns decimals for each col."""
+    df_out, _ = arranged_read_returns_the_contract_columns_typed
 
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col].dropna()), str_col
+
+
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: decimals equal the source text, never a binary float.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiRegisterReader(_DATE).read()
+
+
+def test_values_are_exact_and_the_first_row_is_rpt_dt_of_the_first_row_is_date(
+    df_out: pd.DataFrame,
+) -> None:
+    """Values are exact and the first row is rpt dt of the first row is date."""
     assert df_out["RPT_DT"].iloc[0] == _DATE
-    assert str(df_out["TCKR_SYMB"].iloc[0]) == "DIM"
-    assert str(df_out["REGISTER_VOLUME"].iloc[0]) == "40000000"
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("TCKR_SYMB", "DIM"), ("REGISTER_VOLUME", "40000000")]
+)
+def test_values_are_exact_and_the_first_row_is_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Values are exact and the first row is reads each expected value."""
+    assert str(df_out[str_col].iloc[0]) == expected
+
+
+def test_read_register_volume_of_the_second_row_is_8451752761_21(df_out: pd.DataFrame) -> None:
+    """Read register volume of the second row is 8451752761 21."""
     assert df_out["REGISTER_VOLUME"].iloc[1] == Decimal("8451752761.21")
 
 
@@ -120,31 +185,62 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-def test_a_session_without_data_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A holiday or weekend returns no rows, and the read still honours the contract."""
-    _install_download(monkeypatch, list_rows=[])
+@pytest.fixture
+def df_empty(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
 
-    df_out = BdiRegisterReader(date(2026, 11, 20)).read()
+    A holiday or weekend returns no rows, and the read still honours the contract.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _install_download(monkeypatch, list_rows=[])
+    return BdiRegisterReader(date(2026, 11, 20)).read()
+
+
+def test_a_session_without_data_has_no_rows(df_empty: pd.DataFrame) -> None:
+    """A session without data has no rows."""
+    df_out = df_empty
 
     assert df_out.empty
+
+
+def test_a_session_without_data_keeps_the_contract_columns(df_empty: pd.DataFrame) -> None:
+    """A session without data keeps the contract columns."""
+    df_out = df_empty
+
     assert list(df_out.columns[: len(BDI_REGISTER.tuple_required)]) == list(
         BDI_REGISTER.tuple_required
     )
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
-    """Provenance carries this dataset's key and the page URL."""
-    df_out = BdiRegisterReader(_DATE).read()
-
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Read stamps this readers source key."""
     assert (df_out["source_key"] == "bdi_register").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Read stamps the page url."""
     assert df_out["url"].iloc[0].endswith("/Register/2026-12-07/2026-12-07/1/1000")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the section; the package root exports no readers."""
+def test_the_section_exports_the_reader_class() -> None:
+    """The section exports the reader class."""
     assert daily_bulletin.BdiRegisterReader is BdiRegisterReader
+
+
+def test_the_section_lists_the_reader_in_all() -> None:
+    """The section lists the reader in all."""
     assert "BdiRegisterReader" in daily_bulletin.__all__
+
+
+def test_the_package_root_does_not_export_the_reader() -> None:
+    """The package root does not export the reader."""
     assert not hasattr(opendata_b3, "BdiRegisterReader")

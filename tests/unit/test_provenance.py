@@ -4,6 +4,10 @@ Provenance is what makes a bronze row answer *where did this come from, how stal
 did the source change*. The hashing half is tested hardest here, because a wrong
 ``content_hash`` does not fail loudly — it silently reports "unchanged" for a source that
 changed, which is the exact failure the column exists to prevent.
+
+Contracts are normally built only in ``config/contracts`` (ruff TID251); tests are exempt.
+
+In the multi-artifact drift case pages 1 and 2 are untouched; only the third drifts.
 """
 
 from __future__ import annotations
@@ -22,7 +26,6 @@ from opendata_b3._internal.utils.provenance import (
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# Contracts are normally constructed only in config/contracts (ruff TID251); tests are exempt.
 _CONTRACT = FileContract("Sample", "sample_source", ("code",), ())
 
 
@@ -48,41 +51,93 @@ def _write(path_dir: Path, *, str_name: str, bytes_body: bytes) -> Path:
     return path_file
 
 
-def test_hash_artifact_is_stable_and_content_sensitive(tmp_path: Path) -> None:
-    """The same bytes hash the same; one changed byte changes the digest.
+@pytest.fixture
+def arranged_hash_artifact_is_stable_and_content(tmp_path: Path) -> tuple:
+    """Arrange this case: the same bytes hash the same; one changed byte changes the digest.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
         pytest-provided temporary directory.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        path_a, path_b, path_c, as arranged.
     """
     path_a = _write(tmp_path, str_name="a.csv", bytes_body=b"code\nABC\n")
     path_b = _write(tmp_path, str_name="b.csv", bytes_body=b"code\nABC\n")
     path_c = _write(tmp_path, str_name="c.csv", bytes_body=b"code\nABD\n")
+    return path_a, path_b, path_c
+
+
+def test_identical_files_hash_alike(
+    arranged_hash_artifact_is_stable_and_content: tuple,
+) -> None:
+    """Identical files hash alike."""
+    path_a, path_b, _ = arranged_hash_artifact_is_stable_and_content
 
     assert hash_artifact(path_a) == hash_artifact(path_b)
+
+
+def test_different_files_hash_differently(
+    arranged_hash_artifact_is_stable_and_content: tuple,
+) -> None:
+    """Different files hash differently."""
+    path_a, _, path_c = arranged_hash_artifact_is_stable_and_content
+
     assert hash_artifact(path_a) != hash_artifact(path_c)
 
 
-def test_hash_artifacts_detects_a_change_in_any_artifact(tmp_path: Path) -> None:
-    """A change in a LATER artifact changes the composite digest.
+@pytest.fixture
+def arranged_hash_artifacts_detects_a_change_in(tmp_path: Path) -> tuple:
+    """Arrange this case: a change in a LATER artifact changes the composite digest.
 
     This is the regression that motivated the function. The BDI base previously stamped
     ``hash_artifact(page_1)``, so a dataset whose page 1 was unchanged but whose page 3 gained
     or lost rows produced an identical ``content_hash`` — the lake would report "source
     unchanged" while the source had, in fact, drifted. Hashing page 1 alone is not a weaker
     check; it is a check that answers the wrong question.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        path_p1, str_before, str_after, as arranged.
     """
     path_p1 = _write(tmp_path, str_name="page_0001.json", bytes_body=b'{"values": [1]}')
     path_p2 = _write(tmp_path, str_name="page_0002.json", bytes_body=b'{"values": [2]}')
     path_p3 = _write(tmp_path, str_name="page_0003.json", bytes_body=b'{"values": [3]}')
     str_before = hash_artifacts([path_p1, path_p2, path_p3])
-
-    # Page 1 and 2 untouched; only the third artifact drifts.
     path_p3.write_bytes(b'{"values": [3, 4]}')
     str_after = hash_artifacts([path_p1, path_p2, path_p3])
+    return path_p1, str_before, str_after
+
+
+def test_a_changed_artifact_changes_the_combined_hash(
+    arranged_hash_artifacts_detects_a_change_in: tuple,
+) -> None:
+    """A changed artifact changes the combined hash."""
+    _, str_before, str_after = arranged_hash_artifacts_detects_a_change_in
 
     assert str_before != str_after, "drift on a later page must change the composite hash"
+
+
+def test_hashing_one_artifact_twice_gives_the_same_hash(
+    arranged_hash_artifacts_detects_a_change_in: tuple,
+) -> None:
+    """Hashing one artifact twice gives the same hash."""
+    path_p1, _, _ = arranged_hash_artifacts_detects_a_change_in
+
     assert hash_artifact(path_p1) == hash_artifact(path_p1), "page 1 itself is unchanged"
 
 
@@ -133,11 +188,19 @@ def test_hash_artifacts_of_nothing_is_well_defined() -> None:
     )
 
 
-def test_stamp_appends_provenance_after_the_source_columns() -> None:
-    """Stamping preserves source columns and order, appending provenance behind them."""
-    df_in = pd.DataFrame({"code": ["ABC", "DEF"]})
+@pytest.fixture
+def df_out_stamp_appends_provenance_after_the_source() -> pd.DataFrame:
+    """Arrange the case below.
 
-    df_out = stamp_provenance(
+    Stamping preserves source columns and order, appending provenance behind them.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    df_in = pd.DataFrame({"code": ["ABC", "DEF"]})
+    return stamp_provenance(
         df_in,
         str_url="https://example.com/x.csv",
         cls_contract=_CONTRACT,
@@ -145,11 +208,53 @@ def test_stamp_appends_provenance_after_the_source_columns() -> None:
         str_package_version="1.2.3",
     )
 
+
+def test_stamp_appends_provenance_after_the_source_columns_keeps_the_column_order(
+    df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
+) -> None:
+    """Stamp appends provenance after the source columns keeps the column order."""
+    df_out = df_out_stamp_appends_provenance_after_the_source
+
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
+
+
+def test_stamp_appends_provenance_after_the_source_columns_code_is_abc_def(
+    df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
+) -> None:
+    """Stamp appends provenance after the source columns code is abc def."""
+    df_out = df_out_stamp_appends_provenance_after_the_source
     assert df_out["code"].tolist() == ["ABC", "DEF"]
-    assert (df_out["content_hash"] == "deadbeef").all()
-    assert (df_out["package_version"] == "1.2.3").all()
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("content_hash", "deadbeef"), ("package_version", "1.2.3")]
+)
+def test_stamp_appends_provenance_after_the_source_columns_holds_in_every_row(
+    df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
+) -> None:
+    """Stamp appends provenance after the source columns holds in every row."""
+    df_out = df_out_stamp_appends_provenance_after_the_source
+    assert (df_out[str_col] == expected).all()
+
+
+def test_stamp_appends_provenance_after_the_source_columns_stamps_the_url(
+    df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
+) -> None:
+    """Stamp appends provenance after the source columns stamps the url."""
+    df_out = df_out_stamp_appends_provenance_after_the_source
+
     assert (df_out["url"] == "https://example.com/x.csv").all()
+
+
+def test_stamp_appends_provenance_after_the_source_columns_stamps_the_source_key(
+    df_out_stamp_appends_provenance_after_the_source: pd.DataFrame,
+) -> None:
+    """Stamp appends provenance after the source columns stamps the source key."""
+    df_out = df_out_stamp_appends_provenance_after_the_source
+
     assert (df_out["source_key"] == "sample_source").all()
 
 
@@ -197,9 +302,18 @@ def test_stamp_marks_updated_at_as_tz_aware_utc() -> None:
     assert str(df_out["updated_at"].dtype) == "datetime64[ns, UTC]"
 
 
-def test_stamp_handles_an_empty_frame() -> None:
-    """An empty read still yields the full provenance schema, so the sink shape is stable."""
-    df_out = stamp_provenance(
+@pytest.fixture
+def df_out() -> pd.DataFrame:
+    """Arrange the case below.
+
+    An empty read still yields the full provenance schema, so the sink shape is stable.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return stamp_provenance(
         pd.DataFrame({"code": []}),
         str_url="https://example.com/x",
         cls_contract=_CONTRACT,
@@ -207,7 +321,14 @@ def test_stamp_handles_an_empty_frame() -> None:
         str_package_version="1.0.0",
     )
 
+
+def test_stamp_handles_an_empty_frame_keeps_the_column_order(df_out: pd.DataFrame) -> None:
+    """Stamp handles an empty frame keeps the column order."""
     assert list(df_out.columns) == list(_CONTRACT.output_columns)
+
+
+def test_stamp_handles_an_empty_frame_returns_0_rows(df_out: pd.DataFrame) -> None:
+    """Stamp handles an empty frame returns 0 rows."""
     assert len(df_out) == 0
 
 

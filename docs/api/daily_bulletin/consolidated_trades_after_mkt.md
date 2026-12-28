@@ -13,6 +13,8 @@ Leitura do arquivo de negócios consolidados do pregão _after-market_, publicad
 volume financeiro da sessão.
 
 > **Veja também:** [Visão geral da seção](index.md) · [Negócios consolidados do pregão](consolidated_trades.md) · [Uso](../../usage.md).
+>
+> As ações do pregão não regular não estão neste arquivo: veja [a tabela do resumo de ações](equities_consolidated_trades_after_mkt.md).
 
 ---
 

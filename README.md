@@ -97,6 +97,7 @@ no caminho da URL e o corpo é `{}`; um `GET` devolve 405. Os _readers_ já faze
 - [`BdiRepurchaseDealingsReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/repurchase_dealings/) — as negociações compromissadas de renda fixa (`RepurchaseDealings`).
 - [`BdiConsolidatedTradesAfterMktReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/consolidated_trades_after_mkt/) — os negócios consolidados do after-market por instrumento (`TradeInformationConsolidatedAfterHoursFile`), via `arquivos.b3.com.br/api/download`: preços, quantidade de negócios e volume financeiro.
 - [`BdiDerivativesPutsMostTradedReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/derivatives_puts_most_traded/) — as opções de venda de maior volume no pregão (`OptionsSelling`).
+- [`BdiEquitiesConsolidatedTradesAfterMktReader`](https://guilhermegor.github.io/opendata-b3/api/daily_bulletin/equities_consolidated_trades_after_mkt/) — os negócios do pregão não regular do resumo de ações (`ConsolidatedTradesRVAfter`): preço médio, quantidade e volume financeiro por instrumento.
 <!-- readers:daily_bulletin:end -->
 
 ### Readers da Pesquisa por Pregão

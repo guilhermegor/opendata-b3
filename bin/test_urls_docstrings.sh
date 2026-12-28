@@ -161,6 +161,7 @@ check_urls_in_line() {
 		str_url="${BASH_REMATCH[1]}"
 		str_line="${str_line#*"$str_url"}"
 
+		[[ "$str_line" == [\<\{]* ]] && continue
 		[[ -n "${DICT_PROCESSED_URLS[$str_url]:-}" ]] && continue
 		DICT_PROCESSED_URLS["$str_url"]=1
 

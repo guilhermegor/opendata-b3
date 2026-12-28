@@ -8,6 +8,8 @@ The payload is a tree two levels deep: one child per preview (three), each with 
 index (34), all with the same five columns. ``PREVIEW`` and ``INDEX_CODE`` are added by the
 reader from the children's ``friendlyName``; the other five are the API's names in
 ``UPPER_SNAKE_CASE``.
+
+No CNPJ column. Full-column: the whole header plus the reader's two columns.
 """
 
 from __future__ import annotations
@@ -15,7 +17,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# No CNPJ column. Full-column: the whole header plus the reader's two columns.
 BDI_PREVIA = FileContract(
     "BDI Previa",
     "bdi_previa",

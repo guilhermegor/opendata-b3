@@ -12,6 +12,8 @@ checked against **live** responses (2026-12-07). The glossary names seven fields
 those plus a hidden second reference date, and orders *Instrumento* before *Data de Operação*.
 
 This is a **full-column** contract: ``tuple_required`` pins the source's complete header, in order.
+
+No CNPJ column: the table is an aggregate.
 """
 
 from __future__ import annotations
@@ -19,8 +21,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key (routes provenance), tuple_required (the full header, in source
-# order), tuple_cnpj_cols, bool_full_column. No CNPJ column: the table is an aggregate.
 BDI_SALE_OFF = FileContract(
     "BDI Sale Off",
     "bdi_sale_off",

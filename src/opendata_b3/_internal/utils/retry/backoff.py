@@ -35,6 +35,87 @@ _R = TypeVar("_R")
 
 
 @type_checker
+def _back_off(
+    cls_err: Exception,
+    *,
+    int_attempt: int,
+    cls_policy: RetryPolicy,
+    cls_logger: LogEmitter,
+    str_name: str,
+) -> None:
+    """Log a failed attempt and wait before the next one.
+
+    Parameters
+    ----------
+    cls_err : Exception
+        The transient failure, currently being handled.
+    int_attempt : int
+        The attempt that failed, counting from 1.
+    cls_policy : RetryPolicy
+        The schedule.
+    cls_logger : LogEmitter
+        Where the retry is logged.
+    str_name : str
+        Name of the call in the log line.
+    """
+    float_wait = _compute_backoff_wait(
+        cls_policy.str_strategy,
+        float_base_wait_s=cls_policy.float_base_wait_s,
+        float_factor=cls_policy.float_factor,
+        int_attempt=int_attempt,
+        float_max_wait_s=cls_policy.float_max_wait_s,
+    )
+    cls_logger.log_message(
+        f"{str_name} failed (attempt {int_attempt}/{cls_policy.int_max_attempts}): "
+        f"{cls_err}. Retrying in {float_wait:.1f}s.",
+        str_level="warning",
+    )
+    time.sleep(float_wait)
+
+
+@type_checker
+def _attempt(
+    fn: Callable[[], _R],
+    *,
+    int_attempt: int,
+    cls_policy: RetryPolicy,
+    cls_logger: LogEmitter,
+    str_name: str,
+) -> list[_R]:
+    """Call ``fn`` once, for an attempt that still has a retry after it.
+
+    Parameters
+    ----------
+    fn : Callable[[], _R]
+        The operation.
+    int_attempt : int
+        This attempt, counting from 1.
+    cls_policy : RetryPolicy
+        The schedule.
+    cls_logger : LogEmitter
+        Where the retry is logged.
+    str_name : str
+        Name of the call in the log line.
+
+    Returns
+    -------
+    list of _R
+        The value in a list, or an empty list after a transient failure.
+    """
+    try:
+        return [fn()]
+    except cls_policy.tuple_exceptions as cls_err:
+        _back_off(
+            cls_err,
+            int_attempt=int_attempt,
+            cls_policy=cls_policy,
+            cls_logger=cls_logger,
+            str_name=str_name,
+        )
+    return []
+
+
+@type_checker
 def call_with_backoff(
     fn: Callable[[], _R],
     *,
@@ -72,27 +153,75 @@ def call_with_backoff(
     cls_pol: RetryPolicy = cls_policy if cls_policy is not None else RetryPolicy()
     cls_emitter: LogEmitter = cls_logger if cls_logger is not None else LogEmitter()
     str_name = str_label if str_label is not None else getattr(fn, "__name__", type(fn).__name__)
+    list_result: list[_R] = []
     int_attempt = 0
-    while True:
+    while not list_result and int_attempt < cls_pol.int_max_attempts - 1:
         int_attempt += 1
-        try:
-            return fn()
-        except cls_pol.tuple_exceptions as cls_err:
-            if int_attempt >= cls_pol.int_max_attempts:
-                raise
-            float_wait = _compute_backoff_wait(
-                cls_pol.str_strategy,
-                float_base_wait_s=cls_pol.float_base_wait_s,
-                float_factor=cls_pol.float_factor,
-                int_attempt=int_attempt,
-                float_max_wait_s=cls_pol.float_max_wait_s,
-            )
-            cls_emitter.log_message(
-                f"{str_name} failed (attempt {int_attempt}/{cls_pol.int_max_attempts}): "
-                f"{cls_err}. Retrying in {float_wait:.1f}s.",
-                str_level="warning",
-            )
-            time.sleep(float_wait)
+        list_result = _attempt(
+            fn,
+            int_attempt=int_attempt,
+            cls_policy=cls_pol,
+            cls_logger=cls_emitter,
+            str_name=str_name,
+        )
+    return list_result[0] if list_result else fn()
+
+
+@type_checker
+def _retrying(
+    fn: Callable[_P, _R], *, cls_policy: RetryPolicy, cls_logger: LogEmitter | None
+) -> Callable[_P, _R]:
+    """Wrap ``fn`` in a function that runs each call through :func:`call_with_backoff`.
+
+    A plain function has ``__name__``; a callable instance may not, so its type name is the label.
+
+    Parameters
+    ----------
+    fn : Callable[_P, _R]
+        The target callable.
+    cls_policy : RetryPolicy
+        The schedule.
+    cls_logger : LogEmitter or None
+        Where retries are logged.
+
+    Returns
+    -------
+    Callable[_P, _R]
+        The wrapped callable.
+    """
+    str_fn_name = getattr(fn, "__name__", type(fn).__name__)
+
+    @functools.wraps(fn)
+    def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+        """Call the wrapped callable, retrying transient failures with backoff.
+
+        Parameters
+        ----------
+        *args : _P.args
+            Positional arguments forwarded to the wrapped callable.
+        **kwargs : _P.kwargs
+            Keyword arguments forwarded to the wrapped callable.
+
+        Returns
+        -------
+        _R
+            The wrapped callable's return value on the first successful attempt.
+
+        Raises
+        ------
+        Exception
+            Re-raises the wrapped callable's own exception once the attempts are
+            exhausted (only the configured transient types are retried; any other
+            exception propagates immediately on the first failure).
+        """
+        return call_with_backoff(
+            lambda: fn(*args, **kwargs),
+            cls_policy=cls_policy,
+            cls_logger=cls_logger,
+            str_label=str_fn_name,
+        )
+
+    return wrapper
 
 
 @type_checker
@@ -148,7 +277,6 @@ def retry_with_backoff(
         If ``int_max_attempts`` is less than 1, or ``str_strategy`` is not one of
         ``"exponential"``, ``"linear"``, ``"constant"``.
     """
-    # Constructing the policy validates the attempts count and the strategy name for us.
     cls_policy = RetryPolicy(
         int_max_attempts=int_max_attempts,
         float_base_wait_s=float_base_wait_s,
@@ -171,39 +299,6 @@ def retry_with_backoff(
         Callable[_P, _R]
             The wrapped callable with the retry/backoff behaviour.
         """
-        # A plain function has __name__; a callable instance may not — fall back to its type.
-        str_fn_name = getattr(fn, "__name__", type(fn).__name__)
-
-        @functools.wraps(fn)
-        def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
-            """Call the wrapped callable, retrying transient failures with backoff.
-
-            Parameters
-            ----------
-            *args : _P.args
-                Positional arguments forwarded to the wrapped callable.
-            **kwargs : _P.kwargs
-                Keyword arguments forwarded to the wrapped callable.
-
-            Returns
-            -------
-            _R
-                The wrapped callable's return value on the first successful attempt.
-
-            Raises
-            ------
-            Exception
-                Re-raises the wrapped callable's own exception once the attempts are
-                exhausted (only the configured transient types are retried; any other
-                exception propagates immediately on the first failure).
-            """
-            return call_with_backoff(
-                lambda: fn(*args, **kwargs),
-                cls_policy=cls_policy,
-                cls_logger=cls_logger,
-                str_label=str_fn_name,
-            )
-
-        return wrapper
+        return _retrying(fn, cls_policy=cls_policy, cls_logger=cls_logger)
 
     return decorator

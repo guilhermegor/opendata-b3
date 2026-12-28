@@ -11,6 +11,8 @@ shares. The rows carry a fourth position with no column name, always ``null``; t
 
 This is a **full-column** contract: a missing column raises ``ContractError`` on read; a column B3
 adds flows through to the frame, untyped, and nothing reports it.
+
+No CNPJ column: rows key on company name and share class.
 """
 
 from __future__ import annotations
@@ -18,8 +20,6 @@ from __future__ import annotations
 from opendata_b3._internal.utils.tabular_reader import FileContract
 
 
-# str_name, str_source_key, tuple_required (the full header, in source order),
-# tuple_cnpj_cols, bool_full_column. No CNPJ column: rows key on company name and share class.
 BDI_CLEARING_ADR_CUSTODY = FileContract(
     "BDI Clearing ADR Custody",
     "bdi_clearing_adr_custody",

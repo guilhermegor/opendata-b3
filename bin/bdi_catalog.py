@@ -26,9 +26,10 @@ publishes a 70th table, it is *noticed* rather than silently absent for a year.
 Maintainer-facing surface — English, like every other ``bin/`` module here.
 
 B3 lists its tables on a GET route that answers 405 to a POST, the reverse of the readers' data
-route. A catalog entry's state is ``IMPLEMENTADA`` (the reader module's name) or ``ISSUE`` (the
-tracking issues); there is deliberately no "uncovered" state, so a table without a destination is
-an error. Entries are ordered alphabetically, so a diff shows an insertion and never a reshuffle.
+route. A catalog entry's state is ``IMPLEMENTADA`` (the reader module, from ``daily_bulletin``)
+or ``ISSUE`` (the tracking issues); there is deliberately no "uncovered" state, so a table
+without a destination is an error. Entries are ordered alphabetically, so a diff shows an insertion
+and never a reshuffle.
 """
 
 from __future__ import annotations
@@ -149,7 +150,12 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
         STATE_IMPLEMENTED,
         "debentures_business",
     ),
-    "DerivativesMtM": ("Derivativos - mark to market", "Resumo", STATE_ISSUE, "#13"),
+    "DerivativesMtM": (
+        "Derivativos - mark to market",
+        "Resumo",
+        STATE_IMPLEMENTED,
+        "../search_trading_session/derivatives_market_dollar_swap",
+    ),
     "DerivativesOperation2": (
         "Derivativos - resumo das operações",
         "Resumo",
@@ -268,8 +274,8 @@ BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "MarginScenarios": (
         "Cenários de margem para ativos líquidos",
         "Resumo de ações",
-        STATE_ISSUE,
-        "#37",
+        STATE_IMPLEMENTED,
+        "../search_trading_session/derivatives_market_margin_scenarios",
     ),
     "NegotiStrategi": (
         "Negociação de estratégias",

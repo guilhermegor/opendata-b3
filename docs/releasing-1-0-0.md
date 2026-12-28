@@ -67,8 +67,7 @@ pacote de terceiros mantém essa dependência "em uso".
   iniciadas por `#` são comentários, e um glob diferencia maiúsculas de minúsculas. Um módulo da
   lista também vira raiz, então os módulos privados que ele importa são alcançados e não precisam
   de entrada própria.
-- Ele roda só no gate de lançamento, não no CI: um scaffold novo de biblioteca traz os seams do
-  template sem ligação de propósito, então a verificação ficaria vermelha desde o primeiro commit.
+- Neste projeto ele roda no gate de lançamento e também no CI (job `lint` do `tests.yaml`).
 - Um import sob `if TYPE_CHECKING:`, ou dentro de uma função, conta como alcançado. Os testes não
   são raízes: um módulo que só os testes importam está morto. Um `from pkg import *` alcança
   `pkg`, mas não os submódulos que o `__all__` cita, então coloque-os na lista.

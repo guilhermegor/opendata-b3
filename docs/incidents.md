@@ -42,35 +42,6 @@ dia em que preenchê-la leva uma hora.
 
 ---
 
-## MODELO — substitua pelo primeiro incidente real deste projeto
+## Registros
 
-Apague esta seção quando tiver uma entrada própria. Ela fica apenas para que o leitor veja como
-é uma entrada preenchida — uma página vazia ensina que não há nada para ler aqui.
-
-### 2026-08-16 — Reconfigurar o logger vazava um descritor de arquivo a cada vez
-
-**Sintoma.** Objetos `logging.FileHandler` se acumulavam ao longo da vida do processo sempre que
-o logger era reconfigurado (por exemplo, ao trocar para um novo arquivo de log datado). Inofensivo
-em um script de vida curta; em um serviço de longa duração, os descritores vazados se acumulam.
-
-**Como foi encontrado.** Não pela suíte de testes — `ResourceWarning` não é exibido por padrão no
-Python. Só apareceu quando a suíte rodou com `-W always`, ao medir outra coisa. O defeito era
-invisível por construção, não por descuido de alguém.
-
-**Causa raiz.** O caminho de reconfiguração chamava `logger.handlers.clear()` para desanexar o
-handler antigo antes de anexar um novo. Limpar a lista descarta a *referência* do Python; não
-fecha o descritor de arquivo do sistema operacional, que permanece aberto até o coletor de lixo
-rodar.
-
-**A mudança.** Fechar explicitamente cada handler existente antes de desanexá-lo, para que o
-descritor seja liberado na hora e não na coleta de lixo. Um único ponto de chamada —
-`handlers.clear()` aparecia exatamente uma vez em todo o código, então nenhum chamador irmão
-ficou sem correção.
-
-**Como saberíamos que regrediu.** Um teste reconfigura o logger duas vezes e afirma que
-`.stream is None` no primeiro handler após a segunda chamada — `close()` define esse atributo no
-instante em que o descritor é liberado, então a asserção não depende do momento da coleta de
-lixo. ⚠️ Medido separadamente: promover `ResourceWarning` a `error:` no `pytest.ini` **não**
-pega isso sozinho — ele é emitido por `__del__`, um contexto *unraisable* que o pytest rebaixa
-para `PytestUnraisableExceptionWarning`, então as duas classes de aviso precisam ser promovidas
-juntas, ou a suíte continua passando por cima de um vazamento real.
+Nenhum incidente registrado até agora.

@@ -59,6 +59,7 @@ Todo _reader_ aceita `cls_logger`, e parte deles aceita `cls_retry_policy` (a as
 Os tipos dos dois vêm de [`opendata_b3.config`](api/config.md):
 
 ```python
+from datetime import date
 import logging
 
 from opendata_b3.config import LogEmitter, RetryPolicy
@@ -77,7 +78,10 @@ Passe `path_raw` para reter cada página bruta da fonte para a camada bronze de 
 quebra de contrato fica, assim, reproduzível contra os bytes exatos:
 
 ```python
+from datetime import date
 from pathlib import Path
+
+from opendata_b3.daily_bulletin import BdiBtbLendingOpenPositionsReader
 
 df = BdiBtbLendingOpenPositionsReader(
     date(2025, 1, 2), path_raw=Path("/data/bronze/b3")

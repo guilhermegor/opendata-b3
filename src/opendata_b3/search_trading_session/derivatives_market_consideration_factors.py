@@ -32,6 +32,9 @@ valid 23/09/2008 to 24/05/2009) describes a different, ``;``-separated file and 
   file is "fatores de ponderação". Calls are positive, puts negative and, for the same strike,
   call minus put is about 1 (``DOLN26`` 5100: 0.8055 and -0.1752), like an option delta; futures
   and forwards are 1.0 or a discount factor (``OC12F27`` 0.89286).
+
+``_TUPLE_FIELDS_86``: The code field is 10 wide on the 86-character records: everything after it
+moves by 2.
 """
 
 from __future__ import annotations
@@ -63,7 +66,6 @@ _TUPLE_FIELDS_84 = (
     ("INFERIDO_SINAL", 65, 65),
     ("INFERIDO_FATOR_PONDERACAO", 66, 84),
 )
-# The code field is 10 wide on the 86-character records: everything after it moves by 2.
 _TUPLE_FIELDS_86 = (
     ("INFERIDO_DATA_BASE", 1, 8),
     ("INFERIDO_CODIGO_FPR", 9, 18),

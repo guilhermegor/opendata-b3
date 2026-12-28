@@ -73,7 +73,6 @@ class BdiHistoricalExchangeReader(_BaseBdiReader):
     str_source_key = "bdi_historical_exchange"
     str_endpoint = "HistoricalExchange"
     cls_contract = BDI_HISTORICAL_EXCHANGE
-    # Keyed by the API's own field names, applied before the UPPER_SNAKE_CASE conversion.
     dict_field_renames = {  # noqa: RUF012 - declarative class-level config, like dict_dtypes
         "TckrSymb": "Asst",
         "Symb": "TckrSymb",

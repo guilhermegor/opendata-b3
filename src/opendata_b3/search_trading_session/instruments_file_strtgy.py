@@ -24,6 +24,20 @@ The lifecycle — download, raw-artifact retention, XML flattening, contract, ty
 is inherited from ``_base_instruments_file_reader._BaseInstrumentsFileReader``, which also
 supplies the record-level columns common to every instrument type (report date, identification,
 common attributes). Only the projection is declared here.
+
+``_DICT_PATHS``: Column to path, relative to the <StrtgyInf> sub-block. Derived from B3's catalog
+v2.6 (block anchor 4.8), cross-checked against the taxonomy sheet and a real IN file.
+
+``_DICT_PATHS``: The two legs. An indexed segment selects the n-th sibling repeat of the leg
+container, 1-based. LegId is a SIBLING of these values, never their parent — mapping it as a
+parent is what made #149's columns null on every row.
+
+``_DICT_JOINS``: Each leg's underlying ticker is a **self-join**, not a path: the leg references
+the other instrument by an opaque proprietary id (`200001037989`), while its ticker lives on that
+other instrument's own record. Each entry is (foreign key on this record, primary key on any
+record, value to bring back). Unlike dict_own_paths these are record-relative, since the join
+reaches outside this sub-block by design. Mirrors the consolidated reader so the two agree
+exactly.
 """
 
 from __future__ import annotations
@@ -36,8 +50,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <StrtgyInf> sub-block. Derived from B3's catalog v2.6 (block
-# anchor 4.8), cross-checked against the taxonomy sheet and a real IN file.
 _DICT_PATHS: dict[str, str] = {
     "ALLCN_RND_LOT": "AllcnRndLot",
     "ASST_STTLM_IND": "AsstSttlmInd/OthrId/Id",
@@ -57,9 +69,6 @@ _DICT_PATHS: dict[str, str] = {
     "VAL_TP_NM": "ValTpCd",
     "XPRTN_CD": "XprtnCd",
     "XPRTN_DT": "XprtnDt",
-    # The two legs. An indexed segment selects the n-th sibling repeat of the leg container,
-    # 1-based. LegId is a SIBLING of these values, never their parent — mapping it as a parent is
-    # what made #149's columns null on every row.
     "LEG_ID1": "StrtgyLegList[1]/LegId",
     "SD_TP_CD1": "StrtgyLegList[1]/SdTpCd",
     "UNDRLYG_INSTRM_ID1": "StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
@@ -72,11 +81,6 @@ _DICT_PATHS: dict[str, str] = {
     "UNDRLYG_INSTRM_ID_MKT_IDR_CD2": "StrtgyLegList[2]/UndrlygInstrmId/PlcOfListg/MktIdrCd",
 }
 
-# Each leg's underlying ticker is a **self-join**, not a path: the leg references the other
-# instrument by an opaque proprietary id (`200001037989`), while its ticker lives on that other
-# instrument's own record. Each entry is (foreign key on this record, primary key on any record,
-# value to bring back). Unlike dict_own_paths these are record-relative, since the join reaches
-# outside this sub-block by design. Mirrors the consolidated reader so the two agree exactly.
 _DICT_JOINS: dict[str, tuple[str, str, str]] = {
     "UNDRLYG_TCKR_SYMB1": (
         "InstrmInf/StrtgyInf/StrtgyLegList[1]/UndrlygInstrmId/OthrId/Id",
@@ -90,8 +94,6 @@ _DICT_JOINS: dict[str, tuple[str, str, str]] = {
     ),
 }
 
-# Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
-# other column stays source text for fidelity, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = ("TRADG_END_DT", "TRADG_START_DT", "XPRTN_DT")
 _LIST_DECIMAL_COLS: tuple[str, ...] = ()
 

@@ -16,6 +16,7 @@ import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils import http_downloader
+from opendata_b3._internal.utils.dtypes import convert_columns
 from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3._internal.utils.text import normalize_text
@@ -66,6 +67,32 @@ def find_zip_url(str_html: str, *, str_page_url: str, str_link_text: str) -> str
 
 
 @type_checker
+def _iso_from_text(str_clean: str) -> str:
+    """Write a ``dd/mm/yyyy`` or ISO date as ISO.
+
+    Parameters
+    ----------
+    str_clean : str
+        The stripped text.
+
+    Returns
+    -------
+    str
+        The ISO date.
+
+    Raises
+    ------
+    ValueError
+        If it is not a real date in either shape.
+    """
+    cls_match = _DAY_FIRST.fullmatch(str_clean)
+    if cls_match is not None:
+        int_day, int_month, int_year = map(int, cls_match.groups())
+        return date(int_year, int_month, int_day).isoformat()
+    return datetime.fromisoformat(str_clean).date().isoformat()
+
+
+@type_checker
 def parse_date(str_value: str, *, str_label: str) -> str:
     """Return a date cell as ISO ``YYYY-MM-DD``, dropping any time of day.
 
@@ -89,16 +116,47 @@ def parse_date(str_value: str, *, str_label: str) -> str:
     ContractError
         If the cell is neither shape.
     """
-    str_clean = str_value.strip()
-    cls_match = _DAY_FIRST.fullmatch(str_clean)
     try:
-        if cls_match is not None:
-            return date(
-                int(cls_match.group(3)), int(cls_match.group(2)), int(cls_match.group(1))
-            ).isoformat()
-        return datetime.fromisoformat(str_clean).date().isoformat()
+        return _iso_from_text(str_value.strip())
     except ValueError as err:
         raise ContractError([f"{str_label} is neither dd/mm/yyyy nor ISO: {str_value!r}"]) from err
+
+
+@type_checker
+def _require_distinct_names(list_names: list[str]) -> None:
+    """Refuse two columns that end up with the same name.
+
+    Parameters
+    ----------
+    list_names : list of str
+        Every final column name.
+
+    Raises
+    ------
+    ContractError
+        If one repeats.
+    """
+    list_clash = sorted({name for name in list_names if list_names.count(name) > 1})
+    if list_clash:
+        raise ContractError([f"two columns become the same name: {list_clash}"])
+
+
+@type_checker
+def _require_rows(df_sheet: pd.DataFrame) -> None:
+    """Refuse a sheet with a header and no row.
+
+    Parameters
+    ----------
+    df_sheet : pandas.DataFrame
+        The sheet.
+
+    Raises
+    ------
+    ContractError
+        If it is empty.
+    """
+    if df_sheet.empty:
+        raise ContractError(["the sheet has a header and no row"])
 
 
 @type_checker
@@ -110,6 +168,8 @@ def clean_sheet(
     tuple_reserved: tuple[str, ...] = (),
 ) -> pd.DataFrame:
     """Rename a sheet's columns and strip its cells, keeping any column B3 added.
+
+    A column B3 adds flows through as text, per the contracts convention.
 
     Parameters
     ----------
@@ -138,23 +198,19 @@ def clean_sheet(
         if str(col).startswith("Unnamed:") and df_raw[col].isna().all()
     ]
     df_sheet = df_raw.drop(columns=list_unnamed)
-    # A column B3 adds flows through as text, per the contracts convention.
     dict_extra = {
         col: normalize_text(str(col)).upper().replace(" ", "_")
         for col in df_sheet.columns
         if col not in tuple_source
     }
-    list_names = [*tuple_columns, *tuple_reserved, *dict_extra.values()]
-    list_clash = sorted({name for name in list_names if list_names.count(name) > 1})
-    if list_clash:
-        raise ContractError([f"two columns become the same name: {list_clash}"])
+    _require_distinct_names([*tuple_columns, *tuple_reserved, *dict_extra.values()])
     df_sheet = df_sheet[[*tuple_source, *dict_extra]].rename(
         columns={**dict(zip(tuple_source, tuple_columns, strict=True)), **dict_extra}
     )
-    for str_col in df_sheet.columns:
-        df_sheet[str_col] = df_sheet[str_col].str.strip()
-    if df_sheet.empty:
-        raise ContractError(["the sheet has a header and no row"])
+    convert_columns(
+        df_sheet, list_cols=list(df_sheet.columns), fn_convert=lambda series: series.str.strip()
+    )
+    _require_rows(df_sheet)
     return df_sheet
 
 
@@ -174,9 +230,9 @@ def require_filled(df_sheet: pd.DataFrame, *, tuple_columns: tuple[str, ...]) ->
     ContractError
         If a cell is missing or empty.
     """
-    for str_col in tuple_columns:
-        if df_sheet[str_col].fillna("").eq("").any():
-            raise ContractError([f"{str_col} is blank on at least one row"])
+    list_blank = [col for col in tuple_columns if df_sheet[col].fillna("").eq("").any()]
+    if list_blank:
+        raise ContractError([f"{list_blank[0]} is blank on at least one row"])
 
 
 class BaseWarrantiesReader(IngestionReader):

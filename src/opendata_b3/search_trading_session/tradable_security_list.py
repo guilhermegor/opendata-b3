@@ -22,7 +22,8 @@ from opendata_b3._internal.config.contracts.search_trading_session.tradable_secu
     TRADABLE_SECURITY_LIST,
 )
 from opendata_b3._internal.utils.text import pascal_to_upper_snake
-from opendata_b3._internal.utils.zip_extractor import extract_all
+from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3._internal.utils.zip_extractor import extract_all_nested
 from opendata_b3.search_trading_session._base_pregao_reader import (
     PREGAO_DOWNLOAD_BASE,
     _BasePregaoReader,
@@ -53,6 +54,33 @@ _DECIMAL_COLUMNS: tuple[str, ...] = (
     "MIN_PRICE_INCREMENT",
     "PRICE_DIVISOR",
 )
+
+
+@type_checker
+def _only_csv(list_paths: list[Path], *, str_source: str) -> Path:
+    """Return the one CSV among the extracted files.
+
+    Parameters
+    ----------
+    list_paths : list of pathlib.Path
+        Extracted files.
+    str_source : str
+        The download's name, for the message.
+
+    Returns
+    -------
+    pathlib.Path
+        The CSV.
+
+    Raises
+    ------
+    ValueError
+        If there is not exactly one.
+    """
+    list_csv = [p for p in list_paths if p.suffix.lower() == ".csv"]
+    if len(list_csv) != 1:
+        raise ValueError(f"expected one CSV in {str_source}, got {len(list_csv)}")
+    return list_csv[0]
 
 
 class TradableSecurityListReader(_BasePregaoReader):
@@ -120,14 +148,10 @@ class TradableSecurityListReader(_BasePregaoReader):
             If the nested archive does not hold exactly one CSV.
         """
         path_dir = path_download.parent / f"{path_download.name}_extracted"
-        list_paths = extract_all(path_download, path_dest_dir=path_dir)
-        for path_inner in [p for p in list_paths if p.suffix.lower() == ".zip"]:
-            list_paths += extract_all(path_inner, path_dest_dir=path_dir / path_inner.stem)
-        list_csv = [p for p in list_paths if p.suffix.lower() == ".csv"]
-        if len(list_csv) != 1:
-            raise ValueError(f"expected one CSV in {path_download.name}, got {len(list_csv)}")
-        path_out = list_csv[0].with_name(f"{list_csv[0].stem}_renamed.csv")
-        with list_csv[0].open("rb") as file_in, path_out.open("wb") as file_out:
+        list_paths = extract_all_nested(path_download, path_dest_dir=path_dir)
+        path_csv = _only_csv(list_paths, str_source=path_download.name)
+        path_out = path_csv.with_name(f"{path_csv.stem}_renamed.csv")
+        with path_csv.open("rb") as file_in, path_out.open("wb") as file_out:
             list_tags = next(csv.reader([file_in.readline().decode("utf-8-sig")]))
             str_header = ",".join(map(pascal_to_upper_snake, list_tags))
             file_out.write(f"{str_header}\n".encode())

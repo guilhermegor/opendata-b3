@@ -15,6 +15,14 @@ Prefer this reader over the consolidated
 :class:`~opendata_b3.search_trading_session.instruments_file.InstrumentsFileReader` when you want
 one instrument type with all of its own fields; prefer the consolidated one when you want every
 type sharing B3's published 52-column layout.
+
+``_DICT_PATHS``: Column to path, relative to the <DrvsOptnExrcInf> sub-block. Derived from B3's
+catalog v2.6 (block anchor 4.7), cross-checked against the taxonomy sheet and a real IN file. The
+catalog renders the reference tag clipped to `DerivOptnExrcInst` — its PDF columns cut long tags;
+the real file spells it `DerivOptnExrcInstrmId`, which is what resolves.
+
+``_LIST_DATE_COLS``: This block declares neither: SttlmIndMltplr is an integer count of
+settlement units, not a decimal multiplier.
 """
 
 from __future__ import annotations
@@ -27,10 +35,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <DrvsOptnExrcInf> sub-block. Derived from B3's catalog v2.6
-# (block anchor 4.7), cross-checked against the taxonomy sheet and a real IN file. The catalog
-# renders the reference tag clipped to `DerivOptnExrcInst` — its PDF columns cut long tags; the
-# real file spells it `DerivOptnExrcInstrmId`, which is what resolves.
 _DICT_PATHS: dict[str, str] = {
     "ASST_STTLM_IND": "AsstSttlmInd/OthrId/Id",
     "ASST_STTLM_IND_TP": "AsstSttlmInd/OthrId/Tp/Prtry",
@@ -48,9 +52,6 @@ _DICT_PATHS: dict[str, str] = {
     "WRKG_DAYS": "WrkgDays",
 }
 
-# Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
-# other column stays source text for fidelity, typed downstream. This block declares neither:
-# SttlmIndMltplr is an integer count of settlement units, not a decimal multiplier.
 _LIST_DATE_COLS: tuple[str, ...] = ()
 _LIST_DECIMAL_COLS: tuple[str, ...] = ()
 

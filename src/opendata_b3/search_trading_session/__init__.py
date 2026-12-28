@@ -23,6 +23,4 @@ readers (issue #163, 0.2.0).
 from opendata_b3._internal.utils.discovery import discover_exports
 
 
-# Readers are found on disk (every public module of this section), never listed by hand: adding a
-# reader edits no list here. tests/unit/test_api_boundary.py re-derives the set from source.
 __all__ = list(discover_exports(__name__, iter_path=__path__, dict_namespace=globals()))

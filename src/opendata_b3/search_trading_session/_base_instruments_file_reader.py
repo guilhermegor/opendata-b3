@@ -35,6 +35,33 @@ meaningless in a datalake, and ``DESC`` is a reserved word in most SQL engines.
 and releases each record once projected, so a per-type read no longer pays for the whole 660 MB
 artifact: measured against a real ``IN260729``, a 2-row ``FICInf`` read peaks at ~1.13 GB against
 the consolidated reader's ~1.86 GB, where both previously cost ~3.0–3.6 GB.
+
+``_ROW_TAG``: Local name of the repeating instrument-record element, confirmed against a live IN
+file: BVBG.028 wraps each instrument in <Instrm> (not the guessed <InstrmRcrd>).
+
+``_RE_SNAPSHOT_STAMP``: B3 publishes the session's instruments file more than once a day, and
+ships every snapshot in the same archive. Each one declares when it was generated in its
+BizFileHdr, within the first kilobyte — so the snapshot can be dated without parsing the ~660 MB
+body.
+
+``_DECLARED_COUNT_PATH``: Beside the generation time, the same header block declares how many
+records the snapshot carries (`<Instrm>` is a "message" in ISO-20022 terms). Verified equal to
+the parsed count on both snapshots of IN260729: 183.174 and 183.164. It is what tells a truncated
+download apart from a quiet session — the seam takes the path, never the tag name.
+
+``_COMMON_PATHS``: The per-record blocks that sit *outside* InstrmInf and are therefore common to
+every instrument type: report parameters, the instrument identification, and the common
+attributes. All 13 were observed on all 183,164 records of a real IN file (issue #143's fixture),
+which is why a per-type reader inherits them rather than each redeclaring its own identity
+columns.
+
+``_COMMON_DATE_COLS``: Date columns of the common block — declared here so a subclass never
+restates them.
+
+In every per-type reader, a leaf reached through a reference container (UndrlygInstrmId,
+TrgtInstrmId, AsstSttlmInd, OptnExrcInstrmId) is qualified by that container, because those
+references repeat the ISO-20022 identification shape of the record itself: a bare Tp/Prtry would
+be one field wearing a different name in every reader of this one file.
 """
 
 from __future__ import annotations
@@ -67,29 +94,15 @@ from opendata_b3._internal.utils.zip_extractor import (
 from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
 
 
-# Distribution name (hyphenated) for importlib.metadata — NOT the import package name.
 _DISTRIBUTION_NAME: str = "opendata-b3"
 
-# Local name of the repeating instrument-record element, confirmed against a live IN file:
-# BVBG.028 wraps each instrument in <Instrm> (not the guessed <InstrmRcrd>).
 _ROW_TAG: str = "Instrm"
 
-# B3 publishes the session's instruments file more than once a day, and ships every snapshot in
-# the same archive. Each one declares when it was generated in its BizFileHdr, within the first
-# kilobyte — so the snapshot can be dated without parsing the ~660 MB body.
 _RE_SNAPSHOT_STAMP: re.Pattern[bytes] = re.compile(rb"<CreDtAndTm>([^<]+)</CreDtAndTm>")
 _HEADER_PROBE_BYTES: int = 4096
 
-# Beside the generation time, the same header block declares how many records the snapshot carries
-# (`<Instrm>` is a "message" in ISO-20022 terms). Verified equal to the parsed count on both
-# snapshots of IN260729: 183.174 and 183.164. It is what tells a truncated download apart from a
-# quiet session — the seam takes the path, never the tag name.
 _DECLARED_COUNT_PATH: str = "BizGrpDtls/TtlNbOfMsg"
 
-# The per-record blocks that sit *outside* InstrmInf and are therefore common to every
-# instrument type: report parameters, the instrument identification, and the common attributes.
-# All 13 were observed on all 183,164 records of a real IN file (issue #143's fixture), which is
-# why a per-type reader inherits them rather than each redeclaring its own identity columns.
 _COMMON_PATHS: dict[str, str] = {
     "RPT_DT": "RptParams/RptDtAndTm/Dt",
     "ACTVTY_IND": "RptParams/ActvtyInd",
@@ -106,11 +119,8 @@ _COMMON_PATHS: dict[str, str] = {
     "INSTRM_DESC": "FinInstrmAttrCmon/Desc",
 }
 
-# Date columns of the common block — declared here so a subclass never restates them.
 _COMMON_DATE_COLS: tuple[str, ...] = ("RPT_DT",)
 
-# Class attributes every concrete reader must define; checked at subclass-creation time so a
-# reader that forgets one fails loudly when the class is imported, not deep inside read().
 _REQUIRED_ATTRS: tuple[str, ...] = ("str_source_key", "cls_contract")
 
 
@@ -166,12 +176,127 @@ class XmlFlattener(Protocol, metaclass=ProtocolTypeCheckerMeta):
         ...
 
 
+@type_checker
+def _require_attributes(cls_reader: type) -> None:
+    """Refuse a concrete reader that does not set every required attribute.
+
+    Parameters
+    ----------
+    cls_reader : type
+        The subclass.
+
+    Raises
+    ------
+    NotImplementedError
+        Naming the missing attributes.
+    """
+    list_missing = [str_attr for str_attr in _REQUIRED_ATTRS if not hasattr(cls_reader, str_attr)]
+    if list_missing:
+        raise NotImplementedError(
+            f"{cls_reader.__name__} must set class attribute(s): {', '.join(list_missing)}"
+        )
+
+
+@type_checker
+def _members_ending(path_archive: Path, *, str_suffix: str) -> list[str]:
+    """Return the archive's members with a suffix, ignoring case.
+
+    Parameters
+    ----------
+    path_archive : pathlib.Path
+        The ZIP.
+    str_suffix : str
+        Lower-case suffix.
+
+    Returns
+    -------
+    list of str
+        The names.
+    """
+    return [
+        str_name
+        for str_name in list_member_names(path_archive)
+        if str_name.lower().endswith(str_suffix)
+    ]
+
+
+@type_checker
+def _open_inner_zip(
+    path_archive: Path, *, set_seen: set[str], path_dir: Path, str_source: str
+) -> Path:
+    """Extract the next inner ZIP not opened yet.
+
+    Parameters
+    ----------
+    path_archive : pathlib.Path
+        The ZIP holding no XML.
+    set_seen : set of str
+        Inner names already opened, updated in place.
+    path_dir : pathlib.Path
+        Where to extract.
+    str_source : str
+        The download's name, for the message.
+
+    Returns
+    -------
+    pathlib.Path
+        The inner ZIP.
+
+    Raises
+    ------
+    ValueError
+        If there is none left.
+    """
+    list_zip = [
+        str_name
+        for str_name in _members_ending(path_archive, str_suffix=".zip")
+        if str_name not in set_seen
+    ]
+    if not list_zip:
+        raise ValueError(f"no .xml member in {str_source}")
+    set_seen.add(list_zip[0])
+    return extract_members(path_archive, path_dest_dir=path_dir, list_members=[list_zip[0]])[0]
+
+
+@type_checker
+def _latest_xml(path_download: Path, *, path_dir: Path) -> Path:
+    """Open nested ZIPs until one holds XML, then extract its newest snapshot.
+
+    Parameters
+    ----------
+    path_download : pathlib.Path
+        The downloaded ZIP.
+    path_dir : pathlib.Path
+        Where to extract.
+
+    Returns
+    -------
+    pathlib.Path
+        The XML file.
+    """
+    path_archive = path_download
+    set_seen: set[str] = set()
+    while not (list_xml := _members_ending(path_archive, str_suffix=".xml")):
+        path_archive = _open_inner_zip(
+            path_archive, set_seen=set_seen, path_dir=path_dir, str_source=path_download.name
+        )
+    str_latest = max(list_xml, key=lambda name: _snapshot_stamp(path_archive, str_member=name))
+    return extract_members(path_archive, path_dest_dir=path_dir, list_members=[str_latest])[0]
+
+
 class _BaseInstrumentsFileReader(IngestionReader):
     """Template-method base for a reader of the BVBG.028.02 instruments file.
 
     A subclass sets :attr:`str_source_key` and :attr:`cls_contract`, then declares its
     projection: either :attr:`str_sub_block` + :attr:`dict_own_paths` (a per-type reader) or
     :attr:`dict_paths` outright (the consolidated reader, which spans every type).
+
+    ``str_sub_block``: How this reader projects the file. A per-type reader names its sub-block
+    and that block's own fields; a reader spanning every type supplies whole paths and drops the
+    common columns.
+
+    ``str_row_tag``: Local name of the repeating record; another BVBG message (029 holds <Inds>)
+    overrides it.
 
     Attributes
     ----------
@@ -200,18 +325,14 @@ class _BaseInstrumentsFileReader(IngestionReader):
         extracted XML.
     """
 
-    # Required — bare annotations so the __init_subclass__ guard reports a clear error.
     str_source_key: str
     cls_contract: FileContract
 
-    # How this reader projects the file. A per-type reader names its sub-block and that block's
-    # own fields; a reader spanning every type supplies whole paths and drops the common columns.
     str_sub_block: str | None = None
     dict_own_paths: Mapping[str, str] = {}  # noqa: RUF012 - immutable by convention, never mutated
     dict_common_paths: Mapping[str, str] = _COMMON_PATHS
     dict_full_paths: Mapping[str, tuple[str, ...]] | None = None
     dict_joins: Mapping[str, tuple[str, str, str]] = {}  # noqa: RUF012 - never mutated
-    # Local name of the repeating record; another BVBG message (029 holds <Inds>) overrides it.
     str_row_tag: str = _ROW_TAG
     flatten_xml: XmlFlattener | None = None
 
@@ -232,13 +353,8 @@ class _BaseInstrumentsFileReader(IngestionReader):
             If the subclass does not set every attribute in :data:`_REQUIRED_ATTRS`.
         """
         super().__init_subclass__(**kwargs)
-        if cls.__dict__.get("bool_abstract_base", False):
-            return  # an intermediate base; the concrete readers below it are checked
-        list_missing = [str_attr for str_attr in _REQUIRED_ATTRS if not hasattr(cls, str_attr)]
-        if list_missing:
-            raise NotImplementedError(
-                f"{cls.__name__} must set class attribute(s): {', '.join(list_missing)}"
-            )
+        if not cls.__dict__.get("bool_abstract_base", False):
+            _require_attributes(cls)
 
     def __init__(
         self,
@@ -295,12 +411,23 @@ class _BaseInstrumentsFileReader(IngestionReader):
         }
         if self.dict_full_paths is not None:
             return {**dict_out, **self.dict_full_paths}
+        return {**dict_out, **self._sub_block_paths()}
+
+    def _sub_block_paths(self) -> dict[str, tuple[str, ...]]:
+        """Return the reader's own paths below its sub-block.
+
+        Returns
+        -------
+        dict of {str: tuple of str}
+            Column to path; empty without a sub-block.
+        """
         if self.str_sub_block is None:
-            return dict_out
+            return {}
         str_prefix = f"InstrmInf/{self.str_sub_block}"
-        for str_col, str_path in self.dict_own_paths.items():
-            dict_out[str_col] = (f"{str_prefix}/{str_path}",)
-        return dict_out
+        return {
+            str_col: (f"{str_prefix}/{str_path}",)
+            for str_col, str_path in self.dict_own_paths.items()
+        }
 
     @property
     def dict_dtypes(self) -> dict[str, str]:
@@ -371,32 +498,24 @@ class _BaseInstrumentsFileReader(IngestionReader):
         ever extracted: writing every snapshot out would cost hundreds of megabytes of disk per
         read to then parse one of them.
         """
-        path_archive = path_download
-        set_seen: set[str] = set()
-        while True:
-            list_names = list_member_names(path_archive)
-            list_xml = [str_name for str_name in list_names if str_name.lower().endswith(".xml")]
-            if list_xml:
-                dict_stamps = {
-                    str_name: _snapshot_stamp(path_archive, str_member=str_name)
-                    for str_name in list_xml
-                }
-                str_latest = max(dict_stamps, key=dict_stamps.__getitem__)
-                path_xml = extract_members(
-                    path_archive, path_dest_dir=path_dir, list_members=[str_latest]
-                )[0]
-                break
-            list_zip = [
-                str_name
-                for str_name in list_names
-                if str_name.lower().endswith(".zip") and str_name not in set_seen
-            ]
-            if not list_zip:
-                raise ValueError(f"no .xml member in {path_download.name}")
-            set_seen.add(list_zip[0])
-            path_archive = extract_members(
-                path_archive, path_dest_dir=path_dir, list_members=[list_zip[0]]
-            )[0]
+        path_xml = _latest_xml(path_download, path_dir=path_dir)
+        return self._flattened(path_xml, path_dir=path_dir)
+
+    def _flattened(self, path_xml: Path, *, path_dir: Path) -> Path:
+        """Rewrite the XML when the reader declares a flattening step.
+
+        Parameters
+        ----------
+        path_xml : pathlib.Path
+            The extracted XML.
+        path_dir : pathlib.Path
+            Where to write.
+
+        Returns
+        -------
+        pathlib.Path
+            The file to read.
+        """
         if self.flatten_xml is None:
             return path_xml
         path_flat = path_dir / f"{path_xml.stem}.flat.xml"

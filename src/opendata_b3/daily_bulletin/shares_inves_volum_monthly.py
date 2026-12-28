@@ -16,13 +16,13 @@ References
 ----------
 .. [1] B3, Boletim Diário do Pregão, "Participação dos investidores mensal"
    (``https://arquivos.b3.com.br/bdi/table/SharesInvesVolumMonthly/<start>/<end>/<page>/<pageSize>``).
+
+``_RE_REFERENCE``: The text names the month only, in Portuguese.
 """
 
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
-import json
 from pathlib import Path
 import re
 
@@ -31,10 +31,10 @@ import pandas as pd
 from opendata_b3._internal.config.contracts.daily_bulletin.shares_inves_volum_monthly import (  # noqa: E501
     BDI_SHARES_INVES_VOLUM_MONTHLY,
 )
-from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader
+from opendata_b3._internal.utils.typing import type_checker
+from opendata_b3.daily_bulletin._base_bdi_reader import _BaseBdiReader, _read_table_text
 
 
-# The text names the month only, in Portuguese.
 _RE_REFERENCE = re.compile(r"do mês anterior\s+\((\w+)\)")
 _MONTHS = (
     "Janeiro",
@@ -50,6 +50,31 @@ _MONTHS = (
     "Novembro",
     "Dezembro",
 )
+
+
+@type_checker
+def _parse_month_number(str_text: str) -> int:
+    """Return the number of the month a table text names.
+
+    Parameters
+    ----------
+    str_text : str
+        The table's texts.
+
+    Returns
+    -------
+    int
+        1 to 12.
+
+    Raises
+    ------
+    ValueError
+        If the text names no known month.
+    """
+    cls_match = _RE_REFERENCE.search(str_text)
+    if cls_match is None or cls_match[1] not in _MONTHS:
+        raise ValueError(f"no reference month in the table text: {str_text!r}")
+    return _MONTHS.index(cls_match[1]) + 1
 
 
 class BdiSharesInvesVolumMonthlyReader(_BaseBdiReader):
@@ -128,17 +153,31 @@ class BdiSharesInvesVolumMonthlyReader(_BaseBdiReader):
         df_page = super()._frame_from_payload(path_page)
         if df_page.empty:
             return df_page
-        dict_payload = json.loads(path_page.read_text(encoding="utf-8"), parse_float=Decimal)
-        str_text = " ".join(
-            str(dict_text.get("textPt")) for dict_text in dict_payload["table"].get("texts") or []
-        )
-        cls_match = _RE_REFERENCE.search(str_text)
-        if cls_match is None or cls_match[1] not in _MONTHS:
-            raise ValueError(f"no reference month in the table text: {str_text!r}")
-        int_month = _MONTHS.index(cls_match[1]) + 1
+        df_page["REFERENCE_MONTH"] = self._reference_month(_read_table_text(path_page))
+        return df_page
+
+    def _reference_month(self, str_text: str) -> date:
+        """Return the first day of the month a table text states.
+
+        A month later in the calendar than the session's belongs to the year before.
+
+        Parameters
+        ----------
+        str_text : str
+            The table's texts.
+
+        Returns
+        -------
+        datetime.date
+            The first day of the month.
+
+        Raises
+        ------
+        ValueError
+            If it is the session's own month.
+        """
+        int_month = _parse_month_number(str_text)
         if int_month == self.date_ref.month:
             raise ValueError(f"the previous month cannot be the session's: {str_text!r}")
-        # A month later in the calendar than the session's belongs to the year before.
         int_year = self.date_ref.year - (int_month > self.date_ref.month)
-        df_page["REFERENCE_MONTH"] = date(int_year, int_month, 1)
-        return df_page
+        return date(int_year, int_month, 1)

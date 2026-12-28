@@ -13,6 +13,7 @@ Usage::
 from __future__ import annotations
 
 import json
+from typing import cast
 
 import pandas as pd
 
@@ -92,12 +93,74 @@ class B3IndustryClassificationReader(_BaseListedCompaniesReader):
         ValueError
             If the tree is empty or any level has a different shape than the source's.
         """
+        for dict_sector in self._require_sectors(list_tree):
+            self._check_sector(dict_sector)
+
+    def _require_sectors(self, list_tree: object) -> list[object]:
+        """Refuse a payload that is not a non-empty list.
+
+        Parameters
+        ----------
+        list_tree : object
+            The payload.
+
+        Returns
+        -------
+        list
+            The payload.
+
+        Raises
+        ------
+        ValueError
+            If it is not.
+        """
         if not isinstance(list_tree, list) or not list_tree:
             raise ValueError(f"{self.str_source_key}: expected a non-empty list of sectors")
-        for dict_sector in list_tree:
-            list_subs = dict_sector.get("subSectors") if isinstance(dict_sector, dict) else None
-            if "sector" not in dict_sector or not isinstance(list_subs, list):
-                raise ValueError(f"{self.str_source_key}: unexpected sector shape")
-            for dict_sub in list_subs:
-                if "describle" not in dict_sub or not isinstance(dict_sub.get("segment"), list):
-                    raise ValueError(f"{self.str_source_key}: unexpected sub-sector shape")
+        return list_tree
+
+    def _check_sector(self, dict_sector: object) -> None:
+        """Refuse a sector of another shape, then check its sub-sectors.
+
+        Parameters
+        ----------
+        dict_sector : object
+            One sector.
+
+        Raises
+        ------
+        ValueError
+            If it lacks ``sector`` or a list of ``subSectors``.
+        """
+        list_subs = dict_sector.get("subSectors") if isinstance(dict_sector, dict) else None
+        dict_fields = cast("dict[str, object]", dict_sector)
+        if "sector" not in dict_fields or not isinstance(list_subs, list):
+            raise ValueError(f"{self.str_source_key}: unexpected sector shape")
+        self._check_sub_sectors(list_subs)
+
+    def _check_sub_sectors(self, list_subs: list[object]) -> None:
+        """Check every sub-sector of a sector.
+
+        Parameters
+        ----------
+        list_subs : list
+            The sub-sectors.
+        """
+        for dict_sub in list_subs:
+            self._check_sub_sector(dict_sub)
+
+    def _check_sub_sector(self, dict_sub: object) -> None:
+        """Refuse a sub-sector of another shape.
+
+        Parameters
+        ----------
+        dict_sub : object
+            One sub-sector.
+
+        Raises
+        ------
+        ValueError
+            If it lacks ``describle`` or a list of ``segment``.
+        """
+        dict_fields = cast("dict[str, object]", dict_sub)
+        if "describle" not in dict_fields or not isinstance(dict_fields.get("segment"), list):
+            raise ValueError(f"{self.str_source_key}: unexpected sub-sector shape")

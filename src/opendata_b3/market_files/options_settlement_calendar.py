@@ -43,7 +43,11 @@ from opendata_b3._internal.utils.provenance import (
 )
 from opendata_b3._internal.utils.raw_workspace import raw_workspace
 from opendata_b3._internal.utils.retry import LogEmitter
-from opendata_b3._internal.utils.tabular_reader import ContractError, find_contract_problems
+from opendata_b3._internal.utils.tabular_reader import (
+    ContractError,
+    require_contract,
+)
+from opendata_b3._internal.utils.typing import type_checker
 
 
 SETTLEMENT_CALENDAR_URL: str = (
@@ -55,6 +59,91 @@ _DISTRIBUTION_NAME: str = "opendata-b3"
 _SOURCE_KEY: str = "options_settlement_calendar"
 _HEADER: tuple[str, ...] = ("Mês", "Dia", "Detalhe")
 _COLUMNS: tuple[str, ...] = ("MES", "DIA", "DETALHE")
+
+
+@type_checker
+def _calendar_records(str_html: str) -> list[list[str]]:
+    """Return the body rows of every table with the calendar header.
+
+    Parameters
+    ----------
+    str_html : str
+        The page.
+
+    Returns
+    -------
+    list of list of str
+        Cell texts.
+    """
+    return [
+        [cell.str_text for cell in row]
+        for table in parse_html_tables(str_html)
+        if table.list_rows and tuple(c.str_text for c in table.list_rows[0]) == _HEADER
+        for row in table.list_rows[1:]
+    ]
+
+
+@type_checker
+def _require_records(list_records: list[list[str]]) -> None:
+    """Refuse a page without the calendar.
+
+    Parameters
+    ----------
+    list_records : list of list of str
+        The rows.
+
+    Raises
+    ------
+    ContractError
+        If there is none.
+    """
+    if not list_records:
+        raise ContractError([f"no table with the header {list(_HEADER)} on the page"])
+
+
+@type_checker
+def _require_cells(list_records: list[list[str]]) -> None:
+    """Refuse a row of another width.
+
+    Parameters
+    ----------
+    list_records : list of list of str
+        The rows.
+
+    Raises
+    ------
+    ContractError
+        Showing the first such row.
+    """
+    list_bad = [rec for rec in list_records if len(rec) != len(_COLUMNS)]
+    if list_bad:
+        raise ContractError([f"row is not {len(_COLUMNS)} cells wide: {list_bad[0]}"])
+
+
+@type_checker
+def _iso_days(series_days: pd.Series) -> pd.Series:
+    """Rewrite ``dd/mm/yyyy`` as ISO so the date parser never reads it month-first.
+
+    Parameters
+    ----------
+    series_days : pandas.Series
+        The day column.
+
+    Returns
+    -------
+    pandas.Series
+        ISO text.
+
+    Raises
+    ------
+    ContractError
+        If a value has another shape.
+    """
+    series_iso = pd.to_datetime(series_days, format="%d/%m/%Y", errors="coerce")
+    if series_iso.isna().any():
+        str_bad = series_days[series_iso.isna()].iloc[0]
+        raise ContractError([f"DIA is not dd/mm/yyyy: {str_bad!r}"])
+    return series_iso.dt.strftime("%Y-%m-%d")
 
 
 class OptionsSettlementCalendarReader(IngestionReader):
@@ -132,26 +221,12 @@ class OptionsSettlementCalendarReader(IngestionReader):
             If no table has the ``Mês / Dia / Detalhe`` header, a row is not three cells wide or
             a ``Dia`` is not ``dd/mm/yyyy``, or the frame violates the contract.
         """
-        list_records: list[list[str]] = []
-        for table in parse_html_tables(str_html):
-            if not table.list_rows or tuple(c.str_text for c in table.list_rows[0]) != _HEADER:
-                continue
-            list_records.extend([cell.str_text for cell in row] for row in table.list_rows[1:])
-        if not list_records:
-            raise ContractError([f"no table with the header {list(_HEADER)} on the page"])
-        list_bad = [rec for rec in list_records if len(rec) != len(_COLUMNS)]
-        if list_bad:
-            raise ContractError([f"row is not {len(_COLUMNS)} cells wide: {list_bad[0]}"])
+        list_records = _calendar_records(str_html)
+        _require_records(list_records)
+        _require_cells(list_records)
         df_raw = pd.DataFrame(list_records, columns=list(_COLUMNS), dtype=object)
-        # dd/mm/yyyy -> ISO so the date parser never reads it month-first.
-        ser_iso = pd.to_datetime(df_raw["DIA"], format="%d/%m/%Y", errors="coerce")
-        if ser_iso.isna().any():
-            str_bad = df_raw["DIA"][ser_iso.isna()].iloc[0]
-            raise ContractError([f"DIA is not dd/mm/yyyy: {str_bad!r}"])
-        df_raw["DIA"] = ser_iso.dt.strftime("%Y-%m-%d")
-        list_problems = find_contract_problems(df_raw, cls_contract=OPTIONS_SETTLEMENT_CALENDAR)
-        if list_problems:
-            raise ContractError(list_problems)
+        df_raw["DIA"] = _iso_days(df_raw["DIA"])
+        require_contract(df_raw, cls_contract=OPTIONS_SETTLEMENT_CALENDAR)
         return apply_dtypes(
             df_raw, dict_dtypes={"MES": "str", "DETALHE": "str"}, list_date_cols=["DIA"]
         )

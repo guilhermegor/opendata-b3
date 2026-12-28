@@ -15,6 +15,9 @@ Prefer this reader over the consolidated
 :class:`~opendata_b3.search_trading_session.instruments_file.InstrumentsFileReader` when you want
 one instrument type with all of its own fields; prefer the consolidated one when you want every
 type sharing B3's published 52-column layout.
+
+``_DICT_PATHS``: Column to path, relative to the <FICInf> sub-block. Derived from B3's catalog
+v2.6 (block anchor 4.16), cross-checked against the taxonomy sheet and a real IN file.
 """
 
 from __future__ import annotations
@@ -27,16 +30,12 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <FICInf> sub-block. Derived from B3's catalog v2.6 (block anchor
-# 4.16), cross-checked against the taxonomy sheet and a real IN file.
 _DICT_PATHS: dict[str, str] = {
     "CCY": "Ccy",
     "FND_NM": "FndNm",
     "SCTY_CTGY_NM": "SctyCtgy",
 }
 
-# Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
-# other column stays source text for fidelity, typed downstream. This block declares neither.
 _LIST_DATE_COLS: tuple[str, ...] = ()
 _LIST_DECIMAL_COLS: tuple[str, ...] = ()
 

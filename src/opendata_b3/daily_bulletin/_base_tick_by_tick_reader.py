@@ -22,6 +22,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from datetime import date
 from decimal import Decimal
+from functools import partial
 import io
 from pathlib import Path
 import re
@@ -33,7 +34,7 @@ import pandas as pd
 
 from opendata_b3._internal.config.ports.ingestion_reader import IngestionReader
 from opendata_b3._internal.utils import http_downloader
-from opendata_b3._internal.utils.dtypes import apply_dtypes
+from opendata_b3._internal.utils.dtypes import apply_dtypes, convert_columns
 from opendata_b3._internal.utils.provenance import (
     hash_artifact,
     resolve_package_version,
@@ -44,8 +45,8 @@ from opendata_b3._internal.utils.retry import LogEmitter, RetryPolicy
 from opendata_b3._internal.utils.tabular_reader import (
     ContractError,
     FileContract,
-    find_contract_problems,
     iter_csv_chunks,
+    require_contract,
 )
 from opendata_b3._internal.utils.text import pascal_to_upper_snake
 from opendata_b3._internal.utils.typing import type_checker
@@ -84,6 +85,72 @@ def _check_utf8(bytes_line: bytes, *, int_line: int) -> None:
 
 
 @type_checker
+def _require_single_file(list_names: list[str]) -> str:
+    """Return the only file of the ZIP.
+
+    Parameters
+    ----------
+    list_names : list of str
+        Member names.
+
+    Returns
+    -------
+    str
+        The name.
+
+    Raises
+    ------
+    ContractError
+        If there is not exactly one.
+    """
+    if len(list_names) != 1:
+        raise ContractError([f"expected one file in the ZIP, got {list_names}"])
+    return list_names[0]
+
+
+@type_checker
+def _require_no_nul(bytes_line: bytes, *, int_line: int) -> None:
+    """Refuse a NUL byte: the CSV parser drops what follows it, so a price would be cut.
+
+    Parameters
+    ----------
+    bytes_line : bytes
+        The line.
+    int_line : int
+        Its number.
+
+    Raises
+    ------
+    ContractError
+        If the line holds one.
+    """
+    if b"\0" in bytes_line:
+        raise ContractError([f"line {int_line} holds a NUL byte"])
+
+
+@type_checker
+def _require_width(bytes_line: bytes, *, int_line: int, int_separators: int) -> None:
+    """Refuse a line with another number of fields than the header.
+
+    Parameters
+    ----------
+    bytes_line : bytes
+        The line.
+    int_line : int
+        Its number.
+    int_separators : int
+        Separators in the header.
+
+    Raises
+    ------
+    ContractError
+        If the count differs.
+    """
+    if bytes_line.count(b";") != int_separators:
+        raise ContractError([f"line {int_line} is not {int_separators + 1} fields wide"])
+
+
+@type_checker
 def _scan_only_member(cls_zip: zipfile.ZipFile) -> tuple[str, int, bytes]:
     """Check every line of the archive's only member.
 
@@ -103,22 +170,143 @@ def _scan_only_member(cls_zip: zipfile.ZipFile) -> tuple[str, int, bytes]:
         If there is not exactly one member, or a line is not UTF-8, holds a NUL byte or has
         another number of ``;`` than the header.
     """
-    list_names = cls_zip.namelist()
-    if len(list_names) != 1:
-        raise ContractError([f"expected one file in the ZIP, got {list_names}"])
-    with cls_zip.open(list_names[0]) as file_member:
+    str_name = _require_single_file(cls_zip.namelist())
+    with cls_zip.open(str_name) as file_member:
         int_line = 1
         bytes_line = file_member.readline()
         _check_utf8(bytes_line, int_line=int_line)
         int_separators = bytes_line.count(b";")
         for int_line, bytes_line in enumerate(file_member, start=2):
-            _check_utf8(bytes_line, int_line=int_line)
-            # The CSV parser drops what follows a NUL, so a price would be cut.
-            if b"\0" in bytes_line:
-                raise ContractError([f"line {int_line} holds a NUL byte"])
-            if bytes_line.count(b";") != int_separators:
-                raise ContractError([f"line {int_line} is not {int_separators + 1} fields wide"])
-    return list_names[0], int_line, bytes_line
+            _check_line(bytes_line, int_line=int_line, int_separators=int_separators)
+    return str_name, int_line, bytes_line
+
+
+@type_checker
+def _check_line(bytes_line: bytes, *, int_line: int, int_separators: int) -> None:
+    """Check one data line: encoding, no NUL, header width.
+
+    Parameters
+    ----------
+    bytes_line : bytes
+        The line.
+    int_line : int
+        Its number.
+    int_separators : int
+        Separators in the header.
+    """
+    _check_utf8(bytes_line, int_line=int_line)
+    _require_no_nul(bytes_line, int_line=int_line)
+    _require_width(bytes_line, int_line=int_line, int_separators=int_separators)
+
+
+@type_checker
+def _require_trades(int_line: int) -> None:
+    """Refuse a file that holds only its header.
+
+    Parameters
+    ----------
+    int_line : int
+        Number of the last line.
+
+    Raises
+    ------
+    ContractError
+        If the last line is the header.
+    """
+    if int_line == 1:
+        raise ContractError(["the file holds no trade"])
+
+
+@type_checker
+def _require_whole_line(bytes_last: bytes, *, int_line: int) -> None:
+    """Refuse a file cut inside its last line.
+
+    Parameters
+    ----------
+    bytes_last : bytes
+        The last line.
+    int_line : int
+        Its number.
+
+    Raises
+    ------
+    ContractError
+        If it has no newline.
+    """
+    if not bytes_last.endswith(b"\n"):
+        raise ContractError([f"the file is cut inside line {int_line}"])
+
+
+@type_checker
+def _require_positive(rows_per_chunk: int) -> None:
+    """Refuse a chunk size below one.
+
+    Parameters
+    ----------
+    rows_per_chunk : int
+        The size.
+
+    Raises
+    ------
+    ValueError
+        If it is not positive.
+    """
+    if rows_per_chunk < 1:
+        raise ValueError(f"rows_per_chunk must be positive, got {rows_per_chunk}")
+
+
+@type_checker
+def _require_filled_values(df_raw: pd.DataFrame) -> None:
+    """Refuse an empty date, price or quantity.
+
+    Parameters
+    ----------
+    df_raw : pandas.DataFrame
+        The chunk as read.
+
+    Raises
+    ------
+    ContractError
+        Naming the first column with an empty value.
+    """
+    tuple_needed = (*_DATE_COLUMNS, _PRICE_COLUMN, _QUANTITY_COLUMN)
+    list_empty = [str_col for str_col in tuple_needed if df_raw[str_col].isna().any()]
+    if list_empty:
+        raise ContractError([f"{list_empty[0]} is empty on at least one trade"])
+
+
+@type_checker
+def _parse_chunk(df_raw: pd.DataFrame) -> pd.DataFrame:
+    """Parse dates and prices and apply the column types.
+
+    Parameters
+    ----------
+    df_raw : pandas.DataFrame
+        The chunk, every column filled where it has to be.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The typed chunk.
+
+    Raises
+    ------
+    ContractError
+        If a value does not parse.
+    """
+    set_typed = {*_DATE_COLUMNS, _PRICE_COLUMN}
+    dict_dtypes = {str_col: "str" for str_col in df_raw.columns if str_col not in set_typed}
+    dict_dtypes[_QUANTITY_COLUMN] = "Int64"
+    try:
+        convert_columns(
+            df_raw,
+            list_cols=list(_DATE_COLUMNS),
+            fn_convert=partial(_map_distinct, fn_parse=date.fromisoformat),
+        )
+        df_raw[_PRICE_COLUMN] = _map_distinct(df_raw[_PRICE_COLUMN], fn_parse=_parse_price)
+        return apply_dtypes(df_raw, dict_dtypes=dict_dtypes, list_decimal_cols=[_PRICE_COLUMN])
+    except (TypeError, ValueError, OverflowError) as err:
+        raise ContractError([f"a value does not parse: {err}"]) from err
 
 
 class _BaseTickByTickReader(IngestionReader):
@@ -228,8 +416,7 @@ class _BaseTickByTickReader(IngestionReader):
         OSError
             If the download fails, as it does (HTTP 404) for a day without a session.
         """
-        if rows_per_chunk < 1:
-            raise ValueError(f"rows_per_chunk must be positive, got {rows_per_chunk}")
+        _require_positive(rows_per_chunk)
 
         str_url = self.build_url()
         str_key = self.cls_contract.str_source_key
@@ -243,7 +430,6 @@ class _BaseTickByTickReader(IngestionReader):
             tuple_run = None
             int_rows = 0
             with zipfile.ZipFile(path_zip) as cls_zip, cls_zip.open(str_member) as file_member:
-                # typeshed types the member IO[bytes]; it is a ZipExtFile, a BufferedIOBase.
                 file_csv = cast(io.BufferedIOBase, file_member)
                 for df_raw in iter_csv_chunks(file_csv, int_rows=rows_per_chunk):
                     df_out = stamp_provenance(
@@ -291,10 +477,8 @@ class _BaseTickByTickReader(IngestionReader):
                 str_member, int_line, bytes_last = _scan_only_member(cls_zip)
         except (zipfile.BadZipFile, zlib.error, EOFError) as err:
             raise ContractError([f"not a complete ZIP: {err}"]) from err
-        if int_line == 1:
-            raise ContractError(["the file holds no trade"])
-        if not bytes_last.endswith(b"\n"):
-            raise ContractError([f"the file is cut inside line {int_line}"])
+        _require_trades(int_line)
+        _require_whole_line(bytes_last, int_line=int_line)
         return str_member
 
     def _type_chunk(self, df_raw: pd.DataFrame) -> pd.DataFrame:
@@ -317,28 +501,28 @@ class _BaseTickByTickReader(IngestionReader):
             parse, or the reference date is not :attr:`date_ref`.
         """
         df_raw.columns = [pascal_to_upper_snake(str_name) for str_name in df_raw.columns]
-        list_problems = find_contract_problems(df_raw, cls_contract=self.cls_contract)
-        if list_problems:
-            raise ContractError(list_problems)
-        for str_col in (*_DATE_COLUMNS, _PRICE_COLUMN, _QUANTITY_COLUMN):
-            if df_raw[str_col].isna().any():
-                raise ContractError([f"{str_col} is empty on at least one trade"])
-        set_typed = {*_DATE_COLUMNS, _PRICE_COLUMN}
-        dict_dtypes = {str_col: "str" for str_col in df_raw.columns if str_col not in set_typed}
-        dict_dtypes[_QUANTITY_COLUMN] = "Int64"
-        try:
-            for str_col in _DATE_COLUMNS:
-                df_raw[str_col] = _map_distinct(df_raw[str_col], fn_parse=date.fromisoformat)
-            df_raw[_PRICE_COLUMN] = _map_distinct(df_raw[_PRICE_COLUMN], fn_parse=_parse_price)
-            df_typed = apply_dtypes(
-                df_raw, dict_dtypes=dict_dtypes, list_decimal_cols=[_PRICE_COLUMN]
-            )
-        except (TypeError, ValueError, OverflowError) as err:
-            raise ContractError([f"a value does not parse: {err}"]) from err
+        require_contract(df_raw, cls_contract=self.cls_contract)
+        _require_filled_values(df_raw)
+        df_typed = _parse_chunk(df_raw)
+        self._require_session(df_typed)
+        return df_typed
+
+    def _require_session(self, df_typed: pd.DataFrame) -> None:
+        """Refuse trades of another session than the one asked for.
+
+        Parameters
+        ----------
+        df_typed : pandas.DataFrame
+            The typed chunk.
+
+        Raises
+        ------
+        ContractError
+            If any trade is of another date.
+        """
         set_other = set(df_typed[_DATE_COLUMNS[0]].unique()) - {self.date_ref}
         if set_other:
             raise ContractError([f"asked for {self.date_ref}, got trades of {set_other}"])
-        return df_typed
 
 
 @type_checker

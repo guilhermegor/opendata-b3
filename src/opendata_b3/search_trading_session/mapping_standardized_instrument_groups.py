@@ -14,14 +14,13 @@ the data (evidence in the contract docstring) and the values are read raw.
 
 from __future__ import annotations
 
-import csv
-from datetime import datetime
-import io
-
 from opendata_b3._internal.config.contracts.search_trading_session.mapping_standardized_instrument_groups import (  # noqa: E501
     MAPPING_STANDARDIZED_INSTRUMENT_GROUPS,
 )
-from opendata_b3.search_trading_session._base_pregao_reader import PREGAO_DOWNLOAD_BASE
+from opendata_b3.search_trading_session._base_pregao_reader import (
+    PREGAO_DOWNLOAD_BASE,
+    rewrite_date_columns,
+)
 from opendata_b3.search_trading_session._base_pregao_text_reader import _BasePregaoTextReader
 
 
@@ -107,19 +106,10 @@ class MappingStandardizedInstrumentGroupsReader(_BasePregaoTextReader):
         str
             The parent's CSV with the two bound columns in ISO form (empty stays empty).
         """
-        sep = self.str_csv_sep
         str_text = self._pad_nine_field_records(str_text)
-        list_rows = list(csv.reader(io.StringIO(super()._to_csv(str_text)), delimiter=sep))
-        list_idx = [list_rows[0].index(s) for s in _LIST_BOUND_COLS]
-        for list_row in list_rows[1:]:
-            for int_idx in list_idx:
-                if list_row[int_idx]:
-                    list_row[int_idx] = (
-                        datetime.strptime(list_row[int_idx], "%d/%m/%Y").date().isoformat()
-                    )
-        buf_out = io.StringIO()
-        csv.writer(buf_out, delimiter=sep, lineterminator="\n").writerows(list_rows)
-        return buf_out.getvalue()
+        return rewrite_date_columns(
+            super()._to_csv(str_text), str_sep=self.str_csv_sep, tuple_cols=_LIST_BOUND_COLS
+        )
 
     def _pad_nine_field_records(self, str_text: str) -> str:
         """Give every nine-field body record two empty trailing (inferred) fields.

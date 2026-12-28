@@ -15,6 +15,15 @@ Prefer this reader over the consolidated
 :class:`~opendata_b3.search_trading_session.instruments_file.InstrumentsFileReader` when you want
 one instrument type with all of its own fields; prefer the consolidated one when you want every
 type sharing B3's published 52-column layout.
+
+``_DICT_PATHS``: Column to path, relative to the <FutrCtrctsInf> sub-block. Derived from B3's
+catalog v2.6 (block anchor 4.5), cross-checked against the taxonomy sheet and a real IN file. A
+name is qualified by its parent where the bare leaf would collide, since a block's own
+UndrlygInstrmId and AsstSttlmInd references repeat the ISO-20022 identification shape of the
+record itself.
+
+``_DICT_PATHS``: Optional for this block, and absent from the reconciled session because no gold
+future was registered that day. Mapped anyway, so a session that does register one reads.
 """
 
 from __future__ import annotations
@@ -27,10 +36,6 @@ from opendata_b3.search_trading_session._base_instruments_file_reader import (
 )
 
 
-# Column to path, relative to the <FutrCtrctsInf> sub-block. Derived from B3's catalog v2.6 (block
-# anchor 4.5), cross-checked against the taxonomy sheet and a real IN file. A name is qualified by
-# its parent where the bare leaf would collide, since a block's own UndrlygInstrmId and
-# AsstSttlmInd references repeat the ISO-20022 identification shape of the record itself.
 _DICT_PATHS: dict[str, str] = {
     "ALLCN_RND_LOT": "AllcnRndLot",
     "ASST_QTN_QTY": "AsstQtnQty",
@@ -48,8 +53,6 @@ _DICT_PATHS: dict[str, str] = {
     "ISIN": "ISIN",
     "MTRTY_DT_TRGT_PT": "MtrtyDtTrgtPt",
     "PMT_TP": "PmtTp",
-    # Optional for this block, and absent from the reconciled session because no gold future was
-    # registered that day. Mapped anyway, so a session that does register one reads.
     "PURE_GOLD_WGHT": "PureGoldWght",
     "REQRD_CONVS_IND": "ReqrdConvsInd",
     "SCTY_CTGY_NM": "SctyCtgy",
@@ -67,8 +70,6 @@ _DICT_PATHS: dict[str, str] = {
     "XPRTN_DT": "XprtnDt",
 }
 
-# Dates -> datetime.date; money/quantity/multiplier -> exact Decimal (never binary float). Every
-# other column stays source text for fidelity, typed downstream.
 _LIST_DATE_COLS: tuple[str, ...] = (
     "DLVRY_NTCE_END_DT",
     "DLVRY_NTCE_START_DT",

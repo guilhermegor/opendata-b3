@@ -19,7 +19,6 @@ close_linked_issues() {
 	for str_link in $str_links; do
 		str_issue_repo="${str_link%%#*}"
 		str_issue="${str_link##*#}"
-		# The workflow token cannot write to another repository.
 		[[ "$str_issue_repo" == "$GH_REPO" ]] || continue
 		if ! str_state="$(gh issue view "$str_issue" --repo "$str_issue_repo" --json state \
 			--jq .state)"; then
@@ -47,7 +46,6 @@ delete_head_branch() {
 	read -r str_is_fork str_merged_sha str_ref <<<"$str_head"
 	[[ "$str_is_fork" == "false" ]] || return 0
 
-	# matching-refs answers an empty list for a deleted branch, so only a real failure exits non-zero.
 	if ! str_refs="$(gh api "repos/$GH_REPO/git/matching-refs/heads/$str_ref" \
 		--jq '.[] | "\(.ref) \(.object.sha)"')"; then
 		report_failure "PR #$str_pr -> could not read branch $str_ref"
@@ -81,8 +79,6 @@ push_delete_with_lease() {
 		"https://github.com/$GH_REPO.git" ":refs/heads/$str_ref"
 }
 
-# A failed API call or push fails the run at the end: a sweep that did nothing must not look like one
-# that found nothing to do.
 bool_failed=false
 
 report_failure() {

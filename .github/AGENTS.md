@@ -5,7 +5,8 @@ Guidance for agents and contributors working in this project's `.github/`.
 ## What ships by default
 
 The scaffold ships **event-driven** CI only — workflows triggered by `push` and
-`pull_request`. Nothing here runs on a clock. That is deliberate: a scheduled
+`pull_request`. Three run on a clock: `contract-drift.yaml`, `docstring-urls.yml` and
+`pr-reconcile.yml`. Keep that list short: a scheduled
 job runs whether or not anyone needs it, costs runner minutes, and can fail
 silently long after the person who added it has moved on.
 

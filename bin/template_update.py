@@ -504,6 +504,90 @@ def _checkout_dirty(path_blueprintx: pathlib.Path) -> bool:
     return cls_run.returncode != 0 or bool(cls_run.stdout.strip())
 
 
+def _write_update(
+    path_root: pathlib.Path,
+    *,
+    path_blueprintx: pathlib.Path,
+    dict_plan: dict,
+    dict_sources: dict[str, str],
+    str_branch: str,
+    path_attempts: pathlib.Path,
+    path_writing: pathlib.Path,
+) -> tuple[bool, set[str]] | None:
+    """Enter the update branch, write the plan and record its merges, under the marker.
+
+    The marker stands from before the branch is created until every file and the merge record
+    are written. A refusal to enter the branch keeps a marker an earlier run left.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+    path_blueprintx : pathlib.Path
+        Root of a BlueprintX checkout.
+    dict_plan : dict
+        The result of :func:`build_plan`.
+    dict_sources : dict[str, str]
+        Project-relative path to checkout-relative template source.
+    str_branch : str
+        The update branch.
+    path_attempts : pathlib.Path
+        The record of merges already written.
+    path_writing : pathlib.Path
+        The marker of a run in progress.
+
+    Returns
+    -------
+    tuple of (bool, set of str) or None
+            Whether the run resumed and the merges an earlier run wrote; ``None``, after
+            printing why, when nothing was written.
+    """
+    bool_interrupted = path_writing.exists()
+    path_writing.touch()
+    bool_resume = _enter_branch(path_root, str_branch=str_branch)
+    if bool_resume is None:
+        if not bool_interrupted:
+            path_writing.unlink()
+        return None
+    set_attempted = _attempted_merges(path_attempts) if bool_resume else set()
+    if set_attempted is None:
+        path_writing.unlink()
+        print(
+            f"ERROR: there is no record of the merges already written on {str_branch}, so they "
+            f"cannot be told from your own edits. Delete the branch and run this again; nothing "
+            f"was changed."
+        )
+        return None
+    dict_write = {k: v for k, v in dict_plan.items() if v[0] in _TRIVIAL or k not in set_attempted}
+    set_merges = {k for k, v in dict_write.items() if v[0] in _MERGE_ACTIONS}
+    _write_plan(
+        path_root, path_blueprintx=path_blueprintx, dict_plan=dict_write, dict_sources=dict_sources
+    )
+    _record_merges(path_attempts, set_merges=set_attempted | set_merges)
+    path_writing.unlink()
+    return bool_resume, set_attempted
+
+
+def _move_stamp(path_root: pathlib.Path, *, str_full: str) -> None:
+    """Stamp the template commit the project now matches.
+
+    A project stamped before ``scaffold_commit`` existed also gets that line.
+
+    Parameters
+    ----------
+    path_root : pathlib.Path
+        The project root.
+    str_full : str
+        The full sha of the BlueprintX commit.
+    """
+    path_stamp = path_root / drift._PROVENANCE_FILENAME
+    str_stamp = path_stamp.read_text(encoding="utf-8")
+    str_scaffold = drift.read_scaffold_commit(path_root)
+    if str_scaffold and "scaffold_commit:" not in str_stamp:
+        str_stamp = f"{str_stamp.rstrip()}\nscaffold_commit: {str_scaffold}\n"
+    path_stamp.write_text(_RE_STAMP_COMMIT.sub(f"blueprintx_commit: {str_full}", str_stamp))
+
+
 def _apply(
     path_root: pathlib.Path,
     *,
@@ -546,35 +630,24 @@ def _apply(
     str_branch = f"{_BRANCH_PREFIX}{str_short}"
     path_attempts = _attempts_file(path_root, str_branch=str_branch)
     path_writing = path_attempts.with_name(f"{path_attempts.name}.writing")
-    bool_interrupted = path_writing.exists()
-    if bool_interrupted and _current_branch(path_root) == str_branch:
+    if path_writing.exists() and _current_branch(path_root) == str_branch:
         print(
             f"ERROR: an earlier run stopped while writing on {str_branch}, so what it wrote is "
             f"unknown. Save your work, delete the branch and run this again; nothing was changed."
         )
         return 1
-    path_writing.touch()
-    bool_resume = _enter_branch(path_root, str_branch=str_branch)
-    if bool_resume is None:
-        if not bool_interrupted:
-            path_writing.unlink()
-        return 1
-    set_attempted = _attempted_merges(path_attempts) if bool_resume else set()
-    if set_attempted is None:
-        path_writing.unlink()
-        print(
-            f"ERROR: there is no record of the merges already written on {str_branch}, so they "
-            f"cannot be told from your own edits. Delete the branch and run this again; nothing "
-            f"was changed."
-        )
-        return 1
-    dict_write = {k: v for k, v in dict_plan.items() if v[0] in _TRIVIAL or k not in set_attempted}
-    set_merges = {k for k, v in dict_write.items() if v[0] in _MERGE_ACTIONS}
-    _write_plan(
-        path_root, path_blueprintx=path_blueprintx, dict_plan=dict_write, dict_sources=dict_sources
+    tuple_written = _write_update(
+        path_root,
+        path_blueprintx=path_blueprintx,
+        dict_plan=dict_plan,
+        dict_sources=dict_sources,
+        str_branch=str_branch,
+        path_attempts=path_attempts,
+        path_writing=path_writing,
     )
-    _record_merges(path_attempts, set_merges=set_attempted | set_merges)
-    path_writing.unlink()
+    if tuple_written is None:
+        return 1
+    bool_resume, set_attempted = tuple_written
     list_blocked = _blocked(
         path_root, dict_plan=dict_plan, bool_resume=bool_resume, set_recorded=set_attempted
     )
@@ -584,12 +657,7 @@ def _apply(
             f"blueprintx_commit is unchanged. Resolve the markers, then run this again."
         )
         return 1
-    path_stamp = path_root / drift._PROVENANCE_FILENAME
-    str_stamp = path_stamp.read_text(encoding="utf-8")
-    str_scaffold = drift.read_scaffold_commit(path_root)
-    if str_scaffold and "scaffold_commit:" not in str_stamp:
-        str_stamp = f"{str_stamp.rstrip()}\nscaffold_commit: {str_scaffold}\n"
-    path_stamp.write_text(_RE_STAMP_COMMIT.sub(f"blueprintx_commit: {str_full}", str_stamp))
+    _move_stamp(path_root, str_full=str_full)
     print(
         f"\nApplied on branch {str_branch}; blueprintx_commit is now {str_full}. "
         f"Review and commit."

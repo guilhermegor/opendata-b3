@@ -76,7 +76,8 @@ def test_the_status_lines_use_the_shared_helper(path_feature: Path) -> None:
     (path_feature / "pr_draft.md").write_bytes(b"body\n")
     cls_run = _check("--root", str(path_feature.parents[2]))
 
-    assert cls_run.stdout.count("[\u2717]") == 2
+    int_the_finding_and_the_total = 2
+    assert cls_run.stdout.count("[\u2717]") == int_the_finding_and_the_total
 
 
 @pytest.mark.parametrize("str_name", ["pr.old.md", "pr_draft.md", "pr-1.md", "PR.md"])

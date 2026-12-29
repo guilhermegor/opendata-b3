@@ -12,7 +12,6 @@ nav:
       - Configuração: api/config.md
       - Boletim Diário (BDI):
           - Visão geral: api/daily_bulletin/index.md
-          # readers:daily_bulletin:start
           - Posições em aberto de BTB: api/daily_bulletin/btb_lending_open_positions.md
           - Renovações de BTB: api/daily_bulletin/btb_renewals.md
           - Empréstimos registrados de BTB: api/daily_bulletin/btb_loan_balance.md
@@ -79,10 +78,8 @@ nav:
           - Resumo de derivativos: api/daily_bulletin/derivatives_summary_volume.md
           - Negócios consolidados do after-market: api/daily_bulletin/consolidated_trades_after_mkt.md
           - Opções de venda mais negociadas: api/daily_bulletin/derivatives_puts_most_traded.md
-          # readers:daily_bulletin:end
       - Pesquisa por Pregão:
           - Visão geral: api/search_trading_session/index.md
-          # readers:search_trading_session:start
           - "Tarifas de renda variável (TX)": api/search_trading_session/equities_fee_public_information.md
           - "Tarifação (DI, UN, VA)": api/search_trading_session/fee_files.md
           - "Índices, IOPV e BDR": api/search_trading_session/index_report.md
@@ -128,10 +125,8 @@ nav:
           - Grupos de instrumentos padronizados: api/search_trading_session/mapping_standardized_instrument_groups.md
           - "Derivativos — Fatores de ponderação": api/search_trading_session/derivatives_market_consideration_factors.md
           - "Derivativos — Swap cambial": api/search_trading_session/derivatives_market_dollar_swap.md
-          # readers:search_trading_session:end
       - Dados de mercado:
           - Visão geral: api/market_data/index.md
-          # readers:market_data:start
           - Carteira teórica do Ibovespa: api/market_data/theoretical_portfolio_ibov.md
           - Carteira teórica do IBrA: api/market_data/theoretical_portfolio_ibra.md
           - Carteira teórica do IBrX 50: api/market_data/theoretical_portfolio_ibxl.md
@@ -140,25 +135,19 @@ nav:
           - Proventos em dinheiro: api/market_data/b3_listed_cash_dividends.md
           - Detalhe de ISIN: api/market_data/b3_isin_detail.md
           - Resumo mensal de negociação: api/market_data/b3_monthly_trading_summary.md
-          # readers:market_data:end
       - Arquivos de mercado:
           - Visão geral: api/market_files/index.md
-          # readers:market_files:start
           - Calendário de vencimentos de opções: api/market_files/options_settlement_calendar.md
           - Séries de atualização da Pesquisa por pregão: api/market_files/updates_search_by_trading_session_update_time_series.md
           - Características de Debêntures: api/market_files/debentures_characteristics.md
           - Sigma histórico: api/market_files/historical_sigma.md
-          # readers:market_files:end
       - Garantias:
           - Visão geral: api/warranties/index.md
-          # readers:warranties:start
           - Títulos públicos federais: api/warranties/warranties_br_sovereign_bonds.md
           - Títulos internacionais: api/warranties/warranties_international_securities.md
           - Limites de ações, units e ETFs: api/warranties/warranties_stocks_units_etfs.md
-          # readers:warranties:end
       - Plataformas (PUMA):
           - Visão geral: api/platforms/index.md
-          # readers:platforms:start
           - "Horários — Ações": api/platforms/trading_hours_stocks.md
           - "Horários — Exercício de opções": api/platforms/trading_hours_options_exercise.md
           - "Horários — Balcão organizado": api/platforms/trading_hours_otc.md
@@ -171,20 +160,18 @@ nav:
           - "Horários — Juros em dólar": api/platforms/trading_hours_usdollar_denominated_interest_rates_futures.md
           - "Horários — Exercício e bloqueio, antes do vencimento": api/platforms/trading_hours_exercise_blocking_options_before_exercise_date.md
           - "Horários — Exercício e bloqueio, no vencimento": api/platforms/trading_hours_exercise_blocking_options_after_exercise_date.md
-          # readers:platforms:end
   - Projeto:
       - FAQ: faq.md
       - Arquitetura: architecture.md
       - Contribuindo: contributing.md
+      - Notas de manutenção: maintenance.md
       - Lançando a 1.0.0: releasing-1-0-0.md
       - Histórico de versões: changelog.md
       - Incidentes: incidents.md
 
 theme:
   name: material
-  # Idioma da interface do Material (busca, "Próximo"/"Anterior", etc.) em português.
   language: pt-BR
-  # Brand mark served from docs/assets/ (MkDocs only serves files under docs/).
   logo: assets/favicon.png
   favicon: assets/favicon.png
   palette:
@@ -200,8 +187,6 @@ theme:
         name: Mudar para o modo claro
 extra_css:
   - stylesheets/brand.css
-# mike drives Material's version dropdown. The release workflow deploys each X.Y with the
-# `latest` alias to the gh-pages branch; this line makes the theme render the selector.
 extra:
   version:
     provider: mike
@@ -217,30 +202,18 @@ markdown_extensions:
       pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.superfences
-  # Enables the `--8<-- "CHANGELOG.md"` include on the Changelog page (single-sources the root file).
   - pymdownx.snippets:
       base_path:
         - .
 
-# Non-published docs: MkDocs builds every .md under docs/, so working
-# documents must be excluded here or they ship to readers.
-# NOTE: exclude_docs uses .gitignore syntax, which has NO inline comments — a trailing
-# "# ..." becomes part of the pattern and silently disables the exclusion. Keep every
-# comment on its own line above the pattern.
 exclude_docs: |
-  # work-to-do backlogs / follow-up notes
   backlog/
-  # design specs / working notes, not published
   superpowers/
-  # docs/ authoring guidance, not a published page
   AGENTS.md
   CLAUDE.md
-  # scaffolding-lessons mirrors (also git-ignored) — never publish backport notes
   blueprintx-lessons.md
   dotfiles-dev-lessons.md
-  # offline merge-checkpoint log, internal
   checkpoints.md
-  # git-ignored scaffolding-lessons record, never published
   blueprintx-lessons.md
 
 validation:

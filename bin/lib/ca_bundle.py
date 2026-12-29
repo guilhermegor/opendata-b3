@@ -66,14 +66,14 @@ def read_public_roots() -> str:
     """Return the public root certificates, from ``certifi`` and from this Python, as PEM text.
 
     ``certifi`` cannot be installed behind the proxy before the corporate CA is wired, so the
-    roots that Python trusts by default stand in for it.
+    roots that Python trusts by default stand in for it. ``SSL_CERT_FILE`` is dropped first: it
+    redirects those roots, often to the corporate CA itself, and it is a source already.
 
     Returns
     -------
     str
         The certificates; empty when there are none.
     """
-    # It redirects the default roots, often to the corporate CA itself; it is a source already.
     os.environ.pop("SSL_CERT_FILE", None)
     str_roots = "".join(
         map(

@@ -54,7 +54,6 @@ jobs:
             echo "::notice::no workflow_run head (fork deleted?); nothing to relay"
             exit 0
           fi
-          # Same-repo runs carry the reviewed PR number; only fork runs (empty payload) need a lookup.
           str_number="${RELAY_PR_NUMBER:-}"
           if [ -z "$str_number" ]; then
             mapfile -t list_numbers < <(gh api -X GET "repos/${GITHUB_REPOSITORY}/pulls" -f state=open \

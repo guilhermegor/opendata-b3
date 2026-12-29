@@ -95,7 +95,6 @@ decide() {
 		echo skip
 		return 0
 	}
-	# Human opt-out: the same label bin/pr_gate.py honours (BLOCK_LABEL).
 	if has_block_label "$str_pr"; then
 		echo blocked
 		return 0

@@ -17,10 +17,12 @@ README or the nav (the edit that made every pair of reader pull requests conflic
     member carrying ``readme_group_head`` supplies the bullet's lead-in text, and every member's
     ``readme`` is one item (the last two are joined with " e", the last ends with a period).
 
-The generated regions sit between ``readers:<section>:start`` / ``readers:<section>:end`` markers
-in ``README.md`` (HTML comments) and ``mkdocs.yml`` (YAML comments). Everything outside the
-markers stays hand-written. ``--check`` writes nothing and exits 1 when a committed region differs
-from what the pages produce; it is wired into pre-commit.
+In ``README.md`` the generated regions sit between ``readers:<section>:start`` /
+``readers:<section>:end`` HTML comments. In ``mkdocs.yml`` a section's region is the block of nav
+entries that point at ``api/<section>/<module>.md``, ``index.md`` excepted; the block must be
+contiguous, and a section's first entry is written by hand. Everything outside the regions stays
+hand-written. ``--check`` writes nothing and exits 1 when a committed region differs from what the
+pages produce; it is wired into pre-commit.
 
 Stdlib only, so it runs anywhere the repository is checked out.
 """
@@ -39,7 +41,9 @@ _ROOT = Path(__file__).resolve().parents[1]
 _API_DIR = "docs/api"
 _NAV_INDENT = " " * 10
 _README_MARKER = re.compile(r"^<!-- readers:(?P<section>\w+):(?P<edge>start|end) -->$")
-_MKDOCS_MARKER = re.compile(r"^\s*# readers:(?P<section>\w+):(?P<edge>start|end)$")
+_NAV_ENTRY = re.compile(
+    r"""^\s*- (?:.+: )?(?P<quote>["']?)api/(?P<section>\w+)/(?!index\.md)[\w-]+\.md(?P=quote)$"""
+)
 _LAST_ORDER = 10**9
 
 
@@ -311,6 +315,84 @@ def _require_regions(
         )
 
 
+def _nav_block(list_lines: list[str], *, str_section: str) -> range:
+    """Return the positions of one section's nav entries.
+
+    Parameters
+    ----------
+    list_lines : list
+        The lines of ``mkdocs.yml``.
+        Items: ``str``.
+    str_section : str
+        The section directory name.
+
+    Returns
+    -------
+    range
+        The contiguous block of entries.
+
+    Raises
+    ------
+    ValueError
+        When the entries sit in more than one block.
+    """
+    list_at = [
+        int_at
+        for int_at, str_line in enumerate(list_lines)
+        if (match := _NAV_ENTRY.match(str_line)) and match["section"] == str_section
+    ]
+    range_block = range(list_at[0], list_at[-1] + 1)
+    if len(list_at) != len(range_block):
+        raise ValueError(
+            f"mkdocs.yml: the nav entries of section {str_section!r} are in separate blocks "
+            f"(lines {[int_at + 1 for int_at in list_at]}); keep them together"
+        )
+    return range_block
+
+
+def rewrite_nav(str_text: str, *, list_pages: list[Page]) -> str:
+    """Replace each section's block of nav entries with the entries its pages produce.
+
+    Parameters
+    ----------
+    str_text : str
+        The content of ``mkdocs.yml``.
+    list_pages : list
+        Every page.
+        Items: ``Page``.
+
+    Returns
+    -------
+    str
+        The content with every block replaced.
+
+    Raises
+    ------
+    ValueError
+        When a section has pages but no entry, an entry names a section with no page, or a
+        section's entries are in more than one block.
+    """
+    list_lines = str_text.split("\n")
+    set_sections = {page.section for page in list_pages}
+    set_listed = {m["section"] for m in map(_NAV_ENTRY.match, list_lines) if m}
+    if set_sections - set_listed:
+        raise ValueError(
+            f"mkdocs.yml has no region for section(s) {sorted(set_sections - set_listed)}: "
+            f"write the first nav entry of each by hand"
+        )
+    if set_listed - set_sections:
+        raise ValueError(
+            f"mkdocs.yml has nav entries for section(s) with no pages: "
+            f"{sorted(set_listed - set_sections)}"
+        )
+    for str_section in sorted(set_sections):
+        range_block = _nav_block(list_lines, str_section=str_section)
+        list_lines[range_block.start : range_block.stop] = render_nav(
+            list_pages, str_section=str_section
+        )
+    return "\n".join(list_lines)
+
+
 def generate(path_root: Path = _ROOT) -> dict[Path, str]:
     """Return the expected content of every generated file.
 
@@ -334,23 +416,13 @@ def generate(path_root: Path = _ROOT) -> dict[Path, str]:
         set_sections={p.section for p in list_pages if p.readme is not None},
         str_name="README.md",
     )
-    _require_regions(
-        path_mkdocs.read_text(encoding="utf-8"),
-        pattern_marker=_MKDOCS_MARKER,
-        set_sections={p.section for p in list_pages},
-        str_name="mkdocs.yml",
-    )
     return {
         path_readme: rewrite(
             path_readme.read_text(encoding="utf-8"),
             pattern_marker=_README_MARKER,
             fn_render=lambda s: render_readme(list_pages, str_section=s),
         ),
-        path_mkdocs: rewrite(
-            path_mkdocs.read_text(encoding="utf-8"),
-            pattern_marker=_MKDOCS_MARKER,
-            fn_render=lambda s: render_nav(list_pages, str_section=s),
-        ),
+        path_mkdocs: rewrite_nav(path_mkdocs.read_text(encoding="utf-8"), list_pages=list_pages),
     }
 
 

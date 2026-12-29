@@ -253,7 +253,6 @@ wire_corporate_ca() {
 	local str_cert_abs str_bundle_abs str_count
 
 	str_cert_abs="$(to_native_path "$CORPORATE_CA_PEM")"
-	# Set here, not in build_union_ca_bundle: that runs in a subshell, which discards it.
 	export CA_BUNDLE_PEM="$BIN_DIR/ca_bundle.pem"
 
 	if ! str_count="$(build_union_ca_bundle "$str_cert_abs")"; then

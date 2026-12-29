@@ -20,6 +20,10 @@ line and the gate accepts it::
 
 Requiring the reason in writing is the point: it turns an invisible default into a decision
 someone made on purpose.
+
+The match is textual, on the dtype string in a class-level dict or a bare spelling. The typing
+engine (which names ``float`` as a type) is exempt, and so is this gate's own list of the banned
+spellings. The line-scoped opt-out needs a reason after the colon.
 """
 
 import pathlib
@@ -27,17 +31,10 @@ import re
 import sys
 
 
-# Matches a dtype declaration whose value names a binary float, in either the dict form
-# ("COL": "float64") or a bare pandas/numpy spelling. Deliberately text-based rather than AST:
-# the target is a string literal in a class-level dict, which an AST walk complicates without
-# buying accuracy here.
 _RE_FLOAT_DTYPE = re.compile(r"""["'](?:float(?:16|32|64|128)?|Float(?:32|64))["']""")
 
-# The line-scoped opt-out; must carry a reason after the colon.
 _ALLOW_MARKER = "dtype-ok:"
 
-# Trees exempt from the ban: the runtime type-checking engine (which names float as a *type*,
-# not a dtype) and this gate's own documentation of the banned spellings.
 _EXCLUDED_PARTS = {"typing", "chassis"}
 
 

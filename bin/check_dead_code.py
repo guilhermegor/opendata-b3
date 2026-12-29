@@ -35,9 +35,8 @@ So this gate is two tiers sharing one run, never two scripts:
   generated project on the seams users read first, and a marker reading "probably dead" on
   the sanctioned way to mask a CNPJ teaches the wrong thing.
 
-Not yet wired into any tier's ``pyproject.toml``, pre-commit config, or CI (blueprintx#332
-follow-up) — ``resolve_vulture`` treats an absent ``vulture`` as an expected, non-fatal skip
-rather than broken discovery until that dependency lands.
+``vulture`` is a development dependency here. Without ``--require-vulture`` an absent package is
+a skip; the wired gates pass the flag, so a skip cannot count as a pass.
 """
 
 import importlib.metadata
@@ -82,9 +81,7 @@ def resolve_vulture() -> ModuleType | None:
     Returns
     -------
     ModuleType or None
-        The imported ``vulture`` package, or ``None`` when it is not installed — this gate
-        is not yet wired into any tier's dependency table, so a missing import is a
-        legitimate, non-fatal skip rather than broken discovery.
+        The imported ``vulture`` package, or ``None`` when it is not installed.
 
     Raises
     ------
@@ -252,13 +249,32 @@ def run_gate(cls_vulture: ModuleType, *, list_files: list) -> int:
     return 0
 
 
+def _report_absent(bool_required: bool) -> int:
+    """Report that vulture is not installed.
+
+    Parameters
+    ----------
+    bool_required : bool
+        Whether the caller asked for the gate to run.
+
+    Returns
+    -------
+    int
+        1 when it was required, else 0.
+    """
+    str_outcome = "failing, as it was required" if bool_required else "skipping"
+    print(f"check_dead_code: vulture is not installed — {str_outcome}.", file=sys.stderr)
+    return int(bool_required)
+
+
 def main(list_argv: list) -> int:
     """Run the dead-code gate over ``<root>/src`` and report both tiers.
 
     Parameters
     ----------
     list_argv : list
-        CLI arguments; ``--root <dir>`` overrides the working directory as the tier root.
+        CLI arguments; ``--root <dir>`` overrides the working directory as the tier root, and
+        ``--require-vulture`` fails the run when ``vulture`` is not installed.
         BlueprintX's own root ships no runtime ``src/`` and self-skips — see the module
         docstring for why that is a legitimate skip, not a failure.
 
@@ -268,8 +284,10 @@ def main(list_argv: list) -> int:
         0 when nothing gates (including every legitimate skip), 1 on a >=80% confidence
         finding, on broken discovery (``src/`` exists but holds zero ``.py`` files), or when
         vulture could not scan a file (an unscanned file is not a clean one), or when an
-        installed vulture fails to import.
+        installed vulture fails to import, or an absent one is required.
     """
+    bool_required = "--require-vulture" in list_argv
+    list_argv = [str_arg for str_arg in list_argv if str_arg != "--require-vulture"]
     path_root = pathlib.Path(".").resolve()
     if list_argv[:1] == ["--root"]:
         if len(list_argv) < _INT_FLAG_WITH_VALUE:
@@ -298,11 +316,7 @@ def main(list_argv: list) -> int:
         )
         return 1
     if cls_vulture is None:
-        print(
-            "check_dead_code: vulture is not installed — skipping (not yet wired into any "
-            "tier's dependency table, blueprintx#332 follow-up)."
-        )
-        return 0
+        return _report_absent(bool_required)
 
     return run_gate(cls_vulture, list_files=list_files)
 

@@ -24,6 +24,12 @@ This file is the "looking". :mod:`check_bdi_catalog` compares it against B3's li
 publishes a 70th table, it is *noticed* rather than silently absent for a year.
 
 Maintainer-facing surface — English, like every other ``bin/`` module here.
+
+B3 lists its tables on a GET route that answers 405 to a POST, the reverse of the readers' data
+route. A catalog entry's state is ``IMPLEMENTADA`` (the reader module, from ``daily_bulletin``)
+or ``ISSUE`` (the tracking issues); there is deliberately no "uncovered" state, so a table
+without a destination is an error. Entries are ordered alphabetically, so a diff shows an insertion
+and never a reshuffle.
 """
 
 from __future__ import annotations
@@ -31,21 +37,12 @@ from __future__ import annotations
 from typing import Final
 
 
-#: Where B3 lists its own tables. The DATA route is a POST; this INDEX route is a **GET** and
-#: answers 405 to a POST — the reverse of the readers' endpoint, and a trap worth naming here
-#: rather than rediscovering. Host-only literals keep the check-urls hook from fetching it.
 CLASSIFICATIONS_PATH: Final[str] = "/bdi/table/classifications"
 BDI_HOST: Final[str] = "https://arquivos.b3.com.br"
 
-#: States of a table. ``IMPLEMENTADA`` carries the module, from daily_bulletin; ``ISSUE`` the
-#: tracking issue(s). There is deliberately **no** "uncovered" state in the data: a table
-#: without a destination is exactly the defect this catalog exists to prevent, so the checker
-#: treats a missing reference as an error rather than a legitimate value.
 STATE_IMPLEMENTED: Final[str] = "IMPLEMENTADA"
 STATE_ISSUE: Final[str] = "ISSUE"
 
-#: table name → (friendly name in pt-BR, B3's classification, state, reference).
-#: Ordered alphabetically so a diff shows an insertion, never a reshuffle.
 BDI_TABLES: Final[dict[str, tuple[str, str, str, str]]] = {
     "AnalyticalFramework2": (
         "Quadro analítico das posições em aberto",

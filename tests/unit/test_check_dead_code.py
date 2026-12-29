@@ -21,6 +21,7 @@ import importlib.util
 from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -88,6 +89,11 @@ def test_vulture_absent_is_a_legitimate_skip(
 def test_vulture_genuinely_missing_resolves_to_none(monkeypatch: pytest.MonkeyPatch) -> None:
     """``ModuleNotFoundError`` naming ``vulture`` itself is the one skippable absence (#640)."""
     monkeypatch.setitem(sys.modules, "vulture", None)
+    monkeypatch.setattr(
+        importlib.metadata,
+        "version",
+        Mock(side_effect=importlib.metadata.PackageNotFoundError("vulture")),
+    )
     assert _load_gate().resolve_vulture() is None
 
 

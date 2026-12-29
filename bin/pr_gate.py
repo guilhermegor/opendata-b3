@@ -34,6 +34,20 @@ defeats the point of the automation.
 
 Everything above the `main()` boundary is a **pure function** so the whole classifier is
 unit-tested offline with no network. Only `main()` and its helpers touch the API.
+
+The sticky comment finds itself by a hidden marker. ``do-not-merge`` always disables auto-merge.
+The lockfile's name is written once, as both a ``deps`` path and the exemption from the size veto.
+Risk classes are ordered most dangerous first and the first one present wins; an unmatched path is
+``other``, which is unsafe by default. Only ``deps`` may auto-merge: native auto-merge waits for
+the required checks alone and ``Review threads answered`` is not one of them, so a listed class
+could merge with no review (#377 did). Every GitHub call has a timeout, and a transport error
+(``URLError`` or a timeout, neither an ``HTTPError``) degrades instead of failing the required
+check. A failing axis names its checks. A completed analysis that produced nothing is not pending,
+and CodeQL's umbrella check without ``Analyze`` runs (a Dependabot PR) proves none is coming.
+Auto-merge is armed once, up front, and the outcome is reported, not the attempt; GitHub refuses
+to arm a PR that is already mergeable, so the fallback after polling completes it after reading
+the PR again, as ``mergeable_state`` is computed asynchronously. Polling stops only when every
+axis is terminal.
 """
 
 import json
@@ -46,22 +60,14 @@ import urllib.request
 
 API = "https://api.github.com"
 
-# Hidden marker: how the sticky comment finds itself to update in place instead of stacking.
 COMMENT_MARKER = "<!-- pr-quality-gate -->"
 
-# The opt-OUT label. Present -> never auto-merge, whatever the classification says.
 BLOCK_LABEL = "do-not-merge"
 
-# Named ONCE: this is both a `deps` trigger path AND the size-veto exemption below. Two literals
-# would drift. Change it for a non-Poetry project (package-lock.json, uv.lock, Cargo.lock, ...).
 LOCKFILE = "poetry.lock"
 
-# Risk classes, MOST DANGEROUS FIRST — the first class present wins, so a PR touching both docs/
-# and src/ is `src`. `other` outranks ci/deps/docs on purpose: an unmatched path is UNKNOWN, and
-# unknown is unsafe (default-deny, never default-allow).
 RISK_ORDER = ("src", "tests", "other", "ci", "deps", "docs")
 
-# prefix/exact-name rules per class. Edit these for the project's real layout.
 RISK_PATHS = {
     "src": ("src/",),
     "tests": ("tests/",),
@@ -70,19 +76,11 @@ RISK_PATHS = {
     "docs": ("docs/", "mkdocs.yml", "README.md", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md"),
 }
 
-# Classes that may auto-merge: only `deps`. Native auto-merge waits for the REQUIRED checks only,
-# and `Review threads answered` is not one of them, so any class listed here can merge with no
-# review at all (#377 did). `docs`/`ci` therefore go through the normal loop merge, which waits
-# for the review gate; `src`/`tests` never auto-merge (they define what "passing" means), nor
-# does `other`.
 AUTO_MERGEABLE = frozenset({"deps"})
 
-# Size buckets by changed lines. Used for LABELLING and for one narrow veto (see
-# is_auto_mergeable).
 SIZE_BUCKETS = (("XS", 10), ("S", 50), ("M", 200), ("L", 500))
 SIZE_XL = "XL"
 
-# Socket timeout for every GitHub call below.
 _API_TIMEOUT_S = 30
 
 
@@ -331,8 +329,6 @@ def render_comment(
     dict_icon = {"success": "✅", "failure": "❌", "pending": "⏳"}
     list_rows = []
     for str_axis, str_state in sorted(dict_axes.items()):
-        # A failing axis must NAME its checks — "1 check(s) failing" tells the reader nothing, and
-        # the whole point of the sticky comment is learning WHY without opening another tab.
         str_detail = ", ".join(f"`{n}`" for n in dict_failing.get(str_axis, [])) or "—"
         list_rows.append(
             f"| {str_axis} | {dict_icon.get(str_state, '?')} {str_state} | {str_detail} |"
@@ -377,19 +373,12 @@ def _api(str_method: str, *, str_url: str, dict_payload: dict | None = None) -> 
     if bytes_body:
         cls_req.add_header("Content-Type", "application/json")
     try:
-        # A timeout is what keeps "degrades rather than failing" true: without one a hung
-        # connection pins the gate until the runner's own ceiling kills it, turning an optional
-        # API call into a red required check.
         with urllib.request.urlopen(cls_req, timeout=_API_TIMEOUT_S) as cls_resp:  # noqa: S310
             return json.loads(cls_resp.read() or "null")
     except urllib.error.HTTPError as cls_err:
         print(f"::warning::{str_method} {str_url} -> HTTP {cls_err.code}")
         return None
     except OSError as cls_err:
-        # A refused connection, a DNS failure or the timeout above raises URLError/TimeoutError,
-        # both OSError subclasses — none of them an HTTPError. Without this branch the gate
-        # crashes on a transport hiccup instead of degrading, which is what the docstring above
-        # promises and what keeps a required check from turning red on GitHub's bad minute.
         print(f"::warning::{str_method} {str_url} -> {type(cls_err).__name__}: {cls_err}")
         return None
 
@@ -492,12 +481,10 @@ def collect_axes(
                 for r in list_check_runs
                 if any(s.lower() in (r.get("name") or "").lower() for s in tuple_sentinels)
             ]
-            # A completed sentinel means the analysis ran and produced nothing for this axis —
-            # not that a result is still on its way.
             if list_sentinel and all(r.get("status") == "completed" for r in list_sentinel):
                 dict_axes[str_axis] = "success"
             else:
-                dict_axes[str_axis] = "pending"  # no result YET != failure
+                dict_axes[str_axis] = "pending"
             continue
         list_failed = [
             r.get("name")
@@ -562,23 +549,16 @@ def _arm_auto_merge(dict_pr: dict, *, bool_eligible: bool) -> bool:
     bool
         Whether auto-merge is now enabled.
     """
-    # Arm auto-merge ONCE up front — it is independent of the poll below, because GitHub gates the
-    # real merge on the ruleset's required checks, not on anything this script observes.
     if not bool_eligible:
         return False
     dict_am = _graphql(
         "mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:SQUASH}){clientMutationId}}",
         dict_vars={"id": dict_pr.get("node_id")},
     )
-    # Report the OUTCOME, not the attempt. Discarding this is what let "eligible" and
-    # "auto-merge actually enabled" silently diverge on every PR.
     bool_armed = graphql_succeeded(dict_am)
     if bool_armed:
         print("auto-merge: enabled")
     else:
-        # Not necessarily an error: GitHub refuses to arm a PR that is ALREADY mergeable.
-        # The fallback after the poll loop completes those, so an eligible green PR is never
-        # left waiting on a human.
         print("::warning::auto-merge could not be armed — see any GraphQL error above")
     return bool_armed
 
@@ -601,11 +581,8 @@ def _poll_axes(str_repo: str, *, str_head_sha: str) -> tuple[dict, dict]:
     dict_axis_rules = {
         "tests": ("Run Automated Tests",),
         "lint": ("Ruff", "mypy", "lint"),
-        # Match the ANALYSES, not the `CodeQL` umbrella check (see collect_axes).
         "code scanning": ("Analyze",),
     }
-    # CodeQL posts its umbrella check but spawns NO `Analyze (…)` runs on a Dependabot PR, so
-    # waiting for one hangs the axis forever. A completed umbrella is proof none is coming.
     dict_absence_sentinels = {"code scanning": ("CodeQL",)}
 
     int_max_polls = int(os.environ.get("GATE_MAX_POLLS", "26"))
@@ -624,8 +601,6 @@ def _poll_axes(str_repo: str, *, str_head_sha: str) -> tuple[dict, dict]:
             dict_axis_rules=dict_axis_rules,
             dict_absence_sentinels=dict_absence_sentinels,
         )
-        # Stop ONLY when every axis is terminal — never on `gate_state() != "pending"`, which
-        # would freeze the comment on the first transient red while other checks still run.
         if axes_are_terminal(dict_axes):
             break
         if int_attempt < int_max_polls - 1:
@@ -675,9 +650,6 @@ def _complete_merge(
     str_gate_state : str
         The combined state of the axes.
     """
-    # Finish the job when auto-merge could not be armed because there was nothing to wait for.
-    # Re-read the PR: mergeable_state is computed asynchronously and is "unknown" right after a
-    # push, so the value fetched at the top of this run is not trustworthy here.
     if should_complete_merge(
         bool_eligible,
         bool_armed=bool_armed,

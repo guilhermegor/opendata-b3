@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 from datetime import date
 from decimal import Decimal
+import functools
 import json
 from pathlib import Path
 
 import pytest
+from served_downloads import SEAM
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.market_data import B3IsinDetailReader
@@ -45,18 +48,27 @@ _LFT = (
 _ANSWERS = {"BRPETRACNPR6": _PETR4, "BRSTNCLF1R25": _LFT}
 
 
+def _answer(
+    str_url: str,
+    *,
+    path_dest: Path,
+    dict_answers: dict[str, str],
+    list_requested: list[str],
+    **_kwargs: object,
+) -> Path:
+    str_isin = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))["isin"]
+    list_requested.append(str_isin)
+    path_dest.write_text(dict_answers[str_isin], encoding="utf-8")
+    return path_dest
+
+
 def _install(monkeypatch: pytest.MonkeyPatch, *, dict_answers: dict[str, str]) -> list[str]:
     """Serve ``dict_answers[isin]`` as the body of each lookup."""
     list_requested: list[str] = []
 
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        str_isin = json.loads(base64.b64decode(str_url.rsplit("/", 1)[1]))["isin"]
-        list_requested.append(str_isin)
-        path_dest.write_text(dict_answers[str_isin], encoding="utf-8")
-        return path_dest
-
     monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+        SEAM,
+        functools.partial(_answer, dict_answers=dict_answers, list_requested=list_requested),
     )
     return list_requested
 
@@ -149,12 +161,23 @@ def test_read_answer_for_another_isin_raises(monkeypatch: pytest.MonkeyPatch) ->
     "isins",
     ["BRPETRACNPR6", [], ["BRPETRACNPR"], ["BRPETRACNPR5"], ["brpetracnpr6"]],
 )
-def test_init_invalid_isins_raise_before_any_request(
+def test_init_invalid_isins_raise(monkeypatch: pytest.MonkeyPatch, *, isins: object) -> None:
+    """Each malformed ``isins`` argument raises ``ValueError``."""
+    _install(monkeypatch, dict_answers=_ANSWERS)
+    with pytest.raises(ValueError, match="(?i)isin"):
+        B3IsinDetailReader(isins)
+
+
+@pytest.mark.parametrize(
+    "isins",
+    ["BRPETRACNPR6", [], ["BRPETRACNPR"], ["BRPETRACNPR5"], ["brpetracnpr6"]],
+)
+def test_init_invalid_isins_send_no_request(
     monkeypatch: pytest.MonkeyPatch, *, isins: object
 ) -> None:
     """A bare string, an empty list, a wrong length, check digit or case are refused."""
     list_requested = _install(monkeypatch, dict_answers=_ANSWERS)
-    with pytest.raises(ValueError, match="(?i)isin"):
+    with contextlib.suppress(ValueError):
         B3IsinDetailReader(isins)
     assert list_requested == []
 

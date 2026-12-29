@@ -11,9 +11,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -40,33 +41,38 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {_RAW_ROWS}}}}}',
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
-def test_reader_targets_the_in_cash_market_biggest_low_endpoint() -> None:
-    """The URL names B3's InCashMarketBiggestLow table for the requested session."""
-    str_url = BdiEquitiesGreatestDownsidesReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_the_in_cash_market() -> str:
+    """Arrange the case below.
+
+    The URL names B3's InCashMarketBiggestLow table for the requested session.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiEquitiesGreatestDownsidesReader(_DATE).build_url(1)
+
+
+def test_reader_targets_the_in_cash_market_biggest_low_naming_incashmarketbiggestlow(
+    str_url_reader_targets_the_in_cash_market: str,
+) -> None:
+    """Reader targets the in cash market biggest low naming incashmarketbiggestlow."""
+    str_url = str_url_reader_targets_the_in_cash_market
 
     assert "/InCashMarketBiggestLow/" in str_url
+
+
+def test_reader_targets_the_in_cash_market_biggest_low_naming_2026_12_10_2026_12(
+    str_url_reader_targets_the_in_cash_market: str,
+) -> None:
+    """Reader targets the in cash market biggest low naming 2026 12 10 2026 12."""
+    str_url = str_url_reader_targets_the_in_cash_market
+
     assert "/2026-12-10/2026-12-10/" in str_url
 
 
@@ -75,23 +81,48 @@ def test_reader_is_declared_single_page() -> None:
     assert BdiEquitiesGreatestDownsidesReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_each_row_once_keyed_by_ticker() -> None:
-    """Four rows, four distinct tickers."""
-    df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: four rows, four distinct tickers.
 
-    assert len(df_out) == 4
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiEquitiesGreatestDownsidesReader(_DATE).read()
+
+
+def test_read_returns_each_row_once_keyed_by_ticker_returns_4_rows(df_out: pd.DataFrame) -> None:
+    """Read returns each row once keyed by ticker returns 4 rows."""
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
+
+
+def test_no_ticker_appears_twice(
+    df_out: pd.DataFrame,
+) -> None:
+    """No ticker appears twice."""
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The frame carries the four source columns, the fifth unnamed value dropped."""
-    df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
+@pytest.mark.parametrize("str_col", BDI_EQUITIES_GREATEST_DOWNSIDES.output_columns)
+def test_read_returns_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns each contract column."""
+    assert str_col in df_out.columns
 
-    for str_col in BDI_EQUITIES_GREATEST_DOWNSIDES.output_columns:
-        assert str_col in df_out.columns
+
+def test_read_types_tckr_symb(df_out: pd.DataFrame) -> None:
+    """Read types tckr symb."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_cod(df_out: pd.DataFrame) -> None:
+    """Read types cod."""
     assert str(df_out["COD"].dtype) == "string"
 
 
@@ -110,15 +141,23 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_price_and_oscillation_are_exact_decimals() -> None:
-    """Price and oscillation equal the source's printed digits as Decimal, sign kept."""
-    df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [("PRICE", 1, Decimal("0.05")), ("OSCILLATION_DESC", 0, Decimal("-29.17"))],
+)
+def test_price_and_oscillation_are_exact_decimals_reads_each_expected_value(
+    df_out: pd.DataFrame, *, str_col: str, int_row: int, expected: object
+) -> None:
+    """Price and oscillation are exact decimals reads each expected value."""
+    assert df_out[str_col].iloc[int_row] == expected
 
-    assert df_out["PRICE"].iloc[1] == Decimal("0.05")
-    assert df_out["OSCILLATION_DESC"].iloc[0] == Decimal("-29.17")
-    assert all(isinstance(cls_v, Decimal) for cls_v in df_out["PRICE"])
-    assert all(isinstance(cls_v, Decimal) for cls_v in df_out["OSCILLATION_DESC"])
+
+@pytest.mark.parametrize("str_col", ["PRICE", "OSCILLATION_DESC"])
+def test_price_and_oscillation_are_exact_decimals_holds_only_the_declared_type(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Price and oscillation are exact decimals holds only the declared type."""
+    assert all(isinstance(cls_v, Decimal) for cls_v in df_out[str_col])
 
 
 @pytest.mark.usefixtures("_patch_download")
@@ -129,24 +168,69 @@ def test_read_stamps_this_readers_source_key() -> None:
     assert (df_out["source_key"] == "bdi_equities_greatest_downsides").all()
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the macro-section; the flat root export does not exist."""
+def test_the_section_exports_the_reader_class() -> None:
+    """The section exports the reader class."""
     assert daily_bulletin.BdiEquitiesGreatestDownsidesReader is BdiEquitiesGreatestDownsidesReader
+
+
+def test_the_section_lists_the_reader_in_all() -> None:
+    """The section lists the reader in all."""
     assert "BdiEquitiesGreatestDownsidesReader" in daily_bulletin.__all__
+
+
+def test_the_package_root_does_not_export_the_reader() -> None:
+    """The package root does not export the reader."""
     assert not hasattr(opendata_b3, "BdiEquitiesGreatestDownsidesReader")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_decimals_come_from_source_text_not_a_float_round_trip(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A trailing zero and 18 significant digits survive; a float round-trip would lose both."""
+@pytest.fixture
+def df_out_decimals_come_from_source_text_not(
+    _patch_download: None, *, monkeypatch: pytest.MonkeyPatch
+) -> pd.DataFrame:
+    """Arrange the case below.
+
+    A trailing zero and 18 significant digits survive; a float round-trip would lose both.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     monkeypatch.setattr(
         f"{__name__}._RAW_ROWS",
         '[["X","DRN",10.50,-0.123456789012345678,null]]',
     )
-    df_out = BdiEquitiesGreatestDownsidesReader(_DATE).read()
+    return BdiEquitiesGreatestDownsidesReader(_DATE).read()
 
+
+def test_decimals_come_from_source_text_not_a_float_price_of_the_first_row_is_10_50(
+    df_out_decimals_come_from_source_text_not: pd.DataFrame,
+) -> None:
+    """Decimals come from source text not a float price of the first row is 10 50."""
+    df_out = df_out_decimals_come_from_source_text_not
     assert str(df_out["PRICE"].iloc[0]) == "10.50"
-    assert df_out["PRICE"].iloc[0].as_tuple().exponent == -2
+
+
+def test_a_price_keeps_two_decimal_places(
+    df_out_decimals_come_from_source_text_not: pd.DataFrame,
+) -> None:
+    """A price keeps two decimal places."""
+    df_out = df_out_decimals_come_from_source_text_not
+
+    int_exponent_of_two_decimal_places = -2
+    assert df_out["PRICE"].iloc[0].as_tuple().exponent == int_exponent_of_two_decimal_places
+
+
+def test_read_oscillation_desc_of_the_first_row_is_minus_0_123456789012345678(
+    df_out_decimals_come_from_source_text_not: pd.DataFrame,
+) -> None:
+    """Read oscillation desc of the first row is minus 0 123456789012345678."""
+    df_out = df_out_decimals_come_from_source_text_not
     assert df_out["OSCILLATION_DESC"].iloc[0] == Decimal("-0.123456789012345678")

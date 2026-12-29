@@ -3,16 +3,20 @@
 The fixture is built here from text lines: an inner ZIP behind a DOS ``MZ`` stub (what B3's
 self-extracting member is), wrapped in the outer ZIP B3 serves. Nothing binary is committed and
 nothing is executed.
+
+``_FIELDS``: Layout: CODE 1-3, sign 4, RATE 5-11 (3 implied decimals), LABEL 12-17.
+
+``_LINES``: Real-shape rows: zero-padded code, negative rate, accent (latin-1) in the label.
 """
 
 from __future__ import annotations
 
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import FileContract
 from opendata_b3.search_trading_session._base_pregao_fixed_width_reader import (
@@ -21,9 +25,7 @@ from opendata_b3.search_trading_session._base_pregao_fixed_width_reader import (
 
 
 _CONTRACT = FileContract("Sample FW", "sample_fw", ("CODE", "RATE", "LABEL"), ())
-# Layout: CODE 1-3, sign 4, RATE 5-11 (3 implied decimals), LABEL 12-17.
 _FIELDS = (("CODE", 1, 3), ("SIGN", 4, 4), ("RATE", 5, 11), ("LABEL", 12, 17))
-# Real-shape rows: zero-padded code, negative rate, accent (latin-1) in the label.
 _LINES = ["001+0071600LFT   ", "002-0000050IPCA É", "003+0000000ZERO  "]
 
 
@@ -84,33 +86,48 @@ def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_artifact: bytes) -> None:
     bytes_artifact : bytes
         What the "download" contains.
     """
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(bytes_artifact)
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _str_url: bytes_artifact)
 
 
-def test_read_slices_by_position_and_keeps_padding(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_orders_columns_by_the_layout(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fields come out by the declared positions; the sign column is not emitted."""
     _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
     df_out = _Reader().read()
-
     assert list(df_out.columns[:3]) == ["CODE", "RATE", "LABEL"]
+
+
+def test_read_keeps_leading_zeros_in_codes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Codes such as ``001`` keep their zeros."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
+    df_out = _Reader().read()
     assert df_out["CODE"].tolist() == ["001", "002", "003"]
+
+
+def test_read_slices_each_label_by_position(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each label is cut from its declared positions."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
+    df_out = _Reader().read()
     assert df_out["LABEL"].tolist() == ["LFT", "IPCA É", "ZERO"]
 
 
-def test_read_folds_sign_and_implied_decimals_into_exact_decimal(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_read_folds_the_sign_into_the_rate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sign column is applied to ``RATE``."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
+    list_rates = _Reader().read()["RATE"].tolist()
+    assert list_rates == [Decimal("71.600"), Decimal("-0.050"), Decimal("0.000")]
+
+
+def test_read_returns_rates_as_decimals(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The parsed rates are all ``Decimal``."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
+    list_rates = _Reader().read()["RATE"].tolist()
+    assert all(isinstance(rate, Decimal) for rate in list_rates)
+
+
+def test_read_keeps_the_implied_decimal_places(monkeypatch: pytest.MonkeyPatch) -> None:
     """Rates are Decimal with the implied places and the sign applied; zero keeps its places."""
     _patch(monkeypatch, bytes_artifact=_build_ex(_LINES))
     list_rates = _Reader().read()["RATE"].tolist()
-
-    assert list_rates == [Decimal("71.600"), Decimal("-0.050"), Decimal("0.000")]
-    assert all(isinstance(rate, Decimal) for rate in list_rates)
     assert [str(rate) for rate in list_rates] == ["71.600", "-0.050", "0.000"]
 
 
@@ -135,6 +152,10 @@ def test_read_rejects_non_numeric_rate(monkeypatch: pytest.MonkeyPatch) -> None:
         _Reader().read()
 
 
+def _no_url() -> str:
+    return ""
+
+
 def test_subclass_with_undeclared_sign_column_fails_at_definition() -> None:
     """A sign column missing from ``tuple_fields`` is caught when the class is defined."""
     with pytest.raises(ValueError, match="undeclared"):
@@ -147,16 +168,7 @@ def test_subclass_with_undeclared_sign_column_fails_at_definition() -> None:
             dict_implied_decimals = {"RATE": 3}
             dict_signs = {"RATE": "NOPE"}
 
-            @staticmethod
-            def build_url() -> str:
-                """Return a URL.
-
-                Returns
-                -------
-                str
-                    The URL.
-                """
-                return "x"
+            build_url = staticmethod(_no_url)
 
 
 def test_read_rejects_line_longer_than_layout(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -166,12 +178,18 @@ def test_read_rejects_line_longer_than_layout(monkeypatch: pytest.MonkeyPatch) -
         _Reader().read()
 
 
-def test_read_splits_lines_only_on_newline(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_control_character_does_not_split_the_line(monkeypatch: pytest.MonkeyPatch) -> None:
     """Latin-1 x85 inside a field is data; it must not end the record."""
     _patch(monkeypatch, bytes_artifact=_build_ex(["001+0071600A\x85B   ", "002-0000050IPCA  "]))
     df_out = _Reader().read()
+    int_lines_with_the_control_character_kept_whole = 2
+    assert len(df_out) == int_lines_with_the_control_character_kept_whole
 
-    assert len(df_out) == 2
+
+def test_read_keeps_the_control_character_in_the_label(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The x85 character stays inside the label."""
+    _patch(monkeypatch, bytes_artifact=_build_ex(["001+0071600A\x85B   ", "002-0000050IPCA  "]))
+    df_out = _Reader().read()
     assert df_out["LABEL"].tolist()[0] == "A\x85B"
 
 

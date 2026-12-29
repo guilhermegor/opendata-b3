@@ -10,10 +10,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (  # noqa: E501
     derivatives_market_economic_agricultural_indicators as module,
@@ -48,11 +48,7 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("ID261207.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _str_url: buf_outer.getvalue())
 
 
 def _parse(str_line: str) -> list[str]:
@@ -65,46 +61,95 @@ def _parse(str_line: str) -> list[str]:
 @pytest.mark.parametrize(
     "str_line",
     [
-        _LINES[0][:-1],  # wrong width
-        _LINES[0][:71] + "0x" + _FILLER,  # non-numeric decimals
-        _LINES[0][:71] + "99" + _FILLER,  # decimals beyond the 24 value digits
-        _LINES[0][:46] + "*" + _LINES[0][47:],  # bad sign
+        _LINES[0][:-1],
+        _LINES[0][:71] + "0x" + _FILLER,
+        _LINES[0][:71] + "99" + _FILLER,
+        _LINES[0][:46] + "*" + _LINES[0][47:],
     ],
 )
 def test_parse_line_rejects_malformed_record(str_line: str) -> None:
-    """Width, decimal-count and sign violations raise instead of corrupting the value."""
+    """Width, decimal-count and sign violations raise instead of corrupting the value.
+
+    The cases, in order: a wrong width, non-numeric decimals, decimals beyond the 24 value digits
+    and a bad sign.
+    """
     with pytest.raises(ValueError, match=r"^line 1: "):
         _parse(str_line)
 
 
-def test_build_url_uses_two_digit_year_date() -> None:
+def test_url_names_the_dated_file() -> None:
     """The URL names ``ID`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
     reader = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7))
-
     assert reader.build_url().endswith("?filelist=ID261207.ex_")
+
+
+def test_url_uses_the_pregao_download_base() -> None:
+    """The URL is built on ``PREGAO_DOWNLOAD_BASE``."""
+    reader = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7))
     assert module.PREGAO_DOWNLOAD_BASE in reader.build_url()
 
 
 @pytest.mark.usefixtures("_patch_download")
-def test_read_applies_per_record_decimals_and_sign() -> None:
+def test_read_returns_every_line() -> None:
+    """One row is read per fixture line."""
+    df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
+    assert len(df_out) == len(_LINES)
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_applies_the_sign_and_scale_of_each_record() -> None:
     """The value is digits / 10**decimals per record; sign kept; source column names."""
     df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
-
-    assert len(df_out) == len(_LINES)
     assert df_out["VALOR_DO_INDICADOR_NA_DATA"].tolist() == [
         Decimal("278413.00"),
         Decimal("170284"),
         Decimal("106.0468"),
         Decimal("-0.00000013401"),
     ]
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_the_decimal_places_of_each_record() -> None:
+    """Each value prints with its record's decimal places."""
+    df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
     assert [format(val, "f") for val in df_out["VALOR_DO_INDICADOR_NA_DATA"]] == [
         "278413.00",
         "170284",
         "106.0468",
         "-0.00000013401",
     ]
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_number_of_decimals() -> None:
+    """Each record's decimal-count field is read."""
+    df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
     assert df_out["NUMERO_DE_DECIMAIS_DO_VALOR"].tolist() == [2, 0, 4, 11]
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_parses_the_file_generation_date() -> None:
+    """The file generation date parses to a ``date``."""
+    df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
     assert df_out["DATA_DE_GERACAO_DO_ARQUIVO"].iloc[3] == date(2026, 12, 7)
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_a_hyphenated_indicator_code() -> None:
+    """The code ``E1TN4-AJ`` is kept whole."""
+    df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
     assert df_out["CODIGO_DO_INDICADOR"].tolist()[3] == "E1TN4-AJ"
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_returns_the_indicator_groups() -> None:
+    """The indicator groups are read in order."""
+    df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
     assert df_out["GRUPO_DO_INDICADOR"].tolist() == ["BB", "BV", "DE", "RT"]
+
+
+@pytest.mark.usefixtures("_patch_download")
+def test_read_keeps_leading_zeros_in_the_transaction_id() -> None:
+    """The transaction id keeps its zero padding."""
+    df_out = DerivativesMarketEconomicAgriculturalIndicatorsReader(date(2026, 12, 7)).read()
     assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist()[0] == "000001"

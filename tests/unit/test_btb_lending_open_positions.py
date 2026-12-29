@@ -14,9 +14,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import page_number, serve
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -25,6 +26,49 @@ from opendata_b3.daily_bulletin import BdiBtbLendingOpenPositionsReader
 
 
 _DATE = date(2025, 1, 2)
+
+_PAYLOAD = {
+    "table": {
+        "columns": [
+            {"name": "RptDt"},
+            {"name": "DtRef"},
+            {"name": "TckrSymb"},
+            {"name": "ISIN"},
+            {"name": "Company"},
+            {"name": "Type"},
+            {"name": "Market"},
+            {"name": "StockBalance"},
+            {"name": "AvgPric"},
+            {"name": "Balance"},
+        ],
+        "values": [
+            [
+                "2025-01-02T00:00:00",
+                "2025-01-02T00:00:00",
+                "PETR4",
+                "BRPETRACNPR6",
+                "PETROBRAS",
+                "PN",
+                "Registro",
+                1_250_000,
+                38.4712,
+                48_089_000.55,
+            ],
+            [
+                "2025-01-02T00:00:00",
+                "2025-01-02T00:00:00",
+                "VALE3",
+                "BRVALEACNOR0",
+                "VALE",
+                "ON",
+                "Neg. Eletrônica D+1",
+                980_000,
+                61.1900,
+                59_966_200.10,
+            ],
+        ],
+    }
+}
 
 
 @pytest.fixture
@@ -36,87 +80,52 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-    dict_payload = {
-        "table": {
-            "columns": [
-                {"name": "RptDt"},
-                {"name": "DtRef"},
-                {"name": "TckrSymb"},
-                {"name": "ISIN"},
-                {"name": "Company"},
-                {"name": "Type"},
-                {"name": "Market"},
-                {"name": "StockBalance"},
-                {"name": "AvgPric"},
-                {"name": "Balance"},
-            ],
-            "values": [
-                [
-                    "2025-01-02T00:00:00",
-                    "2025-01-02T00:00:00",
-                    "PETR4",
-                    "BRPETRACNPR6",
-                    "PETROBRAS",
-                    "PN",
-                    "Registro",
-                    1_250_000,
-                    38.4712,
-                    48_089_000.55,
-                ],
-                [
-                    "2025-01-02T00:00:00",
-                    "2025-01-02T00:00:00",
-                    "VALE3",
-                    "BRVALEACNOR0",
-                    "VALE",
-                    "ON",
-                    "Neg. Eletrônica D+1",
-                    980_000,
-                    61.1900,
-                    59_966_200.10,
-                ],
-            ],
-        }
-    }
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        dict_page = {"table": {**dict_payload["table"], "values": []}}
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(
-            json.dumps(dict_payload if int_page == 1 else dict_page).encode("utf-8")
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    dict_empty = {"table": {**_PAYLOAD["table"], "values": []}}
+    serve(
+        monkeypatch,
+        fn_body=lambda str_url: json.dumps(
+            _PAYLOAD if page_number(str_url) == 1 else dict_empty
+        ).encode("utf-8"),
     )
 
 
-def test_reader_targets_the_btb_lending_open_position_endpoint() -> None:
+@pytest.fixture
+def df_out(_patch_download: object) -> pd.DataFrame:
+    """Return the frame read from the served rows."""
+    return BdiBtbLendingOpenPositionsReader(_DATE).read()
+
+
+def test_url_names_the_source_table() -> None:
     """The URL names B3's BTBLendingOpenPosition table for the requested session."""
     str_url = BdiBtbLendingOpenPositionsReader(_DATE).build_url(1)
-
     assert "/BTBLendingOpenPosition/" in str_url
+
+
+def test_url_carries_the_session_date() -> None:
+    """The URL contains ``/2025-01-02/2025-01-02/``."""
+    str_url = BdiBtbLendingOpenPositionsReader(_DATE).build_url(1)
     assert "/2025-01-02/2025-01-02/" in str_url
 
 
-def test_reader_is_declared_paginated_and_sorted() -> None:
-    """The table spans several pages, so it reads to exhaustion in a row-unique order.
+def test_reader_is_declared_paginated() -> None:
+    """The reader class declares no page limit."""
+    assert BdiBtbLendingOpenPositionsReader.int_max_pages is None
+
+
+def test_reader_is_sorted_by_a_row_unique_key() -> None:
+    """The reader class declares the sort ``TckrSymb,Market``.
+
+    The table spans several pages, so it reads to exhaustion in a row-unique order.
 
     On 2026-12-04 it had 2 974 rows over three pages. Declared single-page, the reader returned
     only the first 1 000 and nothing warned the caller. B3's default sort is by ticker only, so
     the sort adds the market: ticker and market identify one row.
     """
-    assert BdiBtbLendingOpenPositionsReader.int_max_pages is None
     assert BdiBtbLendingOpenPositionsReader.str_sort == "TckrSymb,Market"
+
+
+def test_page_url_carries_the_sort() -> None:
+    """The page URL ends with ``/2/1000?sort=TckrSymb,Market``."""
     assert (
         BdiBtbLendingOpenPositionsReader(_DATE)
         .build_url(2)
@@ -124,24 +133,49 @@ def test_reader_is_declared_paginated_and_sorted() -> None:
     )
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
-    df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
+def test_read_returns_every_fixture_row(df_out: pd.DataFrame) -> None:
+    """The read yields 2 row(s)."""
+    int_rows_of_the_served_payload = 2
+    assert len(df_out) == int_rows_of_the_served_payload
 
-    assert len(df_out) == 2
-    for str_col in BDI_BTB_LENDING_OPEN_POSITIONS.output_columns:
-        assert str_col in df_out.columns
+
+@pytest.mark.parametrize("str_col", BDI_BTB_LENDING_OPEN_POSITIONS.output_columns)
+def test_read_returns_every_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """The frame carries the contract's columns, typed as declared, plus provenance."""
+    assert str_col in df_out.columns
+
+
+def test_read_types_tckr_symb_as_string(df_out: pd.DataFrame) -> None:
+    """``TCKR_SYMB`` is typed ``string``."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
+
+
+def test_read_types_stock_balance_as_int64(df_out: pd.DataFrame) -> None:
+    """``STOCK_BALANCE`` is typed ``Int64``."""
     assert str(df_out["STOCK_BALANCE"].dtype) == "Int64"
+
+
+def test_read_parses_the_reference_date(df_out: pd.DataFrame) -> None:
+    """The reference date parses to the session date."""
     assert df_out["DT_REF"].iloc[0] == date(2025, 1, 2)
+
+
+def test_read_parses_the_report_date(df_out: pd.DataFrame) -> None:
+    """The report date parses to the session date."""
     assert df_out["RPT_DT"].iloc[0] == date(2025, 1, 2)
+
+
+def test_read_returns_avg_pric_as_decimals(df_out: pd.DataFrame) -> None:
+    """``AVG_PRIC`` holds only ``Decimal`` values."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["AVG_PRIC"])
+
+
+def test_read_returns_balance_as_decimals(df_out: pd.DataFrame) -> None:
+    """``BALANCE`` holds only ``Decimal`` values."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["BALANCE"])
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_every_source_column_is_explicitly_typed() -> None:
+def test_every_source_column_is_explicitly_typed(df_out: pd.DataFrame) -> None:
     """No column reaches the frame with a pandas-inferred dtype.
 
     The contract lists only what a consumer depends on, so a source column outside it still
@@ -150,7 +184,6 @@ def test_every_source_column_is_explicitly_typed() -> None:
     values, which can differ between sessions. Typing every source column — including the two
     date columns the stpstone port dropped — is what keeps the bronze schema stable across runs.
     """
-    df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
     set_provenance = set(BDI_BTB_LENDING_OPEN_POSITIONS.PROVENANCE_COLUMNS)
     set_source_cols = {str_col for str_col in df_out.columns if str_col not in set_provenance}
     set_declared = (
@@ -158,27 +191,40 @@ def test_every_source_column_is_explicitly_typed() -> None:
         | set(BdiBtbLendingOpenPositionsReader.list_date_cols)
         | set(BdiBtbLendingOpenPositionsReader.list_decimal_cols)
     )
-
     assert set_source_cols == set_declared, (
         "every column the source sends must be declared in "
         "dict_dtypes / list_date_cols / list_decimal_cols"
     )
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_preserves_the_source_values() -> None:
+def test_read_keeps_the_isin(df_out: pd.DataFrame) -> None:
     """Values land under the right names — the positional mapping is not scrambled."""
-    df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
     dict_petr = df_out[df_out["TCKR_SYMB"] == "PETR4"].iloc[0]
-
     assert dict_petr["ISIN"] == "BRPETRACNPR6"
-    assert dict_petr["STOCK_BALANCE"] == 1_250_000
+
+
+def test_read_keeps_the_stock_balance(df_out: pd.DataFrame) -> None:
+    """``STOCK_BALANCE`` of PETR4 lands under its own name."""
+    dict_petr = df_out[df_out["TCKR_SYMB"] == "PETR4"].iloc[0]
+    int_petr4_stock_balance_in_the_payload = 1_250_000
+    assert dict_petr["STOCK_BALANCE"] == int_petr4_stock_balance_in_the_payload
+
+
+def test_read_keeps_the_balance_exact(df_out: pd.DataFrame) -> None:
+    """``BALANCE`` of PETR4 equals the source digits."""
+    dict_petr = df_out[df_out["TCKR_SYMB"] == "PETR4"].iloc[0]
     assert dict_petr["BALANCE"] == Decimal("48089000.55")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_money_columns_are_exact_not_approximate() -> None:
-    """Average price and balance equal the source **exactly** — no tolerance, no drift.
+def test_read_keeps_the_petr4_average_price_exact(df_out: pd.DataFrame) -> None:
+    """The first ``AVG_PRIC`` is exactly the source digits."""
+    assert df_out["AVG_PRIC"].iloc[0] == Decimal("38.4712")
+
+
+def test_read_keeps_the_petr4_balance_exact_without_tolerance(df_out: pd.DataFrame) -> None:
+    """The first ``BALANCE`` is exactly equal.
+
+    Average price and balance equal the source **exactly** — no tolerance, no drift.
 
     This is the assertion a ``float64`` column cannot pass. Parsed as a binary float, the
     source's exact decimal becomes a slightly different number: close enough to print
@@ -186,30 +232,45 @@ def test_money_columns_are_exact_not_approximate() -> None:
     published total misses by a hair, with nothing to point at. The equality here is exact —
     ``pytest.approx`` would defeat the purpose of the test.
     """
-    df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
-
-    assert df_out["AVG_PRIC"].iloc[0] == Decimal("38.4712")
     assert df_out["BALANCE"].iloc[0] == Decimal("48089000.55")
-    # Summing money must stay exact too — this is what the warehouse will do.
+
+
+def test_balances_sum_exactly(df_out: pd.DataFrame) -> None:
+    """The ``BALANCE`` column sums to the exact total."""
     assert sum(df_out["BALANCE"]) == Decimal("108055200.65")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
     """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiBtbLendingOpenPositionsReader(_DATE).read()
-
     assert (df_out["source_key"] == "bdi_btb_lending_open_positions").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Rows carry the URL of the page read."""
     assert df_out["url"].iloc[0].endswith("/1/1000?sort=TckrSymb,Market")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the macro-section — the flat root export was removed in 0.2.0.
+def test_reader_is_the_section_export() -> None:
+    """The section exports this reader class."""
+    assert daily_bulletin.BdiBtbLendingOpenPositionsReader is BdiBtbLendingOpenPositionsReader
+
+
+def test_reader_is_listed_in_the_section_all() -> None:
+    """The section's ``__all__`` lists the reader."""
+    assert "BdiBtbLendingOpenPositionsReader" in daily_bulletin.__all__
+
+
+def test_reader_is_not_exported_from_the_root() -> None:
+    """The package root does not export the reader.
+
+    A consumer imports from the macro-section — the flat root export was removed in 0.2.0.
 
     Inverted from the #122 contract by #163: the section path is now the only public one, so the
     root must NOT resolve the name (a re-export would quietly restore the flat surface).
     """
-    assert daily_bulletin.BdiBtbLendingOpenPositionsReader is BdiBtbLendingOpenPositionsReader
-    assert "BdiBtbLendingOpenPositionsReader" in daily_bulletin.__all__
     assert not hasattr(opendata_b3, "BdiBtbLendingOpenPositionsReader")
+
+
+def test_reader_is_not_listed_in_the_root_all() -> None:
+    """The root ``__all__`` does not list the reader."""
     assert "BdiBtbLendingOpenPositionsReader" not in opendata_b3.__all__

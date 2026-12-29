@@ -9,10 +9,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import DAILY_LIQUIDITY_LIMITS
 from opendata_b3.search_trading_session._base_pregao_terminated_text_reader import (
@@ -62,40 +62,55 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_text: str) -> None:
     str_text : str
         Content of the ``.txt`` the fake archive carries.
     """
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(_nested_zip(str_text))
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _str_url: _nested_zip(str_text))
 
 
-def test_read_strips_terminator_and_types_columns(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_puts_the_contract_columns_first_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
     """The ``;`` terminator is not a column; the date is broadcast; the limit is exact."""
     _patch_download(monkeypatch, str_text=_TEXT)
     df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
-
     assert list(df_out.columns)[:6] == list(DAILY_LIQUIDITY_LIMITS.tuple_required)
+
+
+def test_read_stamps_the_session_date_on_every_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The session date is on every row."""
+    _patch_download(monkeypatch, str_text=_TEXT)
+    df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
     assert df_out["DATA"].unique().tolist() == [date(2026, 12, 4)]
+
+
+def test_read_strips_the_terminator_from_instrument_ids(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ``;`` terminator leaves no trace in ids."""
+    _patch_download(monkeypatch, str_text=_TEXT)
+    df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
     assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist() == [
         "10000001",
         "100000055906",
         "409606",
         "400000146475",
     ]
+
+
+def test_read_returns_the_liquidity_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The limits are read in order."""
+    _patch_download(monkeypatch, str_text=_TEXT)
+    df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
     assert df_out["LIMITE_DE_LIQUIDEZ"].tolist() == [
         Decimal("999999999"),
         Decimal("100"),
         Decimal("1066300"),
         Decimal("9999999999999"),
     ]
+
+
+def test_read_returns_limite_de_liquidez_as_decimals(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The limit column holds only ``Decimal`` values."""
+    _patch_download(monkeypatch, str_text=_TEXT)
+    df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
     assert all(isinstance(v, Decimal) for v in df_out["LIMITE_DE_LIQUIDEZ"])
 
 
-def test_liquidity_limit_keeps_the_fractional_part_exactly(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_liquidity_limit_keeps_the_fractional_part(monkeypatch: pytest.MonkeyPatch) -> None:
     """``9999999999999.9999`` and ``100.5000`` read exactly, not through a float."""
     _patch_download(
         monkeypatch,
@@ -107,6 +122,15 @@ def test_liquidity_limit_keeps_the_fractional_part_exactly(
         Decimal("9999999999999.9999"),
         Decimal("7"),
     ]
+
+
+def test_liquidity_limit_keeps_its_trailing_zeros(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``100.5000`` prints with all four decimals."""
+    _patch_download(
+        monkeypatch,
+        str_text="04/12/2026\nBVMF;8;1;A;100.5000;\nBVMF;8;2;B;9999999999999.9999;\nBVMF;8;3;C;7;\n",
+    )
+    df_out = DailyLiquidityLimitsReader(date(2026, 12, 4)).read()
     assert str(df_out["LIMITE_DE_LIQUIDEZ"].iloc[0]) == "100.5000"
 
 

@@ -45,30 +45,44 @@ def test_blocking_filters_prs_labels_and_form() -> None:
     assert [d["number"] for d in gate.blocking(list_items)] == [1]
 
 
-def test_main_not_applicable_skips_api(capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_not_applicable_release_passes() -> None:
     """A non-1.0 bump passes without reading the API."""
     assert gate.main(["--new-version", "0.6.0", "--previous-version", "0.5.10"]) == 0
+
+
+def test_a_not_applicable_release_says_so(capsys: pytest.CaptureFixture[str]) -> None:
+    """The output says the gate is not applicable."""
+    gate.main(["--new-version", "0.6.0", "--previous-version", "0.5.10"])
     assert "not applicable" in capsys.readouterr().out
 
 
-def test_main_blocks_and_names_open_issue(
-    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_an_open_issue_blocks_the_release(monkeypatch: pytest.MonkeyPatch) -> None:
     """An open unlabeled issue fails the gate and is named."""
     monkeypatch.setattr(
         gate, "fetch_page", lambda *_a, **_k: [{"number": 7, "title": "todo", "labels": []}]
     )
     monkeypatch.setattr(gate, "dead_modules_status", lambda: 0)
     assert gate.main(["--new-version", "1.0.0", "--previous-version", "0.5.10"]) == 1
+
+
+def test_the_blocking_issue_is_named(
+    monkeypatch: pytest.MonkeyPatch, *, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The error output carries the blocking issue number."""
+    monkeypatch.setattr(
+        gate, "fetch_page", lambda *_a, **_k: [{"number": 7, "title": "todo", "labels": []}]
+    )
+    monkeypatch.setattr(gate, "dead_modules_status", lambda: 0)
+    gate.main(["--new-version", "1.0.0", "--previous-version", "0.5.10"])
     assert "#7" in capsys.readouterr().err
+
+
+def _boom(*_a: object, **_k: object) -> None:
+    raise gate.GateError("down")
 
 
 def test_main_fails_closed_on_api_error(monkeypatch: pytest.MonkeyPatch) -> None:
     """An unreadable issue list blocks the release."""
-
-    def _boom(*_a: object, **_k: object) -> None:
-        raise gate.GateError("down")
-
     monkeypatch.setattr(gate, "fetch_page", _boom)
     assert gate.main(["--new-version", "1.0.0", "--previous-version", "0.5.10"]) == 1
 

@@ -9,10 +9,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     derivatives_market_option_reference_premium as module,
@@ -46,46 +46,112 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, list_lines: list[str]) -> None:
     with zipfile.ZipFile(buf_outer, "w", zipfile.ZIP_DEFLATED) as zip_outer:
         zip_outer.writestr("RE261204.ex_", b"MZ" + b"\x00" * 30 + buf_inner.getvalue())
 
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _str_url: buf_outer.getvalue())
 
 
-def test_build_url_uses_two_digit_year_date() -> None:
+def test_url_targets_the_endpoint_page() -> None:
     """The URL names ``RE`` + yymmdd + ``.ex_`` under the pregao download endpoint."""
     str_url = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).build_url()
-
     assert str_url.endswith("?filelist=RE261204.ex_")
+
+
+def test_url_uses_the_pregao_download_base() -> None:
+    """The URL is built on ``PREGAO_DOWNLOAD_BASE``."""
+    str_url = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).build_url()
     assert module.PREGAO_DOWNLOAD_BASE in str_url
 
 
-def test_read_types_every_column(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_returns_every_fixture_row(monkeypatch: pytest.MonkeyPatch) -> None:
     """Prices use each record's own decimal places, as exact Decimals; dates are dates."""
     _serve(monkeypatch, list_lines=_LINES)
-
     df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
+    assert len(df_out) == len(_LINES)
 
-    assert len(df_out) == 3
+
+def test_read_returns_the_commodity_codes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The commodity codes are read in order."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["CODIGO_DA_MERCADORIA"].tolist() == ["BBC", "DOL", "IDI"]
+
+
+def test_read_keeps_leading_zeros_in_the_transaction_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The transaction id keeps its zero padding."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["IDENTIFICACAO_DA_TRANSACAO"].tolist()[1] == "003001"
+
+
+def test_read_returns_the_option_series(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The option series code is read."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["SERIE_OPCOES"].tolist()[0] == "ZV90"
+
+
+def test_read_returns_the_option_side(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The call or put indicator is read for every row."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["INDICADOR_DE_TIPO_DE_OPCAO"].tolist() == ["C", "V", "V"]
+
+
+def test_read_returns_the_option_style(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The option style is read for every row."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["TIPO_DE_OPCAO"].tolist() == ["E", "E", "E"]
+
+
+def test_read_stamps_the_reference_date_on_every_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reference date is the session on all rows."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["DATA_DE_REFERENCIA"].tolist() == [date(2026, 12, 4)] * 3
+
+
+def test_read_parses_a_far_contract_maturity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 2030 contract maturity parses to a date."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["DATA_DE_VENCIMENTO_DO_CONTRATO"].iloc[1] == date(2030, 1, 2)
+
+
+def test_read_returns_the_number_of_decimals(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each record's decimal-count field is read."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["NUMERO_DE_CASAS_DECIMAIS"].tolist() == [2, 3, 3]
+
+
+def test_read_scales_each_strike_by_its_decimals(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Strikes use their record's decimal count."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["PRECO_DE_EXERCICIO_OPCOES"].tolist() == [
         Decimal("56000.00"),
         Decimal("9850.000"),
         Decimal("95000.000"),
     ]
+
+
+def test_read_scales_each_premium_by_its_decimals(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Premiums use their record's decimal count."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert df_out["PRECO_DE_REFERENCIA_DA_OPCAO"].tolist() == [
         Decimal("0.00"),
         Decimal("2021.759"),
         Decimal("36691.755"),
     ]
+
+
+def test_read_leaves_no_value_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No cell of the frame is missing."""
+    _serve(monkeypatch, list_lines=_LINES)
+    df_out = DerivativesMarketOptionReferencePremiumReader(date(2026, 12, 4)).read()
     assert not df_out.isna().any().any()
 
 

@@ -4,6 +4,8 @@
 with its real shape (a ZIP holding a ZIP holding the XML): three ``IndxInf`` (the first lacks
 ``SttlmVal``, the second ``TradAvrgPric``, the third carries negative rising/falling/stable
 counts, as the live file does), two ``IOPVInf`` and two ``BDRInf``.
+
+Identity resolves for every row whichever way the block nests it.
 """
 
 from __future__ import annotations
@@ -13,14 +15,14 @@ from decimal import Decimal
 import io
 from pathlib import Path
 import re
-import shutil
 import zipfile
 
+from _fakes import zip_bytes
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts import INDEX_REPORT
-from opendata_b3._internal.utils import http_downloader
 from opendata_b3.search_trading_session import IndexReportReader
 
 
@@ -31,12 +33,7 @@ _SESSION = date(2026, 12, 4)
 @pytest.fixture
 def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch the download seam to drop the real sample ``IR.zip`` where the reader expects it."""
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        shutil.copy(_FIXTURE, path_dest)
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    serve(monkeypatch, fn_body=lambda _url: _FIXTURE.read_bytes())
 
 
 def test_build_url_is_date_addressed() -> None:
@@ -44,61 +41,204 @@ def test_build_url_is_date_addressed() -> None:
     assert IndexReportReader(_SESSION).build_url().endswith("filelist=IR261204.zip")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stacks_the_three_blocks_and_stamps_provenance() -> None:
-    """Each block occurrence is one row, labelled with its block, dated and stamped."""
-    df_out = IndexReportReader(_SESSION).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
 
+    Each block occurrence is one row, labelled with its block, dated and stamped.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return IndexReportReader(_SESSION).read()
+
+
+def test_read_blk_nm_is_indxinf_3_iopvinf_2_bdrinf(df_out: pd.DataFrame) -> None:
+    """Read blk nm is indxinf 3 iopvinf 2 bdrinf."""
     assert df_out["BLK_NM"].value_counts().to_dict() == {"IndxInf": 3, "IOPVInf": 2, "BDRInf": 2}
+
+
+def test_read_stacks_the_three_blocks_and_stamps_provenance_every_trad_dt_is_session(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read stacks the three blocks and stamps provenance every trad dt is session."""
     assert (df_out["TRAD_DT"] == _SESSION).all()
+
+
+def test_read_stacks_the_three_blocks_and_stamps_provenance_stamps_the_source_key(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read stacks the three blocks and stamps provenance stamps the source key."""
     assert (df_out["source_key"] == "index_report").all()
-    for str_col in INDEX_REPORT.PROVENANCE_COLUMNS:
-        assert str_col in df_out.columns
-    # Identity resolves for every row whichever way the block nests it.
-    for str_col in INDEX_REPORT.tuple_required:
-        assert df_out[str_col].notna().all(), str_col
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_each_block_fills_only_the_columns_it_declares() -> None:
-    """A column outside a block's catalog table stays null on that block's rows."""
+@pytest.mark.parametrize("str_col", INDEX_REPORT.PROVENANCE_COLUMNS)
+def test_the_stacked_frame_has_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """The stacked frame has each contract column."""
+    assert str_col in df_out.columns
+
+
+@pytest.mark.parametrize("str_col", INDEX_REPORT.tuple_required)
+def test_read_stacks_the_three_blocks_and_stamps_each_col_has_a_value(
+    df_out: pd.DataFrame, *, str_col: str
+) -> None:
+    """Read stacks the three blocks and stamps each col has a value."""
+    assert df_out[str_col].notna().all(), str_col
+
+
+@pytest.fixture
+def arranged_each_block_fills_only_the_columns(_patch_download: None) -> tuple:
+    """Arrange this case: a column outside a block's catalog table stays null on that block's rows.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_idx, df_iopv, df_bdr, as arranged.
+    """
     df_out = IndexReportReader(_SESSION).read()
     df_idx, df_iopv, df_bdr = (
         df_out[df_out["BLK_NM"] == str_blk] for str_blk in ("IndxInf", "IOPVInf", "BDRInf")
     )
+    return df_idx, df_iopv, df_bdr
 
-    assert df_idx["ASST_DESC"].notna().all()
-    assert df_idx["OSCN_VAL"].notna().all()
+
+@pytest.mark.parametrize("str_col", ["ASST_DESC", "OSCN_VAL"])
+def test_each_block_fills_only_the_columns_it_declares_holds_in_every_row(
+    arranged_each_block_fills_only_the_columns: tuple, *, str_col: str
+) -> None:
+    """Each block fills only the columns it declares holds in every row."""
+    df_idx, _, _ = arranged_each_block_fills_only_the_columns
+    assert df_idx[str_col].notna().all()
+
+
+def test_the_iopv_block_leaves_the_asset_description_null(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """The iopv block leaves the asset description null."""
+    _, df_iopv, _ = arranged_each_block_fills_only_the_columns
+
     assert df_iopv["ASST_DESC"].isna().all()
+
+
+def test_each_block_fills_only_the_columns_it_declares_clsg_pric_has_a_value(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares clsg pric has a value."""
+    _, df_iopv, _ = arranged_each_block_fills_only_the_columns
     assert df_iopv["CLSG_PRIC"].notna().all()
+
+
+def test_each_block_fills_only_the_columns_it_declares_ref_pric_has_a_value(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """Each block fills only the columns it declares ref pric has a value."""
+    _, _, df_bdr = arranged_each_block_fills_only_the_columns
     assert df_bdr["REF_PRIC"].notna().all()
+
+
+def test_the_bdr_block_leaves_the_closing_price_null(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """The bdr block leaves the closing price null."""
+    _, _, df_bdr = arranged_each_block_fills_only_the_columns
+
     assert df_bdr["CLSG_PRIC"].isna().all()
+
+
+def test_the_index_block_leaves_the_reference_price_null(
+    arranged_each_block_fills_only_the_columns: tuple,
+) -> None:
+    """The index block leaves the reference price null."""
+    df_idx, _, _ = arranged_each_block_fills_only_the_columns
+
     assert df_idx["REF_PRIC"].isna().all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_amounts_are_exact_decimals_with_their_currency() -> None:
-    """Amounts are ``Decimal``; the currency attribute rides beside each, as a 3-letter code."""
-    df_out = IndexReportReader(_SESSION).read()
+@pytest.fixture
+def df_amounts(_patch_download: None) -> pd.DataFrame:
+    """Read the sample file.
 
-    assert all(isinstance(v, Decimal) for v in df_out["INDX_VAL"].dropna())
-    assert all(isinstance(v, Decimal) for v in df_out["REF_PRIC"].dropna())
-    for str_col in (c for c in df_out.columns if c.endswith("_CCY")):
-        str_value = str_col.removesuffix("_CCY")
-        series_present = df_out[str_value].notna()
-        assert series_present.any(), f"{str_value} absent from the sample — fixture drifted"
-        # Shape check: the attribute path must not resolve to the element's text (a price).
-        assert (df_out.loc[series_present, str_col] == "BRL").all(), str_col
-        assert df_out.loc[~series_present, str_col].isna().all(), str_col
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
+    return IndexReportReader(_SESSION).read()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_optional_amounts_missing_in_the_file_read_as_null() -> None:
-    """``SttlmVal`` and ``TradAvrgPric`` are ``[0..1]``: records without them keep a null."""
-    df_idx = IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
+@pytest.mark.parametrize("str_col", ["INDX_VAL", "REF_PRIC"])
+def test_amounts_are_exact_decimals(df_amounts: pd.DataFrame, *, str_col: str) -> None:
+    """Amounts are ``Decimal``."""
+    assert all(isinstance(v, Decimal) for v in df_amounts[str_col].dropna())
 
-    assert df_idx["STTLM_VAL"].isna().sum() == 1
-    assert df_idx["TRAD_AVRG_PRIC"].isna().sum() == 1
+
+def test_the_sample_has_amounts_each_list_values_has_a_value(df_amounts: pd.DataFrame) -> None:
+    """Every currency column has a sample value beside it (guards against fixture drift)."""
+    list_values = [c.removesuffix("_CCY") for c in df_amounts.columns if c.endswith("_CCY")]
+    assert df_amounts[list_values].notna().any().all()
+
+
+def test_the_currency_beside_an_amount_is_the_code_not_the_text(
+    df_amounts: pd.DataFrame,
+) -> None:
+    """The attribute path must not resolve to the element's text (a price)."""
+    list_ccy = [c for c in df_amounts.columns if c.endswith("_CCY")]
+    mask_present = df_amounts[[c.removesuffix("_CCY") for c in list_ccy]].notna().to_numpy()
+
+    assert (df_amounts[list_ccy].to_numpy()[mask_present] == "BRL").all()
+
+
+def test_an_absent_amount_has_no_currency(df_amounts: pd.DataFrame) -> None:
+    """A currency is null wherever its amount is."""
+    list_ccy = [c for c in df_amounts.columns if c.endswith("_CCY")]
+    mask_absent = df_amounts[[c.removesuffix("_CCY") for c in list_ccy]].isna().to_numpy()
+
+    assert pd.isna(df_amounts[list_ccy].to_numpy()[mask_absent]).all()
+
+
+@pytest.fixture
+def df_idx_optional_amounts_missing_in_the_file(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
+
+    ``SttlmVal`` and ``TradAvrgPric`` are ``[0..1]``: records without them keep a null.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_idx, as arranged.
+    """
+    return IndexReportReader(_SESSION).read().query("BLK_NM == 'IndxInf'")
+
+
+@pytest.mark.parametrize("str_col", ["STTLM_VAL", "TRAD_AVRG_PRIC"])
+def test_optional_amounts_missing_in_the_file_read_as_null_leaves_the_values_missing(
+    df_idx_optional_amounts_missing_in_the_file: pd.DataFrame, *, str_col: str
+) -> None:
+    """Optional amounts missing in the file read as null leaves the values missing."""
+    df_idx = df_idx_optional_amounts_missing_in_the_file
+    assert df_idx[str_col].isna().sum() == 1
 
 
 @pytest.mark.usefixtures("_patch_download")
@@ -116,40 +256,62 @@ def _fixture_without(monkeypatch: pytest.MonkeyPatch, *, tuple_blocks: tuple[str
     with zipfile.ZipFile(io.BytesIO(bytes_inner)) as cls_inner:
         str_name = cls_inner.namelist()[0]
         str_xml = cls_inner.read(str_name).decode()
-    for str_block in tuple_blocks:
-        str_xml = re.sub(rf"[ \t]*<{str_block}>.*?</{str_block}>\n?", "", str_xml, flags=re.S)
-    buf_inner = io.BytesIO()
-    with zipfile.ZipFile(buf_inner, "w") as cls_inner:
-        cls_inner.writestr(str_name, str_xml)
-    buf_outer = io.BytesIO()
-    with zipfile.ZipFile(buf_outer, "w") as cls_outer:
-        cls_outer.writestr("IR261204.zip", buf_inner.getvalue())
-
-    def _fake_download(str_url: str, *, path_dest: Path, int_timeout_s: int = 0) -> Path:  # noqa: ARG001
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr(http_downloader, "download_file", _fake_download)
+    str_blocks = "|".join(tuple_blocks) or "(?!)"
+    str_xml = re.sub(rf"[ \t]*<({str_blocks})>.*?</\1>\n?", "", str_xml, flags=re.S)
+    bytes_outer = zip_bytes({"IR261204.zip": zip_bytes({str_name: str_xml})})
+    serve(monkeypatch, fn_body=lambda _url: bytes_outer)
 
 
-@pytest.mark.parametrize(
-    "tuple_absent",
-    [(), ("BDRInf",), ("IndxInf",), ("IndxInf", "IOPVInf"), ("IOPVInf", "BDRInf")],
-)
-def test_decimal_columns_use_one_null_marker_and_other_types_survive(
-    monkeypatch: pytest.MonkeyPatch, *, tuple_absent: tuple[str, ...]
+_TUPLE_ABSENT = [(), ("BDRInf",), ("IndxInf",), ("IndxInf", "IOPVInf"), ("IOPVInf", "BDRInf")]
+
+
+@pytest.fixture(params=_TUPLE_ABSENT)
+def df_without_blocks(
+    request: pytest.FixtureRequest, *, monkeypatch: pytest.MonkeyPatch
+) -> pd.DataFrame:
+    """Read the sample with some blocks removed.
+
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        Carries the blocks to remove.
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
+    _fixture_without(monkeypatch, tuple_blocks=request.param)
+    return IndexReportReader(_SESSION).read()
+
+
+def test_decimal_columns_keep_the_object_dtype(df_without_blocks: pd.DataFrame) -> None:
+    """Whatever blocks the file holds, Decimal columns stay object columns."""
+    assert (df_without_blocks[list(IndexReportReader.list_decimal_cols)].dtypes.eq(object)).all()
+
+
+def test_decimal_columns_hold_only_decimals_and_one_null_marker(
+    df_without_blocks: pd.DataFrame,
 ) -> None:
-    """Whatever blocks the file holds, nulls in Decimal columns are ``pd.NA``, never NaN."""
-    _fixture_without(monkeypatch, tuple_blocks=tuple_absent)
-    df_out = IndexReportReader(_SESSION).read()
+    """Nulls in Decimal columns are ``pd.NA``, never NaN."""
+    arr_values = df_without_blocks[list(IndexReportReader.list_decimal_cols)].to_numpy().ravel()
 
-    for str_col in IndexReportReader.list_decimal_cols:
-        assert df_out[str_col].dtype == object, str_col
-        for val in df_out[str_col]:
-            assert val is pd.NA or isinstance(val, Decimal), (str_col, val)
-    assert df_out["ASST_DESC"].dtype == "string"
-    assert df_out["BLK_NM"].dtype == "string"
-    assert all(isinstance(val, date) for val in df_out["TRAD_DT"])
+    assert all(val is pd.NA or isinstance(val, Decimal) for val in arr_values)
+
+
+@pytest.mark.parametrize("str_col", ["ASST_DESC", "BLK_NM"])
+def test_text_columns_survive_missing_blocks(
+    df_without_blocks: pd.DataFrame, *, str_col: str
+) -> None:
+    """Text columns stay strings."""
+    assert df_without_blocks[str_col].dtype == "string"
+
+
+def test_trade_dates_survive_missing_blocks(df_without_blocks: pd.DataFrame) -> None:
+    """The trade date stays a date."""
+    assert all(isinstance(val, date) for val in df_without_blocks["TRAD_DT"])
 
 
 def test_a_file_with_no_block_at_all_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:

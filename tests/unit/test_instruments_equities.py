@@ -455,12 +455,12 @@ def test_read_returns_decimals_for_each_col(
 
 
 @pytest.fixture
-def df_out_values_are_exact_not_approximate(patch_download: None) -> pd.DataFrame:
+def df_out_values_are_exact_not_approximate(patch_download: list[str]) -> pd.DataFrame:
     """Arrange this case: decimals equal the source text, whole numbers included.
 
     Parameters
     ----------
-    patch_download : None
+    patch_download : list[str]
         Requested for its setup.
 
     Returns
@@ -532,14 +532,14 @@ def test_text_is_kept_as_sent_reads_each_expected_value(
 
 
 @pytest.fixture
-def ser_row_a_row_with_only_leading_fields(patch_download: None) -> object:
+def ser_row_a_row_with_only_leading_fields(patch_download: list[str]) -> object:
     """Arrange the case below.
 
     An option-exercise line carries a ticker, ISIN and settlement days, nothing else.
 
     Parameters
     ----------
-    patch_download : None
+    patch_download : list[str]
         Requested for its setup.
 
     Returns

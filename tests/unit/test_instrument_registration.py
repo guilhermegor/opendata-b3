@@ -356,12 +356,12 @@ def test_the_unnamed_nineteenth_position_is_dropped() -> None:
 
 
 @pytest.fixture
-def df_out_values_are_exact_not_approximate(patch_download: None) -> pd.DataFrame:
+def df_out_values_are_exact_not_approximate(patch_download: list[str]) -> pd.DataFrame:
     """Arrange this case: decimals equal the source text, whole numbers included.
 
     Parameters
     ----------
-    patch_download : None
+    patch_download : list[str]
         Requested for its setup.
 
     Returns
@@ -395,14 +395,14 @@ def test_values_are_exact_not_approximate_reads_each_expected_value(
 
 
 @pytest.fixture
-def ser_row_missing_values_stay_missing(patch_download: None) -> object:
+def ser_row_missing_values_stay_missing(patch_download: list[str]) -> object:
     """Arrange the case below.
 
     A COE has no ISIN, issue number, percentage, spread or day count: all stay missing.
 
     Parameters
     ----------
-    patch_download : None
+    patch_download : list[str]
         Requested for its setup.
 
     Returns

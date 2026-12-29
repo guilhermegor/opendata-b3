@@ -187,7 +187,7 @@ def test_every_source_column_is_explicitly_typed_col_order_is_typed_int64(
 
 
 @pytest.fixture
-def dict_petr_read_preserves_the_source_values(_patch_download: None) -> dict:
+def series_petr_read_preserves_the_source_values(_patch_download: None) -> pd.Series:
     """Arrange the case below.
 
     Values land under the right names — the positional mapping is not scrambled.
@@ -199,28 +199,28 @@ def dict_petr_read_preserves_the_source_values(_patch_download: None) -> dict:
 
     Returns
     -------
-    dict
-        dict_petr, as arranged.
+    pd.Series
+        series_petr, as arranged.
     """
     df_out = BdiStocksSummaryReader(_DATE).read()
     return df_out[df_out["TCKR_SYMB"] == "PETR4"].iloc[0]
 
 
 def test_read_preserves_the_source_values_nmbr_trades_day_is_125430(
-    dict_petr_read_preserves_the_source_values: dict,
+    series_petr_read_preserves_the_source_values: pd.Series,
 ) -> None:
     """Read preserves the source values nmbr trades day is 125430."""
-    dict_petr = dict_petr_read_preserves_the_source_values
+    series_petr = series_petr_read_preserves_the_source_values
     int_petr4_trades_of_the_day_in_input = 125430
-    assert dict_petr["NMBR_TRADES_DAY"] == int_petr4_trades_of_the_day_in_input
+    assert series_petr["NMBR_TRADES_DAY"] == int_petr4_trades_of_the_day_in_input
 
 
 def test_read_preserves_the_source_values_vlm_traded_day_is_1984223115_42(
-    dict_petr_read_preserves_the_source_values: dict,
+    series_petr_read_preserves_the_source_values: pd.Series,
 ) -> None:
     """Read preserves the source values vlm traded day is 1984223115 42."""
-    dict_petr = dict_petr_read_preserves_the_source_values
-    assert dict_petr["VLM_TRADED_DAY"] == Decimal("1984223115.42")
+    series_petr = series_petr_read_preserves_the_source_values
+    assert series_petr["VLM_TRADED_DAY"] == Decimal("1984223115.42")
 
 
 def test_read_vlm_traded_day_of_the_first_row_is_1984223115_42(df_out: pd.DataFrame) -> None:

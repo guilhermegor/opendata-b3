@@ -8,9 +8,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.swap_flex import (
     BDI_SWAP_FLEX,
@@ -48,39 +49,51 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {_RAW_ROWS}}}}}',
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
-def test_reader_targets_its_table_on_a_single_page() -> None:
-    """The URL names B3's table for the session, and one page is read."""
-    str_url = BdiSwapFlexReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_its_table_on_a() -> str:
+    """Arrange this case: the URL names B3's table for the session, and one page is read.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiSwapFlexReader(_DATE).build_url(1)
+
+
+def test_reader_targets_its_table_on_a_single_page_naming_swapflex_2026_12_14_2026(
+    str_url_reader_targets_its_table_on_a: str,
+) -> None:
+    """Reader targets its table on a single page naming swapflex 2026 12 14 2026."""
+    str_url = str_url_reader_targets_its_table_on_a
 
     assert "/SwapFlex/2026-12-14/2026-12-14/" in str_url
+
+
+def test_reader_targets_its_table_on_a_single_page_reads_at_most_one_page() -> None:
+    """Reader targets its table on a single page reads at most one page."""
     assert BdiSwapFlexReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_every_column_declared() -> None:
-    """Each source column is typed by a declaration and the provenance key is stamped."""
+@pytest.fixture
+def arranged_read_returns_every_column_declared(_patch_download: None) -> tuple:
+    """Arrange the case below.
+
+    Each source column is typed by a declaration and the provenance key is stamped.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, set_source, set_declared, as arranged.
+    """
     df_out = BdiSwapFlexReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_SWAP_FLEX.PROVENANCE_COLUMNS)
     set_declared = (
@@ -88,30 +101,114 @@ def test_read_returns_every_column_declared() -> None:
         | set(BdiSwapFlexReader.list_date_cols or ())
         | set(BdiSwapFlexReader.list_decimal_cols or ())
     )
+    return df_out, set_source, set_declared
 
-    assert len(df_out) == 7
+
+def test_read_returns_every_column_declared_returns_7_rows(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Read returns every column declared returns 7 rows."""
+    df_out, _, _ = arranged_read_returns_every_column_declared
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
+
+
+def test_source_declared_and_contract_columns_are_the_same(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Source declared and contract columns are the same."""
+    _, set_source, set_declared = arranged_read_returns_every_column_declared
+
     assert set_source == set_declared == set(BDI_SWAP_FLEX.tuple_required)
+
+
+def test_no_ticker_and_due_date_row_repeats(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """No ticker and due date row repeats."""
+    df_out, _, _ = arranged_read_returns_every_column_declared
+
     assert not df_out.duplicated(["TCKR_SYMB", "DUE_DATE"]).any()
+
+
+def test_read_returns_every_column_declared_stamps_the_source_key(
+    arranged_read_returns_every_column_declared: tuple,
+) -> None:
+    """Read returns every column declared stamps the source key."""
+    df_out, _, _ = arranged_read_returns_every_column_declared
+
     assert (df_out["source_key"] == "bdi_swap_flex").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_both_swap_names_are_published_as_served() -> None:
-    """``DI1 x PRE`` and ``DI1 x IAP`` stay text; the maturity is a date."""
-    df_out = BdiSwapFlexReader(_DATE).read()
+@pytest.fixture
+def df_swaps(_patch_download: None) -> pd.DataFrame:
+    """Read the excerpt.
 
-    assert set(df_out["TCKR_SYMB"]) == {"DI1 x PRE", "DI1 x IAP"}
-    df_iap = df_out[df_out["TCKR_SYMB"] == "DI1 x IAP"]
-    assert df_iap["DUE_DATE"].tolist() == [date(2035, 5, 15)]
-    assert df_iap["AVRG_DAILY_RATE"].tolist() == [Decimal("7.1")]
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        The frame.
+    """
+    return BdiSwapFlexReader(_DATE).read()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_session_without_trades_returns_an_empty_frame(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A session with no rows gives no rows and the contract's columns (synthetic)."""
+def test_both_swap_names_are_published_as_served(df_swaps: pd.DataFrame) -> None:
+    """``DI1 x PRE`` and ``DI1 x IAP`` stay text."""
+    assert set(df_swaps["TCKR_SYMB"]) == {"DI1 x PRE", "DI1 x IAP"}
+
+
+@pytest.mark.parametrize(
+    ("str_col", "list_expected"),
+    [("DUE_DATE", [date(2035, 5, 15)]), ("AVRG_DAILY_RATE", [Decimal("7.1")])],
+)
+def test_the_iap_swap_is_typed(
+    df_swaps: pd.DataFrame, *, str_col: str, list_expected: list
+) -> None:
+    """The maturity is a date and the rate exact."""
+    assert df_swaps[df_swaps["TCKR_SYMB"] == "DI1 x IAP"][str_col].tolist() == list_expected
+
+
+@pytest.fixture
+def df_out_session_without_trades_returns_an_empty(
+    _patch_download: None, *, monkeypatch: pytest.MonkeyPatch
+) -> pd.DataFrame:
+    """Arrange the case below.
+
+    A session with no rows gives no rows and the contract's columns (synthetic).
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     monkeypatch.setattr(f"{__name__}._RAW_ROWS", "[]")
+    return BdiSwapFlexReader(_DATE).read()
 
-    df_out = BdiSwapFlexReader(_DATE).read()
+
+def test_session_without_trades_returns_an_empty_frame_has_no_rows(
+    df_out_session_without_trades_returns_an_empty: pd.DataFrame,
+) -> None:
+    """Session without trades returns an empty frame has no rows."""
+    df_out = df_out_session_without_trades_returns_an_empty
 
     assert df_out.empty
+
+
+def test_a_session_without_trades_keeps_the_contract_columns(
+    df_out_session_without_trades_returns_an_empty: pd.DataFrame,
+) -> None:
+    """A session without trades keeps the contract columns."""
+    df_out = df_out_session_without_trades_returns_an_empty
+
     assert set(BDI_SWAP_FLEX.tuple_required) <= set(df_out.columns)

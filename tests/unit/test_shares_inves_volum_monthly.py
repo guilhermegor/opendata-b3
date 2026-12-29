@@ -2,6 +2,9 @@
 
 The lifecycle is covered by ``test_base_bdi_reader``; here the reader's declarations and value
 shapes are checked offline against verbatim rows of live responses (sessions named below).
+
+The rows are verbatim from the session 2026-12-22 and from the session 2026-12-01, which was still
+on October.
 """
 
 from __future__ import annotations
@@ -9,10 +12,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
+from functools import partial
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import serve as serve_downloads
 
 from opendata_b3._internal.config.contracts.daily_bulletin.shares_inves_volum_monthly import (  # noqa: E501
     BDI_SHARES_INVES_VOLUM_MONTHLY,
@@ -41,7 +46,6 @@ _COLUMNS = [
     "Block",
     "GeneralTotal",
 ]
-# Verbatim rows of the session 2026-12-22.
 _RAW_ROWS = (
     '[["Institucionais",307946308527,23,2297332406,68,8280219512,17,81081347702,33,5767063873,3'
     "7,405372272020,25,null,null,null,null,null,null,null],"
@@ -54,7 +58,6 @@ _RAW_ROWS = (
     '["Institui\u00e7\u00f5es Financeiras",28482900554,2,237095341,7,2921182406,6,4239991807,2,'
     "1920979742,12,37802149851,2,null,null,null,null,null,null,null]]"
 )
-# Verbatim rows of the session 2026-12-01, still on October.
 _OCTOBER_ROWS = (
     '[["Institucionais",535009129012,24,5391668200,74,29572364726,27,79057058431,36,12611366872'
     ",39,661641587241,26,null,null,null,null,null,null,null],"
@@ -74,6 +77,35 @@ _OCTOBER_TEXT = (
 )
 
 
+def _serve_table(
+    str_rows: str,
+    *,
+    monkeypatch: pytest.MonkeyPatch,
+    str_text: str = (
+        "Contribuição de diferentes perfis de investidores no volume total de negociações"
+        " realizadas na B3 no mês anterior.\r\nTotal de dados acumulados (Compras + "
+        "Vendas) por tipo de Mercado do mês anterior  (Novembro)."
+    ),
+) -> None:
+    """Serve one response body at the download seam.
+
+    Parameters
+    ----------
+    str_rows : str
+        Raw rows, as JSON text.
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam at its own module boundary.
+    str_text : str
+        Text the table carries.
+    """
+    str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
+    str_texts = json.dumps([{"textPt": str_text}])
+    str_body = (
+        f'{{"table": {{"columns": {str_columns}, "texts": {str_texts}, "values": {str_rows}}}}}'
+    )
+    serve_downloads(monkeypatch, fn_body=lambda _url: str_body.encode("utf-8"))
+
+
 @pytest.fixture
 def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     """Serve one response body at the download seam.
@@ -88,50 +120,69 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     Callable
         Installs the fake for the given raw rows and table text.
     """
-
-    def _install(
-        str_rows: str,
-        *,
-        str_text: str = (
-            "Contribuição de diferentes perfis de investidores no volume total de negociações"
-            " realizadas na B3 no mês anterior.\r\nTotal de dados acumulados (Compras + "
-            "Vendas) por tipo de Mercado do mês anterior  (Novembro)."
-        ),
-    ) -> None:
-        def _fake_download(
-            str_url: str,
-            *,
-            path_dest: Path,
-            int_timeout_s: int = 30,
-            bytes_payload: bytes | None = None,
-            str_content_type: str | None = None,
-        ) -> Path:
-            str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-            str_texts = json.dumps([{"textPt": str_text}])
-            path_dest.parent.mkdir(parents=True, exist_ok=True)
-            path_dest.write_text(
-                f'{{"table": {{"columns": {str_columns}, "texts": {str_texts}, '
-                f'"values": {str_rows}}}}}',
-                encoding="utf-8",
-            )
-            return path_dest
-
-        monkeypatch.setattr(
-            "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-        )
-
-    return _install
+    return partial(_serve_table, monkeypatch=monkeypatch)
 
 
-def test_read_returns_the_contract_columns_typed(serve: Callable[..., None]) -> None:
-    """Every source column arrives; the header groups are null."""
+@pytest.fixture
+def df_out_read_returns_the_contract_columns_typed(serve: Callable[..., None]) -> pd.DataFrame:
+    """Arrange this case: every source column arrives; the header groups are null.
+
+    Parameters
+    ----------
+    serve : Callable[..., None]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     serve(_RAW_ROWS)
-    df_out = BdiSharesInvesVolumMonthlyReader(date(2026, 12, 22)).read()
+    return BdiSharesInvesVolumMonthlyReader(date(2026, 12, 22)).read()
+
+
+def test_read_returns_the_contract_columns_in_order(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the contract columns in order."""
+    df_out = df_out_read_returns_the_contract_columns_typed
 
     assert list(df_out.columns[:20]) == list(BDI_SHARES_INVES_VOLUM_MONTHLY.tuple_required)
+
+
+def test_read_returns_the_typed_vista_rs_of_the_first_row(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the typed vista rs of the first row."""
+    df_out = df_out_read_returns_the_contract_columns_typed
+
     assert df_out["VISTA_RS"].iloc[0] == Decimal("307946308527")
+
+
+def test_read_returns_the_typed_block_part_of_the_third_row(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the typed block part of the third row."""
+    df_out = df_out_read_returns_the_contract_columns_typed
+
     assert df_out["BLOCK_PART"].iloc[2] == Decimal("0")
+
+
+def test_read_returns_the_typed_general_total(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the typed general total."""
+    df_out = df_out_read_returns_the_contract_columns_typed
+
     assert df_out["GENERAL_TOTAL"].isna().all()
+
+
+def test_read_returns_the_typed_reference_month(
+    df_out_read_returns_the_contract_columns_typed: pd.DataFrame,
+) -> None:
+    """Read returns the typed reference month."""
+    df_out = df_out_read_returns_the_contract_columns_typed
+
     assert (df_out["REFERENCE_MONTH"] == date(2026, 11, 1)).all()
 
 

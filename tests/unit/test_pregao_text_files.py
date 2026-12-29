@@ -9,10 +9,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import io
-from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     InstrumentGroupParametersReader,
@@ -34,16 +34,23 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch, *, str_member: str, str_tex
     with zipfile.ZipFile(buf_outer, "w") as zip_outer:
         zip_outer.writestr("inner.zip", buf_inner.getvalue())
 
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _url: buf_outer.getvalue())
 
 
-def test_risk_formulas_reads_accented_names(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Names keep their accents and the header date is broadcast."""
+@pytest.fixture
+def arranged_risk_formulas_reads_accented_names(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange this case: names keep their accents and the header date is broadcast.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        reader, df_out, as arranged.
+    """
     _patch_download(
         monkeypatch,
         str_member="FormulasRisco.txt",
@@ -51,15 +58,54 @@ def test_risk_formulas_reads_accented_names(monkeypatch: pytest.MonkeyPatch) -> 
     )
     reader = RiskFormulasReader(_DATE)
     df_out = reader.read()
+    return reader, df_out
 
+
+def test_risk_formulas_reads_accented_names_build_url_ends_in_filelist_fr261207_zip(
+    arranged_risk_formulas_reads_accented_names: tuple,
+) -> None:
+    """Risk formulas reads accented names build url ends in filelist fr261207 zip."""
+    reader, _ = arranged_risk_formulas_reads_accented_names
     assert reader.build_url().endswith("filelist=FR261207.zip")
-    assert df_out["ID_DA_FORMULA_DE_RISCO"].tolist() == [0, 7]
-    assert df_out["NOME_DA_FORMULA_DE_RISCO"].tolist() == ["Sem Risco", "Opção Índice"]
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("ID_DA_FORMULA_DE_RISCO", [0, 7]),
+        ("NOME_DA_FORMULA_DE_RISCO", ["Sem Risco", "Opção Índice"]),
+    ],
+)
+def test_risk_formulas_reads_accented_names_reads_each_column_as_sent(
+    arranged_risk_formulas_reads_accented_names: tuple, *, str_col: str, expected: object
+) -> None:
+    """Risk formulas reads accented names reads each column as sent."""
+    _, df_out = arranged_risk_formulas_reads_accented_names
+    assert df_out[str_col].tolist() == expected
+
+
+def test_risk_formulas_reads_accented_names_data_is_date(
+    arranged_risk_formulas_reads_accented_names: tuple,
+) -> None:
+    """Risk formulas reads accented names data is date."""
+    _, df_out = arranged_risk_formulas_reads_accented_names
     assert df_out["DATA"].unique().tolist() == [_DATE]
 
 
-def test_mapping_otc_reads_nine_fields(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ids are Int64, the underlying instrument id stays text."""
+@pytest.fixture
+def arranged_mapping_otc_reads_nine_fields(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange this case: ids are Int64, the underlying instrument id stays text.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        reader, df_out, as arranged.
+    """
     _patch_download(
         monkeypatch,
         str_member="MapeamentoGruposInstrumentosOTC.txt",
@@ -67,11 +113,31 @@ def test_mapping_otc_reads_nine_fields(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     reader = MappingOtcInstrumentGroupsReader(_DATE)
     df_out = reader.read()
+    return reader, df_out
 
+
+def test_mapping_otc_reads_nine_fields_build_url_ends_in_filelist_mo261207_zip(
+    arranged_mapping_otc_reads_nine_fields: tuple,
+) -> None:
+    """Mapping otc reads nine fields build url ends in filelist mo261207 zip."""
+    reader, _ = arranged_mapping_otc_reads_nine_fields
     assert reader.build_url().endswith("filelist=MO261207.zip")
-    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO"].tolist() == ["10010099"]
-    assert df_out["ID_DO_FPR"].tolist() == [2923]
-    assert df_out["DESCRICAO_DO_QUALIFICADOR"].tolist() == ["Ativo-objeto"]
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("IDENTIFICACAO_DO_INSTRUMENTO_DO_ATIVO_OBJETO", ["10010099"]),
+        ("ID_DO_FPR", [2923]),
+        ("DESCRICAO_DO_QUALIFICADOR", ["Ativo-objeto"]),
+    ],
+)
+def test_mapping_otc_reads_nine_fields_reads_each_column_as_sent(
+    arranged_mapping_otc_reads_nine_fields: tuple, *, str_col: str, expected: object
+) -> None:
+    """Mapping otc reads nine fields reads each column as sent."""
+    _, df_out = arranged_mapping_otc_reads_nine_fields
+    assert df_out[str_col].tolist() == expected
 
 
 def test_mapping_otc_rejects_wrong_width(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -85,8 +151,20 @@ def test_mapping_otc_rejects_wrong_width(monkeypatch: pytest.MonkeyPatch) -> Non
         MappingOtcInstrumentGroupsReader(_DATE).read()
 
 
-def test_standardized_groups_reads_five_fields(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Group id is Int64; the 12-digit instrument id is exact text."""
+@pytest.fixture
+def arranged_standardized_groups_reads_five_fields(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange this case: group id is Int64; the 12-digit instrument id is exact text.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        reader, df_out, as arranged.
+    """
     _patch_download(
         monkeypatch,
         str_member="AgrupamentoInstrumentosPadronizados.txt",
@@ -94,14 +172,45 @@ def test_standardized_groups_reads_five_fields(monkeypatch: pytest.MonkeyPatch) 
     )
     reader = StandardizedInstrumentGroupsReader(_DATE)
     df_out = reader.read()
+    return reader, df_out
 
+
+def test_standardized_groups_reads_five_build_url_ends_in_filelist_ai261207_zip(
+    arranged_standardized_groups_reads_five_fields: tuple,
+) -> None:
+    """Standardized groups reads five build url ends in filelist ai261207 zip."""
+    reader, _ = arranged_standardized_groups_reads_five_fields
     assert reader.build_url().endswith("filelist=AI261207.zip")
-    assert df_out["ID_DO_GRUPO_DE_INSTRUMENTOS"].tolist() == [5641]
-    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist() == ["10000001"]
 
 
-def test_group_parameters_types_dates_and_decimal(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Bounds are read day-first, empties stay null, the liquidity limit is an exact Decimal."""
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("ID_DO_GRUPO_DE_INSTRUMENTOS", [5641]), ("IDENTIFICACAO_DO_INSTRUMENTO", ["10000001"])],
+)
+def test_standardized_groups_reads_five_fields_reads_each_column_as_sent(
+    arranged_standardized_groups_reads_five_fields: tuple, *, str_col: str, expected: object
+) -> None:
+    """Standardized groups reads five fields reads each column as sent."""
+    _, df_out = arranged_standardized_groups_reads_five_fields
+    assert df_out[str_col].tolist() == expected
+
+
+@pytest.fixture
+def arranged_group_parameters_types_dates_and_decimal(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange the case below.
+
+    Bounds are read day-first, empties stay null, the liquidity limit is an exact Decimal.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        reader, df_out, as arranged.
+    """
     _patch_download(
         monkeypatch,
         str_member="ParametrosGruposInstrumentos.txt",
@@ -111,11 +220,52 @@ def test_group_parameters_types_dates_and_decimal(monkeypatch: pytest.MonkeyPatc
     )
     reader = InstrumentGroupParametersReader(_DATE)
     df_out = reader.read()
+    return reader, df_out
 
+
+def test_group_parameters_types_dates_and_build_url_ends_in_filelist_pg261207_zip(
+    arranged_group_parameters_types_dates_and_decimal: tuple,
+) -> None:
+    """Group parameters types dates and build url ends in filelist pg261207 zip."""
+    reader, _ = arranged_group_parameters_types_dates_and_decimal
     assert reader.build_url().endswith("filelist=PG261207.zip")
-    assert df_out["NOME_DA_CLASSIFICACAO"].tolist() == ["Financeiros", "TítulosPúblicos"]
-    assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2017, 6, 5)
-    assert df_out["DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS"].tolist()[1] == date(2018, 8, 15)
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("NOME_DA_CLASSIFICACAO", ["Financeiros", "TítulosPúblicos"]),
+        ("INDICADOR_MODELO_GENERICO", [0, 1]),
+    ],
+)
+def test_group_parameters_types_dates_and_reads_each_column_as_sent(
+    arranged_group_parameters_types_dates_and_decimal: tuple, *, str_col: str, expected: object
+) -> None:
+    """Group parameters types dates and reads each column as sent."""
+    _, df_out = arranged_group_parameters_types_dates_and_decimal
+    assert df_out[str_col].tolist() == expected
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS", date(2017, 6, 5)),
+        ("DATA_FINAL_DO_INTERVALO_DE_VENCIMENTOS", date(2018, 8, 15)),
+        ("LIMITE_DE_LIQUIDEZ", Decimal("12.5000")),
+    ],
+)
+def test_group_parameters_types_dates_and_reads_each_column_as_sent_by_case(
+    arranged_group_parameters_types_dates_and_decimal: tuple, *, str_col: str, expected: object
+) -> None:
+    """Group parameters types dates and reads each column as sent by case."""
+    _, df_out = arranged_group_parameters_types_dates_and_decimal
+    assert df_out[str_col].tolist()[1] == expected
+
+
+def test_group_parameters_leave_an_absent_interval_start_null(
+    arranged_group_parameters_types_dates_and_decimal: tuple,
+) -> None:
+    """Group parameters leave an absent interval start null."""
+    _, df_out = arranged_group_parameters_types_dates_and_decimal
+
     assert df_out["DATA_INICIAL_DO_INTERVALO_DE_VENCIMENTOS"].isna().tolist() == [True, False]
-    assert df_out["LIMITE_DE_LIQUIDEZ"].tolist()[1] == Decimal("12.5000")
-    assert df_out["INDICADOR_MODELO_GENERICO"].tolist() == [0, 1]

@@ -9,9 +9,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import bdi_body, serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.indexes_ochl import (
     BDI_INDEXES_OCHL,
@@ -48,39 +49,51 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        str_columns = json.dumps([{"name": str_name} for str_name in _COLUMNS])
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_text(
-            f'{{"table": {{"columns": {str_columns}, "values": {_RAW_ROWS}}}}}',
-            encoding="utf-8",
-        )
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    serve(monkeypatch, fn_body=lambda _url: bdi_body(_COLUMNS, str_values=_RAW_ROWS))
 
 
-def test_reader_targets_its_table_on_a_single_page() -> None:
-    """The URL names B3's table for the session, and one page is read."""
-    str_url = BdiIndexesOchlReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_its_table_on_a() -> str:
+    """Arrange this case: the URL names B3's table for the session, and one page is read.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiIndexesOchlReader(_DATE).build_url(1)
+
+
+def test_reader_targets_its_table_on_a_single_page_naming_iopv_2026_12_22_2026(
+    str_url_reader_targets_its_table_on_a: str,
+) -> None:
+    """Reader targets its table on a single page naming iopv 2026 12 22 2026."""
+    str_url = str_url_reader_targets_its_table_on_a
 
     assert "/IOPV/2026-12-22/2026-12-22/" in str_url
+
+
+def test_reader_targets_its_table_on_a_single_page_reads_at_most_one_page() -> None:
+    """Reader targets its table on a single page reads at most one page."""
     assert BdiIndexesOchlReader.int_max_pages == 1
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_every_column_declared_and_keyed() -> None:
-    """Each source column is typed by a declaration and the documented key is unique."""
+@pytest.fixture
+def arranged_read_returns_every_column_declared_and(_patch_download: None) -> tuple:
+    """Arrange the case below.
+
+    Each source column is typed by a declaration and the documented key is unique.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    tuple
+        df_out, set_source, set_declared, as arranged.
+    """
     df_out = BdiIndexesOchlReader(_DATE).read()
     set_source = set(df_out.columns) - set(BDI_INDEXES_OCHL.PROVENANCE_COLUMNS)
     set_declared = (
@@ -88,17 +101,68 @@ def test_read_returns_every_column_declared_and_keyed() -> None:
         | set(BdiIndexesOchlReader.list_date_cols or ())
         | set(BdiIndexesOchlReader.list_decimal_cols or ())
     )
+    return df_out, set_source, set_declared
 
-    assert len(df_out) == 4
+
+def test_read_returns_every_column_declared_and_keyed_returns_4_rows(
+    arranged_read_returns_every_column_declared_and: tuple,
+) -> None:
+    """Read returns every column declared and keyed returns 4 rows."""
+    df_out, _, _ = arranged_read_returns_every_column_declared_and
+    assert len(df_out) == len(json.loads(_RAW_ROWS))
+
+
+def test_source_declared_and_contract_columns_are_the_same(
+    arranged_read_returns_every_column_declared_and: tuple,
+) -> None:
+    """Source declared and contract columns are the same."""
+    _, set_source, set_declared = arranged_read_returns_every_column_declared_and
+
     assert set_source == set_declared == set(BDI_INDEXES_OCHL.tuple_required)
+
+
+def test_no_ticker_appears_twice(
+    arranged_read_returns_every_column_declared_and: tuple,
+) -> None:
+    """No ticker appears twice."""
+    df_out, _, _ = arranged_read_returns_every_column_declared_and
+
     assert not df_out.duplicated(["TCKR_SYMB"]).any()
+
+
+def test_read_returns_every_column_declared_and_keyed_stamps_the_source_key(
+    arranged_read_returns_every_column_declared_and: tuple,
+) -> None:
+    """Read returns every column declared and keyed stamps the source key."""
+    df_out, _, _ = arranged_read_returns_every_column_declared_and
+
     assert (df_out["source_key"] == "bdi_indexes_ochl").all()
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_oscillation_stays_the_source_text() -> None:
-    """The source quirk documented on the page survives the read."""
-    df_out = BdiIndexesOchlReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange this case: the source quirk documented on the page survives the read.
 
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiIndexesOchlReader(_DATE).read()
+
+
+def test_oscillation_keeps_the_signs_and_placeholders_as_text(df_out: pd.DataFrame) -> None:
+    """Oscillation keeps the signs and placeholders as text."""
     assert df_out["OSCILLATION"].tolist() == ["-1.78", "-2.87", "=", "-"]
+
+
+def test_oscillation_stays_the_source_text_closing_of_the_first_row_is_38_6(
+    df_out: pd.DataFrame,
+) -> None:
+    """Oscillation stays the source text closing of the first row is 38 6."""
     assert df_out["CLOSING"].iloc[0] == Decimal("38.6")

@@ -222,4 +222,8 @@ def test_wildcard_python_constraint_adds_no_marker() -> None:
 def test_poetry_dependency_given_as_list_resolves_every_entry() -> None:
     """The list form flows through the Poetry selector, not just the builder."""
     dict_pyproject = {"tool": {"poetry": {"dependencies": {"numpy": LIST_SPEC}}}}
-    assert len(MODULE.select_requirements(dict_pyproject, list_groups=["main"])) == 2
+    int_dependencies_of_the_list_form = 2
+    assert (
+        len(MODULE.select_requirements(dict_pyproject, list_groups=["main"]))
+        == int_dependencies_of_the_list_form
+    )

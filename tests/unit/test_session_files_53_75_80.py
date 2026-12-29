@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-import io
-from pathlib import Path
-import zipfile
 
+from _fakes import zip_bytes
+import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3.search_trading_session import (
     DerivativesMarketMarginScenariosReader,
@@ -71,72 +71,162 @@ def _xml(str_stamp: str, *, list_records: list[str]) -> str:
 
 def _nested(dict_members: dict[str, str]) -> bytes:
     """Build an outer ZIP holding one inner ZIP that holds ``dict_members``."""
-    buf_inner = io.BytesIO()
-    with zipfile.ZipFile(buf_inner, "w") as zip_inner:
-        for str_name, str_text in dict_members.items():
-            zip_inner.writestr(str_name, str_text)
-    buf_outer = io.BytesIO()
-    with zipfile.ZipFile(buf_outer, "w") as zip_outer:
-        zip_outer.writestr("inner.zip", buf_inner.getvalue())
-    return buf_outer.getvalue()
+    return zip_bytes({"inner.zip": zip_bytes(dict_members)})
 
 
 def _patch(monkeypatch: pytest.MonkeyPatch, *, bytes_zip: bytes) -> None:
     """Make the download seam write ``bytes_zip`` instead of hitting the network."""
-
-    def _fake(str_url: str, *, path_dest: Path, int_timeout_s: int = 30) -> Path:  # noqa: ARG001
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(bytes_zip)
-        return path_dest
-
-    monkeypatch.setattr("opendata_b3._internal.utils.http_downloader.download_file", _fake)
+    serve(monkeypatch, fn_body=lambda _url: bytes_zip)
 
 
-def test_margin_scenarios_rescale_amounts_and_strip_names(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Amounts are integer/10^4 as exact Decimals; the padded name is stripped."""
+@pytest.fixture
+def df_out_margin_scenarios_rescale_amounts_and_strip(
+    monkeypatch: pytest.MonkeyPatch,
+) -> pd.DataFrame:
+    """Arrange this case: amounts are integer/10^4 as exact Decimals; the padded name is stripped.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _patch(monkeypatch, bytes_zip=_nested({"CENLIQWEB.txt": _CN}))
-    df_out = DerivativesMarketMarginScenariosReader(_SESSION).read()
+    return DerivativesMarketMarginScenariosReader(_SESSION).read()
 
+
+def test_margin_scenarios_rescale_amounts_and_strip_names_data_is_session(
+    df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
+) -> None:
+    """Margin scenarios rescale amounts and strip names with the data values."""
+    df_out = df_out_margin_scenarios_rescale_amounts_and_strip
     assert df_out["DATA"].unique().tolist() == [_SESSION]
-    assert df_out["NOME_DO_FPR"].tolist() == ["BLBT39", "ABEV3"]
-    assert df_out["VALOR"].tolist() == [Decimal("38.6700"), Decimal("-1.2345")]
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("NOME_DO_FPR", ["BLBT39", "ABEV3"]),
+        ("VALOR", [Decimal("38.6700"), Decimal("-1.2345")]),
+        ("VERTICE_CODIGO_DA_DISTRIBUICAO", [109, 21]),
+        ("ID_DO_CENARIO", [9998, 10000]),
+        ("TIPO_DE_CHOQUE", ["M", "A"]),
+    ],
+)
+def test_margin_scenarios_rescale_amounts_and_strip_reads_each_column_as_sent(
+    df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
+) -> None:
+    """Margin scenarios rescale amounts and strip with the nome do fpr values."""
+    df_out = df_out_margin_scenarios_rescale_amounts_and_strip
+    assert df_out[str_col].tolist() == expected
+
+
+def test_margin_scenarios_rescale_amounts_option_scenario_factor_com_ajuste_is_decimal_0_0000_2(
+    df_out_margin_scenarios_rescale_amounts_and_strip: pd.DataFrame,
+) -> None:
+    """Margin scenarios rescale amounts option scenario factor com ajuste is decimal 0 0000 2."""
+    df_out = df_out_margin_scenarios_rescale_amounts_and_strip
     assert df_out["FATOR_CENARIO_OPCAO_COM_AJUSTE"].tolist() == [Decimal("0.0000")] * 2
-    assert df_out["VERTICE_CODIGO_DA_DISTRIBUICAO"].tolist() == [109, 21]
-    assert df_out["ID_DO_CENARIO"].tolist() == [9998, 10000]
-    assert df_out["TIPO_DE_CHOQUE"].tolist() == ["M", "A"]
 
 
-def test_margin_scenarios_url_and_malformed_amount(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The URL names CN<yymmdd>; a non-integer amount fails loudly."""
-    assert (
-        DerivativesMarketMarginScenariosReader(_SESSION)
-        .build_url()
-        .endswith("filelist=CN261207.zip")
-    )
+def test_margin_scenarios_url_names_the_session() -> None:
+    """The URL names CN<yymmdd>."""
+    str_url = DerivativesMarketMarginScenariosReader(_SESSION).build_url()
+
+    assert str_url.endswith("filelist=CN261207.zip")
+
+
+def test_margin_scenarios_malformed_amount_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A non-integer amount fails loudly."""
     str_bad = _CN.replace("+00000000000386700", "+0000000000038.700")
     _patch(monkeypatch, bytes_zip=_nested({"CENLIQWEB.txt": str_bad}))
+
     with pytest.raises(ValueError, match="invalid literal for int"):
         DerivativesMarketMarginScenariosReader(_SESSION).read()
 
 
-def test_maximum_margin_flattens_one_row_per_holding_day(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Each MTM becomes a row carrying its instrument; decimal commas become exact Decimals."""
-    _patch(monkeypatch, bytes_zip=_nested({"MaximumTheoreticalMargin.csv": _MT}))
-    df_out = MaximumTheoreticalMarginReader(_SESSION).read()
+@pytest.fixture
+def df_out_maximum_margin_flattens_one_row_per(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange the case below.
 
-    assert len(df_out) == 3
+    Each MTM becomes a row carrying its instrument; decimal commas become exact Decimals.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _patch(monkeypatch, bytes_zip=_nested({"MaximumTheoreticalMargin.csv": _MT}))
+    return MaximumTheoreticalMarginReader(_SESSION).read()
+
+
+def test_maximum_margin_flattens_one_row_per_holding_day_returns_3_rows(
+    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
+) -> None:
+    """Maximum margin flattens one row per holding day returns 3 rows."""
+    df_out = df_out_maximum_margin_flattens_one_row_per
+    int_holding_days_in_the_margin_input = 3
+    assert len(df_out) == int_holding_days_in_the_margin_input
+
+
+def test_maximum_margin_flattens_one_row_per_holding_day_data_is_session(
+    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
+) -> None:
+    """Maximum margin flattens one row per holding day data is session."""
+    df_out = df_out_maximum_margin_flattens_one_row_per
     assert df_out["DATA"].unique().tolist() == [_SESSION]
-    assert df_out["IDENTIFICACAO_DO_INSTRUMENTO"].tolist() == ["10000001", "10000001", "10000002"]
-    assert df_out["HOLDING_DAY"].tolist() == [1, 2, 1]
-    assert df_out["PRECO_DE_REFERENCIA"].tolist() == [
-        Decimal("12.3456"),
-        Decimal("12.3456"),
-        Decimal("0"),
-    ]
-    assert df_out["MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1"].iloc[0] == Decimal("1.5")
-    assert df_out["MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1"].iloc[0] == Decimal("-2.25")
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("IDENTIFICACAO_DO_INSTRUMENTO", ["10000001", "10000001", "10000002"]),
+        ("HOLDING_DAY", [1, 2, 1]),
+        ("PRECO_DE_REFERENCIA", [Decimal("12.3456"), Decimal("12.3456"), Decimal("0")]),
+        ("CODIGO_DE_NEGOCIACAO", ["PETR4", "PETR4", "BRL"]),
+    ],
+)
+def test_maximum_margin_flattens_one_reads_each_column_as_sent(
+    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Maximum margin flattens one reads each column as sent."""
+    df_out = df_out_maximum_margin_flattens_one_row_per
+    assert df_out[str_col].tolist() == expected
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [
+        ("MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1", Decimal("1.5")),
+        ("MARGEM_TEORICA_MAXIMA_VENDIDA_PHI1", Decimal("-2.25")),
+    ],
+)
+def test_maximum_margin_flattens_one_reads_each_expected_value(
+    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Maximum margin flattens one reads each expected value."""
+    df_out = df_out_maximum_margin_flattens_one_row_per
+    assert df_out[str_col].iloc[0] == expected
+
+
+def test_maximum_margin_flattens_one_margem_teorica_maxima_comprada_phi1_is_false_true_true(
+    df_out_maximum_margin_flattens_one_row_per: pd.DataFrame,
+) -> None:
+    """Maximum margin flattens one margem teorica maxima comprada phi1 is false true true."""
+    df_out = df_out_maximum_margin_flattens_one_row_per
     assert df_out["MARGEM_TEORICA_MAXIMA_COMPRADA_PHI1"].isna().tolist() == [False, True, True]
-    assert df_out["CODIGO_DE_NEGOCIACAO"].tolist() == ["PETR4", "PETR4", "BRL"]
 
 
 @pytest.mark.parametrize(
@@ -159,10 +249,24 @@ def test_maximum_margin_malformed_file_raises(
         MaximumTheoreticalMarginReader(_SESSION).read()
 
 
-def test_indicators_read_latest_snapshot_with_typed_counts(
+@pytest.fixture
+def df_out_indicators_read_latest_snapshot_with_typed(
     monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The snapshot with the greatest CreDtAndTm wins; decimal-place counts are Int64."""
+) -> pd.DataFrame:
+    """Arrange the case below.
+
+    The snapshot with the greatest CreDtAndTm wins; decimal-place counts are Int64.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _patch(
         monkeypatch,
         bytes_zip=_nested(
@@ -180,14 +284,46 @@ def test_indicators_read_latest_snapshot_with_typed_counts(
             }
         ),
     )
-    df_out = InstrumentsFileIndicatorsReader(_SESSION).read()
+    return InstrumentsFileIndicatorsReader(_SESSION).read()
 
-    assert df_out["OTHR_ID"].tolist() == ["200000182500", "2"]
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"),
+    [("OTHR_ID", ["200000182500", "2"]), ("DCML_PRCSN", [2, 2]), ("ASST", ["FFN", "FFN"])],
+)
+def test_indicators_read_latest_snapshot_with_typed_counts_reads_each_column_as_sent(
+    df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
+    *,
+    str_col: str,
+    expected: object,
+) -> None:
+    """Indicators read latest snapshot with typed counts reads each column as sent."""
+    df_out = df_out_indicators_read_latest_snapshot_with_typed
+    assert df_out[str_col].tolist() == expected
+
+
+def test_indicators_read_latest_snapshot_with_typed_counts_rpt_dt_is_session(
+    df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
+) -> None:
+    """Indicators read latest snapshot with typed counts rpt dt is session."""
+    df_out = df_out_indicators_read_latest_snapshot_with_typed
     assert df_out["RPT_DT"].unique().tolist() == [_SESSION]
-    assert df_out["DCML_PRCSN"].tolist() == [2, 2]
+
+
+def test_indicators_read_latest_snapshot_mtrty_is_typed_int64(
+    df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
+) -> None:
+    """Indicators read latest snapshot mtrty is typed int64."""
+    df_out = df_out_indicators_read_latest_snapshot_with_typed
     assert str(df_out["MTRTY"].dtype) == "Int64"
+
+
+def test_indicators_read_latest_snapshot_with_ecnc_ind_desc_of_the_first_row_is_rtrent3aj(
+    df_out_indicators_read_latest_snapshot_with_typed: pd.DataFrame,
+) -> None:
+    """Indicators read latest snapshot with ecnc ind desc of the first row is rtrent3aj."""
+    df_out = df_out_indicators_read_latest_snapshot_with_typed
     assert df_out["ECNC_IND_DESC"].iloc[0] == "RTRENT3AJ"
-    assert df_out["ASST"].tolist() == ["FFN", "FFN"]
 
 
 def test_indicators_url_names_ii_file() -> None:

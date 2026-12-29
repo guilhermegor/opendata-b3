@@ -31,6 +31,9 @@ _INT_3 = 3
 _INT_64 = 64
 
 
+_INT_BODY_FINDINGS_OF_TWO_BLOCKS = 2
+
+
 def _find_gate_path() -> Path:
     """Locate ``check_review_threads.py``, whether run from the template tree or a scaffold.
 
@@ -1149,13 +1152,42 @@ def test_a_root_read_error_does_not_fall_through_to_dot_github(
     assert cls_gate.base_opted_out("o/r", str_number="1") is False
 
 
-def test_gh_api_text_reads_a_404_as_empty(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A confirmed 404 is ``""`` so the caller can tell absence from a failed read."""
+@pytest.fixture
+def str_actual_gh_api_text_reads_a_404(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange the case below.
+
+    A confirmed 404 is ``""`` so the caller can tell absence from a failed read.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_done = subprocess.CompletedProcess([], 1, "", "gh: Not Found (HTTP 404)\n")
     monkeypatch.setattr(subprocess, "run", Mock(return_value=cls_done))
+    return _load_gate()._gh_api_text(["x"])
 
-    str_actual = _load_gate()._gh_api_text(["x"])
+
+def test_a_404_reads_as_a_str(
+    str_actual_gh_api_text_reads_a_404: str,
+) -> None:
+    """A 404 reads as a str."""
+    str_actual = str_actual_gh_api_text_reads_a_404
+
     assert isinstance(str_actual, str)
+
+
+def test_a_404_reads_as_empty_text(
+    str_actual_gh_api_text_reads_a_404: str,
+) -> None:
+    """A 404 reads as empty text."""
+    str_actual = str_actual_gh_api_text_reads_a_404
+
     assert not str_actual
 
 
@@ -1790,41 +1822,123 @@ def test_fetch_head_push_time_ignores_runs_of_another_pr(
     assert str_time == "2026-01-01T11:00:00Z"
 
 
-def test_fetch_head_push_time_is_empty_when_no_run_belongs_to_this_pr(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Runs exist for the sha but none for this PR -> fail closed, no check-run fallback."""
+@pytest.fixture
+def str_actual_fetch_head_push_time_is_empty(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange the case below.
+
+    Runs exist for the sha but none for this PR -> fail closed, no check-run fallback.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_gate = _stub_rest(
         monkeypatch,
         list_runs=[{"created_at": "2026-01-01T09:00:00Z", "pull_requests": [{"number": 7}]}],
         list_checks=[{"started_at": "2026-01-01T09:00:00Z"}],
     )
-    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+
+
+def test_head_push_time_without_an_own_run_is_a_str(
+    str_actual_fetch_head_push_time_is_empty: str,
+) -> None:
+    """Head push time without an own run is a str."""
+    str_actual = str_actual_fetch_head_push_time_is_empty
+
     assert isinstance(str_actual, str)
+
+
+def test_head_push_time_without_an_own_run_is_empty(
+    str_actual_fetch_head_push_time_is_empty: str,
+) -> None:
+    """Head push time without an own run is empty."""
+    str_actual = str_actual_fetch_head_push_time_is_empty
+
     assert not str_actual
 
 
-def test_fetch_head_push_time_has_no_repository_wide_check_run_fallback(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Thread 4653332749 (a): no run lists this PR -> empty, whatever the check-runs say."""
+@pytest.fixture
+def str_actual_fetch_head_push_time_has_no(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange the case below.
+
+    Thread 4653332749 (a): no run lists this PR -> empty, whatever the check-runs say.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_gate = _stub_rest(
         monkeypatch,
         list_runs=[],
         list_checks=[{"started_at": "2026-01-01T11:15:00Z"}],
     )
-    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+
+
+def test_head_push_time_without_a_repo_wide_check_is_a_str(
+    str_actual_fetch_head_push_time_has_no: str,
+) -> None:
+    """Head push time without a repo wide check is a str."""
+    str_actual = str_actual_fetch_head_push_time_has_no
+
     assert isinstance(str_actual, str)
+
+
+def test_head_push_time_ignores_a_repo_wide_check(
+    str_actual_fetch_head_push_time_has_no: str,
+) -> None:
+    """Head push time ignores a repo wide check."""
+    str_actual = str_actual_fetch_head_push_time_has_no
+
     assert not str_actual
 
 
-def test_fetch_head_push_time_is_empty_when_neither_source_is_readable(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Runs endpoint returns ``[]`` and check-runs is unreadable -> fail closed."""
+@pytest.fixture
+def str_actual_fetch_head_push_time_is_empty_2(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Arrange this case: runs endpoint returns ``[]`` and check-runs is unreadable -> fail closed.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_gate = _stub_rest(monkeypatch, list_runs=[], list_checks=None)
-    str_actual = cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+    return cls_gate.fetch_head_push_time("o/r", str_head_oid=_HEAD, str_number="8")
+
+
+def test_head_push_time_without_any_source_is_a_str(
+    str_actual_fetch_head_push_time_is_empty_2: str,
+) -> None:
+    """Head push time without any source is a str."""
+    str_actual = str_actual_fetch_head_push_time_is_empty_2
+
     assert isinstance(str_actual, str)
+
+
+def test_head_push_time_without_any_source_is_empty(
+    str_actual_fetch_head_push_time_is_empty_2: str,
+) -> None:
+    """Head push time without any source is empty."""
+    str_actual = str_actual_fetch_head_push_time_is_empty_2
+
     assert not str_actual
 
 
@@ -3940,18 +4054,46 @@ def _covers(dict_repo: dict, *, str_head_key: str) -> bool:
     )
 
 
-def test_review_covers_head_carry_forward_notice_leaves_stdout_empty(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """``--json`` prints the verdict on stdout, so the notice must not share that stream."""
+@pytest.fixture
+def str_actual_review_covers_head_carry_forward_notice(capsys: pytest.CaptureFixture[str]) -> str:
+    """Arrange the case below.
+
+    ``--json`` prints the verdict on stdout, so the notice must not share that stream.
+
+    Parameters
+    ----------
+    capsys : pytest.CaptureFixture[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     _load_gate().review_covers_head(
         lambda str_oid: "same",
         str_review_oid="a" * 40,
         str_head_oid="b" * 40,
         str_head_digest="same",
     )
-    str_actual = capsys.readouterr().out
+    return capsys.readouterr().out
+
+
+def test_carry_forward_notice_output_is_a_str(
+    str_actual_review_covers_head_carry_forward_notice: str,
+) -> None:
+    """Carry forward notice output is a str."""
+    str_actual = str_actual_review_covers_head_carry_forward_notice
+
     assert isinstance(str_actual, str)
+
+
+def test_carry_forward_notice_leaves_stdout_empty(
+    str_actual_review_covers_head_carry_forward_notice: str,
+) -> None:
+    """Carry forward notice leaves stdout empty."""
+    str_actual = str_actual_review_covers_head_carry_forward_notice
+
     assert not str_actual
 
 
@@ -4364,10 +4506,24 @@ def test_find_missing_review_problem_failing_head_compare_reports_the_reason(
     assert "compare failed: 502" in capsys.readouterr().err
 
 
-def test_find_missing_review_problem_failing_head_compare_leaves_stdout_empty(
+@pytest.fixture
+def str_actual_find_missing_review_problem_failing_head(
     capsys: pytest.CaptureFixture[str], *, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The failure line is a diagnostic: stdout stays clean for ``--json``."""
+) -> str:
+    """Arrange this case: the failure line is a diagnostic: stdout stays clean for ``--json``.
+
+    Parameters
+    ----------
+    capsys : pytest.CaptureFixture[str]
+        Input of the arrangement.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    str
+        str_actual, as arranged.
+    """
     cls_gate = _load_gate()
     _failing_compare(cls_gate, monkeypatch=monkeypatch)
     cls_gate.find_missing_review_problem(
@@ -4376,8 +4532,24 @@ def test_find_missing_review_problem_failing_head_compare_leaves_stdout_empty(
         str_head_oid=_HEAD,
         fn_fingerprint=cls_gate._compare_fingerprint(_PR_PLAIN, str_repo_full="o/r"),
     )
-    str_actual = capsys.readouterr().out
+    return capsys.readouterr().out
+
+
+def test_failing_head_compare_output_is_a_str(
+    str_actual_find_missing_review_problem_failing_head: str,
+) -> None:
+    """Failing head compare output is a str."""
+    str_actual = str_actual_find_missing_review_problem_failing_head
+
     assert isinstance(str_actual, str)
+
+
+def test_failing_head_compare_leaves_stdout_empty(
+    str_actual_find_missing_review_problem_failing_head: str,
+) -> None:
+    """Failing head compare leaves stdout empty."""
+    str_actual = str_actual_find_missing_review_problem_failing_head
+
     assert not str_actual
 
 
@@ -5865,7 +6037,7 @@ def test_body_finding_with_no_reply_still_fails() -> None:
         _carry_review(_outside_diff_body("src/a.py", str_line="40"), str_submitted=_CARRY_FIRST),
         _carry_review(_outside_diff_body("src/a.py", str_line="52"), str_submitted=_CARRY_SECOND),
     ]
-    assert len(_body_problems(list_reviews, list_notices=[])) == 2
+    assert len(_body_problems(list_reviews, list_notices=[])) == _INT_BODY_FINDINGS_OF_TWO_BLOCKS
 
 
 def _first_finding(str_line: str) -> dict[str, str]:
@@ -5914,7 +6086,7 @@ def test_the_duplicate_key_body_really_parses_two_blocks() -> None:
     """Guard for the multiplicity test: the appended block must parse, or it proves nothing."""
     str_block = _outside_diff_body("src/a.py", str_line="90").split("\n", 2)[2]
     str_body = _outside_diff_body("src/a.py", str_line="52") + str_block
-    assert len(_load_gate().body_findings(str_body)) == 2
+    assert len(_load_gate().body_findings(str_body)) == _INT_BODY_FINDINGS_OF_TWO_BLOCKS
 
 
 def test_an_escalated_severity_is_not_carried() -> None:
@@ -5938,7 +6110,10 @@ def _answered_plus_new_body() -> str:
 
 def test_the_answered_plus_new_body_really_parses_two_blocks() -> None:
     """Guard for the test below: the appended block must parse, or it proves nothing."""
-    assert len(_load_gate().body_findings(_answered_plus_new_body())) == 2
+    assert (
+        len(_load_gate().body_findings(_answered_plus_new_body()))
+        == _INT_BODY_FINDINGS_OF_TWO_BLOCKS
+    )
 
 
 def test_an_answered_finding_plus_a_new_one_is_not_carried() -> None:
@@ -5985,7 +6160,10 @@ def test_a_review_without_submitted_at_never_carries_a_later_one() -> None:
         _carry_review(_outside_diff_body("src/a.py", str_line="52"), str_submitted=_CARRY_SECOND),
     ]
     list_notices = [_notice("someone", str_body=_BODY_REPLY, str_created="2026-01-03T00:00:00Z")]
-    assert len(_body_problems(list_reviews, list_notices=list_notices)) == 2
+    assert (
+        len(_body_problems(list_reviews, list_notices=list_notices))
+        == _INT_BODY_FINDINGS_OF_TWO_BLOCKS
+    )
 
 
 def _partly_new_problems(str_second_body: str) -> list[str]:
@@ -6055,7 +6233,11 @@ def test_a_truncated_new_finding_list_is_exactly_the_cap_long() -> None:
 
 def test_the_many_new_body_really_parses_nine_blocks() -> None:
     """Guard for the truncation tests: every appended block must parse, or they prove nothing."""
-    assert len(_load_gate().body_findings(_answered_plus_many_new_body(8))) == 9
+    int_first_block_and_eight_appended = 9
+    assert (
+        len(_load_gate().body_findings(_answered_plus_many_new_body(8)))
+        == int_first_block_and_eight_appended
+    )
 
 
 def test_a_short_new_finding_list_has_no_ellipsis() -> None:

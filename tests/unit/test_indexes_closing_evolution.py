@@ -3,6 +3,8 @@
 ``_TABLE`` is a verbatim excerpt of the live response of session 2026-12-22: five of the 34
 indexes with their three leaf tables (``IBOVESPA BR+`` came empty), keeping only the keys the
 readers read. Each row is one position wider than its header.
+
+One value of the excerpt is sent as the text ``134``.
 """
 
 from __future__ import annotations
@@ -11,10 +13,10 @@ import copy
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
 import pandas as pd
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.config.contracts.daily_bulletin.indexes_closing_evolution import (
     BDI_INDEXES_CLOSING_EVOLUTION,
@@ -387,135 +389,360 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *, dict_table: dict) -> None:
     dict_table : dict
         The payload's ``table`` object.
     """
+    serve(monkeypatch, fn_body=lambda _url: json.dumps({"table": dict_table}).encode("utf-8"))
 
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
 
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+@pytest.fixture
+def df_out_each_reader_picks_its_own_leaf(
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type
+) -> pd.DataFrame:
+    """Arrange the case below.
+
+    One row per filled index, under its own layout; the empty index adds nothing.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    cls_reader : type
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    _serve(monkeypatch, dict_table=_TABLE)
+    return cls_reader(_DATE).read()
 
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
-def test_each_reader_picks_its_own_leaf_of_every_index(
-    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, cls_contract: object
+def test_each_reader_picks_its_own_leaf_of_every_index_keeps_the_column_order(
+    df_out_each_reader_picks_its_own_leaf: pd.DataFrame, *, cls_contract: object, cls_reader: type
 ) -> None:
-    """One row per filled index, under its own layout; the empty index adds nothing."""
-    _serve(monkeypatch, dict_table=_TABLE)
-
-    df_out = cls_reader(_DATE).read()
+    """Each reader picks its own leaf of every index keeps the column order."""
+    df_out = df_out_each_reader_picks_its_own_leaf
 
     assert list(df_out.columns) == list(cls_contract.tuple_required) + list(
         cls_contract.PROVENANCE_COLUMNS
     )
+
+
+@pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
+def test_each_reader_picks_its_own_leaf_of_every_index_index_code_is_codes(
+    df_out_each_reader_picks_its_own_leaf: pd.DataFrame, *, cls_reader: type, cls_contract: object
+) -> None:
+    """Each reader picks its own leaf of every index index code is codes."""
+    df_out = df_out_each_reader_picks_its_own_leaf
+    assert df_out["INDEX_CODE"].tolist() == _CODES
+
+
+def _reverse_leaves(dict_index: dict) -> dict:
+    """Return ``dict_index`` with its leaf tables in the opposite order.
+
+    Parameters
+    ----------
+    dict_index : dict
+        One index node of the payload.
+
+    Returns
+    -------
+    dict
+        The reordered node.
+    """
+    return {**dict_index, "children": dict_index["children"][::-1]}
+
+
+@pytest.fixture
+def df_out_the_leaf_is_chosen_by_label(
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type
+) -> pd.DataFrame:
+    """Arrange this case: reordering the leaves changes nothing.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    cls_reader : type
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    dict_table = copy.deepcopy(_TABLE)
+    dict_table["children"] = list(map(_reverse_leaves, dict_table["children"]))
+    _serve(monkeypatch, dict_table=dict_table)
+    return cls_reader(_DATE).read()
+
+
+@pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
+def test_the_leaf_is_chosen_by_label_not_by_position_index_code_is_codes(
+    df_out_the_leaf_is_chosen_by_label: pd.DataFrame, *, cls_reader: type, cls_contract: object
+) -> None:
+    """The leaf is chosen by label not by position index code is codes."""
+    df_out = df_out_the_leaf_is_chosen_by_label
     assert df_out["INDEX_CODE"].tolist() == _CODES
 
 
 @pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
-def test_the_leaf_is_chosen_by_label_not_by_position(
-    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, cls_contract: object
+def test_a_leaf_chosen_by_label_keeps_the_last_contract_column(
+    df_out_the_leaf_is_chosen_by_label: pd.DataFrame, *, cls_contract: object, cls_reader: type
 ) -> None:
-    """Reordering the leaves changes nothing."""
-    dict_table = copy.deepcopy(_TABLE)
-    for dict_index in dict_table["children"]:
-        dict_index["children"].reverse()
-    _serve(monkeypatch, dict_table=dict_table)
+    """A leaf chosen by label keeps the last contract column."""
+    df_out = df_out_the_leaf_is_chosen_by_label
 
-    df_out = cls_reader(_DATE).read()
-
-    assert df_out["INDEX_CODE"].tolist() == _CODES
     assert cls_contract.tuple_required[-1] in df_out.columns
 
 
-@pytest.mark.parametrize("str_case", ["missing", "unknown", "repeated", "rows_on_the_index"])
+_BROKEN_INDEXES = {
+    "missing": lambda dict_index: {"children": dict_index["children"][:-1]},
+    "unknown": lambda dict_index: {
+        "children": [
+            *dict_index["children"],
+            {**dict_index["children"][0], "friendlyName": "Outro"},
+        ]
+    },
+    "repeated": lambda dict_index: {
+        "children": [*dict_index["children"], dict_index["children"][0]]
+    },
+    "rows_on_the_index": lambda _dict_index: {"values": [["x"]]},
+}
+
+
+@pytest.mark.parametrize("str_case", list(_BROKEN_INDEXES))
 def test_an_index_without_exactly_the_three_leaves_fails(
     monkeypatch: pytest.MonkeyPatch, *, str_case: str
 ) -> None:
     """No leaf is dropped in silence (synthetic changes over the real excerpt)."""
     dict_table = copy.deepcopy(_TABLE)
     dict_index = dict_table["children"][1]
-    list_leaves = dict_index["children"]
-    if str_case == "missing":
-        list_leaves.pop()
-    elif str_case == "unknown":
-        list_leaves.append({**list_leaves[0], "friendlyName": "Outro"})
-    elif str_case == "repeated":
-        list_leaves.append(list_leaves[0])
-    else:
-        dict_index["values"] = [["x"]]
+    dict_index.update(_BROKEN_INDEXES[str_case](dict_index))
     _serve(monkeypatch, dict_table=dict_table)
 
     with pytest.raises(ValueError, match="three known tables"):
         BdiIndexesDayBehaviorReader(_DATE).read()
 
 
-@pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
-def test_a_session_without_data_is_an_empty_contract_frame(
-    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type, cls_contract: object
-) -> None:
-    """The tree is kept, every leaf without rows (synthetic emptying of the excerpt)."""
-    dict_table = copy.deepcopy(_TABLE)
-    for dict_index in dict_table["children"]:
-        for dict_leaf in dict_index["children"]:
-            dict_leaf["values"] = []
-    _serve(monkeypatch, dict_table=dict_table)
+def _without_rows(dict_index: dict) -> dict:
+    """Return ``dict_index`` with every leaf table emptied.
 
-    df_out = cls_reader(_DATE).read()
+    Parameters
+    ----------
+    dict_index : dict
+        One index node of the payload.
+
+    Returns
+    -------
+    dict
+        The emptied node.
+    """
+    return {**dict_index, "children": [{**d, "values": []} for d in dict_index["children"]]}
+
+
+@pytest.fixture
+def df_out_a_session_without_data_is_an(
+    monkeypatch: pytest.MonkeyPatch, *, cls_reader: type
+) -> pd.DataFrame:
+    """Arrange the case below.
+
+    The tree is kept, every leaf without rows (synthetic emptying of the excerpt).
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    cls_reader : type
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    dict_table = copy.deepcopy(_TABLE)
+    dict_table["children"] = list(map(_without_rows, dict_table["children"]))
+    _serve(monkeypatch, dict_table=dict_table)
+    return cls_reader(_DATE).read()
+
+
+@pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
+def test_a_session_without_data_has_no_rows(
+    df_out_a_session_without_data_is_an: pd.DataFrame, *, cls_reader: type, cls_contract: object
+) -> None:
+    """A session without data has no rows."""
+    df_out = df_out_a_session_without_data_is_an
 
     assert df_out.empty
+
+
+@pytest.mark.parametrize(("cls_reader", "cls_contract"), _READERS)
+def test_a_session_without_data_keeps_the_contract_columns(
+    df_out_a_session_without_data_is_an: pd.DataFrame, *, cls_contract: object, cls_reader: type
+) -> None:
+    """A session without data keeps the contract columns."""
+    df_out = df_out_a_session_without_data_is_an
+
     assert list(df_out.columns[: len(cls_contract.tuple_required)]) == list(
         cls_contract.tuple_required
     )
 
 
-def test_day_behavior_points_are_decimal_and_bdrx_has_no_weighted_average(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Three indexes send a ``TCKR_SYMB`` other than their label."""
+@pytest.fixture
+def df_out_day_behavior_points_are_decimal_and(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+    """Arrange this case: three indexes send a ``TCKR_SYMB`` other than their label.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     _serve(monkeypatch, dict_table=_TABLE)
+    return BdiIndexesDayBehaviorReader(_DATE).read().set_index("INDEX_CODE")
 
-    df_out = BdiIndexesDayBehaviorReader(_DATE).read().set_index("INDEX_CODE")
 
+def test_day_behavior_points_are_decimal_and_bdrx_has_no_last_pric_for_ibovespa_is_165944(
+    df_out_day_behavior_points_are_decimal_and: pd.DataFrame,
+) -> None:
+    """Day behavior points are decimal and bdrx has no last pric for ibovespa is 165944."""
+    df_out = df_out_day_behavior_points_are_decimal_and
     assert df_out.loc["IBOVESPA", "LAST_PRIC"] == Decimal("165944")
-    assert df_out.loc["IBRX100", "TCKR_SYMB"] == "IBrX100"
-    assert df_out.loc["AGFS", "TCKR_SYMB"] == "IAGRO FFS B3"
+
+
+@pytest.mark.parametrize(
+    ("tuple_cell", "expected"),
+    [(("IBRX100", "TCKR_SYMB"), "IBrX100"), (("AGFS", "TCKR_SYMB"), "IAGRO FFS B3")],
+)
+def test_day_behavior_points_are_decimal_and_bdrx_has_no_reads_each_expected_value(
+    df_out_day_behavior_points_are_decimal_and: pd.DataFrame,
+    *,
+    tuple_cell: tuple,
+    expected: object,
+) -> None:
+    """Day behavior points are decimal and bdrx has no reads each expected value."""
+    df_out = df_out_day_behavior_points_are_decimal_and
+    assert df_out.loc[tuple_cell] == expected
+
+
+def test_day_behavior_points_are_decimal_trad_avrg_pric_pond_for_bdrx_is_missing(
+    df_out_day_behavior_points_are_decimal_and: pd.DataFrame,
+) -> None:
+    """Day behavior points are decimal trad avrg pric pond for bdrx is missing."""
+    df_out = df_out_day_behavior_points_are_decimal_and
     assert pd.isna(df_out.loc["BDRX", "TRAD_AVRG_PRIC_POND"])
 
 
-def test_share_counts_may_be_null_and_the_year_extremes_stay_text(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """``BDRX`` sent no count at all; the others add up to the total with null as zero."""
+@pytest.fixture
+def arranged_share_counts_may_be_null_and(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange the case below.
+
+    ``BDRX`` sent no count at all; the others add up to the total with null as zero.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        df_out, list_counts, as arranged.
+    """
     _serve(monkeypatch, dict_table=_TABLE)
-
     df_out = BdiIndexesSharesBehaviorReader(_DATE).read().set_index("INDEX_CODE")
-
     list_counts = ["ACT_NMBR_HIGH", "ACT_NMBR_LOW", "ACT_NMBR_STBL", "NO_NGTTNS"]
+    return df_out, list_counts
+
+
+def test_share_counts_may_be_null_and_the_year_extremes_list_counts_for_bdrx_is_missing(
+    arranged_share_counts_may_be_null_and: tuple,
+) -> None:
+    """Share counts may be null and the year extremes list counts for bdrx is missing."""
+    df_out, list_counts = arranged_share_counts_may_be_null_and
     assert df_out.loc["BDRX", list_counts].isna().all()
-    assert df_out.loc["BDRX", "TOTAL"] == 134  # sent as the text "134"
+
+
+def test_share_counts_may_be_null_and_the_year_extremes_stay_text_total_for_bdrx_is_134(
+    arranged_share_counts_may_be_null_and: tuple,
+) -> None:
+    """Share counts may be null and the year extremes stay text total for bdrx is 134."""
+    df_out, _ = arranged_share_counts_may_be_null_and
+    int_bdrx_total_shares_in_input = 134
+    assert df_out.loc["BDRX", "TOTAL"] == int_bdrx_total_shares_in_input
+
+
+def test_read_leaves_the_last_two_share_counts_missing(
+    arranged_share_counts_may_be_null_and: tuple,
+) -> None:
+    """Read leaves the last two share counts missing."""
+    df_out, list_counts = arranged_share_counts_may_be_null_and
     assert df_out.loc["IBOVESPA", list_counts].isna().tolist() == [False, False, True, True]
+
+
+def test_the_share_counts_add_up_to_the_total(
+    arranged_share_counts_may_be_null_and: tuple,
+) -> None:
+    """The share counts add up to the total."""
+    df_out, list_counts = arranged_share_counts_may_be_null_and
     assert df_out.loc["IBOVESPA", list_counts].sum() == df_out.loc["IBOVESPA", "TOTAL"]
+
+
+def test_share_counts_may_be_null_and_the_year_mnm_value_year_for_ibovespa_is_160538_02_jan(
+    arranged_share_counts_may_be_null_and: tuple,
+) -> None:
+    """Share counts may be null and the year mnm value year for ibovespa is 160538 02 jan."""
+    df_out, _ = arranged_share_counts_may_be_null_and
     assert df_out.loc["IBOVESPA", "MNM_VALUE_YEAR"] == "160538 - 02 JAN"
 
 
-def test_closing_evolution_is_a_fraction_with_the_source_digits(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """``IN_DAY`` matches the closes of 2026-12-21 and 2026-12-22; float noise is kept."""
+@pytest.fixture
+def arranged_closing_evolution_is_a_fraction_with(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Arrange the case below.
+
+    ``IN_DAY`` matches the closes of 2026-12-21 and 2026-12-22; float noise is kept.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    tuple
+        df_out, decimal_change, as arranged.
+    """
     _serve(monkeypatch, dict_table=_TABLE)
-
     df_out = BdiIndexesClosingEvolutionReader(_DATE).read().set_index("INDEX_CODE")
-
     decimal_change = Decimal("165944") / Decimal("167388") - 1
+    return df_out, decimal_change
+
+
+def test_closing_evolution_is_a_fraction_with_the_source_in_day_for_ibovespa_is_minus_0_0086(
+    arranged_closing_evolution_is_a_fraction_with: tuple,
+) -> None:
+    """Closing evolution is a fraction with the source in day for ibovespa is minus 0 0086."""
+    df_out, _ = arranged_closing_evolution_is_a_fraction_with
     assert df_out.loc["IBOVESPA", "IN_DAY"] == Decimal("-0.0086")
+
+
+def test_the_ibovespa_day_change_matches_its_prices(
+    arranged_closing_evolution_is_a_fraction_with: tuple,
+) -> None:
+    """The ibovespa day change matches its prices."""
+    df_out, decimal_change = arranged_closing_evolution_is_a_fraction_with
+
     assert abs(decimal_change - df_out.loc["IBOVESPA", "IN_DAY"]) < Decimal("0.0001")
+
+
+def test_read_in_week_for_ibovespa_is_0_021400000000000002(
+    arranged_closing_evolution_is_a_fraction_with: tuple,
+) -> None:
+    """Read in week for ibovespa is 0 021400000000000002."""
+    df_out, _ = arranged_closing_evolution_is_a_fraction_with
     assert str(df_out.loc["IBOVESPA", "IN_WEEK"]) == "0.021400000000000002"

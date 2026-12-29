@@ -12,9 +12,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 import json
-from pathlib import Path
 
+import pandas as pd
 import pytest
+from served_downloads import serve_bdi
 
 import opendata_b3
 from opendata_b3 import daily_bulletin
@@ -50,34 +51,37 @@ def _patch_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the download seam at its own module boundary.
     """
-
-    def _fake_download(
-        str_url: str,
-        *,
-        path_dest: Path,
-        int_timeout_s: int = 30,
-        bytes_payload: bytes | None = None,
-        str_content_type: str | None = None,
-    ) -> Path:
-        int_page = int(str_url.split("?", maxsplit=1)[0].rsplit("/", 2)[1])
-        dict_table = {
-            "columns": [{"name": str_name} for str_name in _COLUMNS],
-            "values": _PAGES.get(int_page, []),
-        }
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(json.dumps({"table": dict_table}).encode("utf-8"))
-        return path_dest
-
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
-    )
+    dict_pages = dict(zip(_PAGES, map(json.dumps, _PAGES.values()), strict=True))
+    serve_bdi(monkeypatch, list_columns=_COLUMNS, dict_pages=dict_pages)
 
 
-def test_reader_targets_the_repodebenture_endpoint() -> None:
-    """The URL names B3's Repodebenture table for the requested session."""
-    str_url = BdiRepodebentureReader(_DATE).build_url(1)
+@pytest.fixture
+def str_url_reader_targets_the_repodebenture_endpoint() -> str:
+    """Arrange this case: the URL names B3's Repodebenture table for the requested session.
+
+    Returns
+    -------
+    str
+        str_url, as arranged.
+    """
+    return BdiRepodebentureReader(_DATE).build_url(1)
+
+
+def test_reader_targets_the_repodebenture_endpoint_naming_repodebenture(
+    str_url_reader_targets_the_repodebenture_endpoint: str,
+) -> None:
+    """Reader targets the repodebenture endpoint naming repodebenture."""
+    str_url = str_url_reader_targets_the_repodebenture_endpoint
 
     assert "/Repodebenture/" in str_url
+
+
+def test_reader_targets_the_repodebenture_endpoint_naming_2026_12_04_2026_12(
+    str_url_reader_targets_the_repodebenture_endpoint: str,
+) -> None:
+    """Reader targets the repodebenture endpoint naming 2026 12 04 2026 12."""
+    str_url = str_url_reader_targets_the_repodebenture_endpoint
+
     assert "/2026-12-04/2026-12-04/" in str_url
 
 
@@ -86,12 +90,34 @@ def test_reader_is_declared_paginated() -> None:
     assert BdiRepodebentureReader.int_max_pages is None
 
 
-def test_reader_sorts_by_every_column_but_the_report_date() -> None:
-    """Rows are distinct, so sorting on all other columns leaves no tie to shift pages."""
+@pytest.fixture
+def arranged_reader_sorts_by_every_column_but() -> tuple:
+    """Arrange the case below.
+
+    Rows are distinct, so sorting on all other columns leaves no tie to shift pages.
+
+    Returns
+    -------
+    tuple
+        list_sort, list_fields, as arranged.
+    """
     list_sort = BdiRepodebentureReader.str_sort.split(",")
     list_fields = [str_col for str_col in _COLUMNS if str_col != "RptDt"]
+    return list_sort, list_fields
+
+
+def test_the_sort_names_every_field_but_the_report_date(
+    arranged_reader_sorts_by_every_column_but: tuple,
+) -> None:
+    """The sort names every field but the report date."""
+    list_sort, list_fields = arranged_reader_sorts_by_every_column_but
 
     assert sorted(list_sort) == sorted(list_fields)
+
+
+@pytest.mark.usefixtures("arranged_reader_sorts_by_every_column_but")
+def test_a_later_page_is_requested_with_the_same_sort() -> None:
+    """A later page is requested with the same sort."""
     assert (
         BdiRepodebentureReader(_DATE)
         .build_url(2)
@@ -99,28 +125,74 @@ def test_reader_sorts_by_every_column_but_the_report_date() -> None:
     )
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_concatenates_every_page_without_repeating_a_row() -> None:
-    """All pages are read; an instrument with two trades on one date keeps both rows."""
-    df_out = BdiRepodebentureReader(_DATE).read()
+@pytest.fixture
+def df_out(_patch_download: None) -> pd.DataFrame:
+    """Arrange the case below.
 
-    assert len(df_out) == 5
+    All pages are read; an instrument with two trades on one date keeps both rows.
+
+    Parameters
+    ----------
+    _patch_download : None
+        Requested for its setup.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return BdiRepodebentureReader(_DATE).read()
+
+
+def test_read_concatenates_every_page_without_repeating_a_row_returns_5_rows(
+    df_out: pd.DataFrame,
+) -> None:
+    """Read concatenates every page without repeating a row returns 5 rows."""
+    assert len(df_out) == sum(map(len, _PAGES.values()))
+
+
+def test_no_row_is_repeated_across_pages(
+    df_out: pd.DataFrame,
+) -> None:
+    """No row is repeated across pages."""
     assert not df_out.duplicated(list(BDI_REPODEBENTURE.tuple_required)).any()
-    assert (df_out["TCKR_SYMB"] == "BATA11").sum() == 2
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_returns_the_contract_columns_typed() -> None:
-    """The frame carries the contract's columns, typed as declared, plus provenance."""
-    df_out = BdiRepodebentureReader(_DATE).read()
+def test_read_tckr_symb_matches_bata11_in_2_rows(df_out: pd.DataFrame) -> None:
+    """Read tckr symb matches bata11 in 2 rows."""
+    int_bata11_rows_in_the_pages = 2
+    assert (df_out["TCKR_SYMB"] == "BATA11").sum() == int_bata11_rows_in_the_pages
 
-    for str_col in BDI_REPODEBENTURE.output_columns:
-        assert str_col in df_out.columns
+
+@pytest.mark.parametrize("str_col", BDI_REPODEBENTURE.output_columns)
+def test_read_returns_each_contract_column(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read returns each contract column."""
+    assert str_col in df_out.columns
+
+
+def test_read_types_tckr_symb(df_out: pd.DataFrame) -> None:
+    """Read types tckr symb."""
     assert str(df_out["TCKR_SYMB"].dtype) == "string"
-    for str_col in ("NUMBER_OF_DEALINGS", "QUANTITY_TRADED", "TERM"):
-        assert str(df_out[str_col].dtype) == "Int64"
+
+
+@pytest.mark.parametrize("str_col", ["NUMBER_OF_DEALINGS", "QUANTITY_TRADED", "TERM"])
+def test_read_types_the_integer_columns(df_out: pd.DataFrame, *, str_col: str) -> None:
+    """Read types the integer columns."""
+    assert str(df_out[str_col].dtype) == "Int64"
+
+
+def test_read_returns_the_typed_rpt_dt_of_the_first_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed rpt dt of the first row."""
     assert df_out["RPT_DT"].iloc[0] == _DATE
+
+
+def test_read_returns_the_typed_commitment_date_of_the_first_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed commitment date of the first row."""
     assert df_out["COMMITMENT_DATE"].iloc[0] == date(2026, 12, 7)
+
+
+def test_read_returns_the_typed_commitment_date_of_the_third_row(df_out: pd.DataFrame) -> None:
+    """Read returns the typed commitment date of the third row."""
     assert df_out["COMMITMENT_DATE"].iloc[2] == date(2027, 1, 18)
 
 
@@ -147,28 +219,50 @@ def test_every_source_column_is_explicitly_typed() -> None:
     assert set_source_cols == set_declared
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_financial_value_keeps_the_source_text_exactly() -> None:
-    """The BRL value equals the source's printed digits; an integer stays an exact Decimal."""
-    df_out = BdiRepodebentureReader(_DATE).read()
+@pytest.mark.parametrize(
+    ("int_row", "expected"), [(1, Decimal("27990523.6")), (2, Decimal(19528886))]
+)
+def test_financial_value_keeps_the_source_reads_each_expected_value(
+    df_out: pd.DataFrame, *, int_row: int, expected: object
+) -> None:
+    """Financial value keeps the source reads each expected value."""
+    assert df_out["FINANCIAL_VALUE"].iloc[int_row] == expected
 
-    assert df_out["FINANCIAL_VALUE"].iloc[1] == Decimal("27990523.6")
-    assert df_out["FINANCIAL_VALUE"].iloc[2] == Decimal(19528886)
+
+def test_financial_value_keeps_the_source_financial_value_holds_only_decimals(
+    df_out: pd.DataFrame,
+) -> None:
+    """Financial value keeps the source financial value holds only decimals."""
     assert all(isinstance(cls_v, Decimal) for cls_v in df_out["FINANCIAL_VALUE"])
+
+
+def test_financial_value_keeps_the_source_text_exactly_financial_value_sums_to_776777308_88(
+    df_out: pd.DataFrame,
+) -> None:
+    """Financial value keeps the source text exactly financial value sums to 776777308 88."""
     assert sum(df_out["FINANCIAL_VALUE"]) == Decimal("776777308.88")
 
 
-@pytest.mark.usefixtures("_patch_download")
-def test_read_stamps_this_readers_source_key() -> None:
-    """Provenance carries this dataset's key, so bronze rows are attributable."""
-    df_out = BdiRepodebentureReader(_DATE).read()
-
+def test_read_stamps_this_readers_source_key(df_out: pd.DataFrame) -> None:
+    """Read stamps this readers source key."""
     assert (df_out["source_key"] == "bdi_repodebenture").all()
+
+
+def test_read_stamps_the_page_url(df_out: pd.DataFrame) -> None:
+    """Read stamps the page url."""
     assert df_out["url"].iloc[0].endswith(f"/1/1000?sort={BdiRepodebentureReader.str_sort}")
 
 
-def test_reader_is_exported_from_its_section_and_not_from_the_root() -> None:
-    """A consumer imports from the macro-section; the flat root export no longer exists."""
+def test_the_section_exports_the_reader_class() -> None:
+    """The section exports the reader class."""
     assert daily_bulletin.BdiRepodebentureReader is BdiRepodebentureReader
+
+
+def test_the_section_lists_the_reader_in_all() -> None:
+    """The section lists the reader in all."""
     assert "BdiRepodebentureReader" in daily_bulletin.__all__
+
+
+def test_the_package_root_does_not_export_the_reader() -> None:
+    """The package root does not export the reader."""
     assert not hasattr(opendata_b3, "BdiRepodebentureReader")

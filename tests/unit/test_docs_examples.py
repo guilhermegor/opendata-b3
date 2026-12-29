@@ -78,6 +78,35 @@ def _btb_page(list_rows: list[tuple[object, ...]]) -> bytes:
     return json.dumps({"table": {"columns": list_columns, "values": list_rows}}).encode("utf-8")
 
 
+def _fake_download(str_url: str, *, path_dest: Path, **dict_options: object) -> Path:
+    """Write the body the URL asks for.
+
+    Parameters
+    ----------
+    str_url : str
+        Requested URL.
+    path_dest : pathlib.Path
+        File to write.
+    **dict_options : object
+        Transport options, unused offline.
+
+    Returns
+    -------
+    pathlib.Path
+        The written file.
+    """
+    dict_bodies = {"1": _btb_page([_TUPLE_BTB_ROW])}
+    str_page = str_url.split("?", maxsplit=1)[0].split("/")[-2]
+    dict_archives = {"filelist=PR261204.zip": _PATH_PRICE_REPORT.read_bytes()}
+    path_dest.parent.mkdir(parents=True, exist_ok=True)
+    path_dest.write_bytes(
+        dict_archives.get(
+            str_url.rsplit("?", maxsplit=1)[-1], dict_bodies.get(str_page, _btb_page([]))
+        )
+    )
+    return path_dest
+
+
 @pytest.fixture
 def _offline_source(monkeypatch: pytest.MonkeyPatch) -> None:
     """Replace the download seam with the two sources the examples read.
@@ -87,35 +116,6 @@ def _offline_source(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch : pytest.MonkeyPatch
         Fixture used to replace the seam at its own module boundary.
     """
-    dict_bodies = {"1": _btb_page([_TUPLE_BTB_ROW])}
-
-    def _fake_download(str_url: str, *, path_dest: Path, **dict_options: object) -> Path:
-        """Write the body the URL asks for.
-
-        Parameters
-        ----------
-        str_url : str
-            Requested URL.
-        path_dest : pathlib.Path
-            File to write.
-        **dict_options : object
-            Transport options, unused offline.
-
-        Returns
-        -------
-        pathlib.Path
-            The written file.
-        """
-        str_page = str_url.split("?", maxsplit=1)[0].split("/")[-2]
-        dict_archives = {"filelist=PR261204.zip": _PATH_PRICE_REPORT.read_bytes()}
-        path_dest.parent.mkdir(parents=True, exist_ok=True)
-        path_dest.write_bytes(
-            dict_archives.get(
-                str_url.rsplit("?", maxsplit=1)[-1], dict_bodies.get(str_page, _btb_page([]))
-            )
-        )
-        return path_dest
-
     monkeypatch.setattr(
         "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
     )

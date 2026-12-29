@@ -108,4 +108,5 @@ def test_main_prints_one_sentinel_line_per_missing_dependency(
 
 def test_main_without_a_path_is_a_usage_error() -> None:
     """A missing argument is reported as usage, never an ``IndexError`` traceback."""
-    assert _MODULE.main([]) == 2
+    int_usage_error_exit_status = 2
+    assert _MODULE.main([]) == int_usage_error_exit_status

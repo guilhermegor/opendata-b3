@@ -14,6 +14,7 @@ from pathlib import Path
 import zipfile
 
 import pytest
+from served_downloads import serve
 
 from opendata_b3._internal.utils.tabular_reader import ContractError
 from opendata_b3.daily_bulletin import BdiTickByTickDerivativesReader
@@ -36,41 +37,151 @@ def _damage(bytes_zip: bytes) -> bytes:
     return bytes_zip[:int_start] + b"\xff" + bytes_zip[int_start + 1 :]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, *, bytes_body: bytes) -> None:
-    def _fake_download(str_url: str, *, path_dest: Path, **kwargs: object) -> Path:
-        assert str_url == "https://drp.b3.com.br/rapinegocios/tickercsv/2026-12-22?type=1"
-        path_dest.write_bytes(bytes_body)
-        return path_dest
+def _serve(monkeypatch: pytest.MonkeyPatch, *, bytes_body: bytes) -> list[str]:
+    """Serve ``bytes_body`` and return the URLs asked for.
 
-    monkeypatch.setattr(
-        "opendata_b3._internal.utils.http_downloader.download_file", _fake_download
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+    bytes_body : bytes
+        Body served.
+
+    Returns
+    -------
+    list of str
+        Filled as the reader runs.
+    """
+    return serve(monkeypatch, fn_body=lambda _url: bytes_body)
+
+
+@pytest.fixture
+def tuple_read_trades(monkeypatch: pytest.MonkeyPatch) -> tuple:
+    """Read the excerpt: prices are exact, both dates are kept and no row is removed.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    tuple
+        The frame and the URLs asked for.
+    """
+    list_urls = _serve(monkeypatch, bytes_body=_zip(_TXT))
+    return BdiTickByTickDerivativesReader(_DATE).read(), list_urls
+
+
+def test_the_reader_asks_for_the_type_1_file(tuple_read_trades: tuple) -> None:
+    """The reader asks for ``type=1``."""
+    assert tuple_read_trades[1] == [
+        "https://drp.b3.com.br/rapinegocios/tickercsv/2026-12-22?type=1"
+    ]
+
+
+def test_read_keeps_every_trade(tuple_read_trades: tuple) -> None:
+    """No row is removed."""
+    int_trades_of_the_fixture_file = 6
+    assert len(tuple_read_trades[0]) == int_trades_of_the_fixture_file
+
+
+def test_read_orders_the_contract_columns(tuple_read_trades: tuple) -> None:
+    """The source columns come first."""
+    list_contract = list(BdiTickByTickDerivativesReader.cls_contract.tuple_required)
+
+    assert list(tuple_read_trades[0].columns[:12]) == list_contract
+
+
+def test_read_keeps_a_negative_price_exact(tuple_read_trades: tuple) -> None:
+    """A negative price is exact."""
+    assert tuple_read_trades[0]["PRECO_NEGOCIO"].tolist()[2] == Decimal("-0.020")
+
+
+def test_read_keeps_the_price_scale(tuple_read_trades: tuple) -> None:
+    """The source scale survives."""
+    assert str(tuple_read_trades[0]["PRECO_NEGOCIO"].iloc[1]) == "395.000"
+
+
+@pytest.mark.parametrize(
+    ("str_col", "list_expected"),
+    [
+        ("QUANTIDADE_NEGOCIADA", [34, 5, 5, 215, 5, 215]),
+        ("ACAO_ATUALIZACAO", ["0", "0", "0", "2", "0", "0"]),
+    ],
+)
+def test_read_types_whole_columns(
+    tuple_read_trades: tuple, *, str_col: str, list_expected: list
+) -> None:
+    """Quantities and update actions are typed."""
+    assert tuple_read_trades[0][str_col].tolist() == list_expected
+
+
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [
+        ("HORA_FECHAMENTO", 0, "090000129"),
+        ("DATA_REFERENCIA", 4, date(2026, 12, 22)),
+        ("DATA_NEGOCIO", 4, date(2026, 12, 23)),
+    ],
+)
+def test_read_types_time_and_both_dates(
+    tuple_read_trades: tuple, *, str_col: str, int_row: int, expected: object
+) -> None:
+    """The closing time stays text and both dates are kept."""
+    assert tuple_read_trades[0][str_col].iloc[int_row] == expected
+
+
+def test_read_keeps_missing_participants_null(tuple_read_trades: tuple) -> None:
+    """Four trades name no buyer."""
+    int_trades_without_a_named_buyer = 4
+    assert (
+        tuple_read_trades[0]["CODIGO_PARTICIPANTE_COMPRADOR"].isna().sum()
+        == int_trades_without_a_named_buyer
     )
 
 
-def test_read_types_every_trade(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Prices are exact, both dates are kept and no row is removed."""
+@pytest.fixture
+def list_frames_chunks_share_the_run_and_keep(monkeypatch: pytest.MonkeyPatch) -> list:
+    """Arrange this case: ``iter_trades`` yields bounded frames of one run.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_frames, as arranged.
+    """
     _serve(monkeypatch, bytes_body=_zip(_TXT))
-    df_out = BdiTickByTickDerivativesReader(_DATE).read()
-    assert len(df_out) == 6
-    list_contract = list(BdiTickByTickDerivativesReader.cls_contract.tuple_required)
-    assert list(df_out.columns[:12]) == list_contract
-    assert df_out["PRECO_NEGOCIO"].tolist()[2] == Decimal("-0.020")
-    assert str(df_out["PRECO_NEGOCIO"].iloc[1]) == "395.000"
-    assert df_out["QUANTIDADE_NEGOCIADA"].tolist() == [34, 5, 5, 215, 5, 215]
-    assert df_out["HORA_FECHAMENTO"].iloc[0] == "090000129"
-    assert df_out["DATA_REFERENCIA"].iloc[4] == date(2026, 12, 22)
-    assert df_out["DATA_NEGOCIO"].iloc[4] == date(2026, 12, 23)
-    assert df_out["ACAO_ATUALIZACAO"].tolist() == ["0", "0", "0", "2", "0", "0"]
-    assert df_out["CODIGO_PARTICIPANTE_COMPRADOR"].isna().sum() == 4
+    return list(BdiTickByTickDerivativesReader(_DATE).iter_trades(rows_per_chunk=4))
 
 
-def test_chunks_share_the_run_and_keep_the_order(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``iter_trades`` yields bounded frames of one run."""
-    _serve(monkeypatch, bytes_body=_zip(_TXT))
-    list_frames = list(BdiTickByTickDerivativesReader(_DATE).iter_trades(rows_per_chunk=4))
+def test_chunks_keep_the_requested_sizes_in_order(
+    list_frames_chunks_share_the_run_and_keep: list,
+) -> None:
+    """Chunks keep the requested sizes in order."""
+    list_frames = list_frames_chunks_share_the_run_and_keep
+
     assert [len(df) for df in list_frames] == [4, 2]
-    assert len({df["ingestion_run_id"].iloc[0] for df in list_frames}) == 1
-    assert len({df["updated_at"].iloc[0] for df in list_frames}) == 1
+
+
+@pytest.mark.parametrize("str_col", ["ingestion_run_id", "updated_at"])
+def test_every_chunk_shares_the_run_stamps(
+    list_frames_chunks_share_the_run_and_keep: list, *, str_col: str
+) -> None:
+    """Every chunk shares the run stamps."""
+    list_frames = list_frames_chunks_share_the_run_and_keep
+    assert len({df[str_col].iloc[0] for df in list_frames}) == 1
+
+
+def test_chunks_share_the_run_and_keep_the_order_ingestion_run_id_is_typed_string(
+    list_frames_chunks_share_the_run_and_keep: list,
+) -> None:
+    """Chunks share the run and keep the order ingestion run id is typed string."""
+    list_frames = list_frames_chunks_share_the_run_and_keep
     assert str(list_frames[1]["ingestion_run_id"].dtype) == "string"
 
 

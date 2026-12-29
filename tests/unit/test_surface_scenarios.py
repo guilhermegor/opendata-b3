@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import contextlib
 from datetime import date
 from decimal import Decimal
-import io
+from functools import partial
+import itertools
 from pathlib import Path
-import re
 from urllib import error
 import zipfile
 
+from _fakes import answer_range, raising, zip_bytes
 import pandas as pd
 import pytest
 
@@ -17,42 +19,51 @@ from opendata_b3._internal.utils import remote_zip
 from opendata_b3.search_trading_session import SurfaceScenariosReader, surface_scenarios as mod
 
 
+def _member_line(int_fpr: int, *, int_scn: int, int_day: int, str_delta: str) -> str:
+    """Build one surface record; day 0 repeats across scenarios.
+
+    Parameters
+    ----------
+    int_fpr : int
+        Risk factor id.
+    int_scn : int
+        Scenario id.
+    int_day : int
+        Holding day.
+    str_delta : str
+        Delta, with a decimal comma.
+
+    Returns
+    -------
+    str
+        The record.
+    """
+    str_phi = "0,3000" if int_day == 0 else f"0,{int_scn}{int_day}00"
+    return f"02;{int_fpr};{int_scn};2;{int_day};{str_delta};11;9;{str_phi};0,0000"
+
+
 def _member_text(int_fpr: int) -> bytes:
     """Two scenarios x days 0 and 1; day 0 repeats across scenarios."""
-    list_lines = ["01;07/12/2026"]
-    for int_scn in (1, 2):
-        for int_day in (0, 1):
-            for str_delta in ("0,01", "0,50"):
-                phi = "0,3000" if int_day == 0 else f"0,{int_scn}{int_day}00"
-                list_lines.append(
-                    f"02;{int_fpr};{int_scn};2;{int_day};{str_delta};11;9;{phi};0,0000"
-                )
-    return ("\n".join(list_lines) + "\n").encode()
+    list_lines = [
+        _member_line(int_fpr, int_scn=int_scn, int_day=int_day, str_delta=str_delta)
+        for int_scn, int_day, str_delta in itertools.product((1, 2), (0, 1), ("0,01", "0,50"))
+    ]
+    return ("\n".join(["01;07/12/2026", *list_lines]) + "\n").encode()
 
 
 @pytest.fixture
 def ranges(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Serve the zip by byte range; returns the Range headers requested."""
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for int_fpr in (10, 20):
-            zf.writestr(f"SCENARIO_SURFACE_P0000_FPR_{int_fpr}.txt", _member_text(int_fpr))
-    bytes_zip = buf.getvalue()
+    bytes_zip = zip_bytes(
+        {
+            f"SCENARIO_SURFACE_P0000_FPR_{int_fpr}.txt": _member_text(int_fpr)
+            for int_fpr in (10, 20)
+        }
+    )
     list_seen: list[str] = []
-
-    def fake(
-        str_url: str, *, str_range: str, int_timeout_s: int
-    ) -> tuple[int, dict[str, str], bytes]:
-        list_seen.append(str_range)
-        n = len(bytes_zip)
-        m = re.fullmatch(r"bytes=(-?)(\d+)(?:-(\d+))?", str_range)
-        if m.group(1):
-            start, end = max(n - int(m.group(2)), 0), n - 1
-        else:
-            start, end = int(m.group(2)), min(int(m.group(3)), n - 1)
-        return 206, {"content-range": f"bytes {start}-{end}/{n}"}, bytes_zip[start : end + 1]
-
-    monkeypatch.setattr(remote_zip, "_get_range", fake)
+    monkeypatch.setattr(
+        remote_zip, "_get_range", partial(answer_range, bytes_zip=bytes_zip, list_ranges=list_seen)
+    )
     return list_seen
 
 
@@ -65,14 +76,66 @@ def test_build_url_uses_yymmdd() -> None:
     )
 
 
-def test_read_day0_returns_only_first_scenario_day0_as_decimal(ranges: list[str]) -> None:
-    """Read day0 returns only first scenario day0 as decimal."""
-    df_out = SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
-    assert len(df_out) == 2
+@pytest.fixture
+def df_out_read_day0_returns_only_first_scenario(ranges: list[str]) -> pd.DataFrame:
+    """Arrange this case: read day0 returns only first scenario day0 as decimal.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    return SurfaceScenariosReader(date(2026, 12, 7)).read_day0([10])
+
+
+def test_read_day0_returns_only_first_scenario_day0_as_decimal_returns_2_rows(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first scenario day0 as decimal with 2 rows."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+    int_rows_of_one_scenario_on_day_zero = 2
+    assert len(df_out) == int_rows_of_one_scenario_on_day_zero
+
+
+def test_read_day0_returns_only_first_scenario_day0_as_dia_do_holding_period_is_0(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first scenario day0 as with dia do holding period."""
+    df_out = df_out_read_day0_returns_only_first_scenario
     assert set(df_out["DIA_DO_HOLDING_PERIOD"]) == {0}
-    assert df_out["VALOR_EM_PHI1"].iloc[0] == Decimal("0.3000")
-    assert df_out["DELTA_PRECO_DE_EXERCICIO"].iloc[1] == Decimal("0.50")
-    assert df_out["DATA"].iloc[0] == date(2026, 12, 7)
+
+
+@pytest.mark.parametrize(
+    ("str_col", "int_row", "expected"),
+    [
+        ("VALOR_EM_PHI1", 0, Decimal("0.3000")),
+        ("DELTA_PRECO_DE_EXERCICIO", 1, Decimal("0.50")),
+        ("DATA", 0, date(2026, 12, 7)),
+    ],
+)
+def test_read_day0_returns_only_first_scenario_reads_each_expected_value(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+    *,
+    str_col: str,
+    int_row: int,
+    expected: object,
+) -> None:
+    """Read day0 returns only first scenario with valor em phi1 of the first row."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+    assert df_out[str_col].iloc[int_row] == expected
+
+
+def test_read_day0_returns_only_first_scenario_day0_as_decimal_stamps_the_url(
+    df_out_read_day0_returns_only_first_scenario: pd.DataFrame,
+) -> None:
+    """Read day0 returns only first scenario day0 as decimal with the url."""
+    df_out = df_out_read_day0_returns_only_first_scenario
+
     assert {"url", "content_hash"} <= set(df_out.columns)
 
 
@@ -88,41 +151,154 @@ def test_read_day0_unknown_factor_raises(ranges: list[str]) -> None:
         SurfaceScenariosReader(date(2026, 12, 7)).read_day0([999])
 
 
-def test_iter_scenarios_streams_every_row_in_chunks(ranges: list[str]) -> None:
-    """Iter scenarios streams every row in chunks."""
-    list_frames = list(
-        SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([20], rows_per_chunk=3)
-    )
-    assert [len(f) for f in list_frames] == [3, 3, 2]
-    assert sum(len(f) for f in list_frames) == 8
+@pytest.fixture
+def list_frames_iter_scenarios_streams_every_row_in(ranges: list[str]) -> list:
+    """Arrange this case: iter scenarios streams every row in chunks.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    list
+        list_frames, as arranged.
+    """
+    return list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([20], rows_per_chunk=3))
 
 
-def test_iter_scenarios_filters_days(ranges: list[str]) -> None:
-    """Iter scenarios filters days."""
-    list_frames = list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([10], days=[1]))
-    df_out = list_frames[0]
-    assert set(df_out["DIA_DO_HOLDING_PERIOD"]) == {1}
-    assert set(df_out["ID_DO_CENARIO"]) == {1, 2}
-
-
-def test_list_factors_joins_names_and_status(
-    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch
+def test_iter_scenarios_chunks_by_the_requested_size(
+    list_frames_iter_scenarios_streams_every_row_in: list,
 ) -> None:
-    """List factors joins names and status."""
+    """Iter scenarios streams every row in chunks checking len f for f in."""
+    list_frames = list_frames_iter_scenarios_streams_every_row_in
+
+    assert [len(f) for f in list_frames] == [3, 3, 2]
+
+
+def test_iter_scenarios_yields_all_eight_rows(
+    list_frames_iter_scenarios_streams_every_row_in: list,
+) -> None:
+    """Iter scenarios streams every row in chunks checking sum len f for f."""
+    list_frames = list_frames_iter_scenarios_streams_every_row_in
+
+    int_rows_of_one_factor_member = 8
+    assert sum(len(f) for f in list_frames) == int_rows_of_one_factor_member
+
+
+@pytest.fixture
+def df_out_iter_scenarios_filters_days(ranges: list[str]) -> pd.DataFrame:
+    """Arrange this case: iter scenarios filters days.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    list_frames = list(SurfaceScenariosReader(date(2026, 12, 7)).iter_scenarios([10], days=[1]))
+    return list_frames[0]
+
+
+@pytest.mark.parametrize(
+    ("str_col", "expected"), [("DIA_DO_HOLDING_PERIOD", {1}), ("ID_DO_CENARIO", {1, 2})]
+)
+def test_iter_scenarios_filters_days_reads_each_expected_value(
+    df_out_iter_scenarios_filters_days: pd.DataFrame, *, str_col: str, expected: object
+) -> None:
+    """Iter scenarios filters days with dia do holding period."""
+    df_out = df_out_iter_scenarios_filters_days
+    assert set(df_out[str_col]) == expected
+
+
+@pytest.fixture
+def df_out_list_factors_joins_names_and_status(
+    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch
+) -> pd.DataFrame:
+    """Arrange this case: list factors joins names and status.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
     monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", lambda self: {10: "VLRAPT4"})
-    df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+    return SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+
+
+def test_list_factors_joins_names_and_status_name_of_the_first_row_is_vlrapt4(
+    df_out_list_factors_joins_names_and_status: pd.DataFrame,
+) -> None:
+    """List factors joins names and status name of the first row is vlrapt4."""
+    df_out = df_out_list_factors_joins_names_and_status
     assert df_out["NAME"].iloc[0] == "VLRAPT4"
+
+
+def test_list_factors_joins_names_and_status_name_is_false_true(
+    df_out_list_factors_joins_names_and_status: pd.DataFrame,
+) -> None:
+    """List factors joins names and status name is false true."""
+    df_out = df_out_list_factors_joins_names_and_status
     assert df_out["NAME"].isna().tolist() == [False, True]
+
+
+def test_list_factors_joins_names_and_status_name_status_is_ok_not_in_fp(
+    df_out_list_factors_joins_names_and_status: pd.DataFrame,
+) -> None:
+    """List factors joins names and status name status is ok not in fp."""
+    df_out = df_out_list_factors_joins_names_and_status
     assert df_out["NAME_STATUS"].tolist() == ["OK", "NOT_IN_FP"]
+
+
+def test_list_factors_joins_names_and_status_compressed_bytes_is_true(
+    df_out_list_factors_joins_names_and_status: pd.DataFrame,
+) -> None:
+    """List factors joins names and status compressed bytes is true."""
+    df_out = df_out_list_factors_joins_names_and_status
     assert df_out["COMPRESSED_BYTES"].gt(0).all()
 
 
 def _wrapped_timeout() -> OSError:
     """Build what ``download_file`` raises on a connect timeout: OSError from a URLError."""
-    try:
-        raise OSError("Failed to download") from error.URLError(TimeoutError("timed out"))
-    except OSError as cls_err:
-        return cls_err
+    cls_error = OSError("Failed to download")
+    cls_error.__cause__ = error.URLError(TimeoutError("timed out"))
+    return cls_error
+
+
+@pytest.fixture
+def df_out_list_factors_fp_failure_keeps_name(
+    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch, cls_err: Exception
+) -> pd.DataFrame:
+    """Arrange this case: list factors fp failure keeps name null.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Input of the arrangement.
+    monkeypatch : pytest.MonkeyPatch
+        Input of the arrangement.
+    cls_err : Exception
+        Input of the arrangement.
+
+    Returns
+    -------
+    pd.DataFrame
+        df_out, as arranged.
+    """
+    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", raising(cls_err))
+    return SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
 
 
 @pytest.mark.parametrize(
@@ -135,17 +311,29 @@ def _wrapped_timeout() -> OSError:
         (zipfile.BadZipFile("bad"), "FP_PARSE_ERROR"),
     ],
 )
-def test_list_factors_fp_failure_keeps_name_null(
-    ranges: list[str], *, monkeypatch: pytest.MonkeyPatch, cls_err: Exception, str_status: str
+def test_list_factors_fp_failure_keeps_name_null_name_is_missing(
+    df_out_list_factors_fp_failure_keeps_name: pd.DataFrame, *, str_status: str, cls_err: Exception
 ) -> None:
-    """List factors fp failure keeps name null."""
-
-    def boom(self: object) -> dict[int, str]:
-        raise cls_err
-
-    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
-    df_out = SurfaceScenariosReader(date(2026, 12, 7)).list_factors()
+    """List factors fp failure keeps name null name is missing."""
+    df_out = df_out_list_factors_fp_failure_keeps_name
     assert df_out["NAME"].isna().all()
+
+
+@pytest.mark.parametrize(
+    ("cls_err", "str_status"),
+    [
+        (TimeoutError("x"), "FP_TIMEOUT"),
+        (_wrapped_timeout(), "FP_TIMEOUT"),
+        (OSError("Failed: <urlopen error timed out>"), "FP_HTTP_ERROR"),
+        (OSError("status 500"), "FP_HTTP_ERROR"),
+        (zipfile.BadZipFile("bad"), "FP_PARSE_ERROR"),
+    ],
+)
+def test_list_factors_fp_failure_keeps_name_null_name_status_is_str_status(
+    df_out_list_factors_fp_failure_keeps_name: pd.DataFrame, *, str_status: str, cls_err: Exception
+) -> None:
+    """List factors fp failure keeps name null name status is str status."""
+    df_out = df_out_list_factors_fp_failure_keeps_name
     assert set(df_out["NAME_STATUS"]) == {str_status}
 
 
@@ -153,11 +341,8 @@ def test_list_factors_on_fp_error_raise(
     ranges: list[str], *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """List factors on fp error raise."""
+    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", raising(TimeoutError("slow")))
 
-    def boom(self: object) -> dict[int, str]:
-        raise TimeoutError("slow")
-
-    monkeypatch.setattr(SurfaceScenariosReader, "_fp_names", boom)
     with pytest.raises(TimeoutError):
         SurfaceScenariosReader(date(2026, 12, 7), on_fp_error="raise").list_factors()
 
@@ -168,63 +353,195 @@ def test_invalid_on_fp_error_rejected() -> None:
         SurfaceScenariosReader(date(2026, 12, 7), on_fp_error="ignore")
 
 
-def test_fp_download_uses_300s_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fp download uses 300s timeout."""
-    dict_seen: dict[str, object] = {}
+def _record_and_time_out(_str_url: str, *, dict_seen: dict[str, object], **kwargs: object) -> None:
+    """Keep the download options, then time out.
 
-    def fake_download(str_url: str, *, path_dest: object, **kw: object) -> None:
-        dict_seen.update(kw)
-        raise TimeoutError("timed out")
+    Parameters
+    ----------
+    _str_url : str
+        Requested URL.
+    dict_seen : dict[str, object]
+        Receives the keyword arguments.
+    **kwargs : object
+        Keyword arguments of the download seam.
 
-    monkeypatch.setattr(mod, "download_file", fake_download)
+    Raises
+    ------
+    TimeoutError
+        Always.
+    """
+    dict_seen.update(kwargs)
+    raise TimeoutError("timed out")
+
+
+def test_fp_download_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A timed out FP download surfaces."""
+    monkeypatch.setattr(mod, "download_file", raising(TimeoutError("timed out")))
+
     with pytest.raises(TimeoutError):
         SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
-    assert dict_seen["int_timeout_s"] == 300
-    assert dict_seen["cls_retry_policy"].int_max_attempts == 3
+
+
+@pytest.fixture
+def dict_fp_download_options(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
+    """Capture what the FP download asks the seam for.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to replace the download seam.
+
+    Returns
+    -------
+    dict[str, object]
+        The keyword arguments.
+    """
+    dict_seen: dict[str, object] = {}
+    monkeypatch.setattr(mod, "download_file", partial(_record_and_time_out, dict_seen=dict_seen))
+    with contextlib.suppress(TimeoutError):
+        SurfaceScenariosReader(date(2026, 12, 7))._fp_names()
+    return dict_seen
+
+
+def test_fp_download_uses_300s_timeout(dict_fp_download_options: dict[str, object]) -> None:
+    """Fp download uses 300s timeout."""
+    int_timeout_seconds_of_the_fp_download = 300
+    assert dict_fp_download_options["int_timeout_s"] == int_timeout_seconds_of_the_fp_download
+
+
+def test_fp_download_allows_three_attempts(dict_fp_download_options: dict[str, object]) -> None:
+    """Fp download allows three attempts."""
+    int_attempts_of_the_fp_download = 3
+    assert (
+        dict_fp_download_options["cls_retry_policy"].int_max_attempts
+        == int_attempts_of_the_fp_download
+    )
+
+
+def _write_bytes(_str_url: str, *, path_dest: Path, bytes_body: bytes, **_kwargs: object) -> Path:
+    """Write ``bytes_body`` where the reader's own ``download_file`` was asked to.
+
+    Parameters
+    ----------
+    _str_url : str
+        Requested URL.
+    path_dest : Path
+        Destination file.
+    bytes_body : bytes
+        Body written.
+    **_kwargs : object
+        Other options of the seam.
+
+    Returns
+    -------
+    Path
+        ``path_dest``.
+    """
+    path_dest.write_bytes(bytes_body)
+    return path_dest
 
 
 def test_fp_names_join_the_columns_the_fp_reader_publishes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A real-shaped FP file yields the id-to-name map: the join reads the published names."""
-    buf_inner = io.BytesIO()
-    with zipfile.ZipFile(buf_inner, "w") as zf:
-        zf.writestr(
-            "FatoresPrimitivosRisco.txt",
-            "01;07/12/2026\n02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n",
-        )
-    buf_outer = io.BytesIO()
-    with zipfile.ZipFile(buf_outer, "w") as zf:
-        zf.writestr("FP261207.zip", buf_inner.getvalue())
-
-    def fake_download(str_url: str, *, path_dest: Path, **kw: object) -> Path:
-        path_dest.write_bytes(buf_outer.getvalue())
-        return path_dest
-
-    monkeypatch.setattr(mod, "download_file", fake_download)
+    bytes_inner = zip_bytes(
+        {
+            "FatoresPrimitivosRisco.txt": (
+                "01;07/12/2026\n02;1422;VLRAPT4;2;1;BVMF;200000008810;8;0;0;0\n"
+            )
+        }
+    )
+    bytes_outer = zip_bytes({"FP261207.zip": bytes_inner})
+    monkeypatch.setattr(mod, "download_file", partial(_write_bytes, bytes_body=bytes_outer))
 
     assert SurfaceScenariosReader(date(2026, 12, 7))._fp_names() == {1422: "VLRAPT4"}
 
 
-def test_iter_scenarios_stamps_every_chunk_with_url_member_and_time(ranges: list[str]) -> None:
-    """Every streamed chunk carries url, member and collection time, and no content hash."""
+@pytest.fixture
+def list_frames(ranges: list[str]) -> list:
+    """Stream two factors in chunks of three rows.
+
+    Parameters
+    ----------
+    ranges : list[str]
+        Requested ranges.
+
+    Returns
+    -------
+    list
+        The chunks.
+    """
     reader = SurfaceScenariosReader(date(2026, 12, 7))
-    list_frames = list(reader.iter_scenarios([10, 20], rows_per_chunk=3))
-    assert len(list_frames) == 6
-    df_all = pd.concat(list_frames, ignore_index=True)
-    assert set(df_all["url"]) == {reader.build_url()}
+    return list(reader.iter_scenarios([10, 20], rows_per_chunk=3))
+
+
+@pytest.fixture
+def df_all(list_frames: list) -> pd.DataFrame:
+    """Stack the chunks.
+
+    Parameters
+    ----------
+    list_frames : list
+        The chunks.
+
+    Returns
+    -------
+    pd.DataFrame
+        All rows.
+    """
+    return pd.concat(list_frames, ignore_index=True)
+
+
+def test_iter_scenarios_yields_six_chunks(list_frames: list) -> None:
+    """Two factors of eight rows each yield six chunks."""
+    int_chunks_of_two_members = 6
+    assert len(list_frames) == int_chunks_of_two_members
+
+
+def test_iter_scenarios_stamps_every_chunk_stamps_the_url(df_all: pd.DataFrame) -> None:
+    """Every streamed chunk carries the url."""
+    assert set(df_all["url"]) == {SurfaceScenariosReader(date(2026, 12, 7)).build_url()}
+
+
+def test_iter_scenarios_stamps_every_chunk_member_is_2_values(df_all: pd.DataFrame) -> None:
+    """Every streamed chunk names its member."""
     assert set(df_all["member"]) == {
         "SCENARIO_SURFACE_P0000_FPR_10.txt",
         "SCENARIO_SURFACE_P0000_FPR_20.txt",
     }
-    assert (
-        df_all["member"].str.extract(r"_FPR_(\d+)")[0].astype(int) == df_all["ID_DO_FPR"]
-    ).all()
+
+
+def test_iter_scenarios_member_matches_the_factor(df_all: pd.DataFrame) -> None:
+    """The member of a row is the file of its factor."""
+    series_fpr = df_all["member"].str.extract(r"_FPR_(\d+)")[0].astype(int)
+
+    assert (series_fpr == df_all["ID_DO_FPR"]).all()
+
+
+def test_iter_scenarios_has_no_content_hash(df_all: pd.DataFrame) -> None:
+    """A streamed chunk has no content hash."""
     assert df_all["content_hash"].isna().all()
+
+
+def test_iter_scenarios_collection_time_has_a_zone(df_all: pd.DataFrame) -> None:
+    """The collection time is zone-aware."""
     assert df_all["updated_at"].dt.tz is not None
-    assert len(set(df_all["updated_at"])) == 1
-    assert len(set(df_all["ingestion_run_id"])) == 1
+
+
+@pytest.mark.parametrize("str_col", ["updated_at", "ingestion_run_id"])
+def test_iter_scenarios_chunks_share_the_run(df_all: pd.DataFrame, *, str_col: str) -> None:
+    """All chunks of one run share time and run id."""
+    assert len(set(df_all[str_col])) == 1
+
+
+def test_iter_scenarios_stamps_the_provenance_columns(df_all: pd.DataFrame) -> None:
+    """Source key and package version are stamped."""
     assert {"source_key", "package_version"} <= set(df_all.columns)
+
+
+def test_iter_scenarios_keeps_the_contract_columns(df_all: pd.DataFrame) -> None:
+    """The source columns come first, in contract order."""
     assert list(df_all.columns[:11]) == list(mod.SURFACE_SCENARIOS.tuple_required)
 
 

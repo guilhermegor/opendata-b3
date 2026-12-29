@@ -452,12 +452,12 @@ def test_read_returns_decimals_for_each_col(
 
 
 @pytest.fixture
-def df_out_values_are_exact_not_approximate(patch_download: None) -> pd.DataFrame:
+def df_out_values_are_exact_not_approximate(patch_download: list[str]) -> pd.DataFrame:
     """Arrange this case: decimals equal the source text, whole numbers included.
 
     Parameters
     ----------
-    patch_download : None
+    patch_download : list[str]
         Requested for its setup.
 
     Returns
@@ -499,12 +499,12 @@ def test_exact_values_are_read_for_each_ticker(
 
 
 @pytest.fixture
-def ser_row_missing_values_stay_missing(patch_download: None) -> object:
+def ser_row_missing_values_stay_missing(patch_download: list[str]) -> object:
     """Arrange this case: a future has no option terms: they stay missing, never zero.
 
     Parameters
     ----------
-    patch_download : None
+    patch_download : list[str]
         Requested for its setup.
 
     Returns

@@ -152,7 +152,7 @@ def test_shares_are_over_purchases_plus_sales(
     decimal_total = sum(df_out["PURCHASE_VLM"]) + sum(df_out["SALES_VLM"])
     series_gap = df_out[str_share] - df_out[str_volume] * 100 / decimal_total
 
-    assert series_gap.abs().max() <= Decimal("0.01")
+    assert (series_gap.abs() <= Decimal("0.01")).all()
 
 
 @pytest.fixture

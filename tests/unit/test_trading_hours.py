@@ -227,7 +227,7 @@ def test_stocks_options_row_names_its_footnote(df_stocks_hours: pd.DataFrame) ->
 
 
 @pytest.fixture
-def df_icf_dashes_become_na_and_footnote_markers(monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+def series_icf_dashes_become_na_and_footnote_markers(monkeypatch: pytest.MonkeyPatch) -> pd.Series:
     """Arrange this case: a dash is not a time; ``09:00(1)`` is the time ``09:00`` with note 1.
 
     Parameters
@@ -237,8 +237,8 @@ def df_icf_dashes_become_na_and_footnote_markers(monkeypatch: pytest.MonkeyPatch
 
     Returns
     -------
-    pd.DataFrame
-        df_icf, as arranged.
+    pd.Series
+        series_icf, as arranged.
     """
     df_out = _read(
         monkeypatch,
@@ -261,11 +261,11 @@ def df_icf_dashes_become_na_and_footnote_markers(monkeypatch: pytest.MonkeyPatch
     ],
 )
 def test_dashes_become_na_and_footnote_markers_leave_reads_each_expected_value(
-    df_icf_dashes_become_na_and_footnote_markers: pd.DataFrame, *, str_col: str, expected: object
+    series_icf_dashes_become_na_and_footnote_markers: pd.Series, *, str_col: str, expected: object
 ) -> None:
     """Dashes become na and footnote markers leave reads each expected value."""
-    df_icf = df_icf_dashes_become_na_and_footnote_markers
-    assert df_icf[str_col] == expected
+    series_icf = series_icf_dashes_become_na_and_footnote_markers
+    assert series_icf[str_col] == expected
 
 
 _INDEX_HOURS_READERS = [TradingHoursPmiFutureReader, TradingHoursStockIndexFuturesReader]

@@ -41,7 +41,9 @@ _ROOT = Path(__file__).resolve().parents[1]
 _API_DIR = "docs/api"
 _NAV_INDENT = " " * 10
 _README_MARKER = re.compile(r"^<!-- readers:(?P<section>\w+):(?P<edge>start|end) -->$")
-_NAV_ENTRY = re.compile(r"^\s*- (?:.+: )?api/(?P<section>\w+)/(?!index\.md$)[\w-]+\.md$")
+_NAV_ENTRY = re.compile(
+    r"""^\s*- (?:.+: )?(?P<quote>["']?)api/(?P<section>\w+)/(?!index\.md)[\w-]+\.md(?P=quote)$"""
+)
 _LAST_ORDER = 10**9
 
 

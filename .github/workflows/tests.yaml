@@ -129,6 +129,20 @@ jobs:
       - name: Run Comment Budget Check
         run: poetry run python bin/check_comment_budget.py --require-baseline
 
+      - name: Run Comment Baseline Check
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          if [ -n "$(git ls-tree --name-only FETCH_HEAD -- comment_budget_baseline.txt)" ]; then
+            git show FETCH_HEAD:comment_budget_baseline.txt > "$RUNNER_TEMP/base_baseline.txt"
+            poetry run python bin/check_comment_budget.py --require-baseline \
+              --compare-baseline "$RUNNER_TEMP/base_baseline.txt"
+          else
+            echo "the base branch has no baseline yet; nothing to compare"
+          fi
+
       - name: Run Specs Structure Check
         run: bash bin/check_specs_structure.sh --root .
 

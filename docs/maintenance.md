@@ -1,7 +1,9 @@
 # Notas de manutenção
 
-O código e os arquivos de configuração não têm comentários (o gate `comment_budget` recusa todos,
-com o baseline zerado em `comment_budget_baseline.txt`).
+O código e os arquivos de configuração não têm comentários: o gate `comment_budget` os recusa, com o
+baseline zerado em `comment_budget_baseline.txt`. A exceção são as marcas que uma ferramenta lê, como
+`noqa` e `fixture-scope-ok:`, listadas em `bin/comment_budget_allowlist.txt`; não as remova. Num PR,
+a CI também compara o baseline com o da `main`, para que ele não cresça.
 Esta página guarda o porquê das escolhas que não se veem no próprio arquivo. O fluxo de PR, os
 releases, a publicação da documentação e a proteção do repositório estão em
 [Contribuindo](contributing.md).
@@ -38,14 +40,14 @@ releases, a publicação da documentação e a proteção do repositório estão
   instala um bash novo.
 - O pytest de integração tolera o código 5 ("nenhum teste coletado"); uma falha real (código 1)
   reprova.
-- O piso de cobertura (`.coveragerc`, `fail_under`) vale em todo PR. O badge só é gerado em `main` e
-  em tags, com `--local`, para que uma falha de DNS do `img.shields.io` não derrube nem pule um
+- A cobertura é medida em todo PR, mas nenhum piso está configurado: sem `fail_under` no
+  `.coveragerc`, uma queda não reprova. O badge só é gerado em `main` e em tags, com `--local`, para que uma falha de DNS do `img.shields.io` não derrube nem pule um
   release.
 
 ### Releases (`release-pypi.yaml` e `release-test-pypi.yaml`)
 
-- A suíte completa roda dentro do próprio workflow antes do build; nenhum input do formulário a
-  dispensa.
+- Num release normal, a suíte completa roda dentro do próprio workflow antes do build. O modo
+  `backfill`, que reconstrói e envia versões antigas a partir das tags, não roda os testes.
 - O passo do lock fica antes do passo que reescreve o `pyproject.toml`, para validar a mesma árvore
   que um desenvolvedor confere.
 - A versão é carimbada por `POETRY_DYNAMIC_VERSIONING_BYPASS`, sem criar tag local: numa nova
@@ -133,8 +135,8 @@ releases, a publicação da documentação e a proteção do repositório estão
 - Fixtures são bytes externos literais: não normalize espaços nem fim de linha nelas.
 - Os arquivos de `.vscode/` são JSONC, por isso ficam fora do `check-json`.
 - O ruff format não formata Markdown (o 0.17 passaria a formatar).
-- O `pydocstyle` roda só `D412` e `D417`, as duas verificações que o ruff não cobre.
-- Os testes com cobertura rodam no `pre-push`, não a cada commit; o piso vem do `.coveragerc`.
+- O `pydocstyle` roda só `D412` e `D417`, que o ruff não cobre.
+- Os testes com cobertura rodam no `pre-push`, não a cada commit.
 - O badge usa `genbadge`; o `coverage-badge` importa o `pkg_resources`, removido do setuptools 81.
 - `check_rmw_race`, `check_env_docs_sync` e `check_coverage_floor` existem em `bin/` mas não são
   ligados: não há nada neste layout para eles examinarem.
@@ -183,8 +185,8 @@ releases, a publicação da documentação e a proteção do repositório estão
 
 - `lib/bootstrap.sh`: `CA_BUNDLE_PEM` é exportado em quem chama `build_union_ca_bundle`, porque ela
   roda num subshell, que descartaria a variável.
-- `lib/ca_bundle.py`: a cópia do `certifi` que vem no pip é o fallback, porque atrás do proxy o
-  `certifi` não pode ser instalado antes de o CA estar configurado.
+- `lib/ca_bundle.py`: as raízes que o Python já usa entram sempre, e as do `certifi` se somam quando
+  ele está instalado; atrás do proxy ele não pode ser instalado antes de o CA estar configurado.
 - `pr_reconcile.sh`: o token do workflow não escreve em outro repositório; `matching-refs` responde
   lista vazia para um branch já apagado, então só uma falha real sai com código diferente de zero,
   e uma falha de API ou de push reprova o run no final.

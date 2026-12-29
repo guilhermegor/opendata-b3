@@ -306,3 +306,19 @@ def test_a_hand_written_overview_entry_survives_regeneration(tmp_path: Path) -> 
         "nav:\n  - Sec:\n          - Visão geral: api/sec/index.md\n"
         "          - One: api/sec/one.md\n"
     )
+
+
+@pytest.mark.parametrize("str_quote", ['"', "'"])
+def test_a_quoted_nav_path_belongs_to_its_section(str_quote: str) -> None:
+    """YAML allows the path in quotes, and the section is still found."""
+    str_entry = f"          - One: {str_quote}api/sec/one.md{str_quote}"
+
+    assert _load_generator()._NAV_ENTRY.match(str_entry)["section"] == "sec"
+
+
+@pytest.mark.parametrize(
+    "str_path", ["api/sec/index.md", '"api/sec/index.md"', "\"api/sec/one.md'", '"api/sec/one.md']
+)
+def test_an_index_or_a_broken_quote_is_not_a_reader_entry(str_path: str) -> None:
+    """The section index is written by hand, and quotes must match."""
+    assert _load_generator()._NAV_ENTRY.match(f"          - {str_path}") is None
